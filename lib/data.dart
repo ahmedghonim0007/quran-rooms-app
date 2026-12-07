@@ -112,7 +112,7 @@ const List<Muezzin> kMuezzinin = [
   Muezzin('حسن بن أحمد شحات', '', 'https://archive.org/details/mecca_202306', [
     Track('https://archive.org/download/mecca_202306/mecca.mp3', 'أذان', 'حسن بن أحمد شحات'),
   ]),
-  Muezzin('حسن خاشقجي', '', 'https://archive.org/details/15-1446_20240909', [
+  Muezzin('حسن خاشقجي', 'الحرم المدني', 'https://archive.org/details/15-1446_20240909', [
     Track('https://archive.org/download/15-1446_20240909/%D8%A3%D8%B0%D8%A7%D9%86_%D8%A7%D9%84%D8%B9%D8%B5%D8%B1_%D9%84%D9%84%D9%85%D8%A4%D8%B0%D9%86_%D8%AD%D8%B3%D9%86_%D8%AE%D8%A7%D8%B4%D9%82%D8%AC%D9%8A_%D8%A7%D9%84%D8%A7%D8%AB%D9%86%D9%8A%D9%86_15_%D8%B5%D9%81%D8%B1_1446%D9%87%D9%80.m4a', 'أذان العصر', 'حسن خاشقجي'),
   ]),
   Muezzin('رامي الجمل', '', 'https://archive.org/details/yamani_tv_qraan_yahoo_20150320', [
