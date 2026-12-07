@@ -1,9 +1,11 @@
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
+import 'dart:ui' as ui;
 import 'dart:math';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter/services.dart';
 import 'package:google_sign_in/google_sign_in.dart';
@@ -31,7 +33,7 @@ String get userName => (prefs?.getString('name') ?? '').trim();
 
 /// The build this app is. A session signed in on an older build is dropped,
 /// so updating the app always lands on the sign-in page.
-const int kBuildCode = 2049;
+const int kBuildCode = 2050;
 // Web application OAuth client of project sakin-app-517017. Android's Google
 // sign-in (google_sign_in 7.x / Credential Manager) requires it as serverClientId.
 const String kWebClientId = '329144194054-n1v52j43ho4mvn19tjdb0u2sef9g44ov.apps.googleusercontent.com';
@@ -55,6 +57,22 @@ int get userAge {
 }
 String get userGender => (prefs?.getString('gender') ?? '').trim();
 String get userPhoto => (prefs?.getString('photo') ?? '').trim();
+String get userPhotoB64 => (prefs?.getString('photo_b64') ?? '').trim();
+
+/// The chosen picture, cropped by the user. Base64 wins over the raw file.
+Widget? userPhotoWidget(double size, {BoxFit fit = BoxFit.cover}) {
+  final b64 = userPhotoB64;
+  if (b64.isNotEmpty) {
+    try {
+      return Image.memory(base64Decode(b64), width: size, height: size, fit: fit);
+    } catch (_) {}
+  }
+  final f = userPhoto;
+  if (f.isNotEmpty && File(f).existsSync()) {
+    return Image.file(File(f), width: size, height: size, fit: fit);
+  }
+  return null;
+}
 
 /// Schema version of the profile. Anything saved by an older build, or by a
 /// different Google account, is cleared so the first sign-in starts fresh.
@@ -626,6 +644,84 @@ class _GoogleGatePageState extends State<GoogleGatePage> {
 }
 
 
+
+// ---------------- 0.a قص الصورة ----------------
+/// Pick the part of a photo that shows in the avatar: drag and pinch, then save.
+class PhotoCropPage extends StatefulWidget {
+  const PhotoCropPage({super.key, required this.path});
+  final String path;
+  @override
+  State<PhotoCropPage> createState() => _PhotoCropPageState();
+}
+
+class _PhotoCropPageState extends State<PhotoCropPage> {
+  final _t = TransformationController();
+  final _k = GlobalKey();
+  bool _busy = false;
+
+  Future<void> _save() async {
+    if (_busy) return;
+    setState(() => _busy = true);
+    try {
+      final b = _k.currentContext?.findRenderObject() as RenderRepaintBoundary?;
+      if (b == null) throw Exception('no boundary');
+      final img = await b.toImage(pixelRatio: 3);
+      final data = await img.toByteData(format: ui.ImageByteFormat.png);
+      if (data == null) throw Exception('no bytes');
+      await prefs?.setString('photo_b64', base64Encode(data.buffer.asUint8List()));
+      await prefs?.setString('photo', widget.path);
+      if (!mounted) return;
+      Navigator.of(context).pop(true);
+    } catch (_) {
+      await prefs?.setString('photo', widget.path);
+      await prefs?.remove('photo_b64');
+      if (!mounted) return;
+      Navigator.of(context).pop(true);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final p = context.p;
+    return Scaffold(
+      backgroundColor: p.bg,
+      appBar: AppBar(
+        backgroundColor: p.bg,
+        title: Text('تحديد الصورة', style: TextStyle(fontSize: 15, color: p.text)),
+        actions: [
+          TextButton(
+            onPressed: _busy ? null : _save,
+            child: Text('حفظ', style: TextStyle(fontSize: 14, fontWeight: FontWeight.w800, color: p.accent)),
+          ),
+        ],
+      ),
+      body: Center(
+        child: Column(mainAxisSize: MainAxisSize.min, children: [
+          RepaintBoundary(
+            key: _k,
+            child: ClipRect(
+              child: SizedBox(
+                width: 280,
+                height: 280,
+                child: InteractiveViewer(
+                  transformationController: _t,
+                  minScale: 1,
+                  maxScale: 4,
+                  clipBehavior: Clip.hardEdge,
+                  child: Image.file(File(widget.path), width: 280, height: 280, fit: BoxFit.cover),
+                ),
+              ),
+            ),
+          ),
+          const SizedBox(height: 14),
+          Text('اسحب وقرّب لحد ما الجزء اللي عايزه يبان في الدايرة',
+              style: TextStyle(fontSize: 12.5, color: p.text2)),
+        ]),
+      ),
+    );
+  }
+}
+
 // ---------------- 0.b بيانات المستخدم بعد أول دخول ----------------
 /// Shown once, right after the first Google sign-in. Nothing else in the app is
 /// reachable until name, age, gender and country are filled in.
@@ -654,11 +750,13 @@ class _ProfileSetupPageState extends State<ProfileSetupPage> {
     try {
       final f = await ImagePicker().pickImage(
         source: ImageSource.gallery,
-        maxWidth: 900,
-        imageQuality: 85,
+        maxWidth: 1600,
+        imageQuality: 90,
       );
-      if (f == null) return;
-      setState(() => photo = f.path);
+      if (f == null || !mounted) return;
+      final ok = await Navigator.of(context)
+          .push<bool>(MaterialPageRoute(builder: (_) => PhotoCropPage(path: f.path)));
+      if (ok == true) setState(() => photo = prefs?.getString('photo') ?? f.path);
     } catch (_) {}
   }
 
@@ -726,9 +824,8 @@ class _ProfileSetupPageState extends State<ProfileSetupPage> {
                       border: Border.all(color: p.raised),
                     ),
                     clipBehavior: Clip.antiAlias,
-                    child: photo.isEmpty
-                        ? Icon(Icons.add_a_photo_outlined, color: p.dim, size: 28)
-                        : Image.file(File(photo), fit: BoxFit.cover),
+                    child: userPhotoWidget(96) ??
+                        Icon(Icons.add_a_photo_outlined, color: p.dim, size: 28),
                   ),
                 ),
               ),
@@ -1732,11 +1829,19 @@ class ProfilePage extends StatefulWidget {
 class _ProfilePageState extends State<ProfilePage> {
   Future<void> changePhoto() async {
     try {
-      final f = await ImagePicker().pickImage(source: ImageSource.gallery, maxWidth: 900, imageQuality: 85);
-      if (f == null) return;
-      await prefs?.setString('photo', f.path);
-      if (mounted) setState(() {});
+      final f = await ImagePicker().pickImage(source: ImageSource.gallery, maxWidth: 1600, imageQuality: 90);
+      if (f == null || !mounted) return;
+      final ok = await Navigator.of(context)
+          .push<bool>(MaterialPageRoute(builder: (_) => PhotoCropPage(path: f.path)));
+      if (ok == true && mounted) setState(() {});
     } catch (_) {}
+  }
+
+  Future<void> signOut() async {
+    await prefs?.remove('g_email');
+    await prefs?.remove('g_build');
+    if (!mounted) return;
+    Navigator.of(context).pushNamedAndRemoveUntil('/gate', (r) => false);
   }
 
   Future<void> edit() async {
@@ -1802,10 +1907,9 @@ class _ProfilePageState extends State<ProfilePage> {
                       border: Border.all(color: p.tint(.5), width: 2),
                       boxShadow: [BoxShadow(color: p.tint(.25), blurRadius: 0, spreadRadius: 6)],
                     ),
-                    child: userPhoto.isEmpty
-                        ? Text(userName.isEmpty ? '؟' : userName.characters.first,
-                            style: TextStyle(fontSize: 30, fontWeight: FontWeight.w800, color: p.icon))
-                        : Image.file(File(userPhoto), width: 76, height: 76, fit: BoxFit.cover),
+                    child: userPhotoWidget(76) ??
+                        Text(userName.isEmpty ? '؟' : userName.characters.first,
+                            style: TextStyle(fontSize: 30, fontWeight: FontWeight.w800, color: p.icon)),
                   ),
                 ),
                 const SizedBox(width: 16),
@@ -1822,6 +1926,7 @@ class _ProfilePageState extends State<ProfilePage> {
               const SizedBox(height: 12),
               Wrap(spacing: 8, runSpacing: 8, children: [
                 if (userCountry.isNotEmpty) Pill(userCountry, gold: true),
+                if (userAge > 0) Pill('$userAge سنة'),
                 Pill('تلاوات: $plays'),
                 Pill('بلاغات: $reports'),
               ]),
@@ -1840,6 +1945,14 @@ class _ProfilePageState extends State<ProfilePage> {
                   ),
                 ),
               ]),
+              const SizedBox(height: 10),
+              SizedBox(
+                height: 46,
+                child: OutlinedButton(
+                  onPressed: signOut,
+                  child: const Text('تسجيل الخروج', style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w700)),
+                ),
+              ),
               const SizedBox(height: 20),
               Card(
                 pad: 0,
@@ -1869,7 +1982,7 @@ class _ProfilePageState extends State<ProfilePage> {
                 ]),
               ),
               const SizedBox(height: 18),
-              Center(child: Text('سكون · الإصدار 1.0.49', style: TextStyle(fontSize: 10, color: p.dim))),
+              Center(child: Text('سكون · الإصدار 1.0.50', style: TextStyle(fontSize: 10, color: p.dim))),
             ]),
           ),
         ),
@@ -1954,7 +2067,7 @@ class _SettingsPageState extends State<SettingsPage> {
         title: const Text('عن التطبيق'),
         content: SingleChildScrollView(
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text('سكون · الإصدار 1.0.49', style: TextStyle(fontSize: 12.5, color: p.text)),
+            Text('سكون · الإصدار 1.0.50', style: TextStyle(fontSize: 12.5, color: p.text)),
             const SizedBox(height: 10),
             Text('التلاوات من mp3quran.net، والأذان من ويكيميديا كومنز وأرشيف الإنترنت، والابتهالات من أرشيف الإنترنت:', style: TextStyle(fontSize: 11.5, color: p.text2)),
             const SizedBox(height: 8),
@@ -2028,7 +2141,7 @@ class _SettingsPageState extends State<SettingsPage> {
                     ListTile(
                       leading: Icon(Icons.info_outline_rounded, color: p.icon),
                       title: Text('عن التطبيق', style: TextStyle(color: p.text, fontWeight: FontWeight.w700)),
-                      subtitle: Text('الإصدار 1.0.49', style: TextStyle(color: p.text2, fontSize: 11.5)),
+                      subtitle: Text('الإصدار 1.0.50', style: TextStyle(color: p.text2, fontSize: 11.5)),
                       trailing: Icon(Icons.chevron_left_rounded, color: p.text2),
                       onTap: about,
                     ),
