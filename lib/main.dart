@@ -2306,52 +2306,89 @@ class _LibraryPageState extends State<LibraryPage> with SingleTickerProviderStat
   }
 }
 
-class TrackListPage extends StatelessWidget {
-  TrackListPage({super.key, required this.title, required this.sub, required this.tracks, this.unit = 'ابتهال'});
+class TrackListPage extends StatefulWidget {
+  const TrackListPage({super.key, required this.title, required this.sub, required this.tracks, this.unit = 'ابتهال'});
   final String title, sub, unit;
   final List<Track> tracks;
+  @override
+  State<TrackListPage> createState() => _TrackListPageState();
+}
+
+class _TrackListPageState extends State<TrackListPage> {
+  String q = '';
+
+  static String _norm(String s) => s
+      .replaceAll(RegExp(r'[\u064B-\u0652\u0670\u0640]'), '')
+      .replaceAll('أ', 'ا')
+      .replaceAll('إ', 'ا')
+      .replaceAll('آ', 'ا')
+      .replaceAll('ى', 'ي')
+      .replaceAll('ة', 'ه')
+      .trim();
 
   @override
   Widget build(BuildContext context) {
     final p = context.p;
+    final list = q.isEmpty ? widget.tracks : widget.tracks.where((x) => _norm(x.title).contains(_norm(q))).toList();
     return Scaffold(
       bottomNavigationBar: const SafeArea(child: MiniPlayer()),
       body: Backdrop(
         child: Column(children: [
-          TopBar(title: title, sub: '${tracks.length} $unit', back: true),
-          Expanded(
-            child: ListView.builder(
-              padding: const EdgeInsets.fromLTRB(16, 6, 16, 16),
-              itemCount: tracks.length,
-              itemBuilder: (_, i) {
-                final t = tracks[i];
-                return Padding(
-                  padding: const EdgeInsets.only(bottom: 8),
-                  child: InkWell(
-                    onTap: () => audio.playQueue([
-                      for (final x in tracks) Track(audioProxy(x.url), x.title, x.sub),
-                    ], i),
-                    borderRadius: BorderRadius.circular(16),
-                    child: Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-                      decoration: BoxDecoration(color: p.surface, borderRadius: BorderRadius.circular(16), border: Border.all(color: p.line(.1))),
-                      child: Row(children: [
-                        Container(
-                          width: 34,
-                          height: 34,
-                          alignment: Alignment.center,
-                          decoration: BoxDecoration(shape: BoxShape.circle, color: p.tint(.16), border: Border.all(color: p.tint(.35))),
-                          child: Icon(Icons.play_arrow_rounded, size: 19, color: p.icon),
-                        ),
-                        const SizedBox(width: 12),
-                        Expanded(child: Text(t.title, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w700, color: p.text))),
-                        Text('${i + 1}', style: TextStyle(fontSize: 11, color: p.dim)),
-                      ]),
-                    ),
-                  ),
-                );
-              },
+          TopBar(title: widget.title, sub: '${list.length} ${widget.unit}', back: true),
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 16),
+            child: TextField(
+              onChanged: (v) => setState(() => q = v.trim()),
+              style: TextStyle(color: p.text, fontSize: 12.5),
+              decoration: InputDecoration(
+                hintText: tt('ابحث في القائمة', 'Search this list'),
+                hintStyle: TextStyle(color: p.dim),
+                prefixIcon: Icon(Icons.search_rounded, color: p.icon, size: 18),
+                filled: true,
+                fillColor: p.line(.05),
+                contentPadding: const EdgeInsets.symmetric(vertical: 15),
+                border: OutlineInputBorder(borderRadius: BorderRadius.circular(16), borderSide: BorderSide(color: p.line(.11))),
+                enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(16), borderSide: BorderSide(color: p.line(.11))),
+                focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(16), borderSide: BorderSide(color: p.tint(.55))),
+              ),
             ),
+          ),
+          const SizedBox(height: 8),
+          Expanded(
+            child: list.isEmpty
+                ? Center(child: Text(tt('لا نتائج', 'No matches'), style: TextStyle(color: p.dim, fontSize: 13)))
+                : ListView.builder(
+                    padding: const EdgeInsets.fromLTRB(16, 6, 16, 16),
+                    itemCount: list.length,
+                    itemBuilder: (_, i) {
+                      final tr = list[i];
+                      return Padding(
+                        padding: const EdgeInsets.only(bottom: 8),
+                        child: InkWell(
+                          onTap: () => audio.playQueue([
+                            for (final x in list) Track(audioProxy(x.url), x.title, x.sub),
+                          ], i),
+                          borderRadius: BorderRadius.circular(16),
+                          child: Container(
+                            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+                            decoration: BoxDecoration(color: p.surface, borderRadius: BorderRadius.circular(16), border: Border.all(color: p.line(.1))),
+                            child: Row(children: [
+                              Container(
+                                width: 34,
+                                height: 34,
+                                alignment: Alignment.center,
+                                decoration: BoxDecoration(shape: BoxShape.circle, color: p.tint(.16), border: Border.all(color: p.tint(.35))),
+                                child: Icon(Icons.play_arrow_rounded, size: 19, color: p.icon),
+                              ),
+                              const SizedBox(width: 12),
+                              Expanded(child: Text(tr.title, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w700, color: p.text))),
+                              Text('${i + 1}', style: TextStyle(fontSize: 11, color: p.dim)),
+                            ]),
+                          ),
+                        ),
+                      );
+                    },
+                  ),
           ),
         ]),
       ),
