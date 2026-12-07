@@ -1,11 +1,13 @@
 import 'dart:async';
 import 'dart:convert';
+import 'dart:io';
 import 'dart:math';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter/services.dart';
 import 'package:google_sign_in/google_sign_in.dart';
+import 'package:image_picker/image_picker.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'api.dart';
@@ -29,7 +31,7 @@ String get userName => (prefs?.getString('name') ?? '').trim();
 
 /// The build this app is. A session signed in on an older build is dropped,
 /// so updating the app always lands on the sign-in page.
-const int kBuildCode = 2046;
+const int kBuildCode = 2047;
 // Web application OAuth client of project sakin-app-517017. Android's Google
 // sign-in (google_sign_in 7.x / Credential Manager) requires it as serverClientId.
 const String kWebClientId = '329144194054-n1v52j43ho4mvn19tjdb0u2sef9g44ov.apps.googleusercontent.com';
@@ -38,6 +40,16 @@ int get gBuild => prefs?.getInt('g_build') ?? 0;
 bool get gSignedIn => gEmail.isNotEmpty && gBuild == kBuildCode;
 String get userCountry => (prefs?.getString('country') ?? '').trim();
 String get userBio => (prefs?.getString('bio') ?? '').trim();
+int get userAge => prefs?.getInt('age') ?? 0;
+String get userGender => (prefs?.getString('gender') ?? '').trim();
+String get userPhoto => (prefs?.getString('photo') ?? '').trim();
+
+/// Schema version of the profile. Anything saved by an older build, or by a
+/// different Google account, is cleared so the first sign-in starts fresh.
+const int kProfileVer = 1;
+int get profileVer => prefs?.getInt('p_ver') ?? 0;
+bool get profileComplete =>
+    userName.isNotEmpty && userAge > 0 && userGender.isNotEmpty && userCountry.isNotEmpty && profileVer == kProfileVer;
 
 String makeCode() {
   const c = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
@@ -68,8 +80,7 @@ class App extends StatelessWidget {
       }
     }
     if (!gSignedIn) return '/gate';
-    if (userName.isEmpty) return '/login';
-    if (userCountry.isEmpty) return '/country';
+    if (!profileComplete) return '/setup';
     return '/home';
   }
 
@@ -97,6 +108,7 @@ class App extends StatelessWidget {
           initialRoute: _start,
           routes: {
             '/gate': (_) => const GoogleGatePage(),
+            '/setup': (_) => const ProfileSetupPage(),
             '/login': (_) => const LoginPage(),
             '/country': (_) => const CountryPage(),
             '/home': (_) => const Shell(),
@@ -468,10 +480,23 @@ class _GoogleGatePageState extends State<GoogleGatePage> {
       final account = await gsi.authenticate();
       final email = account.email;
       if (email.isEmpty) throw Exception('no email');
+      final sameAccount = (prefs?.getString('g_email_for') ?? '') == email;
+      final keep = sameAccount && profileComplete;
       await prefs?.setString('g_email', email);
       await prefs?.setInt('g_build', kBuildCode);
+      await prefs?.setString('g_email_for', email);
+      if (!keep) {
+        // A profile left by an older build or another account never carries over.
+        await prefs?.remove('name');
+        await prefs?.remove('age');
+        await prefs?.remove('gender');
+        await prefs?.remove('country');
+        await prefs?.remove('photo');
+        await prefs?.remove('bio');
+        await prefs?.setInt('p_ver', 0);
+      }
       if (!mounted) return;
-      Navigator.of(context).pushReplacementNamed(userName.isEmpty ? '/login' : '/home');
+      Navigator.of(context).pushReplacementNamed(keep ? '/home' : '/setup');
     } catch (e) {
       if (!mounted) return;
       var code = '';
@@ -555,6 +580,177 @@ class _GoogleGatePageState extends State<GoogleGatePage> {
             ),
           ),
         ),
+      ),
+    );
+  }
+}
+
+
+// ---------------- 0.b بيانات المستخدم بعد أول دخول ----------------
+/// Shown once, right after the first Google sign-in. Nothing else in the app is
+/// reachable until name, age, gender and country are filled in.
+class ProfileSetupPage extends StatefulWidget {
+  const ProfileSetupPage({super.key});
+  @override
+  State<ProfileSetupPage> createState() => _ProfileSetupPageState();
+}
+
+class _ProfileSetupPageState extends State<ProfileSetupPage> {
+  final name = TextEditingController();
+  final age = TextEditingController();
+  String gender = '';
+  String country = '';
+  String photo = '';
+  bool busy = false;
+
+  @override
+  void initState() {
+    super.initState();
+    name.text = userName;
+    country = userCountry;
+  }
+
+  Future<void> pickPhoto() async {
+    try {
+      final f = await ImagePicker().pickImage(
+        source: ImageSource.gallery,
+        maxWidth: 900,
+        imageQuality: 85,
+      );
+      if (f == null) return;
+      setState(() => photo = f.path);
+    } catch (_) {}
+  }
+
+  int get ageValue => int.tryParse(age.text.trim()) ?? 0;
+  bool get ready =>
+      name.text.trim().length >= 2 && ageValue >= 7 && ageValue <= 110 && gender.isNotEmpty && country.isNotEmpty;
+
+  Future<void> save() async {
+    setState(() => busy = true);
+    await prefs?.setString('name', name.text.trim());
+    await prefs?.setInt('age', ageValue);
+    await prefs?.setString('gender', gender);
+    await prefs?.setString('country', country);
+    await prefs?.setString('photo', photo);
+    await prefs?.setInt('p_ver', kProfileVer);
+    if (!mounted) return;
+    Navigator.of(context).pushReplacementNamed('/home');
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final p = context.p;
+    return Scaffold(
+      body: Backdrop(
+        child: SafeArea(
+          child: ListView(
+            padding: const EdgeInsets.fromLTRB(24, 20, 24, 28),
+            children: [
+              Text('بياناتك', style: TextStyle(fontSize: 24, fontWeight: FontWeight.w800, color: p.text)),
+              const SizedBox(height: 6),
+              Text('اكتب بياناتك عشان نكمل. مش هتقدر تعدي من غيرها.',
+                  style: TextStyle(fontSize: 13, color: p.text2)),
+              const SizedBox(height: 22),
+              Center(
+                child: GestureDetector(
+                  onTap: pickPhoto,
+                  child: Container(
+                    width: 96,
+                    height: 96,
+                    decoration: BoxDecoration(
+                      color: p.surface,
+                      shape: BoxShape.circle,
+                      border: Border.all(color: p.raised),
+                    ),
+                    clipBehavior: Clip.antiAlias,
+                    child: photo.isEmpty
+                        ? Icon(Icons.add_a_photo_outlined, color: p.dim, size: 28)
+                        : Image.file(File(photo), fit: BoxFit.cover),
+                  ),
+                ),
+              ),
+              const SizedBox(height: 6),
+              Center(
+                child: TextButton(
+                  onPressed: pickPhoto,
+                  child: Text(photo.isEmpty ? 'أضف صورة' : 'غيّر الصورة',
+                      style: TextStyle(fontSize: 12.5, color: p.text2)),
+                ),
+              ),
+              const SizedBox(height: 10),
+              _field(name, 'الاسم', p, onChanged: (_) => setState(() {})),
+              const SizedBox(height: 14),
+              _field(age, 'السن', p, number: true, onChanged: (_) => setState(() {})),
+              const SizedBox(height: 18),
+              Text('النوع', style: TextStyle(fontSize: 13, color: p.text2)),
+              const SizedBox(height: 8),
+              Row(children: [
+                for (final g in const ['ذكر', 'أنثى'])
+                  Padding(
+                    padding: const EdgeInsets.only(left: 8),
+                    child: ChoiceChip(
+                      label: Text(g, style: TextStyle(fontSize: 13.5, color: gender == g ? p.onAccent : p.text)),
+                      selected: gender == g,
+                      selectedColor: p.accent,
+                      backgroundColor: p.surface,
+                      onSelected: (_) => setState(() => gender = g),
+                    ),
+                  ),
+              ]),
+              const SizedBox(height: 18),
+              Text('الدولة', style: TextStyle(fontSize: 13, color: p.text2)),
+              const SizedBox(height: 8),
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 12),
+                decoration: BoxDecoration(color: p.surface, borderRadius: BorderRadius.circular(14)),
+                child: DropdownButtonHideUnderline(
+                  child: DropdownButton<String>(
+                    value: country.isEmpty ? null : country,
+                    isExpanded: true,
+                    dropdownColor: p.surface,
+                    hint: Text('اختر الدولة', style: TextStyle(fontSize: 13.5, color: p.dim)),
+                    items: [
+                      for (final c in kCountries)
+                        DropdownMenuItem(
+                          value: c.name,
+                          child: Text(c.name, style: TextStyle(fontSize: 13.5, color: p.text)),
+                        ),
+                    ],
+                    onChanged: (v) => setState(() => country = v ?? ''),
+                  ),
+                ),
+              ),
+              const SizedBox(height: 26),
+              SizedBox(
+                height: 50,
+                child: FilledButton(
+                  onPressed: (!ready || busy) ? null : save,
+                  child: busy
+                      ? const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2))
+                      : const Text('متابعة', style: TextStyle(fontSize: 15, fontWeight: FontWeight.w800)),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _field(TextEditingController c, String hint, dynamic p,
+      {bool number = false, ValueChanged<String>? onChanged}) {
+    return TextField(
+      controller: c,
+      keyboardType: number ? TextInputType.number : TextInputType.text,
+      onChanged: onChanged,
+      style: TextStyle(fontSize: 14, color: p.text),
+      decoration: InputDecoration(
+        labelText: hint,
+        labelStyle: TextStyle(fontSize: 13, color: p.text2),
+        filled: true,
+        fillColor: p.surface,
+        border: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: BorderSide.none),
       ),
     );
   }
@@ -1573,7 +1769,7 @@ class _ProfilePageState extends State<ProfilePage> {
                 ]),
               ),
               const SizedBox(height: 18),
-              Center(child: Text('سكون · الإصدار 1.0.46', style: TextStyle(fontSize: 10, color: p.dim))),
+              Center(child: Text('سكون · الإصدار 1.0.47', style: TextStyle(fontSize: 10, color: p.dim))),
             ]),
           ),
         ),
@@ -1658,7 +1854,7 @@ class _SettingsPageState extends State<SettingsPage> {
         title: const Text('عن التطبيق'),
         content: SingleChildScrollView(
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text('سكون · الإصدار 1.0.46', style: TextStyle(fontSize: 12.5, color: p.text)),
+            Text('سكون · الإصدار 1.0.47', style: TextStyle(fontSize: 12.5, color: p.text)),
             const SizedBox(height: 10),
             Text('التلاوات من mp3quran.net، والأذان من ويكيميديا كومنز وأرشيف الإنترنت، والابتهالات من أرشيف الإنترنت:', style: TextStyle(fontSize: 11.5, color: p.text2)),
             const SizedBox(height: 8),
@@ -1732,7 +1928,7 @@ class _SettingsPageState extends State<SettingsPage> {
                     ListTile(
                       leading: Icon(Icons.info_outline_rounded, color: p.icon),
                       title: Text('عن التطبيق', style: TextStyle(color: p.text, fontWeight: FontWeight.w700)),
-                      subtitle: Text('الإصدار 1.0.46', style: TextStyle(color: p.text2, fontSize: 11.5)),
+                      subtitle: Text('الإصدار 1.0.47', style: TextStyle(color: p.text2, fontSize: 11.5)),
                       trailing: Icon(Icons.chevron_left_rounded, color: p.text2),
                       onTap: about,
                     ),
