@@ -85,7 +85,7 @@ class _ReelsPageState extends State<ReelsPage> {
   bool _muted = false;   // sound on by default; his choice is remembered below
   bool _loading = true;
   bool _failed = false;
-  bool _stalled = false; // the clip on screen would not load
+  final Set<String> _stalledIds = {}; // clips that would not load, by id
   final Map<String, VideoPlayerController> _ready = {};
   final Set<String> _broken = {};
 
@@ -292,7 +292,7 @@ class _ReelsPageState extends State<ReelsPage> {
   /// Keeps at most four clips in memory: the one playing and the two ahead.
   void _prune() {
     final keep = <String>{};
-    for (var k = _index - 1; k <= _index + 2; k++) {
+    for (var k = _index - 2; k <= _index + 6; k++) {
       if (k >= 0 && k < _queue.length) keep.add(_queue[k].id);
     }
     final drop = _ready.keys.where((id) => !keep.contains(id)).toList();
@@ -304,7 +304,7 @@ class _ReelsPageState extends State<ReelsPage> {
 
   /// Warms the next clips so a swipe plays at once.
   void _prefetch() {
-    for (var k = _index + 1; k <= _index + 2; k++) {
+    for (var k = _index + 1; k <= _index + 5; k++) {
       if (k < 0 || k >= _queue.length) continue;
       final r = _queue[k];
       if (_ready.containsKey(r.id) || _broken.contains(r.id)) continue;
@@ -314,24 +314,29 @@ class _ReelsPageState extends State<ReelsPage> {
 
   Future<void> _open(int i) async {
     if (i < 0 || i >= _queue.length) return;
-    if (mounted) setState(() => _index = i);
+    if (!mounted) return;
+    if (_index != i) setState(() => _index = i);
     final r = _queue[i];
+    // start warming the clips ahead the moment a swipe lands, before waiting
+    // on this one, so a fast scroll always has the next clip already prepared
+    _prefetch();
     var c = _ready[r.id];
     if (c == null || !c.value.isInitialized) {
-      if (mounted) setState(() => _stalled = false);
       c = await _prepare(r);
+      if (!mounted) return;
+      // the person scrolled past this clip while it loaded: leave it ready in
+      // _ready for when they come back, but never let it take over the screen
+      if (_index != i) return;
     }
-    if (!mounted) return;
     if (c == null) {
-      // this clip will not play: say so, then move on
-      setState(() => _stalled = true);
+      if (!mounted) return;
+      setState(() => _stalledIds.add(r.id));
       final next = i + 1;
       if (next < _queue.length) {
-        await Future<void>.delayed(const Duration(milliseconds: 1400));
+        await Future<void>.delayed(const Duration(milliseconds: 900));
         if (!mounted || _index != i) return;
-        setState(() => _stalled = false);
         if (_pc.hasClients) {
-          await _pc.animateToPage(next, duration: const Duration(milliseconds: 220), curve: Curves.easeOut);
+          await _pc.animateToPage(next, duration: const Duration(milliseconds: 180), curve: Curves.easeOut);
         } else {
           _open(next);
         }
@@ -339,29 +344,30 @@ class _ReelsPageState extends State<ReelsPage> {
       return;
     }
     final old = _vc;
-    _vc = c;
-    if (old != null && old != c) {
-      await old.pause();
-    }
-    try {
-      await c.setVolume(_muted ? 0 : 1);
-      if (widget.active) {
-        await c.play();
-      } else {
-        await c.pause();
+    if (!identical(old, c)) {
+      _vc = c;
+      if (old != null) {
+        try {
+          await old.pause();
+        } catch (_) {}
       }
-    } catch (_) {}
-    if (!mounted) return;
-    setState(() {
-      _stalled = false;
-      _index = i;
-    });
+      try {
+        await c.setVolume(_muted ? 0 : 1);
+        if (widget.active) {
+          await c.play();
+        } else {
+          await c.pause();
+        }
+      } catch (_) {}
+      if (!mounted) return;
+    }
+    if (mounted) setState(() => _stalledIds.remove(r.id));
     _prune();
     _prefetch();
     // a clip counts as watched once it has actually been on screen for a moment
     final watchId = r.id;
     Future<void>.delayed(const Duration(milliseconds: 2500), () {
-      if (!mounted || _index != i || _stalled) return;
+      if (!mounted || _index != i) return;
       _markWatched(watchId);
     });
   }
@@ -380,6 +386,13 @@ class _ReelsPageState extends State<ReelsPage> {
     await _vc?.pause();
     await _vc?.dispose();
     _vc = null;
+    for (final c in _ready.values) {
+      try {
+        await c.dispose();
+      } catch (_) {}
+    }
+    _ready.clear();
+    _stalledIds.clear();
     setState(() {
       _queue = start;
       _index = 0;
@@ -588,11 +601,11 @@ class _ReelsPageState extends State<ReelsPage> {
           itemCount: _queue.length,
           onPageChanged: (i) {
             _open(i);
-            if (i >= _queue.length - 3) _extend();
+            if (i >= _queue.length - 6) _extend();
           },
           itemBuilder: (ctx, i) => _ReelView(
             reel: _queue[i],
-            controller: i == _index ? _vc : null,
+            controller: _ready[_queue[i].id],
             muted: _muted,
             onTap: () {
               final c = _vc;
@@ -614,7 +627,7 @@ class _ReelsPageState extends State<ReelsPage> {
             onLike: () => _toggleFav(_queue[i]),
             liked: _liked.contains(_queue[i].id),
             onRefresh: _shuffle,
-            stalled: i == _index && _stalled,
+            stalled: _stalledIds.contains(_queue[i].id),
           ),
         ),
     );
