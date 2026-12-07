@@ -1,0 +1,21 @@
+import 'package:flutter/foundation.dart';
+
+class Peer {
+  Peer(this.id, this.name);
+  final String id;
+  String name;
+}
+
+class VoiceRoom extends ChangeNotifier {
+  VoiceRoom(this.code, this.name, this.cap, {String room = '', String type = 'قرآن', String gender = 'شباب', String privacy = 'عامة'});
+  final String code, name;
+  final int cap;
+  final Map<String, Peer> peers = {};
+  final List<String> chat = [];
+  String status = 'down';
+  bool mic = false;
+  Future<void> connect() async { notifyListeners(); }
+  Future<bool> setMic(bool on) async { mic = on; notifyListeners(); return true; }
+  void sendChat(String t) { chat.add('أنت: $t'); notifyListeners(); }
+  Future<void> close() async {}
+}

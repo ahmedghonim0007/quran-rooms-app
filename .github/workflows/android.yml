@@ -1,0 +1,44 @@
+name: android
+on:
+  push:
+    branches: [ main ]
+  workflow_dispatch:
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.50.2'
+          channel: stable
+          cache: true
+      - name: install debug keystore
+        run: |
+          mkdir -p ~/.android
+          cp debug.keystore ~/.android/debug.keystore
+          chmod 600 ~/.android/debug.keystore
+      - name: pub get
+        run: flutter pub get
+      - name: build apk
+        run: flutter build apk --release --target-platform android-arm64
+      - name: rename
+        run: cp build/app/outputs/flutter-apk/app-release.apk quran-rooms-1.0.12-arm64.apk
+      - uses: actions/upload-artifact@v4
+        with:
+          name: quran-rooms-1.0.12-arm64
+          path: quran-rooms-1.0.12-arm64.apk
+      - name: publish release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v1.0.12
+          name: quran-rooms 1.0.12
+          files: quran-rooms-1.0.12-arm64.apk
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
