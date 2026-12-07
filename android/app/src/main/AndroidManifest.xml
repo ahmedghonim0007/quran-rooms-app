@@ -34,7 +34,7 @@
                 <action android:name="android.intent.action.VIEW"/>
                 <category android:name="android.intent.category.DEFAULT"/>
                 <category android:name="android.intent.category.BROWSABLE"/>
-                <data android:scheme="https" android:host="ghonim-dml.pages.dev" android:pathPrefix="/app"/>
+                <data android:scheme="https" android:host="ghonim-dml.pages.dev" android:pathPrefix="/open"/>
             </intent-filter>
             <!-- Fallback for anything that cannot use App Links. -->
             <intent-filter>
