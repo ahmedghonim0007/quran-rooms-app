@@ -1854,17 +1854,25 @@ class _DiscPainter extends CustomPainter {
         ).createShader(Rect.fromCircle(center: o, radius: r)),
     );
 
+    final lr = r * 0.37;
+    // Grooves: few and widely spaced, so they stay clean concentric rings at
+    // 48 px instead of aliasing into a woven texture.
+    final gIn = lr + 2.8, gOut = r - 3.0;
     final g = Paint()
       ..style = PaintingStyle.stroke
-      ..strokeWidth = .6
-      ..color = groove.withValues(alpha: .34);
-    for (var i = 0; i < 9; i++) {
-      final rr = r * (0.46 + i * 0.055);
-      if (rr >= r) break;
-      c.drawCircle(o, rr, g);
+      ..strokeWidth = .8
+      ..color = groove.withValues(alpha: .22);
+    for (var i = 0; i < 6; i++) {
+      c.drawCircle(o, gIn + (gOut - gIn) * (i / 5), g);
+    }
+    final gLight = Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = .7
+      ..color = Colors.white.withValues(alpha: .05);
+    for (var i = 0; i < 5; i++) {
+      c.drawCircle(o, gIn + (gOut - gIn) * ((i + .5) / 5), gLight);
     }
 
-    final lr = r * 0.37;
     c.drawCircle(o, lr, Paint()..color = label);
     c.drawCircle(o, lr, Paint()..style = PaintingStyle.stroke..strokeWidth = 1..color = Colors.black.withValues(alpha: .12));
 
@@ -1874,9 +1882,11 @@ class _DiscPainter extends CustomPainter {
       Paint()..color = hole.withValues(alpha: .50)..strokeWidth = 1.2..strokeCap = StrokeCap.round,
     );
 
+    c.drawCircle(o, lr + 2, Paint()..style = PaintingStyle.stroke..strokeWidth = .8..color = label.withValues(alpha: .40));
     c.drawCircle(o, r * 0.075, Paint()..color = hole);
     c.drawCircle(o, r * 0.075, Paint()..style = PaintingStyle.stroke..strokeWidth = .8..color = Colors.black.withValues(alpha: .25));
-    c.drawCircle(o, r - .5, Paint()..style = PaintingStyle.stroke..strokeWidth = 1..color = groove.withValues(alpha: .55));
+    c.drawCircle(o, r - .6, Paint()..style = PaintingStyle.stroke..strokeWidth = 1.1..color = groove.withValues(alpha: .55));
+    c.drawCircle(o, r - 2.2, Paint()..style = PaintingStyle.stroke..strokeWidth = .6..color = groove.withValues(alpha: .28));
   }
 
   @override
@@ -1893,12 +1903,28 @@ class _SheenPainter extends CustomPainter {
       r,
       Paint()
         ..shader = RadialGradient(
-          center: const Alignment(-.50, -.62),
-          radius: .95,
-          colors: [Colors.white.withValues(alpha: .18), Colors.white.withValues(alpha: .02), Colors.black.withValues(alpha: .18)],
-          stops: const [0, .42, 1],
+          center: const Alignment(-.45, -.55),
+          radius: .92,
+          colors: [Colors.white.withValues(alpha: .10), Colors.white.withValues(alpha: .02), Colors.black.withValues(alpha: .30)],
+          stops: const [0, .34, 1],
         ).createShader(Rect.fromCircle(center: o, radius: r)),
     );
+    // A soft diagonal band of light across the grooves, the way a record
+    // catches a lamp. Kept wide and faint so it never reads as chrome.
+    c.save();
+    c.clipPath(Path()..addOval(Rect.fromCircle(center: o, radius: r - .8)));
+    c.drawCircle(
+      o,
+      r,
+      Paint()
+        ..shader = const LinearGradient(
+          begin: Alignment(-1, -.45),
+          end: Alignment(.7, .95),
+          colors: [Color(0x00FFFFFF), Color(0x14FFFFFF), Color(0x00FFFFFF)],
+          stops: [0, .44, 1],
+        ).createShader(Rect.fromCircle(center: o, radius: r)),
+    );
+    c.restore();
   }
 
   @override
@@ -1931,12 +1957,15 @@ class MiniPlayer extends StatelessWidget {
                 end: Alignment.bottomCenter,
                 colors: [p.raised, Color.alphaBlend(p.bg.withValues(alpha: .35), p.raised)],
               ),
-              borderRadius: BorderRadius.circular(22),
-              border: Border.all(color: p.line(.10)),
-              boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: .18), blurRadius: 18, offset: const Offset(0, 6))],
+              borderRadius: BorderRadius.circular(24),
+              border: Border.all(color: p.line(.13)),
+              boxShadow: [
+                BoxShadow(color: Colors.black.withValues(alpha: .26), blurRadius: 26, offset: const Offset(0, 10)),
+                BoxShadow(color: Colors.black.withValues(alpha: .12), blurRadius: 4, offset: const Offset(0, 1)),
+              ],
             ),
             child: Padding(
-              padding: const EdgeInsets.fromLTRB(12, 9, 10, 8),
+              padding: const EdgeInsets.fromLTRB(13, 11, 11, 10),
               child: Column(mainAxisSize: MainAxisSize.min, children: [
                 Row(crossAxisAlignment: CrossAxisAlignment.center, children: [
                   IconButton(
@@ -1946,33 +1975,38 @@ class MiniPlayer extends StatelessWidget {
                     constraints: const BoxConstraints(minWidth: 26, minHeight: 26),
                     icon: Icon(Icons.close_rounded, color: p.dim, size: 17),
                   ),
-                  const SizedBox(width: 2),
+                  const SizedBox(width: 4),
                   Expanded(
                     child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
                       MarqueeText(
                         t.title,
-                        style: TextStyle(fontWeight: FontWeight.w700, fontSize: 13.5, height: 1.25, letterSpacing: .1, color: p.text),
+                        style: TextStyle(fontWeight: FontWeight.w700, fontSize: 14, height: 1.18, color: p.text),
                       ),
-                      const SizedBox(height: 2),
+                      const SizedBox(height: 3),
                       Text(
                         audio.error ?? t.sub,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
-                        style: TextStyle(fontSize: 11, height: 1.2, color: audio.error != null ? p.accent : p.text2),
+                        style: TextStyle(
+                          fontSize: 11.5,
+                          height: 1.15,
+                          fontWeight: FontWeight.w500,
+                          color: audio.error != null ? p.accent : p.text2.withValues(alpha: .92),
+                        ),
                       ),
                     ]),
                   ),
-                  const SizedBox(width: 10),
+                  const SizedBox(width: 12),
                   SpinDisc(
                     spinning: audio.playing && !audio.loading,
                     disc: Color.alphaBlend(Colors.black.withValues(alpha: .62), p.raised),
                     label: p.accent,
                     groove: p.line(.10),
                     hole: p.bg,
-                    size: 44,
+                    size: 48,
                   ),
                 ]),
-                const SizedBox(height: 2),
+                const SizedBox(height: 5),
                 StreamBuilder<Duration>(
                   stream: audio.pos,
                   builder: (_, snap) {
@@ -1980,8 +2014,8 @@ class MiniPlayer extends StatelessWidget {
                     final max = maxMs <= 0 ? 1.0 : maxMs;
                     final value = pos.inMilliseconds.toDouble().clamp(0.0, max);
                     return Row(children: [
-                      Text(_clock(pos), style: TextStyle(fontSize: 10.5, color: p.text2, fontFeatures: const [ui.FontFeature.tabularFigures()])),
-                      const SizedBox(width: 8),
+                      Text(_clock(pos), style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.w600, color: p.text2, fontFeatures: const [ui.FontFeature.tabularFigures()])),
+                      const SizedBox(width: 10),
                       Expanded(
                         child: _SeekBar(
                           value: maxMs <= 0 ? 0 : value,
@@ -1991,12 +2025,12 @@ class MiniPlayer extends StatelessWidget {
                           onSeek: maxMs <= 0 ? null : (v) => audio.seek(Duration(milliseconds: v.round())),
                         ),
                       ),
-                      const SizedBox(width: 8),
-                      Text(_clock(total), style: TextStyle(fontSize: 10.5, color: p.text2, fontFeatures: const [ui.FontFeature.tabularFigures()])),
+                      const SizedBox(width: 10),
+                      Text(_clock(total), style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.w600, color: p.text2, fontFeatures: const [ui.FontFeature.tabularFigures()])),
                     ]);
                   },
                 ),
-                const SizedBox(height: 6),
+                const SizedBox(height: 9),
                 Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
                   _BarIcon(icon: Icons.shuffle_rounded, color: audio.shuffle ? p.accent : p.dim, size: 19, onTap: audio.toggleShuffle),
                   _BarIcon(icon: Icons.replay_10_rounded, color: p.icon, size: 20, onTap: () => audio.seekBy(const Duration(seconds: -10))),
@@ -2011,7 +2045,10 @@ class MiniPlayer extends StatelessWidget {
                             decoration: BoxDecoration(
                               color: p.accent,
                               shape: BoxShape.circle,
-                              boxShadow: [BoxShadow(color: p.accent.withValues(alpha: .30), blurRadius: 14, spreadRadius: 1)],
+                              boxShadow: [
+                                BoxShadow(color: p.accent.withValues(alpha: .34), blurRadius: 18, spreadRadius: 1),
+                                BoxShadow(color: Colors.black.withValues(alpha: .20), blurRadius: 6, offset: const Offset(0, 2)),
+                              ],
                             ),
                             child: Icon(audio.playing ? Icons.pause_rounded : Icons.play_arrow_rounded, color: p.onAccent, size: 27),
                           ),
@@ -2100,7 +2137,7 @@ class _BarIcon extends StatelessWidget {
   Widget build(BuildContext context) => InkResponse(
         onTap: onTap,
         radius: 22,
-        child: SizedBox(width: 38, height: 40, child: Icon(icon, color: color, size: size)),
+        child: SizedBox(width: 36, height: 40, child: Icon(icon, color: color, size: size)),
       );
 }
 
