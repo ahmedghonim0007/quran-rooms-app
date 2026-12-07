@@ -6,6 +6,7 @@ class Peer {
   final String id;
   String name;
   bool connected = true;
+  double level = 0;
 }
 
 class VoiceRoom extends ChangeNotifier {
@@ -22,6 +23,11 @@ class VoiceRoom extends ChangeNotifier {
   final List<String> chat = [];
   String status = 'down';
   bool mic = false;
+  String micPerm = 'unknown';
+  String lastError = '';
+  double localLevel = 0;
+  String get myId => 'stub000000';
+  List<MapEntry<String, String>> get debugRows => const [];
   Future<void> connect() async { notifyListeners(); }
   Future<bool> setMic(bool on) async { mic = on; notifyListeners(); return true; }
   void sendChat(String t) { chat.add('أنت: $t'); notifyListeners(); }

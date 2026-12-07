@@ -43,16 +43,16 @@ jobs:
       - name: rename
         run: |
           ls -l build/app/outputs/flutter-apk/
-          cp build/app/outputs/flutter-apk/app-release.apk quran-rooms-1.0.17-arm64.apk
+          cp build/app/outputs/flutter-apk/app-release.apk quran-rooms-1.0.18-arm64.apk
       - uses: actions/upload-artifact@v4
         with:
-          name: quran-rooms-1.0.17-arm64
-          path: quran-rooms-1.0.17-arm64.apk
+          name: quran-rooms-1.0.18-arm64
+          path: quran-rooms-1.0.18-arm64.apk
       - name: publish release
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: v1.0.17
-          name: quran-rooms 1.0.17
-          files: quran-rooms-1.0.17-arm64.apk
+          tag_name: v1.0.18
+          name: quran-rooms 1.0.18
+          files: quran-rooms-1.0.18-arm64.apk
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

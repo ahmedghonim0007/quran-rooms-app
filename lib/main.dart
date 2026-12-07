@@ -1534,6 +1534,34 @@ class _RoomPageState extends State<RoomPage> {
     ));
   }
 
+  void showDebug() {
+    final p = context.p;
+    showModalBottomSheet(context: context, backgroundColor: p.bg, builder: (c) {
+      final rows = vr.debugRows;
+      return SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(18, 18, 18, 18),
+          child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Text('تشخيص الغرفة', style: TextStyle(color: p.text, fontSize: 15, fontWeight: FontWeight.w700)),
+            const SizedBox(height: 4),
+            Text('صوّر الشاشة دي وابعتلي الصورة لو الصوت مش شغال', style: TextStyle(color: p.dim, fontSize: 11)),
+            const SizedBox(height: 12),
+            for (final r in rows)
+              Padding(
+                padding: const EdgeInsets.only(bottom: 7),
+                child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  SizedBox(width: 118, child: Text(r.key, style: TextStyle(color: p.text2, fontSize: 12))),
+                  Expanded(child: Text(r.value, style: TextStyle(color: p.text, fontSize: 12))),
+                ]),
+              ),
+            const SizedBox(height: 10),
+            Text('كود الغرفة: ${widget.code} · أنت: ${vr.myId.substring(0, 6)}', style: TextStyle(color: p.dim, fontSize: 10.5)),
+          ]),
+        ),
+      );
+    });
+  }
+
   void send() {
     final t = msg.text.trim();
     if (t.isEmpty) return;
@@ -1551,7 +1579,9 @@ class _RoomPageState extends State<RoomPage> {
       body: Backdrop(
         child: SafeArea(
           child: Column(children: [
-            TopBar(
+            GestureDetector(
+              onLongPress: showDebug,
+              child: TopBar(
               title: widget.name,
               sub: '${widget.type} · ${names.length}/${widget.cap}',
               back: true,
@@ -1562,6 +1592,7 @@ class _RoomPageState extends State<RoomPage> {
                   Clipboard.setData(ClipboardData(text: 'https://quran-rooms-signal.ahmedghonim0007.workers.dev/room/${widget.code}'));
                   ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('تم نسخ رابط الغرفة')));
                 },
+              ),
               ),
             ),
             if (bn != null)
@@ -1627,6 +1658,20 @@ class _RoomPageState extends State<RoomPage> {
                         overflow: TextOverflow.ellipsis,
                         style: TextStyle(fontSize: 9.5, color: i < names.length ? p.text2 : p.dim),
                       ),
+                      if (i > 0 && i - 1 < peerList.length)
+                        Padding(
+                          padding: const EdgeInsets.only(top: 2),
+                          child: Container(
+                            width: 34,
+                            height: 2.5,
+                            decoration: BoxDecoration(color: p.line(.12), borderRadius: BorderRadius.circular(2)),
+                            child: FractionallySizedBox(
+                              alignment: AlignmentDirectional.centerStart,
+                              widthFactor: peerList[i - 1].connected ? peerList[i - 1].level.clamp(0.0, 1.0).toDouble() : 0.0,
+                              child: Container(decoration: BoxDecoration(color: p.accent, borderRadius: BorderRadius.circular(2))),
+                            ),
+                          ),
+                        ),
                     ]),
                 ],
               ),
@@ -1664,19 +1709,37 @@ class _RoomPageState extends State<RoomPage> {
               ]),
             ),
             if (vr.echoWidget != null) vr.echoWidget!,
+            if (!vr.mic)
+              Padding(
+                padding: const EdgeInsets.only(bottom: 6),
+                child: Text('اضغط المايك عشان صوتك يوصل للغرفة', style: TextStyle(fontSize: 10.5, color: p.dim)),
+              ),
             Padding(
               padding: const EdgeInsets.fromLTRB(12, 0, 12, 10),
               child: Row(children: [
-                InkWell(
-                  onTap: toggleMic,
-                  customBorder: const CircleBorder(),
-                  child: Container(
-                    width: 50,
-                    height: 50,
-                    decoration: BoxDecoration(shape: BoxShape.circle, color: vr.mic ? p.accent : p.raised, border: Border.all(color: p.line(.12))),
-                    child: Icon(vr.mic ? Icons.mic_rounded : Icons.mic_off_rounded, color: vr.mic ? p.onAccent : p.icon),
+                Column(mainAxisSize: MainAxisSize.min, children: [
+                  InkWell(
+                    onTap: toggleMic,
+                    customBorder: const CircleBorder(),
+                    child: Container(
+                      width: 50,
+                      height: 50,
+                      decoration: BoxDecoration(shape: BoxShape.circle, color: vr.mic ? p.accent : p.raised, border: Border.all(color: p.line(.12))),
+                      child: Icon(vr.mic ? Icons.mic_rounded : Icons.mic_off_rounded, color: vr.mic ? p.onAccent : p.icon),
+                    ),
                   ),
-                ),
+                  const SizedBox(height: 4),
+                  Container(
+                    width: 44,
+                    height: 3,
+                    decoration: BoxDecoration(color: p.line(.12), borderRadius: BorderRadius.circular(2)),
+                    child: FractionallySizedBox(
+                      alignment: AlignmentDirectional.centerStart,
+                      widthFactor: vr.mic ? vr.localLevel.clamp(0.03, 1.0).toDouble() : 0.0,
+                      child: Container(decoration: BoxDecoration(color: p.accent, borderRadius: BorderRadius.circular(2))),
+                    ),
+                  ),
+                ]),
                 const SizedBox(width: 8),
                 Expanded(
                   child: TextField(
@@ -2301,7 +2364,7 @@ class _ProfilePageState extends State<ProfilePage> {
                     ]),
                   ),
               const SizedBox(height: 18),
-              Center(child: Text('غرف التلاوة · الإصدار 1.0.17', style: TextStyle(fontSize: 10, color: p.dim))),
+              Center(child: Text('غرف التلاوة · الإصدار 1.0.18', style: TextStyle(fontSize: 10, color: p.dim))),
             ]),
           ),
         ),
@@ -2386,7 +2449,7 @@ class _SettingsPageState extends State<SettingsPage> {
         title: const Text('عن التطبيق'),
         content: SingleChildScrollView(
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text('غرف التلاوة · الإصدار 1.0.17', style: TextStyle(fontSize: 12.5, color: p.text)),
+            Text('غرف التلاوة · الإصدار 1.0.18', style: TextStyle(fontSize: 12.5, color: p.text)),
             const SizedBox(height: 10),
             Text('التلاوات من mp3quran.net، والأذان من ويكيميديا كومنز وأرشيف الإنترنت، والابتهالات من أرشيف الإنترنت:', style: TextStyle(fontSize: 11.5, color: p.text2)),
             const SizedBox(height: 8),
@@ -2452,7 +2515,7 @@ class _SettingsPageState extends State<SettingsPage> {
                     ListTile(
                       leading: Icon(Icons.info_outline_rounded, color: p.icon),
                       title: Text('عن التطبيق', style: TextStyle(color: p.text, fontWeight: FontWeight.w700)),
-                      subtitle: Text('الإصدار 1.0.17', style: TextStyle(color: p.text2, fontSize: 11.5)),
+                      subtitle: Text('الإصدار 1.0.18', style: TextStyle(color: p.text2, fontSize: 11.5)),
                       trailing: Icon(Icons.chevron_left_rounded, color: p.text2),
                       onTap: about,
                     ),
