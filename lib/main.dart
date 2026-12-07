@@ -41,7 +41,7 @@ String get userName => (prefs?.getString('name') ?? '').trim();
 
 /// The build this app is. A session signed in on an older build is dropped,
 /// so updating the app always lands on the sign-in page.
-const int kBuildCode = 2069;
+const int kBuildCode = 2070;
 // Web application OAuth client of project sakin-app-517017. Android's Google
 // sign-in (google_sign_in 7.x / Credential Manager) requires it as serverClientId.
 const String kWebClientId = '329144194054-n1v52j43ho4mvn19tjdb0u2sef9g44ov.apps.googleusercontent.com';
@@ -260,15 +260,15 @@ class App extends StatelessWidget {
         builder: (_, i, __) => MaterialApp(
           debugShowCheckedModeBanner: false,
           title: t('سكون'),
-          locale: Locale(isArabic ? 'ar' : 'en'),
-          supportedLocales: const [Locale('ar'), Locale('en')],
+          locale: Locale(isArabic ? 'ar' : (kRtl.contains(gLang) ? gLang : 'en')),
+          supportedLocales: const [Locale('ar'), Locale('en'), Locale('ur'), Locale('fa')],
           localizationsDelegates: const [
             GlobalMaterialLocalizations.delegate,
             GlobalWidgetsLocalizations.delegate,
             GlobalCupertinoLocalizations.delegate,
           ],
           builder: (c, w) => Directionality(
-            textDirection: isArabic ? TextDirection.rtl : TextDirection.ltr,
+            textDirection: isRtl ? TextDirection.rtl : TextDirection.ltr,
             child: DefaultTextStyle(
               style: TextStyle(color: kPalettes[i].text, fontSize: 14, height: 1.5),
               child: w!,
@@ -2202,7 +2202,7 @@ class _ProfilePageState extends State<ProfilePage> {
                 ]),
               ),
               const SizedBox(height: 18),
-              Center(child: Text((t('سكون') + ' · ' + t('الإصدار') + ' 1.0.65'), style: TextStyle(fontSize: 10, color: p.dim))),
+              Center(child: Text((t('سكون') + ' · ' + t('الإصدار') + ' 1.0.70'), style: TextStyle(fontSize: 10, color: p.dim))),
             ]),
           ),
         ),
@@ -2536,7 +2536,7 @@ class _SettingsPageState extends State<SettingsPage> {
         title: Text(t('عن التطبيق')),
         content: SingleChildScrollView(
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text((t('سكون') + ' · ' + t('الإصدار') + ' 1.0.65'), style: TextStyle(fontSize: 12.5, color: p.text)),
+            Text((t('سكون') + ' · ' + t('الإصدار') + ' 1.0.70'), style: TextStyle(fontSize: 12.5, color: p.text)),
             const SizedBox(height: 10),
             Text(t('التلاوات من mp3quran.net، والأذان من ويكيميديا كومنز وأرشيف الإنترنت، والابتهالات من أرشيف الإنترنت:'), style: TextStyle(fontSize: 11.5, color: p.text2)),
             const SizedBox(height: 8),
@@ -2618,7 +2618,7 @@ class _SettingsPageState extends State<SettingsPage> {
                     ListTile(
                       leading: Icon(Icons.info_outline_rounded, color: p.icon),
                       title: Text(t('عن التطبيق'), style: TextStyle(color: p.text, fontWeight: FontWeight.w700)),
-                      subtitle: Text((t('الإصدار') + ' 1.0.65'), style: TextStyle(color: p.text2, fontSize: 11.5)),
+                      subtitle: Text((t('الإصدار') + ' 1.0.70'), style: TextStyle(color: p.text2, fontSize: 11.5)),
                       trailing: Icon(Icons.chevron_left_rounded, color: p.text2),
                       onTap: about,
                     ),

@@ -5,6 +5,7 @@
 /// no translation yet falls back to Arabic, so nothing ever disappears.
 import 'package:flutter/foundation.dart';
 
+import 'i18n_more.dart';
 import 'langs.dart';
 
 String gLang = 'ar';
@@ -21,10 +22,27 @@ String langName(String code) {
 
 bool get isArabic => gLang == 'ar';
 
-String t(String ar) => gLang == 'ar' ? ar : (kEn[ar] ?? ar);
+/// The languages with a full translation map, in the order they were added.
+const List<String> kTranslated = <String>['en', 'tr', 'ur', 'id', 'fr', 'de', 'bn', 'ru', 'es', 'fa', 'ms', 'sw', 'ha', 'pt', 'zh'];
+
+String t(String ar) {
+  if (gLang == 'ar') return ar;
+  final en = kEn[ar];
+  if (en == null) return ar;
+  final v = kMore[gLang]?[en];
+  return (v != null && v.isNotEmpty) ? v : en;
+}
+
+/// Right-to-left languages the app can display.
+const Set<String> kRtl = <String>{'ar', 'ur', 'fa'};
+bool get isRtl => kRtl.contains(gLang);
 
 /// For strings that carry values, where the key cannot be the final text.
-String tt(String ar, String en) => gLang == 'ar' ? ar : en;
+String tt(String ar, String en) {
+  if (gLang == 'ar') return ar;
+  final v = kMore[gLang]?[en];
+  return (v != null && v.isNotEmpty) ? v : en;
+}
 
 const Map<String, String> kEn = <String, String>{
   'سكون': 'Sakin',
