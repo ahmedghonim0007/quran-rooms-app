@@ -247,7 +247,8 @@ class _ReelsPageState extends State<ReelsPage> {
       pool = List<Reel>.from(_all);
     }
     while (out.length < n) {
-      var fresh = pool.where((r) => !_seen.contains(r.id) && r.id != cur).toList();
+      final inQueue = _queue.map((r) => r.id).toSet();
+      var fresh = pool.where((r) => !_seen.contains(r.id) && r.id != cur && !inQueue.contains(r.id)).toList();
       if (fresh.isEmpty) {
         _seen.clear();
         fresh = pool.where((r) => r.id != cur).toList();
@@ -264,7 +265,8 @@ class _ReelsPageState extends State<ReelsPage> {
   }
 
   void _extend() {
-    final more = _batch(12);
+    final inQueue = _queue.map((r) => r.id).toSet();
+    final more = _batch(12).where((r) => !inQueue.contains(r.id)).toList();
     if (more.isEmpty) return;
     setState(() => _queue = [..._queue, ...more]);
   }
