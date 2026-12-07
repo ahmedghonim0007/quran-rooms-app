@@ -29,7 +29,7 @@ String get userName => (prefs?.getString('name') ?? '').trim();
 
 /// The build this app is. A session signed in on an older build is dropped,
 /// so updating the app always lands on the sign-in page.
-const int kBuildCode = 2045;
+const int kBuildCode = 2046;
 // Web application OAuth client of project sakin-app-517017. Android's Google
 // sign-in (google_sign_in 7.x / Credential Manager) requires it as serverClientId.
 const String kWebClientId = '329144194054-n1v52j43ho4mvn19tjdb0u2sef9g44ov.apps.googleusercontent.com';
@@ -509,10 +509,15 @@ class _GoogleGatePageState extends State<GoogleGatePage> {
                       borderRadius: BorderRadius.circular(24),
                       border: Border.all(color: p.raised),
                     ),
-                    child: Image.asset('assets/mark_dark.png', width: 46, height: 46, filterQuality: FilterQuality.high),
+                    child: ClipRRect(
+                      borderRadius: BorderRadius.circular(20),
+                      child: Image.asset('assets/app_icon.png', width: 84, height: 84, filterQuality: FilterQuality.high),
+                    ),
                   ),
                   const SizedBox(height: 18),
                   Text('سكون', style: TextStyle(fontSize: 26, fontWeight: FontWeight.w800, color: p.text)),
+                  const SizedBox(height: 4),
+                  Text('كل ما يحتاجه المسلم', style: TextStyle(fontSize: 13, color: p.text2)),
                   const SizedBox(height: 6),
                   Text('ادخل بحساب جوجل عشان تكمّل',
                       style: TextStyle(fontSize: 13.5, color: p.text2), textAlign: TextAlign.center),
@@ -1568,7 +1573,7 @@ class _ProfilePageState extends State<ProfilePage> {
                 ]),
               ),
               const SizedBox(height: 18),
-              Center(child: Text('سكون · الإصدار 1.0.45', style: TextStyle(fontSize: 10, color: p.dim))),
+              Center(child: Text('سكون · الإصدار 1.0.46', style: TextStyle(fontSize: 10, color: p.dim))),
             ]),
           ),
         ),
@@ -1653,7 +1658,7 @@ class _SettingsPageState extends State<SettingsPage> {
         title: const Text('عن التطبيق'),
         content: SingleChildScrollView(
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text('سكون · الإصدار 1.0.45', style: TextStyle(fontSize: 12.5, color: p.text)),
+            Text('سكون · الإصدار 1.0.46', style: TextStyle(fontSize: 12.5, color: p.text)),
             const SizedBox(height: 10),
             Text('التلاوات من mp3quran.net، والأذان من ويكيميديا كومنز وأرشيف الإنترنت، والابتهالات من أرشيف الإنترنت:', style: TextStyle(fontSize: 11.5, color: p.text2)),
             const SizedBox(height: 8),
@@ -1727,7 +1732,7 @@ class _SettingsPageState extends State<SettingsPage> {
                     ListTile(
                       leading: Icon(Icons.info_outline_rounded, color: p.icon),
                       title: Text('عن التطبيق', style: TextStyle(color: p.text, fontWeight: FontWeight.w700)),
-                      subtitle: Text('الإصدار 1.0.45', style: TextStyle(color: p.text2, fontSize: 11.5)),
+                      subtitle: Text('الإصدار 1.0.46', style: TextStyle(color: p.text2, fontSize: 11.5)),
                       trailing: Icon(Icons.chevron_left_rounded, color: p.text2),
                       onTap: about,
                     ),
