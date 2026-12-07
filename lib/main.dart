@@ -1466,7 +1466,24 @@ class _RoomPageState extends State<RoomPage> {
       case 'full':
         return 'الغرفة ممتلئة';
     }
+    if (vr.status == 'online' && !vr.relay) {
+      return 'متصل، بس مفيش سيرفر تتابع: الصوت مش مضمون على بيانات الموبايل';
+    }
     return null;
+  }
+
+  Future<void> selfTest() async {
+    final err = await vr.startSelfEcho();
+    if (!mounted) return;
+    if (err != null) {
+      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('مش قادر أفتح الميكروفون')));
+      return;
+    }
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+      content: const Text('اتكلم دلوقتي: هتسمع صوتك راجع'),
+      duration: const Duration(seconds: 14),
+      action: SnackBarAction(label: 'إيقاف', onPressed: vr.stopSelfEcho),
+    ));
   }
 
   void send() {
@@ -1573,12 +1590,21 @@ class _RoomPageState extends State<RoomPage> {
                     ),
             ),
             Center(
-              child: TextButton.icon(
-                onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => ReportPage(room: widget.name))),
-                icon: Icon(Icons.flag_outlined, size: 15, color: p.dim),
-                label: Text('عندك مشكلة؟ بلّغ عن الغرفة', style: TextStyle(fontSize: 11, color: p.dim)),
-              ),
+              child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+                TextButton.icon(
+                  onPressed: selfTest,
+                  icon: Icon(Icons.hearing_rounded, size: 15, color: p.dim),
+                  label: Text('جرّب الصوت', style: TextStyle(fontSize: 11, color: p.dim)),
+                ),
+                const SizedBox(width: 10),
+                TextButton.icon(
+                  onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => ReportPage(room: widget.name))),
+                  icon: Icon(Icons.flag_outlined, size: 15, color: p.dim),
+                  label: Text('بلّغ عن الغرفة', style: TextStyle(fontSize: 11, color: p.dim)),
+                ),
+              ]),
             ),
+            if (vr.echoWidget != null) vr.echoWidget!,
             Padding(
               padding: const EdgeInsets.fromLTRB(12, 0, 12, 10),
               child: Row(children: [
@@ -2216,7 +2242,7 @@ class _ProfilePageState extends State<ProfilePage> {
                     ]),
                   ),
               const SizedBox(height: 18),
-              Center(child: Text('غرف التلاوة · الإصدار 1.0.13', style: TextStyle(fontSize: 10, color: p.dim))),
+              Center(child: Text('غرف التلاوة · الإصدار 1.0.14', style: TextStyle(fontSize: 10, color: p.dim))),
             ]),
           ),
         ),
@@ -2301,7 +2327,7 @@ class _SettingsPageState extends State<SettingsPage> {
         title: const Text('عن التطبيق'),
         content: SingleChildScrollView(
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text('غرف التلاوة · الإصدار 1.0.13', style: TextStyle(fontSize: 12.5, color: p.text)),
+            Text('غرف التلاوة · الإصدار 1.0.14', style: TextStyle(fontSize: 12.5, color: p.text)),
             const SizedBox(height: 10),
             Text('التلاوات من mp3quran.net، والأذان من ويكيميديا كومنز وأرشيف الإنترنت، والابتهالات من أرشيف الإنترنت:', style: TextStyle(fontSize: 11.5, color: p.text2)),
             const SizedBox(height: 8),
@@ -2367,7 +2393,7 @@ class _SettingsPageState extends State<SettingsPage> {
                     ListTile(
                       leading: Icon(Icons.info_outline_rounded, color: p.icon),
                       title: Text('عن التطبيق', style: TextStyle(color: p.text, fontWeight: FontWeight.w700)),
-                      subtitle: Text('الإصدار 1.0.13', style: TextStyle(color: p.text2, fontSize: 11.5)),
+                      subtitle: Text('الإصدار 1.0.14', style: TextStyle(color: p.text2, fontSize: 11.5)),
                       trailing: Icon(Icons.chevron_left_rounded, color: p.text2),
                       onTap: about,
                     ),

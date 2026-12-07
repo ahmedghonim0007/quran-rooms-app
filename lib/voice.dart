@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'dart:io';
 import 'dart:math';
 import 'package:flutter/foundation.dart';
+import 'package:flutter/widgets.dart';
 import 'package:flutter_webrtc/flutter_webrtc.dart';
 
 const String kSignal = 'wss://quran-rooms-signal.ahmedghonim0007.workers.dev';
@@ -31,12 +32,27 @@ class VoiceRoom extends ChangeNotifier {
   bool mic = false;
   Timer? _ping;
 
-  static Map<String, dynamic> _iceServers = {
-    'iceServers': [
-      {'urls': 'stun:stun.l.google.com:19302'},
-      {'urls': 'stun:stun.cloudflare.com:3478'},
-    ]
-  };
+  /// Baked-in relay, used when the Worker's /turn call fails. Free metered.ca tier;
+  /// the Worker stays the source of truth so these can be rotated without a new APK.
+  static const List<Map<String, dynamic>> kBakedIce = [
+    {'urls': 'stun:stun.relay.metered.ca:80'},
+    {
+      'urls': [
+        'turn:global.relay.metered.ca:80',
+        'turn:global.relay.metered.ca:80?transport=tcp',
+        'turn:global.relay.metered.ca:443',
+        'turns:global.relay.metered.ca:443?transport=tcp',
+      ],
+      'username': '2ed16f742add00520f4f5da2',
+      'credential': 'dULBVch9bSPpLIhA',
+    },
+  ];
+
+  static Map<String, dynamic> _iceServers = {'iceServers': kBakedIce};
+
+  /// True when the ICE list in use carries a TURN entry, i.e. audio can be relayed
+  /// on carrier NAT. False means STUN only, which is the mobile-data failure case.
+  bool relay = false;
 
   static List<Map<String, dynamic>>? _iceCache;
 
@@ -53,10 +69,7 @@ class VoiceRoom extends ChangeNotifier {
       final out = list.whereType<Map<String, dynamic>>().toList();
       if (out.isNotEmpty) return _iceCache = out;
     } catch (_) {}
-    return _iceCache = const [
-      {'urls': 'stun:stun.l.google.com:19302'},
-      {'urls': 'stun:stun.cloudflare.com:3478'},
-    ];
+    return _iceCache = kBakedIce;
   }
 
   Future<void> connect() async {
@@ -65,6 +78,7 @@ class VoiceRoom extends ChangeNotifier {
     try {
       final servers = await _ice();
       _iceServers = {'iceServers': servers};
+      relay = servers.any((e) => e.toString().contains('turn:') || e.toString().contains('turns:'));
       final uri = '$kSignal/room/$code?id=$myId&name=${Uri.encodeQueryComponent(name)}&cap=$cap'
           '&room=${Uri.encodeQueryComponent(room)}&type=${Uri.encodeQueryComponent(type)}'
           '&gender=${Uri.encodeQueryComponent(gender)}&privacy=${Uri.encodeQueryComponent(privacy)}'
@@ -200,6 +214,88 @@ class VoiceRoom extends ChangeNotifier {
     } catch (_) {
       return false;
     }
+  }
+
+  RTCVideoRenderer? _echoView;
+  RTCPeerConnection? _echoA, _echoB;
+  MediaStream? _echoMic;
+
+  RTCVideoRenderer? get echoView => _echoView;
+
+  /// A 1x1 view that plays the echo stream; audio only, but it must be in the tree.
+  Widget? get echoWidget {
+    final v = _echoView;
+    if (v == null) return null;
+    return SizedBox(width: 1, height: 1, child: RTCVideoView(v));
+  }
+
+  /// Opens a throwaway peer connection that is forced to use the relay, so the
+  /// answer is about this phone's network, not about a lucky direct path.
+  Future<bool> probeRelay() async {
+    RTCPeerConnection? pc;
+    try {
+      final servers = await _ice();
+      pc = await createPeerConnection({'iceServers': servers, 'iceTransportPolicy': 'relay'});
+      final got = <String>[];
+      pc.onIceCandidate = (c) { if (c.candidate != null) got.add(c.candidate!); };
+      await pc.addTransceiver(kind: RTCRtpMediaType.RTCRtpMediaTypeAudio, init: RTCRtpTransceiverInit(direction: TransceiverDirection.SendRecv));
+      final o = await pc.createOffer();
+      await pc.setLocalDescription(o);
+      for (var i = 0; i < 16; i++) {
+        await Future<void>.delayed(const Duration(milliseconds: 500));
+        if (got.any((c) => c.contains('typ relay'))) return true;
+      }
+      return false;
+    } catch (_) {
+      return false;
+    } finally {
+      try { await pc?.close(); } catch (_) {}
+    }
+  }
+
+  /// His own mic back to him through the relay: proves mic, speaker and the relay
+  /// path without a second person. Returns null on success, or why it failed.
+  Future<String?> startSelfEcho() async {
+    await stopSelfEcho();
+    try {
+      final servers = await _ice();
+      relay = servers.any((e) => e.toString().contains('turn:') || e.toString().contains('turns:'));
+      _echoMic = await navigator.mediaDevices.getUserMedia({'audio': {'echoCancellation': true, 'noiseSuppression': true}, 'video': false});
+      final a = await createPeerConnection({'iceServers': servers});
+      final b = await createPeerConnection({'iceServers': servers});
+      _echoA = a;
+      _echoB = b;
+      final v = RTCVideoRenderer();
+      await v.initialize();
+      _echoView = v;
+      b.onTrack = (e) { if (e.streams.isNotEmpty) v.srcObject = e.streams.first; };
+      a.onIceCandidate = (c) { if (c.candidate != null) b.addCandidate(c); };
+      b.onIceCandidate = (c) { if (c.candidate != null) a.addCandidate(c); };
+      for (final t in _echoMic!.getAudioTracks()) { await a.addTrack(t, _echoMic!); }
+      final o = await a.createOffer();
+      await a.setLocalDescription(o);
+      await b.setRemoteDescription(o);
+      final ans = await b.createAnswer();
+      await b.setLocalDescription(ans);
+      await a.setRemoteDescription(ans);
+      notifyListeners();
+      return null;
+    } catch (e) {
+      await stopSelfEcho();
+      return 'mic';
+    }
+  }
+
+  Future<void> stopSelfEcho() async {
+    try { await _echoA?.close(); } catch (_) {}
+    try { await _echoB?.close(); } catch (_) {}
+    _echoA = null;
+    _echoB = null;
+    for (final t in _echoMic?.getTracks() ?? <MediaStreamTrack>[]) { try { await t.stop(); } catch (_) {} }
+    _echoMic = null;
+    try { _echoView?.srcObject = null; await _echoView?.dispose(); } catch (_) {}
+    _echoView = null;
+    notifyListeners();
   }
 
   void sendChat(String text) {

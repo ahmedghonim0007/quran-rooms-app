@@ -1,4 +1,5 @@
 import 'package:flutter/foundation.dart';
+import 'package:flutter/widgets.dart';
 
 class Peer {
   Peer(this.id, this.name);
@@ -7,6 +8,12 @@ class Peer {
 }
 
 class VoiceRoom extends ChangeNotifier {
+  bool relay = false;
+  Widget? get echoWidget => null;
+  Future<String?> startSelfEcho() async => 'stub';
+  Future<void> stopSelfEcho() async {}
+  Future<bool> probeRelay() async => false;
+
   VoiceRoom(this.code, this.name, this.cap, {String room = '', String type = 'قرآن', String gender = 'شباب', String privacy = 'عامة'});
   final String code, name;
   final int cap;
