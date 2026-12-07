@@ -16,7 +16,7 @@ android {
 
     packaging {
         jniLibs {
-            excludes += listOf("**/x86_64/**", "**/x86/**", "**/armeabi-v7a/**")
+            excludes += listOf("**/x86_64/**", "**/x86/**")
         }
     }
 
