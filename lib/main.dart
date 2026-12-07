@@ -41,7 +41,7 @@ String get userName => (prefs?.getString('name') ?? '').trim();
 
 /// The build this app is. A session signed in on an older build is dropped,
 /// so updating the app always lands on the sign-in page.
-const int kBuildCode = 2068;
+const int kBuildCode = 2069;
 // Web application OAuth client of project sakin-app-517017. Android's Google
 // sign-in (google_sign_in 7.x / Credential Manager) requires it as serverClientId.
 const String kWebClientId = '329144194054-n1v52j43ho4mvn19tjdb0u2sef9g44ov.apps.googleusercontent.com';
@@ -2179,7 +2179,7 @@ class _ProfilePageState extends State<ProfilePage> {
                 child: Column(children: [
                   ListTile(
                     leading: Icon(Icons.bookmark_rounded, color: p.icon),
-                    title: Text(t('أعجبتني'), style: TextStyle(color: p.text, fontWeight: FontWeight.w700)),
+                    title: Text(t('الفيديوهات المحفوظة'), style: TextStyle(color: p.text, fontWeight: FontWeight.w700)),
                     subtitle: Text(t('المقاطع التي حفظتها'), style: TextStyle(color: p.text2, fontSize: 11)),
                     trailing: Icon(Icons.chevron_left_rounded, color: p.text2),
                     onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const SavedReelsPage())),
@@ -2593,7 +2593,7 @@ class _SettingsPageState extends State<SettingsPage> {
                     Divider(height: 1, color: p.line(.08)),
                     ListTile(
                       leading: Icon(Icons.bookmark_rounded, color: p.icon),
-                      title: Text(t('أعجبتني'), style: TextStyle(color: p.text, fontWeight: FontWeight.w700)),
+                      title: Text(t('الفيديوهات المحفوظة'), style: TextStyle(color: p.text, fontWeight: FontWeight.w700)),
                       subtitle: Text(t('المقاطع التي حفظتها'), style: TextStyle(color: p.text2, fontSize: 11.5)),
                       trailing: Icon(Icons.chevron_left_rounded, color: p.text2),
                       onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const SavedReelsPage())),

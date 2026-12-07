@@ -115,6 +115,7 @@ const Map<String, String> kEn = <String, String>{
   'أنا': 'Me',
   'تم النسخ': 'Copied',
   'أعجبتني': 'Liked',
+  'الفيديوهات المحفوظة': 'Saved videos',
   'المقاطع التي حفظتها': 'Saved clips',
   'الإعدادات': 'Settings',
   'البلاغات والشكاوى': 'Reports',
@@ -159,10 +160,10 @@ const Map<String, String> kEn = <String, String>{
   'تشغيل الصوت': 'Unmute',
   'كتم الصوت': 'Mute',
   'إزالة المقطع؟': 'Remove this clip?',
-  'ستختفي من «أعجبتني» وتُحذف نسخها من الجهاز. لا تتأثر بقية المقاطع.':
+  'ستختفي من «الفيديوهات المحفوظة» وتُحذف نسخها من الجهاز. لا تتأثر بقية المقاطع.':
       'It will disappear from "Liked" and its copies will be deleted from your device. Other clips are not affected.',
   'إزالة': 'Remove',
-  'سيختفي من «أعجبتني» وتُحذف نسخته من الجهاز.':
+  'سيختفي من «الفيديوهات المحفوظة» وتُحذف نسخته من الجهاز.':
       'It will disappear from "Liked" and its copy will be deleted from your device.',
   'تحديد الكل': 'Select all',
   'لا يوجد شيء بعد.\nاضغط علامة الحفظ على يسار أي مقطع ليظهر هنا.':

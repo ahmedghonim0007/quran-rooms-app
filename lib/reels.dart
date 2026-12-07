@@ -104,6 +104,7 @@ class _ReelsPageState extends State<ReelsPage> {
   Map<String, int> _watchedAt = <String, int>{};
   static const _watchedAtKey = 'reels_watched_at_v1';
   Set<String> _liked = <String>{};
+  String _flashHeart = '';
   Set<String> _saved = <String>{};
 
   Future<void> _loadWatched() async {
@@ -480,25 +481,55 @@ class _ReelsPageState extends State<ReelsPage> {
     _toast(t('مقاطع جديدة'));
   }
 
-  /// The heart is the only save control: a liked clip goes into «أعجبتني» and
-  /// keeps its own copy of the video. No toast, no bar: the colour is the
-  /// feedback.
-  Future<void> _toggleFav(Reel r) async {
+  /// The heart only marks a like. It saves nothing: liking and saving are two
+  /// separate states with two separate lists.
+  Future<void> _toggleLike(Reel r) async {
     final on = !_liked.contains(r.id);
     setState(() {
       if (on) {
         _liked.add(r.id);
-        _saved.add(r.id);
       } else {
         _liked.remove(r.id);
-        _saved.remove(r.id);
       }
     });
     try {
       final p = await SharedPreferences.getInstance();
       await p.setStringList(_likedKey, _liked.toList());
+    } catch (_) {}
+  }
+
+  /// Double tap on the clip: a like, never an un-like.
+  Future<void> _likeByDoubleTap(Reel r) async {
+    if (_liked.contains(r.id)) return;
+    await _toggleLike(r);
+    if (mounted) setState(() => _flashHeart = r.id);
+    Future.delayed(const Duration(milliseconds: 700), () {
+      if (mounted && _flashHeart == r.id) setState(() => _flashHeart = '');
+    });
+  }
+
+  /// The bookmark is the save control: it puts the clip in «الفيديوهات
+  /// المحفوظة» and keeps its own copy of the video on the device.
+  Future<void> _toggleSave(Reel r) async {
+    final on = !_saved.contains(r.id);
+    setState(() {
+      if (on) {
+        _saved.add(r.id);
+      } else {
+        _saved.remove(r.id);
+      }
+    });
+    try {
+      final p = await SharedPreferences.getInstance();
       final list = p.getStringList(_savedKey) ?? <String>[];
       if (on) {
+        list.removeWhere((e) {
+          try {
+            return ((jsonDecode(e) as Map)['id'] ?? '') == r.id;
+          } catch (_) {
+            return false;
+          }
+        });
         list.add(jsonEncode({'id': r.id, 'title': r.title, 'src': r.src, 'section': r.section}));
       } else {
         list.removeWhere((e) {
@@ -691,8 +722,12 @@ class _ReelsPageState extends State<ReelsPage> {
             },
             onLongPress: () => _clipSheet(ctx, _queue[i]),
             onShare: () => _clipSheet(ctx, _queue[i]),
-            onLike: () => _toggleFav(_queue[i]),
+            onLike: () => _toggleLike(_queue[i]),
+            onDoubleTap: () => _likeByDoubleTap(_queue[i]),
+            onSave: () => _toggleSave(_queue[i]),
             liked: _liked.contains(_queue[i].id),
+            saved: _saved.contains(_queue[i].id),
+            flashHeart: _flashHeart == _queue[i].id,
             onRefresh: _shuffle,
             stalled: _stalledIds.contains(_queue[i].id),
           ),
@@ -702,12 +737,14 @@ class _ReelsPageState extends State<ReelsPage> {
 }
 
 class _ReelView extends StatelessWidget {
-  const _ReelView({required this.reel, required this.controller, required this.muted, required this.onTap, required this.onMute, required this.onLongPress, required this.onRefresh, required this.onShare, required this.onLike, required this.liked, required this.stalled});
+  const _ReelView({required this.reel, required this.controller, required this.muted, required this.onTap, required this.onMute, required this.onLongPress, required this.onRefresh, required this.onShare, required this.onLike, required this.onDoubleTap, required this.onSave, required this.liked, required this.saved, required this.flashHeart, required this.stalled});
   final Reel reel;
   final VideoPlayerController? controller;
   final bool muted;
-  final VoidCallback onTap, onMute, onLongPress, onRefresh, onShare, onLike;
+  final VoidCallback onTap, onMute, onLongPress, onRefresh, onShare, onLike, onDoubleTap, onSave;
   final bool liked;
+  final bool saved;
+  final bool flashHeart;
   final bool stalled;
 
   @override
@@ -734,7 +771,22 @@ class _ReelView extends StatelessWidget {
           )
         else
           const Center(child: CircularProgressIndicator(color: Colors.white54, strokeWidth: 2)),
-        GestureDetector(onTap: onTap, onLongPress: onLongPress, behavior: HitTestBehavior.opaque, child: const SizedBox.expand()),
+        GestureDetector(
+          onTap: onTap,
+          onDoubleTap: onDoubleTap,
+          onLongPress: onLongPress,
+          behavior: HitTestBehavior.opaque,
+          child: const SizedBox.expand(),
+        ),
+        if (flashHeart)
+          Center(
+            child: TweenAnimationBuilder<double>(
+              tween: Tween(begin: 0.6, end: 1.15),
+              duration: const Duration(milliseconds: 320),
+              builder: (c, v, child) => Transform.scale(scale: v, child: child),
+              child: const Icon(Icons.favorite_rounded, size: 110, color: Color(0xFFFF2D55)),
+            ),
+          ),
         if (ready && !c.value.isPlaying)
           Center(
             child: Container(
@@ -753,7 +805,8 @@ class _ReelView extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.center,
               children: [
                 _RailButton(icon: liked ? Icons.favorite_rounded : Icons.favorite_border_rounded, label: t('إعجاب'), active: liked, activeColor: const Color(0xFFFF2D55), onTap: onLike),
-
+                const SizedBox(height: 14),
+                _RailButton(icon: saved ? Icons.bookmark_rounded : Icons.bookmark_border_rounded, label: t('حفظ'), active: saved, activeColor: const Color(0xFFFFC44D), onTap: onSave),
                 const SizedBox(height: 18),
                 _RailButton(icon: Icons.ios_share_rounded, label: t('مشاركة'), onTap: onShare),
                 const SizedBox(height: 18),
@@ -891,7 +944,7 @@ class _ReelProgressState extends State<_ReelProgress> {
   }
 }
 
-/// «أعجبتني» — the clips the user saved from the reels feed. Each saved clip
+/// «الفيديوهات المحفوظة» — the clips the user saved from the reels feed. Each saved clip
 /// keeps its own copy of the video under documents/saved, so it still plays if
 /// the clip is later removed from the catalogue.
 class SavedReelsPage extends StatefulWidget {
@@ -960,7 +1013,7 @@ class _SavedReelsPageState extends State<SavedReelsPage> {
       context: context,
       builder: (c) => AlertDialog(
         title: Text(n == 1 ? t('إزالة المقطع؟') : tt('إزالة $n مقاطع؟', 'Remove $n clips?')),
-        content: Text(t('ستختفي من «أعجبتني» وتُحذف نسخها من الجهاز. لا تتأثر بقية المقاطع.')),
+        content: Text(t('ستختفي من «الفيديوهات المحفوظة» وتُحذف نسخها من الجهاز. لا تتأثر بقية المقاطع.')),
         actions: [
           TextButton(onPressed: () => Navigator.pop(c, false), child: Text(t('إلغاء'))),
           TextButton(onPressed: () => Navigator.pop(c, true), child: Text(t('إزالة'))),
@@ -983,7 +1036,7 @@ class _SavedReelsPageState extends State<SavedReelsPage> {
       context: context,
       builder: (c) => AlertDialog(
         title: Text(t('إزالة المقطع؟')),
-        content: Text(t('سيختفي من «أعجبتني» وتُحذف نسخته من الجهاز.')),
+        content: Text(t('سيختفي من «الفيديوهات المحفوظة» وتُحذف نسخته من الجهاز.')),
         actions: [
           TextButton(onPressed: () => Navigator.pop(c, false), child: Text(t('إلغاء'))),
           TextButton(onPressed: () => Navigator.pop(c, true), child: Text(t('إزالة'))),
@@ -1001,7 +1054,7 @@ class _SavedReelsPageState extends State<SavedReelsPage> {
       body: SafeArea(
         child: Column(children: [
           TopBar(
-            title: t('أعجبتني'),
+            title: t('الفيديوهات المحفوظة'),
             back: true,
             action: _items.isEmpty
                 ? null
