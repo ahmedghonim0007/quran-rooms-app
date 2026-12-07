@@ -2166,7 +2166,11 @@ class _LibraryPageState extends State<LibraryPage> with SingleTickerProviderStat
           sub: t('القرآن والأذان'),
           action: IconBox(icon: Icons.refresh_rounded, onTap: () => setState(() => future = loadQaris(force: true))),
         ),
-        Padding(
+        AnimatedBuilder(
+          animation: tc,
+          builder: (_, __) => tc.index == 2
+              ? const SizedBox.shrink()
+              : Padding(
           padding: const EdgeInsets.symmetric(horizontal: 16),
           child: TextField(
             onChanged: (v) => setState(() => q = v.trim()),
@@ -2183,6 +2187,7 @@ class _LibraryPageState extends State<LibraryPage> with SingleTickerProviderStat
               focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(16), borderSide: BorderSide(color: p.tint(.55))),
             ),
           ),
+        ),
         ),
         const SizedBox(height: 8),
         TabBar(
@@ -2279,7 +2284,7 @@ class _LibraryPageState extends State<LibraryPage> with SingleTickerProviderStat
               );
             }),
             Builder(builder: (context) {
-              final list = kMuezzinin.where((r) => q.isEmpty || r.name.contains(q)).toList();
+              final list = List<Muezzin>.from(kMuezzinin);
               int rank(String sub) => sub.contains(t('الحرم المكي')) ? 0 : (sub.contains(t('الحرم المدني')) || sub.contains(t('المسجد النبوي')) ? 1 : 2);
               list.sort((a, b) => rank(a.sub).compareTo(rank(b.sub)));
               return ListView.builder(
@@ -2293,7 +2298,7 @@ class _LibraryPageState extends State<LibraryPage> with SingleTickerProviderStat
                     sub: sub,
                     onTap: () {
                       playPerson(it.tracks);
-                      Navigator.push(context, MaterialPageRoute(builder: (_) => TrackListPage(title: it.name, sub: it.sub, tracks: it.tracks, unit: t('أذان'))));
+                      Navigator.push(context, MaterialPageRoute(builder: (_) => TrackListPage(title: it.name, sub: it.sub, tracks: it.tracks, unit: t('أذان'), searchable: false)));
                     },
                   );
                 },
@@ -2307,8 +2312,9 @@ class _LibraryPageState extends State<LibraryPage> with SingleTickerProviderStat
 }
 
 class TrackListPage extends StatefulWidget {
-  const TrackListPage({super.key, required this.title, required this.sub, required this.tracks, this.unit = 'ابتهال'});
+  const TrackListPage({super.key, required this.title, required this.sub, required this.tracks, this.unit = 'ابتهال', this.searchable = true});
   final String title, sub, unit;
+  final bool searchable;
   final List<Track> tracks;
   @override
   State<TrackListPage> createState() => _TrackListPageState();
@@ -2335,6 +2341,7 @@ class _TrackListPageState extends State<TrackListPage> {
       body: Backdrop(
         child: Column(children: [
           TopBar(title: widget.title, sub: '${list.length} ${widget.unit}', back: true),
+          if (widget.searchable)
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 16),
             child: TextField(
@@ -2353,7 +2360,7 @@ class _TrackListPageState extends State<TrackListPage> {
               ),
             ),
           ),
-          const SizedBox(height: 8),
+          if (widget.searchable) const SizedBox(height: 8),
           Expanded(
             child: list.isEmpty
                 ? Center(child: Text(tt('لا نتائج', 'No matches'), style: TextStyle(color: p.dim, fontSize: 13)))
