@@ -1,6 +1,6 @@
 {
-    "name": "غرف التلاوة",
-    "short_name": "غرف التلاوة",
+    "name": "سكون",
+    "short_name": "سكون",
     "start_url": "/",
     "scope": "/",
     "id": "/",
@@ -8,7 +8,7 @@
     "display_override": ["standalone", "fullscreen"],
     "background_color": "#0d382a",
     "theme_color": "#16543F",
-    "description": "غرف التلاوة — القرآن والأذان والابتهالات في مكان واحد.",
+    "description": "سكون — القرآن والأذان والابتهالات في مكان واحد.",
     "dir": "rtl",
     "lang": "ar",
     "orientation": "portrait-primary",

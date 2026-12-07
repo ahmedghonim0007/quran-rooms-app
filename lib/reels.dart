@@ -356,7 +356,7 @@ class _ReelsPageState extends State<ReelsPage> {
         _toast('التطبيق محتاج إذن الحفظ في الاستوديو');
         return;
       }
-      await Gal.putVideo(f.path, album: 'غرف التلاوة');
+      await Gal.putVideo(f.path, album: 'سكون');
       _toast('اتحفظ في استوديو الصور');
     } catch (_) {
       _toast('تعذر الحفظ في الاستوديو');

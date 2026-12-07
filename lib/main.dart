@@ -66,7 +66,7 @@ class App extends StatelessWidget {
         valueListenable: themeIdx,
         builder: (_, i, __) => MaterialApp(
           debugShowCheckedModeBanner: false,
-          title: 'غرف التلاوة',
+          title: 'سكون',
           locale: const Locale('ar'),
           supportedLocales: const [Locale('ar')],
           localizationsDelegates: const [
@@ -463,7 +463,7 @@ class _LoginPageState extends State<LoginPage> {
               const SizedBox(height: 96),
               const Center(child: Mark(size: 96)),
               const SizedBox(height: 30),
-              Text('غرف التلاوة', textAlign: TextAlign.center, style: TextStyle(fontSize: 27, fontWeight: FontWeight.w800, color: p.text, height: 1.4)),
+              Text('سكون', textAlign: TextAlign.center, style: TextStyle(fontSize: 27, fontWeight: FontWeight.w800, color: p.text, height: 1.4)),
               const SizedBox(height: 12),
               Text('القرآن والأذان والابتهالات.\nاستمع، واسمك يفضل على جهازك.', textAlign: TextAlign.center, style: TextStyle(fontSize: 12.5, height: 1.95, color: p.text2)),
               const SizedBox(height: 48),
@@ -743,7 +743,7 @@ class _HomePageState extends State<HomePage> {
               Expanded(
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                   Text('أهلاً بيك', style: TextStyle(fontSize: 11, color: p.text2)),
-                  Text(userName.isEmpty ? 'غرف التلاوة' : userName, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 17, fontWeight: FontWeight.w800, color: p.text)),
+                  Text(userName.isEmpty ? 'سكون' : userName, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 17, fontWeight: FontWeight.w800, color: p.text)),
                 ]),
               ),
               const Mark(size: 42, radius: 14),
@@ -1392,7 +1392,7 @@ class _ProfilePageState extends State<ProfilePage> {
                     label: 'مشاركة',
                     height: 48,
                     onTap: () {
-                      Clipboard.setData(ClipboardData(text: '${userName.isEmpty ? 'أنا' : userName} على غرف التلاوة'));
+                      Clipboard.setData(ClipboardData(text: '${userName.isEmpty ? 'أنا' : userName} على سكون'));
                       ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('تم النسخ')));
                     },
                   ),
@@ -1419,7 +1419,7 @@ class _ProfilePageState extends State<ProfilePage> {
                 ]),
               ),
               const SizedBox(height: 18),
-              Center(child: Text('غرف التلاوة · الإصدار 1.0.28', style: TextStyle(fontSize: 10, color: p.dim))),
+              Center(child: Text('سكون · الإصدار 1.0.29', style: TextStyle(fontSize: 10, color: p.dim))),
             ]),
           ),
         ),
@@ -1504,7 +1504,7 @@ class _SettingsPageState extends State<SettingsPage> {
         title: const Text('عن التطبيق'),
         content: SingleChildScrollView(
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text('غرف التلاوة · الإصدار 1.0.28', style: TextStyle(fontSize: 12.5, color: p.text)),
+            Text('سكون · الإصدار 1.0.29', style: TextStyle(fontSize: 12.5, color: p.text)),
             const SizedBox(height: 10),
             Text('التلاوات من mp3quran.net، والأذان من ويكيميديا كومنز وأرشيف الإنترنت، والابتهالات من أرشيف الإنترنت:', style: TextStyle(fontSize: 11.5, color: p.text2)),
             const SizedBox(height: 8),
@@ -1570,7 +1570,7 @@ class _SettingsPageState extends State<SettingsPage> {
                     ListTile(
                       leading: Icon(Icons.info_outline_rounded, color: p.icon),
                       title: Text('عن التطبيق', style: TextStyle(color: p.text, fontWeight: FontWeight.w700)),
-                      subtitle: Text('الإصدار 1.0.28', style: TextStyle(color: p.text2, fontSize: 11.5)),
+                      subtitle: Text('الإصدار 1.0.29', style: TextStyle(color: p.text2, fontSize: 11.5)),
                       trailing: Icon(Icons.chevron_left_rounded, color: p.text2),
                       onTap: about,
                     ),
