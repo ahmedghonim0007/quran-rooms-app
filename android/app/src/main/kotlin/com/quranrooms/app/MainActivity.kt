@@ -1,5 +1,7 @@
 package com.quranrooms.app
 
-import io.flutter.embedding.android.FlutterActivity
+import com.ryanheise.audioservice.AudioServiceActivity
 
-class MainActivity : FlutterActivity()
+/// AudioServiceActivity so playback keeps running with a media notification
+/// when the app is in the background.
+class MainActivity : AudioServiceActivity()

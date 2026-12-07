@@ -4,6 +4,7 @@ import 'dart:io';
 import 'dart:ui' as ui;
 import 'dart:math';
 
+import 'package:audio_service/audio_service.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
@@ -17,6 +18,7 @@ import 'countries.dart';
 import 'i18n.dart';
 import 'langs.dart';
 import 'data.dart';
+
 import 'player.dart';
 import 'photo_check.dart';
 import 'reels.dart';
@@ -30,6 +32,15 @@ const String kHttp = 'https://quran-rooms-signal.ahmedghonim0007.workers.dev';
 
 /// Adhan and ibtihal files come through our own endpoint, which fetches them
 /// with a proper User-Agent. Recitation playback is untouched.
+/// Tapping a reciter or a munshid starts their first track right away, so the
+/// bar at the bottom of the screen is already playing without going anywhere.
+void playPerson(List<Track> tracks, {int index = 0, bool proxy = true}) {
+  if (tracks.isEmpty) return;
+  audio.playQueue([
+    for (final x in tracks) Track(proxy ? audioProxy(x.url) : x.url, x.title, x.sub),
+  ], index);
+}
+
 String audioProxy(String url) {
   // The endpoint only forwards a fixed list of sources; anything else it
   // answers with 403, so those files play straight from their own host.
@@ -41,7 +52,7 @@ String get userName => (prefs?.getString('name') ?? '').trim();
 
 /// The build this app is. A session signed in on an older build is dropped,
 /// so updating the app always lands on the sign-in page.
-const int kBuildCode = 2070;
+const int kBuildCode = 2071;
 // Web application OAuth client of project sakin-app-517017. Android's Google
 // sign-in (google_sign_in 7.x / Credential Manager) requires it as serverClientId.
 const String kWebClientId = '329144194054-n1v52j43ho4mvn19tjdb0u2sef9g44ov.apps.googleusercontent.com';
@@ -226,6 +237,21 @@ String makeCode() {
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  // Background playback: keeps the audio going when he leaves the app, with a
+  // media notification and lock-screen controls.
+  // Background playback: the media session keeps the audio going when he
+  // leaves the app, and the notification and lock screen carry the controls.
+  try {
+    await AudioService.init(
+      builder: () => audio,
+      config: const AudioServiceConfig(
+        androidNotificationChannelId: 'com.quranrooms.app.audio',
+        androidNotificationChannelName: 'سكون',
+        androidNotificationOngoing: true,
+        androidNotificationIcon: 'mipmap/ic_launcher',
+      ),
+    );
+  } catch (_) {}
   try {
     prefs = await SharedPreferences.getInstance();
     themeIdx.value = (prefs?.getInt('theme') ?? 0).clamp(0, kPalettes.length - 1);
@@ -1690,6 +1716,12 @@ class _ReportPageState extends State<ReportPage> {
 class MiniPlayer extends StatelessWidget {
   const MiniPlayer({super.key});
 
+  static String _clock(Duration d) {
+    final m = d.inMinutes;
+    final sec = d.inSeconds.remainder(60).toString().padLeft(2, '0');
+    return '$m:$sec';
+  }
+
   @override
   Widget build(BuildContext context) => ListenableBuilder(
         listenable: audio,
@@ -1697,27 +1729,93 @@ class MiniPlayer extends StatelessWidget {
           final p = context.p;
           final t = audio.track;
           if (t == null) return const SizedBox.shrink();
+          final total = audio.dur ?? Duration.zero;
+          final maxMs = total.inMilliseconds.toDouble();
           return Container(
             margin: const EdgeInsets.fromLTRB(12, 0, 12, 8),
-            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
+            padding: const EdgeInsets.fromLTRB(6, 6, 6, 2),
             decoration: BoxDecoration(color: p.raised, borderRadius: BorderRadius.circular(18), border: Border.all(color: p.line(.12))),
-            child: Row(children: [
-              IconButton(onPressed: audio.stop, icon: Icon(Icons.close_rounded, color: p.text2, size: 20)),
-              Expanded(
-                child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
-                  Text(t.title, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontWeight: FontWeight.w700, fontSize: 13, color: p.text)),
-                  Text(audio.error ?? t.sub, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 11, color: p.text2)),
-                ]),
-              ),
-              if (audio.queue.length > 1) IconButton(onPressed: audio.prev, icon: Icon(Icons.skip_next_rounded, color: p.icon, size: 22)),
-              audio.loading
-                  ? const Padding(padding: EdgeInsets.all(12), child: SizedBox(width: 22, height: 22, child: CircularProgressIndicator(strokeWidth: 2.5)))
-                  : IconButton(
-                      onPressed: audio.toggle,
-                      style: IconButton.styleFrom(backgroundColor: p.accent),
-                      icon: Icon(audio.playing ? Icons.pause_rounded : Icons.play_arrow_rounded, color: p.onAccent, size: 24),
+            child: Column(mainAxisSize: MainAxisSize.min, children: [
+              Row(children: [
+                IconButton(
+                  onPressed: audio.stop,
+                  visualDensity: VisualDensity.compact,
+                  icon: Icon(Icons.close_rounded, color: p.text2, size: 18),
+                ),
+                Expanded(
+                  child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
+                    Text(t.title, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontWeight: FontWeight.w700, fontSize: 12.5, color: p.text)),
+                    Text(audio.error ?? t.sub, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 10.5, color: p.text2)),
+                  ]),
+                ),
+                IconButton(
+                  onPressed: audio.prev,
+                  visualDensity: VisualDensity.compact,
+                  icon: Icon(Icons.skip_previous_rounded, color: audio.qi > 0 ? p.icon : p.dim, size: 22),
+                ),
+                audio.loading
+                    ? const Padding(padding: EdgeInsets.all(8), child: SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2.4)))
+                    : IconButton(
+                        onPressed: audio.toggle,
+                        visualDensity: VisualDensity.compact,
+                        style: IconButton.styleFrom(backgroundColor: p.accent, minimumSize: const Size(34, 34)),
+                        icon: Icon(audio.playing ? Icons.pause_rounded : Icons.play_arrow_rounded, color: p.onAccent, size: 21),
+                      ),
+                IconButton(
+                  onPressed: audio.next,
+                  visualDensity: VisualDensity.compact,
+                  icon: Icon(Icons.skip_next_rounded, color: audio.qi + 1 < audio.tracks.length ? p.icon : p.dim, size: 22),
+                ),
+              ]),
+              StreamBuilder<Duration>(
+                stream: audio.pos,
+                builder: (_, snap) {
+                  final pos = snap.data ?? Duration.zero;
+                  final max = maxMs <= 0 ? 1.0 : maxMs;
+                  final value = pos.inMilliseconds.toDouble().clamp(0.0, max);
+                  return Row(children: [
+                    IconButton(
+                      onPressed: audio.toggleShuffle,
+                      visualDensity: VisualDensity.compact,
+                      icon: Icon(Icons.shuffle_rounded, color: audio.shuffle ? p.accent : p.dim, size: 19),
                     ),
-              if (audio.queue.length > 1) IconButton(onPressed: audio.next, icon: Icon(Icons.skip_previous_rounded, color: p.icon, size: 22)),
+                    IconButton(
+                      onPressed: () => audio.seekBy(const Duration(seconds: -10)),
+                      visualDensity: VisualDensity.compact,
+                      icon: Icon(Icons.replay_10_rounded, color: p.icon, size: 19),
+                    ),
+                    Text(_clock(pos), style: TextStyle(fontSize: 10, color: p.text2)),
+                    Expanded(
+                      child: SliderTheme(
+                        data: SliderTheme.of(context).copyWith(
+                          trackHeight: 2.5,
+                          thumbShape: const RoundSliderThumbShape(enabledThumbRadius: 5),
+                          overlayShape: const RoundSliderOverlayShape(overlayRadius: 12),
+                          activeTrackColor: p.icon,
+                          inactiveTrackColor: p.line(.18),
+                          thumbColor: p.icon,
+                        ),
+                        child: Slider(
+                          value: maxMs <= 0 ? 0 : value,
+                          max: max,
+                          onChanged: maxMs <= 0 ? null : (v) => audio.seek(Duration(milliseconds: v.round())),
+                        ),
+                      ),
+                    ),
+                    IconButton(
+                      onPressed: () => audio.seekBy(const Duration(seconds: 10)),
+                      visualDensity: VisualDensity.compact,
+                      icon: Icon(Icons.forward_10_rounded, color: p.icon, size: 19),
+                    ),
+                    Text(_clock(total), style: TextStyle(fontSize: 10, color: p.text2)),
+                    IconButton(
+                      onPressed: audio.toggleRepeat,
+                      visualDensity: VisualDensity.compact,
+                      icon: Icon(audio.repeatOne ? Icons.repeat_one_rounded : Icons.repeat_rounded, color: audio.repeatOne ? p.accent : p.dim, size: 19),
+                    ),
+                  ]);
+                },
+              ),
             ]),
           );
         },
@@ -1821,14 +1919,23 @@ class _LibraryPageState extends State<LibraryPage> with SingleTickerProviderStat
                       return PersonRow(
                         name: it.name,
                         sub: tt('${it.sub} · ${it.tracks.length} تلاوة', '${it.sub} · ${it.tracks.length} recitations'),
-                        onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => TrackListPage(title: it.name, sub: it.sub, tracks: it.tracks, unit: t('تلاوة')))),
+                        onTap: () {
+                          playPerson(it.tracks);
+                          Navigator.push(context, MaterialPageRoute(builder: (_) => TrackListPage(title: it.name, sub: it.sub, tracks: it.tracks, unit: t('تلاوة'))));
+                        },
                       );
                     }
                     final r = list[i - loc.length];
                     return PersonRow(
                       name: r.name,
                       sub: r.moshafs.length > 1 ? tt('${r.moshafs.length} مصاحف', '${r.moshafs.length} mushafs') : r.moshafs.first.name,
-                      onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => QariPage(qari: r))),
+                      onTap: () {
+                        final m0 = r.moshafs.first;
+                        playPerson([
+                          for (final su in m0.surahs) Track(m0.url(su), tt('سورة ${kSurahs[su - 1]}', 'Surah ${kSurahs[su - 1]}'), r.name),
+                        ], proxy: false);
+                        Navigator.push(context, MaterialPageRoute(builder: (_) => QariPage(qari: r)));
+                      },
                     );
                   },
                 );
@@ -1844,7 +1951,10 @@ class _LibraryPageState extends State<LibraryPage> with SingleTickerProviderStat
                   return PersonRow(
                     name: it.name,
                     sub: tt('${it.sub} · ${it.tracks.length} ابتهال', '${it.sub} · ${it.tracks.length} supplications'),
-                    onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => TrackListPage(title: it.name, sub: it.sub, tracks: it.tracks))),
+                    onTap: () {
+                      playPerson(it.tracks);
+                      Navigator.push(context, MaterialPageRoute(builder: (_) => TrackListPage(title: it.name, sub: it.sub, tracks: it.tracks)));
+                    },
                   );
                 },
               );
@@ -1862,7 +1972,10 @@ class _LibraryPageState extends State<LibraryPage> with SingleTickerProviderStat
                   return PersonRow(
                     name: it.name,
                     sub: sub,
-                    onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => TrackListPage(title: it.name, sub: it.sub, tracks: it.tracks, unit: t('أذان')))),
+                    onTap: () {
+                      playPerson(it.tracks);
+                      Navigator.push(context, MaterialPageRoute(builder: (_) => TrackListPage(title: it.name, sub: it.sub, tracks: it.tracks, unit: t('أذان'))));
+                    },
                   );
                 },
               );
@@ -1883,6 +1996,7 @@ class TrackListPage extends StatelessWidget {
   Widget build(BuildContext context) {
     final p = context.p;
     return Scaffold(
+      bottomNavigationBar: const SafeArea(child: MiniPlayer()),
       body: Backdrop(
         child: Column(children: [
           TopBar(title: title, sub: '${tracks.length} $unit', back: true),
@@ -2202,7 +2316,7 @@ class _ProfilePageState extends State<ProfilePage> {
                 ]),
               ),
               const SizedBox(height: 18),
-              Center(child: Text((t('سكون') + ' · ' + t('الإصدار') + ' 1.0.70'), style: TextStyle(fontSize: 10, color: p.dim))),
+              Center(child: Text((t('سكون') + ' · ' + t('الإصدار') + ' 1.0.71'), style: TextStyle(fontSize: 10, color: p.dim))),
             ]),
           ),
         ),
@@ -2536,7 +2650,7 @@ class _SettingsPageState extends State<SettingsPage> {
         title: Text(t('عن التطبيق')),
         content: SingleChildScrollView(
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text((t('سكون') + ' · ' + t('الإصدار') + ' 1.0.70'), style: TextStyle(fontSize: 12.5, color: p.text)),
+            Text((t('سكون') + ' · ' + t('الإصدار') + ' 1.0.71'), style: TextStyle(fontSize: 12.5, color: p.text)),
             const SizedBox(height: 10),
             Text(t('التلاوات من mp3quran.net، والأذان من ويكيميديا كومنز وأرشيف الإنترنت، والابتهالات من أرشيف الإنترنت:'), style: TextStyle(fontSize: 11.5, color: p.text2)),
             const SizedBox(height: 8),
@@ -2618,7 +2732,7 @@ class _SettingsPageState extends State<SettingsPage> {
                     ListTile(
                       leading: Icon(Icons.info_outline_rounded, color: p.icon),
                       title: Text(t('عن التطبيق'), style: TextStyle(color: p.text, fontWeight: FontWeight.w700)),
-                      subtitle: Text((t('الإصدار') + ' 1.0.70'), style: TextStyle(color: p.text2, fontSize: 11.5)),
+                      subtitle: Text((t('الإصدار') + ' 1.0.71'), style: TextStyle(color: p.text2, fontSize: 11.5)),
                       trailing: Icon(Icons.chevron_left_rounded, color: p.text2),
                       onTap: about,
                     ),

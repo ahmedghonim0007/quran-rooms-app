@@ -1,22 +1,45 @@
 import 'dart:convert';
-import 'i18n.dart';
+import 'dart:math';
 
+import 'package:audio_service/audio_service.dart';
 import 'package:flutter/foundation.dart';
 import 'package:just_audio/just_audio.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'data.dart';
+import 'i18n.dart';
 
 /// One player for the whole app: surah recitations and adhan recordings.
-class PlayerState2 extends ChangeNotifier {
+///
+/// It is also the app's media session, so the same queue keeps playing when the
+/// app is in the background and the notification and lock screen carry the
+/// controls: shuffle, previous, play/pause, next, repeat and the seek bar.
+final MediaControl _shuffleCtl = MediaControl(
+  androidIcon: 'drawable/ic_shuffle',
+  label: 'Shuffle',
+  action: MediaAction.setShuffleMode,
+);
+
+final MediaControl _repeatCtl = MediaControl(
+  androidIcon: 'drawable/ic_repeat',
+  label: 'Repeat',
+  action: MediaAction.setRepeatMode,
+);
+
+class PlayerState2 extends BaseAudioHandler
+    with QueueHandler, SeekHandler, ChangeNotifier {
   final AudioPlayer _p = AudioPlayer();
 
-  List<Track> queue = const [];
+  List<Track> tracks = const [];
   int qi = 0;
   Track? track;
   String? error;
   bool loading = false;
   bool playing = false;
+  bool shuffle = false;
+  bool repeatOne = false;
+  List<int> _seq = const [];
+  final Random _rnd = Random();
 
   PlayerState2() {
     _p.playerStateStream.listen((s) {
@@ -24,34 +47,88 @@ class PlayerState2 extends ChangeNotifier {
       loading = s.processingState == ProcessingState.loading ||
           s.processingState == ProcessingState.buffering;
       if (s.processingState == ProcessingState.completed) {
-        if (qi + 1 < queue.length) {
-          qi += 1;
-          _load(autoPlay: true);
+        if (repeatOne) {
+          _p.seek(Duration.zero);
+          _p.play();
         } else {
-          playing = false;
+          _advance();
         }
       }
+      _publish();
       notifyListeners();
     });
+    _p.durationStream.listen((_) => _publish());
+    _p.positionStream.listen((_) => _publish());
   }
 
   Stream<Duration> get pos => _p.positionStream;
   Duration? get dur => _p.duration;
 
+  /// What the notification and the lock screen show while this is playing.
+  void _publish() {
+    final t = track;
+    playbackState.add(PlaybackState(
+      controls: [
+        _shuffleCtl,
+        MediaControl.skipToPrevious,
+        if (playing) MediaControl.pause else MediaControl.play,
+        MediaControl.skipToNext,
+        _repeatCtl,
+      ],
+      systemActions: const {MediaAction.seek, MediaAction.seekForward, MediaAction.seekBackward},
+      androidCompactActionIndices: const [1, 2, 3],
+      processingState: loading
+          ? AudioProcessingState.buffering
+          : (t == null ? AudioProcessingState.idle : AudioProcessingState.ready),
+      playing: playing,
+      updatePosition: _p.position,
+      bufferedPosition: _p.bufferedPosition,
+      speed: _p.speed,
+      queueIndex: qi,
+    ));
+    if (t != null) {
+      mediaItem.add(MediaItem(
+        id: t.url,
+        title: t.title,
+        artist: t.sub,
+        duration: _p.duration,
+        displayTitle: t.title,
+        displaySubtitle: t.sub,
+      ));
+    }
+  }
+
   Future<void> playQueue(List<Track> q, int index) async {
-    queue = List<Track>.from(q);
-    qi = index.clamp(0, queue.length - 1);
+    tracks = List<Track>.from(q);
+    qi = index.clamp(0, tracks.length - 1);
+    _rebuildSeq();
+    this.queue.add([for (final x in tracks) MediaItem(id: x.url, title: x.title, artist: x.sub)]);
     await _load(autoPlay: true);
   }
 
   Future<void> playOne(Track t) => playQueue([t], 0);
 
+  /// The order [next] and [prev] walk: plain, or random when shuffle is on.
+  void _rebuildSeq() {
+    final n = tracks.length;
+    if (!shuffle) {
+      _seq = List<int>.generate(n, (i) => i);
+      return;
+    }
+    final rest = List<int>.generate(n, (i) => i)..remove(qi);
+    rest.shuffle(_rnd);
+    _seq = [qi, ...rest];
+  }
+
+  int get _at => _seq.indexOf(qi);
+
   Future<void> _load({bool autoPlay = true}) async {
-    if (queue.isEmpty) return;
-    track = queue[qi];
+    if (tracks.isEmpty) return;
+    track = tracks[qi];
     error = null;
     loading = true;
     notifyListeners();
+    _publish();
     try {
       await _p.setUrl(track!.url);
       if (autoPlay) _p.play();
@@ -62,32 +139,106 @@ class PlayerState2 extends ChangeNotifier {
       playing = false;
     }
     notifyListeners();
+    _publish();
   }
+
+  // ---- controls, also reachable from the notification and lock screen ----
+
+  @override
+  Future<void> play() async => _p.play();
+
+  @override
+  Future<void> pause() async => _p.pause();
 
   void toggle() => _p.playing ? _p.pause() : _p.play();
 
+  @override
+  Future<void> seek(Duration position) async => _p.seek(position);
+
+  /// Moves [d] from where it is now, staying inside the track.
+  void seekBy(Duration d) {
+    final total = _p.duration ?? Duration.zero;
+    var target = _p.position + d;
+    if (target < Duration.zero) target = Duration.zero;
+    if (total > Duration.zero && target > total) target = total;
+    _p.seek(target);
+  }
+
+  @override
+  Future<void> skipToNext() async => next();
+
+  @override
+  Future<void> skipToPrevious() async => prev();
+
   void next() {
-    if (qi + 1 < queue.length) {
-      qi += 1;
+    final i = _at;
+    if (i >= 0 && i + 1 < _seq.length) {
+      qi = _seq[i + 1];
       _load();
     }
   }
 
   void prev() {
-    if (qi > 0) {
-      qi -= 1;
+    final i = _at;
+    if (i > 0) {
+      qi = _seq[i - 1];
       _load();
     }
   }
 
-  void seek(Duration d) => _p.seek(d);
+  void _advance() {
+    final i = _at;
+    if (i >= 0 && i + 1 < _seq.length) {
+      qi = _seq[i + 1];
+      _load(autoPlay: true);
+    } else if (shuffle && _seq.isNotEmpty) {
+      qi = _seq.first;
+      _load(autoPlay: true);
+    } else {
+      playing = false;
+    }
+  }
 
-  void stop() {
-    _p.stop();
-    queue = const [];
+  void toggleShuffle() {
+    shuffle = !shuffle;
+    setShuffleMode(shuffle ? AudioServiceShuffleMode.all : AudioServiceShuffleMode.none);
+    _rebuildSeq();
+    notifyListeners();
+    _publish();
+  }
+
+  void toggleRepeat() {
+    repeatOne = !repeatOne;
+    setRepeatMode(repeatOne ? AudioServiceRepeatMode.one : AudioServiceRepeatMode.none);
+    notifyListeners();
+    _publish();
+  }
+
+  @override
+  Future<void> setShuffleMode(AudioServiceShuffleMode mode) async {
+    shuffle = mode == AudioServiceShuffleMode.all;
+    _rebuildSeq();
+    notifyListeners();
+    _publish();
+  }
+
+  @override
+  Future<void> setRepeatMode(AudioServiceRepeatMode mode) async {
+    repeatOne = mode == AudioServiceRepeatMode.one;
+    notifyListeners();
+    _publish();
+  }
+
+  @override
+  Future<void> stop() async {
+    await _p.stop();
+    tracks = const [];
+    _seq = const [];
     track = null;
     playing = false;
     notifyListeners();
+    _publish();
+    await super.stop();
   }
 
   Future<void> _remember(Track t) async {
