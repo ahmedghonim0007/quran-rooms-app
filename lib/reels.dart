@@ -150,6 +150,7 @@ class _ReelsPageState extends State<ReelsPage> {
       _silence();
       setState(() {});
     } else if (!old.active && widget.active) {
+      _reloadMarks();
       // entering the tab starts the clip that is on screen
       final c = _vc;
       if (c != null && c.value.isInitialized) {
@@ -159,6 +160,29 @@ class _ReelsPageState extends State<ReelsPage> {
         _open(_index.clamp(0, _queue.length - 1));
       }
     }
+  }
+
+  /// Picks up like/save changes made in «أعجبتني» while the feed was away.
+  Future<void> _reloadMarks() async {
+    try {
+      final p = await SharedPreferences.getInstance();
+      final liked = (p.getStringList(_likedKey) ?? const <String>[]).toSet();
+      final saved = (p.getStringList(_savedKey) ?? const <String>[])
+          .map((e) {
+            try {
+              return ((jsonDecode(e) as Map)['id'] ?? '').toString();
+            } catch (_) {
+              return '';
+            }
+          })
+          .where((e) => e.isNotEmpty)
+          .toSet();
+      if (!mounted) return;
+      setState(() {
+        _liked = liked;
+        _saved = saved;
+      });
+    } catch (_) {}
   }
 
   /// Stops every controller the page holds, not just the visible one.
@@ -838,6 +862,9 @@ class _SavedReelsPageState extends State<SavedReelsPage> {
         }
       });
       await p.setStringList(_savedKey, list);
+      final liked = p.getStringList(_likedKey) ?? <String>[];
+      liked.removeWhere((e) => e == id);
+      await p.setStringList(_likedKey, liked);
       final dir = await getApplicationDocumentsDirectory();
       final f = File('${dir.path}/saved/$id.mp4');
       if (await f.exists()) await f.delete();
