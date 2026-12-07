@@ -1,6 +1,8 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:math';
 
+import 'package:app_links/app_links.dart';
 import 'package:connectivity_plus/connectivity_plus.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
@@ -18,6 +20,7 @@ import 'theme.dart';
 import 'voice.dart' if (dart.library.js_interop) 'voice_stub.dart';
 
 final PlayerState2 audio = PlayerState2();
+final ValueNotifier<String?> deepRoom = ValueNotifier(null);
 final ValueNotifier<int> themeIdx = ValueNotifier(0);
 SharedPreferences? prefs;
 
@@ -789,10 +792,47 @@ class _HomePageState extends State<HomePage> {
   Track? last;
   int plays = 0;
 
+  StreamSubscription<Uri>? _links;
+
   @override
   void initState() {
     super.initState();
     _boot();
+    _listenLinks();
+  }
+
+  @override
+  void dispose() {
+    _links?.cancel();
+    super.dispose();
+  }
+
+  void _listenLinks() {
+    final al = AppLinks();
+    al.getInitialLink().then((u) { if (u != null) _openLink(u); }).catchError((_) {});
+    _links = al.uriLinkStream.listen(_openLink, onError: (_) {});
+  }
+
+  void _openLink(Uri u) {
+    final seg = u.pathSegments;
+    if (seg.length >= 2 && seg[0] == 'room') {
+      final c = seg[1].trim().toUpperCase();
+      if (c.isNotEmpty) _openCode(c);
+    }
+  }
+
+  Future<void> _openCode(String c) async {
+    final (room, failed) = await peekRoom(c);
+    if (!mounted) return;
+    if (failed || room == null) {
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(failed ? 'تعذر التحقق من الكود، جرب تاني' : 'مفيش غرفة مفتوحة بالكود ده')));
+      return;
+    }
+    if (room.count >= room.cap) {
+      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('الغرفة ممتلئة')));
+      return;
+    }
+    Navigator.push(context, MaterialPageRoute(builder: (_) => RoomPage(code: room.code, name: room.name, type: room.type, cap: room.cap)));
   }
 
   Future<void> _boot() async {
@@ -1510,8 +1550,8 @@ class _RoomPageState extends State<RoomPage> {
                 icon: Icons.share_rounded,
                 gold: true,
                 onTap: () {
-                  Clipboard.setData(ClipboardData(text: 'انضم إلى غرفتي في غرف التلاوة\nرمز الغرفة: ${widget.code}'));
-                  ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('تم نسخ دعوة الغرفة')));
+                  Clipboard.setData(ClipboardData(text: 'https://quran-rooms-signal.ahmedghonim0007.workers.dev/room/${widget.code}'));
+                  ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('تم نسخ رابط الغرفة')));
                 },
               ),
             ),
@@ -2242,7 +2282,7 @@ class _ProfilePageState extends State<ProfilePage> {
                     ]),
                   ),
               const SizedBox(height: 18),
-              Center(child: Text('غرف التلاوة · الإصدار 1.0.14', style: TextStyle(fontSize: 10, color: p.dim))),
+              Center(child: Text('غرف التلاوة · الإصدار 1.0.15', style: TextStyle(fontSize: 10, color: p.dim))),
             ]),
           ),
         ),
@@ -2327,7 +2367,7 @@ class _SettingsPageState extends State<SettingsPage> {
         title: const Text('عن التطبيق'),
         content: SingleChildScrollView(
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text('غرف التلاوة · الإصدار 1.0.14', style: TextStyle(fontSize: 12.5, color: p.text)),
+            Text('غرف التلاوة · الإصدار 1.0.15', style: TextStyle(fontSize: 12.5, color: p.text)),
             const SizedBox(height: 10),
             Text('التلاوات من mp3quran.net، والأذان من ويكيميديا كومنز وأرشيف الإنترنت، والابتهالات من أرشيف الإنترنت:', style: TextStyle(fontSize: 11.5, color: p.text2)),
             const SizedBox(height: 8),
@@ -2393,7 +2433,7 @@ class _SettingsPageState extends State<SettingsPage> {
                     ListTile(
                       leading: Icon(Icons.info_outline_rounded, color: p.icon),
                       title: Text('عن التطبيق', style: TextStyle(color: p.text, fontWeight: FontWeight.w700)),
-                      subtitle: Text('الإصدار 1.0.14', style: TextStyle(color: p.text2, fontSize: 11.5)),
+                      subtitle: Text('الإصدار 1.0.15', style: TextStyle(color: p.text2, fontSize: 11.5)),
                       trailing: Icon(Icons.chevron_left_rounded, color: p.text2),
                       onTap: about,
                     ),
