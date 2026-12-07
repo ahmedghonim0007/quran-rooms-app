@@ -27,13 +27,18 @@ const String kHttp = 'https://quran-rooms-signal.ahmedghonim0007.workers.dev';
 
 /// Adhan and ibtihal files come through our own endpoint, which fetches them
 /// with a proper User-Agent. Recitation playback is untouched.
-String audioProxy(String url) => '$kHttp/audio?u=${Uri.encodeComponent(url)}';
+String audioProxy(String url) {
+  // The endpoint only forwards a fixed list of sources; anything else it
+  // answers with 403, so those files play straight from their own host.
+  if (url.contains('github.com') || url.contains('githubusercontent.com')) return url;
+  return '$kHttp/audio?u=${Uri.encodeComponent(url)}';
+}
 
 String get userName => (prefs?.getString('name') ?? '').trim();
 
 /// The build this app is. A session signed in on an older build is dropped,
 /// so updating the app always lands on the sign-in page.
-const int kBuildCode = 2060;
+const int kBuildCode = 2061;
 // Web application OAuth client of project sakin-app-517017. Android's Google
 // sign-in (google_sign_in 7.x / Credential Manager) requires it as serverClientId.
 const String kWebClientId = '329144194054-n1v52j43ho4mvn19tjdb0u2sef9g44ov.apps.googleusercontent.com';
@@ -80,6 +85,57 @@ const int kProfileVer = 1;
 int get profileVer => prefs?.getInt('p_ver') ?? 0;
 bool get profileComplete =>
     userName.isNotEmpty && userAge > 0 && userGender.isNotEmpty && userCountry.isNotEmpty && profileVer == kProfileVer;
+
+/// One profile per Google account, keyed by the email. Signing in with an
+/// account that was used before brings its own data back; a new account starts
+/// empty, with no name, photo or any leftover from the previous one.
+const List<String> _profileKeys = ['name', 'age', 'birth', 'gender', 'country', 'photo', 'photo_b64', 'bio'];
+
+Future<void> saveProfileForAccount() async {
+  final email = (prefs?.getString('g_email_for') ?? '').trim();
+  if (email.isEmpty) return;
+  final m = <String, dynamic>{
+    'name': prefs?.getString('name') ?? '',
+    'age': prefs?.getInt('age') ?? 0,
+    'birth': prefs?.getString('birth') ?? '',
+    'gender': prefs?.getString('gender') ?? '',
+    'country': prefs?.getString('country') ?? '',
+    'photo': prefs?.getString('photo') ?? '',
+    'photo_b64': prefs?.getString('photo_b64') ?? '',
+    'bio': prefs?.getString('bio') ?? '',
+  };
+  await prefs?.setString('prof_$email', jsonEncode(m));
+}
+
+/// Loads the profile stored for [email]. Returns true when that account already
+/// has a complete profile, so the app can go straight in without asking again.
+Future<bool> loadProfileForAccount(String email) async {
+  final raw = prefs?.getString('prof_$email');
+  for (final k in _profileKeys) {
+    await prefs?.remove(k);
+  }
+  if (raw == null || raw.isEmpty) {
+    await prefs?.setInt('p_ver', 0);
+    return false;
+  }
+  try {
+    final m = jsonDecode(raw) as Map;
+    await prefs?.setString('name', (m['name'] ?? '').toString());
+    await prefs?.setInt('age', (m['age'] as num?)?.toInt() ?? 0);
+    await prefs?.setString('birth', (m['birth'] ?? '').toString());
+    await prefs?.setString('gender', (m['gender'] ?? '').toString());
+    await prefs?.setString('country', (m['country'] ?? '').toString());
+    await prefs?.setString('photo', (m['photo'] ?? '').toString());
+    await prefs?.setString('photo_b64', (m['photo_b64'] ?? '').toString());
+    await prefs?.setString('bio', (m['bio'] ?? '').toString());
+  } catch (_) {
+    await prefs?.setInt('p_ver', 0);
+    return false;
+  }
+  final done = userName.isNotEmpty && userAge > 0 && userGender.isNotEmpty && userCountry.isNotEmpty;
+  await prefs?.setInt('p_ver', done ? kProfileVer : 0);
+  return done;
+}
 
 String makeCode() {
   const c = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
@@ -553,21 +609,14 @@ class _GoogleGatePageState extends State<GoogleGatePage> {
           await prefs?.remove('del_at');
         }
       }
-      final sameAccount = (prefs?.getString('g_email_for') ?? '') == email;
-      final keep = sameAccount && profileComplete && !purged;
+      // Keep whatever the currently loaded account has, then swap in the
+      // profile that belongs to the account signing in.
+      await saveProfileForAccount();
       await prefs?.setString('g_email', email);
       await prefs?.setInt('g_build', kBuildCode);
       await prefs?.setString('g_email_for', email);
-      if (!keep) {
-        // A profile left by an older build or another account never carries over.
-        await prefs?.remove('name');
-        await prefs?.remove('age');
-        await prefs?.remove('gender');
-        await prefs?.remove('country');
-        await prefs?.remove('photo');
-        await prefs?.remove('bio');
-        await prefs?.setInt('p_ver', 0);
-      }
+      var keep = await loadProfileForAccount(email);
+      if (purged) keep = false;
       if (!mounted) return;
       Navigator.of(context).pushReplacementNamed(keep ? '/home' : '/setup');
     } catch (e) {
@@ -685,11 +734,13 @@ class _PhotoCropPageState extends State<PhotoCropPage> {
       if (data == null) throw Exception('no bytes');
       await prefs?.setString('photo_b64', base64Encode(data.buffer.asUint8List()));
       await prefs?.setString('photo', widget.path);
+      await saveProfileForAccount();
       if (!mounted) return;
       Navigator.of(context).pop(true);
     } catch (_) {
       await prefs?.setString('photo', widget.path);
       await prefs?.remove('photo_b64');
+      await saveProfileForAccount();
       if (!mounted) return;
       Navigator.of(context).pop(true);
     }
@@ -809,6 +860,7 @@ class _ProfileSetupPageState extends State<ProfileSetupPage> {
     await prefs?.setString('country', country);
     await prefs?.setString('photo', photo);
     await prefs?.setInt('p_ver', kProfileVer);
+    await saveProfileForAccount();
     if (!mounted) return;
     Navigator.of(context).pushReplacementNamed('/home');
   }
@@ -1154,6 +1206,7 @@ class _CountryPageState extends State<CountryPage> {
 
   Future<void> save() async {
     await prefs?.setString('country', picked);
+    await saveProfileForAccount();
     if (!mounted) return;
     Navigator.of(context).pushReplacementNamed(userName.isEmpty ? '/login' : '/home');
   }
@@ -1880,6 +1933,7 @@ class _ProfilePageState extends State<ProfilePage> {
     if (ok != true) return;
     await prefs?.setString('name', n.text.trim());
     await prefs?.setString('bio', b.text.trim());
+    await saveProfileForAccount();
     if (mounted) setState(() {});
   }
 
@@ -1989,7 +2043,7 @@ class _ProfilePageState extends State<ProfilePage> {
                 ]),
               ),
               const SizedBox(height: 18),
-              Center(child: Text('سكون · الإصدار 1.0.60', style: TextStyle(fontSize: 10, color: p.dim))),
+              Center(child: Text('سكون · الإصدار 1.0.61', style: TextStyle(fontSize: 10, color: p.dim))),
             ]),
           ),
         ),
@@ -2098,6 +2152,7 @@ class _SettingsPageState extends State<SettingsPage> {
     );
     if (ok != true) return;
     await prefs?.setString('name', c.text.trim());
+    await saveProfileForAccount();
     if (mounted) setState(() {});
   }
 
@@ -2109,7 +2164,7 @@ class _SettingsPageState extends State<SettingsPage> {
         title: const Text('عن التطبيق'),
         content: SingleChildScrollView(
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text('سكون · الإصدار 1.0.60', style: TextStyle(fontSize: 12.5, color: p.text)),
+            Text('سكون · الإصدار 1.0.61', style: TextStyle(fontSize: 12.5, color: p.text)),
             const SizedBox(height: 10),
             Text('التلاوات من mp3quran.net، والأذان من ويكيميديا كومنز وأرشيف الإنترنت، والابتهالات من أرشيف الإنترنت:', style: TextStyle(fontSize: 11.5, color: p.text2)),
             const SizedBox(height: 8),
@@ -2183,7 +2238,7 @@ class _SettingsPageState extends State<SettingsPage> {
                     ListTile(
                       leading: Icon(Icons.info_outline_rounded, color: p.icon),
                       title: Text('عن التطبيق', style: TextStyle(color: p.text, fontWeight: FontWeight.w700)),
-                      subtitle: Text('الإصدار 1.0.60', style: TextStyle(color: p.text2, fontSize: 11.5)),
+                      subtitle: Text('الإصدار 1.0.61', style: TextStyle(color: p.text2, fontSize: 11.5)),
                       trailing: Icon(Icons.chevron_left_rounded, color: p.text2),
                       onTap: about,
                     ),
