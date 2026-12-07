@@ -15,10 +15,19 @@ jobs:
         with:
           distribution: temurin
           java-version: '17'
+          cache: gradle
       - uses: subosito/flutter-action@v2
         with:
           flutter-version: '3.50.2'
           channel: stable
+          cache: true
+      - uses: actions/cache@v4
+        with:
+          path: |
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+            ~/.pub-cache
+          key: g-${{ hashFiles('**/pubspec.lock', 'android/**/*.gradle*', 'android/gradle.properties') }}
       - name: accept android licenses
         run: yes | flutter doctor --android-licenses || true
       - name: install debug keystore
@@ -29,9 +38,12 @@ jobs:
       - name: pub get
         run: flutter pub get
       - name: build apk
+        timeout-minutes: 25
         run: flutter build apk --release --target-platform android-arm64
       - name: rename
-        run: cp build/app/outputs/flutter-apk/app-release.apk quran-rooms-1.0.12-arm64.apk
+        run: |
+          ls -l build/app/outputs/flutter-apk/
+          cp build/app/outputs/flutter-apk/app-release.apk quran-rooms-1.0.12-arm64.apk
       - uses: actions/upload-artifact@v4
         with:
           name: quran-rooms-1.0.12-arm64
