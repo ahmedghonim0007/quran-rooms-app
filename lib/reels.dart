@@ -146,11 +146,28 @@ class _ReelsPageState extends State<ReelsPage> {
   void didUpdateWidget(covariant ReelsPage old) {
     super.didUpdateWidget(old);
     if (old.active && !widget.active) {
-      // leaving the reels tab stops playback
-      final c = _vc;
-      if (c != null && c.value.isPlaying) c.pause();
+      // leaving the reels tab stops playback for good
+      _silence();
       setState(() {});
+    } else if (!old.active && widget.active) {
+      // entering the tab starts the clip that is on screen
+      final c = _vc;
+      if (c != null && c.value.isInitialized) {
+        c.setVolume(_muted ? 0 : 1);
+        c.play();
+      } else if (_queue.isNotEmpty) {
+        _open(_index.clamp(0, _queue.length - 1));
+      }
     }
+  }
+
+  /// Stops every controller the page holds, not just the visible one.
+  void _silence() {
+    for (final c in _ready.values) {
+      if (c.value.isPlaying) c.pause();
+    }
+    final c = _vc;
+    if (c != null && c.value.isPlaying) c.pause();
   }
 
   @override
@@ -175,7 +192,14 @@ class _ReelsPageState extends State<ReelsPage> {
       _failed = all.isEmpty;
       _queue = _batch(all.length.clamp(6, 40));
       setState(() {});
-      _open(0);
+      // Only the visible tab may make sound. Off-tab we load the first clip
+      // ready and wait for the tab to be entered.
+      if (widget.active) {
+        _open(0);
+      } else {
+        _index = 0;
+        _prefetch();
+      }
     } catch (_) {
       if (!mounted) return;
       setState(() {
@@ -297,7 +321,11 @@ class _ReelsPageState extends State<ReelsPage> {
     }
     try {
       await c.setVolume(_muted ? 0 : 1);
-      await c.play();
+      if (widget.active) {
+        await c.play();
+      } else {
+        await c.pause();
+      }
     } catch (_) {}
     if (!mounted) return;
     setState(() {
@@ -504,7 +532,7 @@ class _ReelsPageState extends State<ReelsPage> {
         ]),
       ),
     ).whenComplete(() {
-      if (wasPlaying && (_vc?.value.isInitialized ?? false)) _vc?.play();
+      if (wasPlaying && widget.active && (_vc?.value.isInitialized ?? false)) _vc?.play();
     });
   }
 
