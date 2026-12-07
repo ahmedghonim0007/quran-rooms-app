@@ -90,6 +90,23 @@ const List<Muezzin> kMuezzinin = [
     Track('https://archive.org/download/20230209_20230209_1744/%D8%A7%D8%B0%D8%A7%D9%86%20%D9%86%D8%A7%D8%AF%D8%B1%20%D8%AC%D8%AF%D8%A7%20%D8%AA%D8%AE%D8%B4%D8%B9%20%D9%84%D9%87%20%D8%A7%D9%84%D9%82%D9%84%D9%88%D8%A8%20%D8%A8%D8%B5%D9%88%D8%AA%20%D8%A7%D9%84%D8%B4%D9%8A%D8%AE%20%D9%85%D8%AD%D9%85%D8%AF%20%D8%B5%D8%AF%D9%8A%D9%82%20%D8%A7%D9%84%D9%85%D9%86%D8%B4%D8%A7%D9%88%D9%8A%20%D9%85%D9%86%20%D9%81%D8%AA%D8%B1%D8%A9%20%D8%A7%D9%84%D8%AE%D9%85%D8%B3%D9%8A%D9%86%D8%A7%D8%AA.mp3', 'أذان من الخمسينات', 'محمد صديق المنشاوي'),
     Track('https://archive.org/download/Athanlelmenshawy/%D8%A3%D8%B0%D8%A7%D9%86%20%D8%A7%D9%84%D8%B4%D9%8A%D8%AE%20%D9%85%D8%AD%D9%85%D8%AF%20%D8%B5%D8%AF%D9%8A%D9%82%20%D8%A7%D9%84%D9%85%D9%86%D8%B4%D8%A7%D9%88%D9%8A.mp3', 'أذان من المسجد الأموي بدمشق', 'محمد صديق المنشاوي'),
   ]),
+  Muezzin('محمد رفعت', 'أذان القاهرة', 'https://archive.org/details/AdhaN_M_up-by-muslem', [
+    Track('https://archive.org/download/AdhaN_M_up-by-muslem/042--.mp3', 'أذان القاهرة', 'محمد رفعت'),
+    Track('https://archive.org/download/Adan_uP_bY_mUSLEm/041--_up_by_muslem.mp3', 'أذان القاهرة · نسخة تانية', 'محمد رفعت'),
+  ]),
+  Muezzin('محمود خليل الحصري', 'أذان القاهرة', 'https://archive.org/details/AdhaN_M_up-by-muslem', [
+    Track('https://archive.org/download/AdhaN_M_up-by-muslem/044--.mp3', 'أذان القاهرة', 'محمود خليل الحصري'),
+    Track('https://archive.org/download/Adan_uP_bY_mUSLEm/043--_up_by_muslem.mp3', 'أذان القاهرة · نسخة تانية', 'محمود خليل الحصري'),
+  ]),
+  Muezzin('محمد علي البنا', 'أذان القاهرة', 'https://archive.org/details/AdhaN_M_up-by-muslem', [
+    Track('https://archive.org/download/AdhaN_M_up-by-muslem/043--.mp3', 'أذان القاهرة', 'محمد علي البنا'),
+    Track('https://archive.org/download/Adan_uP_bY_mUSLEm/042--_up_by_muslem.mp3', 'أذان القاهرة · نسخة تانية', 'محمد علي البنا'),
+  ]),
+  Muezzin('عبد الباسط عبد الصمد', '', 'https://archive.org/details/AdhaN_M_up-by-muslem', [
+    Track('https://archive.org/download/AdhaN_M_up-by-muslem/017-_-.mp3', 'أذان', 'عبد الباسط عبد الصمد'),
+    Track('https://archive.org/download/AdhaN_M_up-by-muslem/027-_-.mp3', 'أذان العشاء', 'عبد الباسط عبد الصمد'),
+    Track('https://archive.org/download/AdhaN_M_up-by-muslem/041--.mp3', 'أذان القاهرة', 'عبد الباسط عبد الصمد'),
+  ]),
   Muezzin('نصر الدين طوبار', 'مصر', 'https://archive.org/details/20260507_20260507_0101', [
     Track('https://archive.org/download/20260507_20260507_0101/%D8%A2%D8%B0%D8%A7%D9%86%20%D8%A7%D9%84%D9%81%D8%AC%D8%B1%20%20%D8%A7%D9%84%D8%B4%D9%8A%D8%AE%20%D9%86%D8%B5%D8%B1%20%D8%A7%D9%84%D8%AF%D9%8A%D9%86%20%D8%B7%D9%88%D8%A8%D8%A7%D8%B1.mp3', 'أذان الفجر', 'نصر الدين طوبار'),
     Track('https://archive.org/download/20210125_20210125_1047/%D8%A7%D8%B0%D8%A7%D9%86%20%D8%A7%D9%84%D9%81%D8%AC%D8%B1%20%D9%84%D9%81%D8%B6%D9%8A%D9%84%D8%A9%20%D8%A7%D9%84%D8%B4%D9%8A%D8%AE%20%D9%86%D8%B5%D8%B1%20%D8%A7%D9%84%D8%AF%D9%8A%D9%86%20%D8%B7%D9%88%D8%A8%D8%A7%D8%B1%20%D8%B1%D8%AD%D9%85%D8%A9%20%D8%A7%D9%84%D9%84%D9%87.mp3', 'أذان الفجر', 'نصر الدين طوبار'),
