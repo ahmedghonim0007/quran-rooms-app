@@ -31,7 +31,7 @@ String get userName => (prefs?.getString('name') ?? '').trim();
 
 /// The build this app is. A session signed in on an older build is dropped,
 /// so updating the app always lands on the sign-in page.
-const int kBuildCode = 2047;
+const int kBuildCode = 2048;
 // Web application OAuth client of project sakin-app-517017. Android's Google
 // sign-in (google_sign_in 7.x / Credential Manager) requires it as serverClientId.
 const String kWebClientId = '329144194054-n1v52j43ho4mvn19tjdb0u2sef9g44ov.apps.googleusercontent.com';
@@ -40,7 +40,19 @@ int get gBuild => prefs?.getInt('g_build') ?? 0;
 bool get gSignedIn => gEmail.isNotEmpty && gBuild == kBuildCode;
 String get userCountry => (prefs?.getString('country') ?? '').trim();
 String get userBio => (prefs?.getString('bio') ?? '').trim();
-int get userAge => prefs?.getInt('age') ?? 0;
+String get userBirth => (prefs?.getString('birth') ?? '').trim();
+
+/// Age is always derived from the birth date the user picked.
+int get userAge {
+  final b = userBirth;
+  if (b.isEmpty) return prefs?.getInt('age') ?? 0;
+  final d = DateTime.tryParse(b);
+  if (d == null) return prefs?.getInt('age') ?? 0;
+  final now = DateTime.now();
+  var a = now.year - d.year;
+  if (now.month < d.month || (now.month == d.month && now.day < d.day)) a--;
+  return a;
+}
 String get userGender => (prefs?.getString('gender') ?? '').trim();
 String get userPhoto => (prefs?.getString('photo') ?? '').trim();
 
@@ -597,7 +609,7 @@ class ProfileSetupPage extends StatefulWidget {
 
 class _ProfileSetupPageState extends State<ProfileSetupPage> {
   final name = TextEditingController();
-  final age = TextEditingController();
+  String birth = '';
   String gender = '';
   String country = '';
   String photo = '';
@@ -622,13 +634,35 @@ class _ProfileSetupPageState extends State<ProfileSetupPage> {
     } catch (_) {}
   }
 
-  int get ageValue => int.tryParse(age.text.trim()) ?? 0;
+  int get ageValue {
+    final d = DateTime.tryParse(birth);
+    if (d == null) return 0;
+    final now = DateTime.now();
+    var a = now.year - d.year;
+    if (now.month < d.month || (now.month == d.month && now.day < d.day)) a--;
+    return a;
+  }
+
   bool get ready =>
       name.text.trim().length >= 2 && ageValue >= 7 && ageValue <= 110 && gender.isNotEmpty && country.isNotEmpty;
+
+  Future<void> pickBirth() async {
+    final now = DateTime.now();
+    final picked = await showDatePicker(
+      context: context,
+      initialDate: DateTime(now.year - 18, 1, 1),
+      firstDate: DateTime(now.year - 110, 1, 1),
+      lastDate: DateTime(now.year - 7, 12, 31),
+      helpText: 'تاريخ الميلاد',
+    );
+    if (picked == null) return;
+    setState(() => birth = picked.toIso8601String().substring(0, 10));
+  }
 
   Future<void> save() async {
     setState(() => busy = true);
     await prefs?.setString('name', name.text.trim());
+    await prefs?.setString('birth', birth);
     await prefs?.setInt('age', ageValue);
     await prefs?.setString('gender', gender);
     await prefs?.setString('country', country);
@@ -681,7 +715,24 @@ class _ProfileSetupPageState extends State<ProfileSetupPage> {
               const SizedBox(height: 10),
               _field(name, 'الاسم', p, onChanged: (_) => setState(() {})),
               const SizedBox(height: 14),
-              _field(age, 'السن', p, number: true, onChanged: (_) => setState(() {})),
+              InkWell(
+                onTap: pickBirth,
+                borderRadius: BorderRadius.circular(14),
+                child: Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 16),
+                  decoration: BoxDecoration(color: p.surface, borderRadius: BorderRadius.circular(14)),
+                  child: Row(children: [
+                    Icon(Icons.cake_outlined, size: 18, color: p.dim),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: Text(
+                        birth.isEmpty ? 'تاريخ الميلاد' : '$birth  (${ageValue > 0 ? '$ageValue سنة' : ''})',
+                        style: TextStyle(fontSize: 13.5, color: birth.isEmpty ? p.dim : p.text),
+                      ),
+                    ),
+                  ]),
+                ),
+              ),
               const SizedBox(height: 18),
               Text('النوع', style: TextStyle(fontSize: 13, color: p.text2)),
               const SizedBox(height: 8),
@@ -690,6 +741,11 @@ class _ProfileSetupPageState extends State<ProfileSetupPage> {
                   Padding(
                     padding: const EdgeInsets.only(left: 8),
                     child: ChoiceChip(
+                      avatar: Icon(
+                        g == 'ذكر' ? Icons.male_rounded : Icons.female_rounded,
+                        size: 18,
+                        color: g == 'ذكر' ? const Color(0xFF3B82F6) : const Color(0xFFEC4899),
+                      ),
                       label: Text(g, style: TextStyle(fontSize: 13.5, color: gender == g ? p.onAccent : p.text)),
                       selected: gender == g,
                       selectedColor: p.accent,
@@ -1646,6 +1702,15 @@ class ProfilePage extends StatefulWidget {
 }
 
 class _ProfilePageState extends State<ProfilePage> {
+  Future<void> changePhoto() async {
+    try {
+      final f = await ImagePicker().pickImage(source: ImageSource.gallery, maxWidth: 900, imageQuality: 85);
+      if (f == null) return;
+      await prefs?.setString('photo', f.path);
+      if (mounted) setState(() {});
+    } catch (_) {}
+  }
+
   Future<void> edit() async {
     final n = TextEditingController(text: userName);
     final b = TextEditingController(text: userBio);
@@ -1696,17 +1761,24 @@ class _ProfilePageState extends State<ProfilePage> {
             padding: const EdgeInsets.symmetric(horizontal: 20),
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               Row(children: [
-                Container(
-                  width: 76,
-                  height: 76,
-                  alignment: Alignment.center,
-                  decoration: BoxDecoration(
-                    shape: BoxShape.circle,
-                    gradient: RadialGradient(colors: [Color.alphaBlend(p.tint(.55), p.raised), Color.alphaBlend(p.tint(.2), p.bg)]),
-                    border: Border.all(color: p.tint(.5), width: 2),
-                    boxShadow: [BoxShadow(color: p.tint(.25), blurRadius: 0, spreadRadius: 6)],
+                GestureDetector(
+                  onTap: changePhoto,
+                  child: Container(
+                    width: 76,
+                    height: 76,
+                    alignment: Alignment.center,
+                    clipBehavior: Clip.antiAlias,
+                    decoration: BoxDecoration(
+                      shape: BoxShape.circle,
+                      gradient: RadialGradient(colors: [Color.alphaBlend(p.tint(.55), p.raised), Color.alphaBlend(p.tint(.2), p.bg)]),
+                      border: Border.all(color: p.tint(.5), width: 2),
+                      boxShadow: [BoxShadow(color: p.tint(.25), blurRadius: 0, spreadRadius: 6)],
+                    ),
+                    child: userPhoto.isEmpty
+                        ? Text(userName.isEmpty ? '؟' : userName.characters.first,
+                            style: TextStyle(fontSize: 30, fontWeight: FontWeight.w800, color: p.icon))
+                        : Image.file(File(userPhoto), width: 76, height: 76, fit: BoxFit.cover),
                   ),
-                  child: Text(userName.isEmpty ? '؟' : userName.characters.first, style: TextStyle(fontSize: 30, fontWeight: FontWeight.w800, color: p.icon)),
                 ),
                 const SizedBox(width: 16),
                 Expanded(
@@ -1769,7 +1841,7 @@ class _ProfilePageState extends State<ProfilePage> {
                 ]),
               ),
               const SizedBox(height: 18),
-              Center(child: Text('سكون · الإصدار 1.0.47', style: TextStyle(fontSize: 10, color: p.dim))),
+              Center(child: Text('سكون · الإصدار 1.0.48', style: TextStyle(fontSize: 10, color: p.dim))),
             ]),
           ),
         ),
@@ -1854,7 +1926,7 @@ class _SettingsPageState extends State<SettingsPage> {
         title: const Text('عن التطبيق'),
         content: SingleChildScrollView(
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text('سكون · الإصدار 1.0.47', style: TextStyle(fontSize: 12.5, color: p.text)),
+            Text('سكون · الإصدار 1.0.48', style: TextStyle(fontSize: 12.5, color: p.text)),
             const SizedBox(height: 10),
             Text('التلاوات من mp3quran.net، والأذان من ويكيميديا كومنز وأرشيف الإنترنت، والابتهالات من أرشيف الإنترنت:', style: TextStyle(fontSize: 11.5, color: p.text2)),
             const SizedBox(height: 8),
@@ -1928,7 +2000,7 @@ class _SettingsPageState extends State<SettingsPage> {
                     ListTile(
                       leading: Icon(Icons.info_outline_rounded, color: p.icon),
                       title: Text('عن التطبيق', style: TextStyle(color: p.text, fontWeight: FontWeight.w700)),
-                      subtitle: Text('الإصدار 1.0.47', style: TextStyle(color: p.text2, fontSize: 11.5)),
+                      subtitle: Text('الإصدار 1.0.48', style: TextStyle(color: p.text2, fontSize: 11.5)),
                       trailing: Icon(Icons.chevron_left_rounded, color: p.text2),
                       onTap: about,
                     ),
