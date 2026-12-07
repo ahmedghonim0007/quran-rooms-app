@@ -1713,6 +1713,101 @@ class _ReportPageState extends State<ReportPage> {
 }
 
 // ---------------- mini player ----------------
+/// A small cassette that turns while the tape is rolling.
+/// The reels spin, the shell stays put, and it freezes mid-turn on pause.
+class CassetteTape extends StatefulWidget {
+  const CassetteTape({super.key, required this.spinning, required this.shell, required this.line, required this.reel, this.size = const Size(52, 34)});
+  final bool spinning;
+  final Color shell, line, reel;
+  final Size size;
+  @override
+  State<CassetteTape> createState() => _CassetteTapeState();
+}
+
+class _CassetteTapeState extends State<CassetteTape> with SingleTickerProviderStateMixin {
+  late final AnimationController _c = AnimationController(vsync: this, duration: const Duration(milliseconds: 2600));
+
+  @override
+  void initState() {
+    super.initState();
+    if (widget.spinning) _c.repeat();
+  }
+
+  @override
+  void didUpdateWidget(covariant CassetteTape old) {
+    super.didUpdateWidget(old);
+    if (widget.spinning && !_c.isAnimating) {
+      _c.repeat();
+    } else if (!widget.spinning && _c.isAnimating) {
+      _c.stop();
+    }
+  }
+
+  @override
+  void dispose() {
+    _c.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => RepaintBoundary(
+        child: AnimatedBuilder(
+          animation: _c,
+          builder: (_, __) => CustomPaint(
+            size: widget.size,
+            painter: _CassettePainter(t: _c.value, shell: widget.shell, line: widget.line, reel: widget.reel),
+          ),
+        ),
+      );
+}
+
+class _CassettePainter extends CustomPainter {
+  _CassettePainter({required this.t, required this.shell, required this.line, required this.reel});
+  final double t;
+  final Color shell, line, reel;
+
+  @override
+  void paint(Canvas c, Size s) {
+    final w = s.width, h = s.height;
+    final rr = RRect.fromRectAndRadius(Offset.zero & s, Radius.circular(h * 0.20));
+    c.drawRRect(rr, Paint()..color = shell);
+    c.drawRRect(rr, Paint()..style = PaintingStyle.stroke..strokeWidth = 1..color = line.withValues(alpha: 0.5));
+
+    final label = RRect.fromRectAndRadius(Rect.fromLTWH(w * 0.11, h * 0.13, w * 0.78, h * 0.52), Radius.circular(h * 0.11));
+    c.drawRRect(label, Paint()..color = line.withValues(alpha: 0.15));
+    c.drawRRect(label, Paint()..style = PaintingStyle.stroke..strokeWidth = 0.8..color = line.withValues(alpha: 0.32));
+
+    _reel(c, Offset(w * 0.30, h * 0.39), h * 0.15, t * 2 * pi * 2.0);
+    _reel(c, Offset(w * 0.70, h * 0.39), h * 0.15, t * 2 * pi * 1.35);
+
+    final tape = Paint()..style = PaintingStyle.stroke..strokeWidth = h * 0.035..color = line.withValues(alpha: 0.55);
+    c.drawLine(Offset(w * 0.30, h * 0.54), Offset(w * 0.22, h * 0.70), tape);
+    c.drawLine(Offset(w * 0.70, h * 0.54), Offset(w * 0.78, h * 0.70), tape);
+    c.drawLine(Offset(w * 0.22, h * 0.70), Offset(w * 0.78, h * 0.70), tape);
+
+    final screw = Paint()..color = line.withValues(alpha: 0.45);
+    c.drawCircle(Offset(w * 0.09, h * 0.83), h * 0.035, screw);
+    c.drawCircle(Offset(w * 0.91, h * 0.83), h * 0.035, screw);
+  }
+
+  void _reel(Canvas c, Offset o, double r, double a) {
+    c.drawCircle(o, r, Paint()..style = PaintingStyle.stroke..strokeWidth = r * 0.20..color = reel.withValues(alpha: 0.85));
+    c.drawCircle(o, r * 0.26, Paint()..color = reel.withValues(alpha: 0.9));
+    final p = Paint()..color = reel.withValues(alpha: 0.85)..strokeWidth = r * 0.15..strokeCap = StrokeCap.round;
+    for (var i = 0; i < 6; i++) {
+      final ang = a + i * pi / 3;
+      c.drawLine(
+        Offset(o.dx + cos(ang) * r * 0.33, o.dy + sin(ang) * r * 0.33),
+        Offset(o.dx + cos(ang) * r * 0.72, o.dy + sin(ang) * r * 0.72),
+        p,
+      );
+    }
+  }
+
+  @override
+  bool shouldRepaint(_CassettePainter o) => o.t != t || o.shell != shell || o.line != line || o.reel != reel;
+}
+
 class MiniPlayer extends StatelessWidget {
   const MiniPlayer({super.key});
 
@@ -1733,92 +1828,183 @@ class MiniPlayer extends StatelessWidget {
           final maxMs = total.inMilliseconds.toDouble();
           return Container(
             margin: const EdgeInsets.fromLTRB(12, 0, 12, 8),
-            padding: const EdgeInsets.fromLTRB(6, 6, 6, 2),
-            decoration: BoxDecoration(color: p.raised, borderRadius: BorderRadius.circular(18), border: Border.all(color: p.line(.12))),
-            child: Column(mainAxisSize: MainAxisSize.min, children: [
-              Row(children: [
-                IconButton(
-                  onPressed: audio.stop,
-                  visualDensity: VisualDensity.compact,
-                  icon: Icon(Icons.close_rounded, color: p.text2, size: 18),
-                ),
-                Expanded(
-                  child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
-                    Text(t.title, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontWeight: FontWeight.w700, fontSize: 12.5, color: p.text)),
-                    Text(audio.error ?? t.sub, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 10.5, color: p.text2)),
-                  ]),
-                ),
-                IconButton(
-                  onPressed: audio.prev,
-                  visualDensity: VisualDensity.compact,
-                  icon: Icon(Icons.skip_previous_rounded, color: audio.qi > 0 ? p.icon : p.dim, size: 22),
-                ),
-                audio.loading
-                    ? const Padding(padding: EdgeInsets.all(8), child: SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2.4)))
-                    : IconButton(
-                        onPressed: audio.toggle,
-                        visualDensity: VisualDensity.compact,
-                        style: IconButton.styleFrom(backgroundColor: p.accent, minimumSize: const Size(34, 34)),
-                        icon: Icon(audio.playing ? Icons.pause_rounded : Icons.play_arrow_rounded, color: p.onAccent, size: 21),
+            decoration: BoxDecoration(
+              gradient: LinearGradient(
+                begin: Alignment.topCenter,
+                end: Alignment.bottomCenter,
+                colors: [p.raised, Color.alphaBlend(p.bg.withValues(alpha: .35), p.raised)],
+              ),
+              borderRadius: BorderRadius.circular(22),
+              border: Border.all(color: p.line(.10)),
+              boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: .18), blurRadius: 18, offset: const Offset(0, 6))],
+            ),
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(12, 9, 10, 8),
+              child: Column(mainAxisSize: MainAxisSize.min, children: [
+                Row(crossAxisAlignment: CrossAxisAlignment.center, children: [
+                  IconButton(
+                    onPressed: audio.stop,
+                    visualDensity: VisualDensity.compact,
+                    padding: EdgeInsets.zero,
+                    constraints: const BoxConstraints(minWidth: 26, minHeight: 26),
+                    icon: Icon(Icons.close_rounded, color: p.dim, size: 17),
+                  ),
+                  const SizedBox(width: 2),
+                  Expanded(
+                    child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
+                      Text(
+                        t.title,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(fontWeight: FontWeight.w700, fontSize: 13.5, height: 1.25, letterSpacing: .1, color: p.text),
                       ),
-                IconButton(
-                  onPressed: audio.next,
-                  visualDensity: VisualDensity.compact,
-                  icon: Icon(Icons.skip_next_rounded, color: audio.qi + 1 < audio.tracks.length ? p.icon : p.dim, size: 22),
-                ),
-              ]),
-              StreamBuilder<Duration>(
-                stream: audio.pos,
-                builder: (_, snap) {
-                  final pos = snap.data ?? Duration.zero;
-                  final max = maxMs <= 0 ? 1.0 : maxMs;
-                  final value = pos.inMilliseconds.toDouble().clamp(0.0, max);
-                  return Row(children: [
-                    IconButton(
-                      onPressed: audio.toggleShuffle,
-                      visualDensity: VisualDensity.compact,
-                      icon: Icon(Icons.shuffle_rounded, color: audio.shuffle ? p.accent : p.dim, size: 19),
-                    ),
-                    IconButton(
-                      onPressed: () => audio.seekBy(const Duration(seconds: -10)),
-                      visualDensity: VisualDensity.compact,
-                      icon: Icon(Icons.replay_10_rounded, color: p.icon, size: 19),
-                    ),
-                    Text(_clock(pos), style: TextStyle(fontSize: 10, color: p.text2)),
-                    Expanded(
-                      child: SliderTheme(
-                        data: SliderTheme.of(context).copyWith(
-                          trackHeight: 2.5,
-                          thumbShape: const RoundSliderThumbShape(enabledThumbRadius: 5),
-                          overlayShape: const RoundSliderOverlayShape(overlayRadius: 12),
-                          activeTrackColor: p.icon,
-                          inactiveTrackColor: p.line(.18),
-                          thumbColor: p.icon,
-                        ),
-                        child: Slider(
+                      const SizedBox(height: 2),
+                      Text(
+                        audio.error ?? t.sub,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(fontSize: 11, height: 1.2, color: audio.error != null ? p.accent : p.text2),
+                      ),
+                    ]),
+                  ),
+                  const SizedBox(width: 10),
+                  CassetteTape(
+                    spinning: audio.playing && !audio.loading,
+                    shell: p.line(.10),
+                    line: p.line(.30),
+                    reel: p.accent,
+                    size: const Size(50, 32),
+                  ),
+                ]),
+                const SizedBox(height: 2),
+                StreamBuilder<Duration>(
+                  stream: audio.pos,
+                  builder: (_, snap) {
+                    final pos = snap.data ?? Duration.zero;
+                    final max = maxMs <= 0 ? 1.0 : maxMs;
+                    final value = pos.inMilliseconds.toDouble().clamp(0.0, max);
+                    return Row(children: [
+                      Text(_clock(pos), style: TextStyle(fontSize: 10.5, color: p.text2, fontFeatures: const [ui.FontFeature.tabularFigures()])),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: _SeekBar(
                           value: maxMs <= 0 ? 0 : value,
                           max: max,
-                          onChanged: maxMs <= 0 ? null : (v) => audio.seek(Duration(milliseconds: v.round())),
+                          color: p.accent,
+                          track: p.line(.16),
+                          onSeek: maxMs <= 0 ? null : (v) => audio.seek(Duration(milliseconds: v.round())),
                         ),
                       ),
-                    ),
-                    IconButton(
-                      onPressed: () => audio.seekBy(const Duration(seconds: 10)),
-                      visualDensity: VisualDensity.compact,
-                      icon: Icon(Icons.forward_10_rounded, color: p.icon, size: 19),
-                    ),
-                    Text(_clock(total), style: TextStyle(fontSize: 10, color: p.text2)),
-                    IconButton(
-                      onPressed: audio.toggleRepeat,
-                      visualDensity: VisualDensity.compact,
-                      icon: Icon(audio.repeatOne ? Icons.repeat_one_rounded : Icons.repeat_rounded, color: audio.repeatOne ? p.accent : p.dim, size: 19),
-                    ),
-                  ]);
-                },
-              ),
-            ]),
+                      const SizedBox(width: 8),
+                      Text(_clock(total), style: TextStyle(fontSize: 10.5, color: p.text2, fontFeatures: const [ui.FontFeature.tabularFigures()])),
+                    ]);
+                  },
+                ),
+                const SizedBox(height: 6),
+                Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
+                  _BarIcon(icon: Icons.shuffle_rounded, color: audio.shuffle ? p.accent : p.dim, size: 19, onTap: audio.toggleShuffle),
+                  _BarIcon(icon: Icons.replay_10_rounded, color: p.icon, size: 20, onTap: () => audio.seekBy(const Duration(seconds: -10))),
+                  _BarIcon(icon: Icons.skip_previous_rounded, color: audio.qi > 0 ? p.icon : p.dim, size: 25, onTap: audio.prev),
+                  audio.loading
+                      ? SizedBox(width: 46, height: 46, child: Center(child: SizedBox(width: 22, height: 22, child: CircularProgressIndicator(strokeWidth: 2.4, color: p.accent))))
+                      : GestureDetector(
+                          onTap: audio.toggle,
+                          child: Container(
+                            width: 46,
+                            height: 46,
+                            decoration: BoxDecoration(
+                              color: p.accent,
+                              shape: BoxShape.circle,
+                              boxShadow: [BoxShadow(color: p.accent.withValues(alpha: .30), blurRadius: 14, spreadRadius: 1)],
+                            ),
+                            child: Icon(audio.playing ? Icons.pause_rounded : Icons.play_arrow_rounded, color: p.onAccent, size: 27),
+                          ),
+                        ),
+                  _BarIcon(icon: Icons.skip_next_rounded, color: audio.qi + 1 < audio.tracks.length ? p.icon : p.dim, size: 25, onTap: audio.next),
+                  _BarIcon(icon: Icons.forward_10_rounded, color: p.icon, size: 20, onTap: () => audio.seekBy(const Duration(seconds: 10))),
+                  _BarIcon(icon: audio.repeatOne ? Icons.repeat_one_rounded : Icons.repeat_rounded, color: audio.repeatOne ? p.accent : p.dim, size: 19, onTap: audio.toggleRepeat),
+                ]),
+              ]),
+            ),
           );
         },
+      );
+}
+
+/// A slim progress bar with a soft thumb, so the times read at both ends.
+class _SeekBar extends StatelessWidget {
+  const _SeekBar({required this.value, required this.max, required this.color, required this.track, this.onSeek});
+  final double value, max;
+  final Color color, track;
+  final void Function(double)? onSeek;
+
+  @override
+  Widget build(BuildContext context) {
+    final rtl = Directionality.of(context) == TextDirection.rtl;
+    return LayoutBuilder(builder: (context, box) {
+      final w = box.maxWidth;
+      void go(Offset local) {
+        if (onSeek == null || w <= 0) return;
+        var f = (local.dx / w).clamp(0.0, 1.0);
+        if (rtl) f = 1 - f;
+        onSeek!(f * max);
+      }
+
+      final f = max <= 0 ? 0.0 : (value / max).clamp(0.0, 1.0);
+      return GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTapDown: (d) => go(d.localPosition),
+        onHorizontalDragStart: (d) => go(d.localPosition),
+        onHorizontalDragUpdate: (d) => go(d.localPosition),
+        child: SizedBox(
+          height: 22,
+          child: CustomPaint(painter: _SeekPainter(f: f, color: color, track: track, rtl: rtl)),
+        ),
+      );
+    });
+  }
+}
+
+class _SeekPainter extends CustomPainter {
+  _SeekPainter({required this.f, required this.color, required this.track, required this.rtl});
+  final double f;
+  final Color color, track;
+  final bool rtl;
+
+  @override
+  void paint(Canvas c, Size s) {
+    final cy = s.height / 2;
+    const h = 4.0;
+    final bar = RRect.fromRectAndRadius(Rect.fromLTWH(0, cy - h / 2, s.width, h), Radius.circular(h / 2));
+    c.drawRRect(bar, Paint()..color = track);
+    final fillW = s.width * f;
+    if (fillW > 0) {
+      final left = rtl ? s.width - fillW : 0.0;
+      final r = RRect.fromRectAndRadius(Rect.fromLTWH(left, cy - h / 2, fillW, h), Radius.circular(h / 2));
+      c.drawRRect(r, Paint()..shader = LinearGradient(colors: [color.withValues(alpha: .75), color]).createShader(Rect.fromLTWH(left, 0, fillW, s.height)));
+    }
+    final tx = rtl ? s.width - fillW : fillW;
+    c.drawCircle(Offset(tx, cy), 7, Paint()..color = color.withValues(alpha: .22));
+    c.drawCircle(Offset(tx, cy), 4.2, Paint()..color = color);
+  }
+
+  @override
+  bool shouldRepaint(_SeekPainter o) => o.f != f || o.color != color || o.track != track || o.rtl != rtl;
+}
+
+/// One transport control, sized so the row reads evenly.
+class _BarIcon extends StatelessWidget {
+  const _BarIcon({required this.icon, required this.color, required this.size, required this.onTap});
+  final IconData icon;
+  final Color color;
+  final double size;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) => InkResponse(
+        onTap: onTap,
+        radius: 22,
+        child: SizedBox(width: 38, height: 40, child: Icon(icon, color: color, size: size)),
       );
 }
 
