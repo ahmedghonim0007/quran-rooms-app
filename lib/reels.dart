@@ -88,6 +88,7 @@ class _ReelsPageState extends State<ReelsPage> {
   final Set<String> _stalledIds = {}; // clips that would not load, by id
   final Map<String, VideoPlayerController> _ready = {};
   final Set<String> _broken = {};
+  bool _pullBusy = false;
   final Map<String,int> _fails = {}; // transient failures per clip, retried once
   int _skipped = 0; // clips skipped back to back because they would not open
 
@@ -99,6 +100,8 @@ class _ReelsPageState extends State<ReelsPage> {
   static const _savedKey = 'reels_saved_v1';
   static const _mutedKey = 'reels_muted_v1';
   Set<String> _watched = <String>{};
+  Map<String, int> _watchedAt = <String, int>{};
+  static const _watchedAtKey = 'reels_watched_at_v1';
   Set<String> _liked = <String>{};
   Set<String> _saved = <String>{};
 
@@ -106,6 +109,13 @@ class _ReelsPageState extends State<ReelsPage> {
     try {
       final p = await SharedPreferences.getInstance();
       _watched = (p.getStringList(_watchedKey) ?? const <String>[]).toSet();
+      try {
+        final raw = p.getString(_watchedAtKey);
+        if (raw != null && raw.isNotEmpty) {
+          final m = jsonDecode(raw) as Map;
+          _watchedAt = m.map((k, v) => MapEntry(k.toString(), (v as num).toInt()));
+        }
+      } catch (_) {}
       _liked = (p.getStringList(_likedKey) ?? const <String>[]).toSet();
       _muted = p.getBool(_mutedKey) ?? false;
       _saved = (p.getStringList(_savedKey) ?? const <String>[])
@@ -122,13 +132,22 @@ class _ReelsPageState extends State<ReelsPage> {
   }
 
   Future<void> _markWatched(String id) async {
-    if (id.isEmpty || !_watched.add(id)) return;
+    if (id.isEmpty) return;
+    final fresh = _watched.add(id);
+    _watchedAt[id] = DateTime.now().millisecondsSinceEpoch;
+    if (!fresh && _watchedAt.length % 25 != 0) return;
     try {
       final p = await SharedPreferences.getInstance();
       final list = p.getStringList(_watchedKey) ?? <String>[];
       if (!list.contains(id)) list.add(id);
       final trimmed = list.length > 6000 ? list.sublist(list.length - 6000) : list;
       await p.setStringList(_watchedKey, trimmed);
+      final keep = trimmed.toSet();
+      final stamp = <String, int>{
+        for (final e in _watchedAt.entries)
+          if (keep.contains(e.key)) e.key: e.value,
+      };
+      await p.setString(_watchedAtKey, jsonEncode(stamp));
     } catch (_) {}
   }
 
@@ -243,8 +262,25 @@ class _ReelsPageState extends State<ReelsPage> {
     final out = <Reel>[];
     var pool = _all.where((r) => !_watched.contains(r.id)).toList();
     if (pool.isEmpty) {
-      // everything has been watched: fall back to the full catalogue
-      pool = List<Reel>.from(_all);
+      // Nothing unwatched left on this device: ask the live index for new clips
+      // instead of replaying the same ones, and meanwhile replay the clips that
+      // were watched longest ago.
+      if (!_pullBusy) {
+        _pullBusy = true;
+        Future<void>.microtask(() async {
+          try {
+            final fresh = await loadReels();
+            if (mounted && fresh.isNotEmpty && fresh.length > _all.length) {
+              setState(() => _all = fresh);
+              _extend();
+            }
+          } catch (_) {}
+          _pullBusy = false;
+        });
+      }
+      final old = _all.where((r) => _watched.contains(r.id)).toList()
+        ..sort((a, b) => (_watchedAt[a.id] ?? 0).compareTo(_watchedAt[b.id] ?? 0));
+      pool = old.isNotEmpty ? old.take((old.length / 3).ceil()).toList() : List<Reel>.from(_all);
     }
     while (out.length < n) {
       final inQueue = _queue.map((r) => r.id).toSet();
