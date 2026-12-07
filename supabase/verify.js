@@ -1,0 +1,1 @@
+const m=window.monaco.editor.getModels()[0]; m.setValue("select table_name from information_schema.tables where table_schema='public' order by 1;"); return m.getValue().length;

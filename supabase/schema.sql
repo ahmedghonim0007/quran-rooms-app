@@ -157,3 +157,33 @@ create policy reports_insert on reports for insert to authenticated
 
 drop policy if exists config_read on app_config;
 create policy config_read on app_config for select to authenticated using (true);
+
+-- ---------------------------------------------------------------- ratings
+-- Store ratings and written reviews. One row per submission; the site and the
+-- app both write here, so the numbers stay in one place.
+create table if not exists app_ratings (
+  id         uuid primary key default gen_random_uuid(),
+  app_id     text not null default 'quran-rooms',
+  user_id    uuid references profiles(id) on delete set null,
+  stars      int  not null check (stars between 1 and 5),
+  body       text not null default '' check (char_length(body) <= 2000),
+  author     text not null default '' check (char_length(author) <= 40),
+  created_at timestamptz not null default now()
+);
+create index if not exists app_ratings_app_idx on app_ratings(app_id, created_at desc);
+
+alter table app_ratings enable row level security;
+
+-- anyone may read ratings and add one, including visitors who are not signed in
+drop policy if exists ratings_read on app_ratings;
+create policy ratings_read on app_ratings for select to anon, authenticated using (true);
+
+drop policy if exists ratings_insert on app_ratings;
+create policy ratings_insert on app_ratings for insert to anon, authenticated
+  with check (stars between 1 and 5 and char_length(body) <= 2000);
+
+-- average and count per app, for the store page
+create or replace view app_rating_summary
+with (security_invoker = true) as
+  select app_id, round(avg(stars)::numeric, 2) as avg_stars, count(*)::int as ratings
+  from app_ratings group by app_id;

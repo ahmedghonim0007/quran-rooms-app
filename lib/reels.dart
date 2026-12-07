@@ -6,6 +6,7 @@ import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/services.dart';
 import 'package:gal/gal.dart';
 import 'package:path_provider/path_provider.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:share_plus/share_plus.dart';
 
 import 'package:flutter/material.dart';
@@ -83,6 +84,30 @@ class _ReelsPageState extends State<ReelsPage> {
   final Map<String, VideoPlayerController> _ready = {};
   final Set<String> _broken = {};
 
+  // What this person has already watched, kept on the device for now. Watched
+  // clips drop out of the feed quietly; unwatched ones stay and new ones are
+  // added on top.
+  static const _watchedKey = 'reels_watched_v1';
+  Set<String> _watched = <String>{};
+
+  Future<void> _loadWatched() async {
+    try {
+      final p = await SharedPreferences.getInstance();
+      _watched = (p.getStringList(_watchedKey) ?? const <String>[]).toSet();
+    } catch (_) {}
+  }
+
+  Future<void> _markWatched(String id) async {
+    if (id.isEmpty || !_watched.add(id)) return;
+    try {
+      final p = await SharedPreferences.getInstance();
+      final list = p.getStringList(_watchedKey) ?? <String>[];
+      if (!list.contains(id)) list.add(id);
+      final trimmed = list.length > 6000 ? list.sublist(list.length - 6000) : list;
+      await p.setStringList(_watchedKey, trimmed);
+    } catch (_) {}
+  }
+
   @override
   void initState() {
     super.initState();
@@ -113,6 +138,7 @@ class _ReelsPageState extends State<ReelsPage> {
 
   Future<void> _boot() async {
     try {
+      await _loadWatched();
       final all = await loadReels();
       if (!mounted) return;
       _all = all;
@@ -136,7 +162,11 @@ class _ReelsPageState extends State<ReelsPage> {
     if (_all.isEmpty) return [];
     final cur = (_queue.isNotEmpty && _index < _queue.length) ? _queue[_index].id : '';
     final out = <Reel>[];
-    final pool = List<Reel>.from(_all);
+    var pool = _all.where((r) => !_watched.contains(r.id)).toList();
+    if (pool.isEmpty) {
+      // everything has been watched: fall back to the full catalogue
+      pool = List<Reel>.from(_all);
+    }
     while (out.length < n) {
       var fresh = pool.where((r) => !_seen.contains(r.id) && r.id != cur).toList();
       if (fresh.isEmpty) {
@@ -247,6 +277,12 @@ class _ReelsPageState extends State<ReelsPage> {
     });
     _prune();
     _prefetch();
+    // a clip counts as watched once it has actually been on screen for a moment
+    final watchId = r.id;
+    Future<void>.delayed(const Duration(milliseconds: 2500), () {
+      if (!mounted || _index != i || _stalled) return;
+      _markWatched(watchId);
+    });
   }
 
   Future<void> _refresh() async {
@@ -438,6 +474,7 @@ class _ReelsPageState extends State<ReelsPage> {
               _vc?.setVolume(_muted ? 0 : 1);
             },
             onLongPress: () => _clipSheet(ctx, _queue[i]),
+            onShare: () => _clipSheet(ctx, _queue[i]),
             onRefresh: _shuffle,
             stalled: i == _index && _stalled,
           ),
@@ -448,11 +485,11 @@ class _ReelsPageState extends State<ReelsPage> {
 }
 
 class _ReelView extends StatelessWidget {
-  const _ReelView({required this.reel, required this.controller, required this.muted, required this.onTap, required this.onMute, required this.onLongPress, required this.onRefresh, required this.stalled});
+  const _ReelView({required this.reel, required this.controller, required this.muted, required this.onTap, required this.onMute, required this.onLongPress, required this.onRefresh, required this.onShare, required this.stalled});
   final Reel reel;
   final VideoPlayerController? controller;
   final bool muted;
-  final VoidCallback onTap, onMute, onLongPress, onRefresh;
+  final VoidCallback onTap, onMute, onLongPress, onRefresh, onShare;
   final bool stalled;
 
   @override
@@ -491,9 +528,30 @@ class _ReelView extends StatelessWidget {
           ),
         if (ready)
           Positioned(
+            right: 12,
+            bottom: 52,
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                GestureDetector(
+                  onTap: onShare,
+                  child: Container(
+                    width: 46,
+                    height: 46,
+                    decoration: BoxDecoration(color: Colors.black.withValues(alpha: .42), shape: BoxShape.circle),
+                    child: const Icon(Icons.ios_share_rounded, size: 22, color: Colors.white),
+                  ),
+                ),
+                const SizedBox(height: 4),
+                const Text('مشاركة', style: TextStyle(color: Colors.white, fontSize: 11, fontWeight: FontWeight.w600)),
+              ],
+            ),
+          ),
+        if (ready)
+          Positioned(
             left: 6,
             right: 6,
-            bottom: 6,
+            bottom: 4,
             child: _ReelProgress(controller: c),
           ),
         Positioned(
@@ -548,7 +606,22 @@ class _ReelProgressState extends State<_ReelProgress> {
         final total = v.duration.inMilliseconds.toDouble();
         final pos = v.position.inMilliseconds.toDouble().clamp(0.0, total > 0 ? total : 1.0);
         final value = _dragging ? _dragValue : pos;
-        return SliderTheme(
+        final shown = Duration(milliseconds: value.round());
+        final totalDur = v.duration;
+        return Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 10),
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  Text(_clock(shown), style: const TextStyle(color: Colors.white, fontSize: 11, fontWeight: FontWeight.w600)),
+                  Text(_clock(totalDur), style: const TextStyle(color: Colors.white70, fontSize: 11, fontWeight: FontWeight.w600)),
+                ],
+              ),
+            ),
+            SliderTheme(
           data: SliderTheme.of(context).copyWith(
             trackHeight: 3.5,
             activeTrackColor: Colors.white,
@@ -572,8 +645,16 @@ class _ReelProgressState extends State<_ReelProgress> {
               if (mounted) setState(() => _dragging = false);
             },
           ),
+            ),
+          ],
         );
       },
     );
+  }
+
+  static String _clock(Duration d) {
+    final m = d.inMinutes;
+    final s = d.inSeconds.remainder(60).toString().padLeft(2, '0');
+    return '$m:$s';
   }
 }
