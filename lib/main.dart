@@ -1820,14 +1820,26 @@ class _LibraryPageState extends State<LibraryPage> with SingleTickerProviderStat
                   );
                 }
                 final list = snap.data!.where((r) => q.isEmpty || r.name.contains(q)).toList();
+                final loc = kQurraLocal.where((r) => q.isEmpty || r.name.contains(q)).toList();
                 return ListView.builder(
                   padding: const EdgeInsets.fromLTRB(16, 10, 16, 16),
-                  itemCount: list.length,
-                  itemBuilder: (_, i) => PersonRow(
-                    name: list[i].name,
-                    sub: list[i].moshafs.length > 1 ? '${list[i].moshafs.length} مصاحف' : list[i].moshafs.first.name,
-                    onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => QariPage(qari: list[i]))),
-                  ),
+                  itemCount: loc.length + list.length,
+                  itemBuilder: (_, i) {
+                    if (i < loc.length) {
+                      final it = loc[i];
+                      return PersonRow(
+                        name: it.name,
+                        sub: '${it.sub} · ${it.tracks.length} تلاوة',
+                        onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => TrackListPage(title: it.name, sub: it.sub, tracks: it.tracks, unit: 'تلاوة'))),
+                      );
+                    }
+                    final r = list[i - loc.length];
+                    return PersonRow(
+                      name: r.name,
+                      sub: r.moshafs.length > 1 ? '${r.moshafs.length} مصاحف' : r.moshafs.first.name,
+                      onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => QariPage(qari: r))),
+                    );
+                  },
                 );
               },
             ),
