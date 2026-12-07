@@ -23,7 +23,7 @@ String langName(String code) {
 bool get isArabic => gLang == 'ar';
 
 /// The languages with a full translation map, in the order they were added.
-const List<String> kTranslated = <String>['en', 'tr', 'ur', 'id', 'fr', 'de', 'bn', 'ru', 'es', 'fa', 'ms', 'sw', 'ha', 'pt', 'zh'];
+const List<String> kTranslated = <String>['en', 'tr', 'ur', 'id', 'fr', 'de', 'bn', 'ru', 'es', 'fa', 'ms', 'sw', 'ha', 'pt', 'zh', 'hi', 'az', 'uz', 'so', 'ps', 'ckb', 'sd', 'ug'];
 
 String t(String ar) {
   if (gLang == 'ar') return ar;
@@ -34,7 +34,7 @@ String t(String ar) {
 }
 
 /// Right-to-left languages the app can display.
-const Set<String> kRtl = <String>{'ar', 'ur', 'fa'};
+const Set<String> kRtl = <String>{'ar', 'ur', 'fa', 'ps', 'ckb', 'sd', 'ug'};
 bool get isRtl => kRtl.contains(gLang);
 
 /// For strings that carry values, where the key cannot be the final text.
