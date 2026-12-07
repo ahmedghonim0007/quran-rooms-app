@@ -1713,19 +1713,20 @@ class _ReportPageState extends State<ReportPage> {
 }
 
 // ---------------- mini player ----------------
-/// A small cassette that turns while the tape is rolling.
-/// The reels spin, the shell stays put, and it freezes mid-turn on pause.
-class CassetteTape extends StatefulWidget {
-  const CassetteTape({super.key, required this.spinning, required this.shell, required this.line, required this.reel, this.size = const Size(52, 34)});
+/// A vinyl disc that turns while audio plays.
+/// The disc and its label rotate, the sheen stays put, so it reads as a real
+/// record under a fixed light. It freezes mid-turn when playback pauses.
+class SpinDisc extends StatefulWidget {
+  const SpinDisc({super.key, required this.spinning, required this.disc, required this.label, required this.groove, required this.hole, this.size = 44});
   final bool spinning;
-  final Color shell, line, reel;
-  final Size size;
+  final Color disc, label, groove, hole;
+  final double size;
   @override
-  State<CassetteTape> createState() => _CassetteTapeState();
+  State<SpinDisc> createState() => _SpinDiscState();
 }
 
-class _CassetteTapeState extends State<CassetteTape> with SingleTickerProviderStateMixin {
-  late final AnimationController _c = AnimationController(vsync: this, duration: const Duration(milliseconds: 2600));
+class _SpinDiscState extends State<SpinDisc> with SingleTickerProviderStateMixin {
+  late final AnimationController _c = AnimationController(vsync: this, duration: const Duration(milliseconds: 3200));
 
   @override
   void initState() {
@@ -1734,7 +1735,7 @@ class _CassetteTapeState extends State<CassetteTape> with SingleTickerProviderSt
   }
 
   @override
-  void didUpdateWidget(covariant CassetteTape old) {
+  void didUpdateWidget(covariant SpinDisc old) {
     super.didUpdateWidget(old);
     if (widget.spinning && !_c.isAnimating) {
       _c.repeat();
@@ -1750,62 +1751,92 @@ class _CassetteTapeState extends State<CassetteTape> with SingleTickerProviderSt
   }
 
   @override
-  Widget build(BuildContext context) => RepaintBoundary(
-        child: AnimatedBuilder(
-          animation: _c,
-          builder: (_, __) => CustomPaint(
-            size: widget.size,
-            painter: _CassettePainter(t: _c.value, shell: widget.shell, line: widget.line, reel: widget.reel),
+  Widget build(BuildContext context) => SizedBox(
+        width: widget.size,
+        height: widget.size,
+        child: Stack(alignment: Alignment.center, children: [
+          RotationTransition(
+            turns: _c,
+            child: RepaintBoundary(
+              child: CustomPaint(
+                size: Size.square(widget.size),
+                painter: _DiscPainter(disc: widget.disc, label: widget.label, groove: widget.groove, hole: widget.hole),
+              ),
+            ),
           ),
-        ),
+          IgnorePointer(child: CustomPaint(size: Size.square(widget.size), painter: _SheenPainter())),
+        ]),
       );
 }
 
-class _CassettePainter extends CustomPainter {
-  _CassettePainter({required this.t, required this.shell, required this.line, required this.reel});
-  final double t;
-  final Color shell, line, reel;
+class _DiscPainter extends CustomPainter {
+  _DiscPainter({required this.disc, required this.label, required this.groove, required this.hole});
+  final Color disc, label, groove, hole;
 
   @override
   void paint(Canvas c, Size s) {
-    final w = s.width, h = s.height;
-    final rr = RRect.fromRectAndRadius(Offset.zero & s, Radius.circular(h * 0.20));
-    c.drawRRect(rr, Paint()..color = shell);
-    c.drawRRect(rr, Paint()..style = PaintingStyle.stroke..strokeWidth = 1..color = line.withValues(alpha: 0.5));
+    final r = s.width / 2;
+    final o = Offset(r, r);
 
-    final label = RRect.fromRectAndRadius(Rect.fromLTWH(w * 0.11, h * 0.13, w * 0.78, h * 0.52), Radius.circular(h * 0.11));
-    c.drawRRect(label, Paint()..color = line.withValues(alpha: 0.15));
-    c.drawRRect(label, Paint()..style = PaintingStyle.stroke..strokeWidth = 0.8..color = line.withValues(alpha: 0.32));
+    c.drawCircle(
+      o,
+      r,
+      Paint()
+        ..shader = RadialGradient(
+          colors: [Color.alphaBlend(Colors.white.withValues(alpha: .05), disc), disc],
+          stops: const [.55, 1],
+        ).createShader(Rect.fromCircle(center: o, radius: r)),
+    );
 
-    _reel(c, Offset(w * 0.30, h * 0.39), h * 0.15, t * 2 * pi * 2.0);
-    _reel(c, Offset(w * 0.70, h * 0.39), h * 0.15, t * 2 * pi * 1.35);
-
-    final tape = Paint()..style = PaintingStyle.stroke..strokeWidth = h * 0.035..color = line.withValues(alpha: 0.55);
-    c.drawLine(Offset(w * 0.30, h * 0.54), Offset(w * 0.22, h * 0.70), tape);
-    c.drawLine(Offset(w * 0.70, h * 0.54), Offset(w * 0.78, h * 0.70), tape);
-    c.drawLine(Offset(w * 0.22, h * 0.70), Offset(w * 0.78, h * 0.70), tape);
-
-    final screw = Paint()..color = line.withValues(alpha: 0.45);
-    c.drawCircle(Offset(w * 0.09, h * 0.83), h * 0.035, screw);
-    c.drawCircle(Offset(w * 0.91, h * 0.83), h * 0.035, screw);
-  }
-
-  void _reel(Canvas c, Offset o, double r, double a) {
-    c.drawCircle(o, r, Paint()..style = PaintingStyle.stroke..strokeWidth = r * 0.20..color = reel.withValues(alpha: 0.85));
-    c.drawCircle(o, r * 0.26, Paint()..color = reel.withValues(alpha: 0.9));
-    final p = Paint()..color = reel.withValues(alpha: 0.85)..strokeWidth = r * 0.15..strokeCap = StrokeCap.round;
-    for (var i = 0; i < 6; i++) {
-      final ang = a + i * pi / 3;
-      c.drawLine(
-        Offset(o.dx + cos(ang) * r * 0.33, o.dy + sin(ang) * r * 0.33),
-        Offset(o.dx + cos(ang) * r * 0.72, o.dy + sin(ang) * r * 0.72),
-        p,
-      );
+    final g = Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = .6
+      ..color = groove.withValues(alpha: .34);
+    for (var i = 0; i < 9; i++) {
+      final rr = r * (0.46 + i * 0.055);
+      if (rr >= r) break;
+      c.drawCircle(o, rr, g);
     }
+
+    final lr = r * 0.37;
+    c.drawCircle(o, lr, Paint()..color = label);
+    c.drawCircle(o, lr, Paint()..style = PaintingStyle.stroke..strokeWidth = 1..color = Colors.black.withValues(alpha: .12));
+
+    c.drawLine(
+      Offset(r, r - lr * 0.30),
+      Offset(r, r - lr * 0.90),
+      Paint()..color = hole.withValues(alpha: .50)..strokeWidth = 1.2..strokeCap = StrokeCap.round,
+    );
+
+    c.drawCircle(o, r * 0.075, Paint()..color = hole);
+    c.drawCircle(o, r * 0.075, Paint()..style = PaintingStyle.stroke..strokeWidth = .8..color = Colors.black.withValues(alpha: .25));
+    c.drawCircle(o, r - .5, Paint()..style = PaintingStyle.stroke..strokeWidth = 1..color = groove.withValues(alpha: .55));
   }
 
   @override
-  bool shouldRepaint(_CassettePainter o) => o.t != t || o.shell != shell || o.line != line || o.reel != reel;
+  bool shouldRepaint(_DiscPainter o) => o.disc != disc || o.label != label || o.groove != groove || o.hole != hole;
+}
+
+class _SheenPainter extends CustomPainter {
+  @override
+  void paint(Canvas c, Size s) {
+    final r = s.width / 2;
+    final o = Offset(r, r);
+    c.drawCircle(
+      o,
+      r,
+      Paint()
+        ..shader = RadialGradient(
+          center: const Alignment(-.50, -.62),
+          radius: .95,
+          colors: [Colors.white.withValues(alpha: .18), Colors.white.withValues(alpha: .02), Colors.black.withValues(alpha: .18)],
+          stops: const [0, .42, 1],
+        ).createShader(Rect.fromCircle(center: o, radius: r)),
+    );
+  }
+
+  @override
+  bool shouldRepaint(_SheenPainter o) => false;
 }
 
 class MiniPlayer extends StatelessWidget {
@@ -1868,12 +1899,13 @@ class MiniPlayer extends StatelessWidget {
                     ]),
                   ),
                   const SizedBox(width: 10),
-                  CassetteTape(
+                  SpinDisc(
                     spinning: audio.playing && !audio.loading,
-                    shell: p.line(.10),
-                    line: p.line(.30),
-                    reel: p.accent,
-                    size: const Size(50, 32),
+                    disc: Color.alphaBlend(Colors.black.withValues(alpha: .62), p.raised),
+                    label: p.accent,
+                    groove: p.line(.10),
+                    hole: p.bg,
+                    size: 44,
                   ),
                 ]),
                 const SizedBox(height: 2),
