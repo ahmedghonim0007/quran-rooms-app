@@ -5,6 +5,7 @@ import 'dart:math';
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter/services.dart';
+import 'package:google_sign_in/google_sign_in.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'api.dart';
@@ -25,6 +26,13 @@ const String kHttp = 'https://quran-rooms-signal.ahmedghonim0007.workers.dev';
 String audioProxy(String url) => '$kHttp/audio?u=${Uri.encodeComponent(url)}';
 
 String get userName => (prefs?.getString('name') ?? '').trim();
+
+/// The build this app is. A session signed in on an older build is dropped,
+/// so updating the app always lands on the sign-in page.
+const int kBuildCode = 2043;
+String get gEmail => (prefs?.getString('g_email') ?? '').trim();
+int get gBuild => prefs?.getInt('g_build') ?? 0;
+bool get gSignedIn => gEmail.isNotEmpty && gBuild == kBuildCode;
 String get userCountry => (prefs?.getString('country') ?? '').trim();
 String get userBio => (prefs?.getString('bio') ?? '').trim();
 
@@ -56,6 +64,7 @@ class App extends StatelessWidget {
         if (clean == r) return r;
       }
     }
+    if (!gSignedIn) return '/gate';
     if (userName.isEmpty) return '/login';
     if (userCountry.isEmpty) return '/country';
     return '/home';
@@ -84,6 +93,7 @@ class App extends StatelessWidget {
           theme: buildTheme(kPalettes[i]),
           initialRoute: _start,
           routes: {
+            '/gate': (_) => const GoogleGatePage(),
             '/login': (_) => const LoginPage(),
             '/country': (_) => const CountryPage(),
             '/home': (_) => const Shell(),
@@ -426,6 +436,96 @@ class EmptyNote extends StatelessWidget {
         const SizedBox(width: 8),
         Expanded(child: Text(text, style: TextStyle(fontSize: 12.5, color: p.dim))),
       ]),
+    );
+  }
+}
+
+
+// ---------------- 0. بوابة تسجيل الدخول بجوجل ----------------
+/// No page of the app is reachable without a Google account. The session is
+/// tied to the build code, so updating the app drops it and lands here again.
+class GoogleGatePage extends StatefulWidget {
+  const GoogleGatePage({super.key});
+  @override
+  State<GoogleGatePage> createState() => _GoogleGatePageState();
+}
+
+class _GoogleGatePageState extends State<GoogleGatePage> {
+  bool _busy = false;
+  String _err = '';
+
+  Future<void> _signIn() async {
+    setState(() {
+      _busy = true;
+      _err = '';
+    });
+    try {
+      final gsi = GoogleSignIn.instance;
+      await gsi.initialize();
+      final account = await gsi.authenticate();
+      final email = account.email;
+      if (email.isEmpty) throw Exception('no email');
+      await prefs?.setString('g_email', email);
+      await prefs?.setInt('g_build', kBuildCode);
+      if (!mounted) return;
+      Navigator.of(context).pushReplacementNamed(userName.isEmpty ? '/login' : '/home');
+    } catch (e) {
+      if (!mounted) return;
+      setState(() {
+        _busy = false;
+        _err = 'تعذّر الدخول. جرّب تاني.';
+      });
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final p = context.p;
+    return Scaffold(
+      body: Backdrop(
+        child: SafeArea(
+          child: Center(
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 28),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Container(
+                    width: 84,
+                    height: 84,
+                    decoration: BoxDecoration(
+                      color: p.surface,
+                      borderRadius: BorderRadius.circular(24),
+                      border: Border.all(color: p.raised),
+                    ),
+                    child: Icon(Icons.menu_book_rounded, size: 40, color: p.accent),
+                  ),
+                  const SizedBox(height: 18),
+                  Text('سكون', style: TextStyle(fontSize: 26, fontWeight: FontWeight.w800, color: p.text)),
+                  const SizedBox(height: 6),
+                  Text('ادخل بحساب جوجل عشان تكمّل',
+                      style: TextStyle(fontSize: 13.5, color: p.text2), textAlign: TextAlign.center),
+                  const SizedBox(height: 26),
+                  SizedBox(
+                    width: double.infinity,
+                    height: 52,
+                    child: FilledButton(
+                      onPressed: _busy ? null : _signIn,
+                      child: _busy
+                          ? const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2))
+                          : const Text('الدخول بحساب جوجل', style: TextStyle(fontSize: 15, fontWeight: FontWeight.w800)),
+                    ),
+                  ),
+                  if (_err.isNotEmpty) ...[
+                    const SizedBox(height: 12),
+                    Text(_err, style: TextStyle(fontSize: 12.5, color: p.dim), textAlign: TextAlign.center),
+                  ],
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
     );
   }
 }
@@ -1443,7 +1543,7 @@ class _ProfilePageState extends State<ProfilePage> {
                 ]),
               ),
               const SizedBox(height: 18),
-              Center(child: Text('سكون · الإصدار 1.0.42', style: TextStyle(fontSize: 10, color: p.dim))),
+              Center(child: Text('سكون · الإصدار 1.0.43', style: TextStyle(fontSize: 10, color: p.dim))),
             ]),
           ),
         ),
@@ -1528,7 +1628,7 @@ class _SettingsPageState extends State<SettingsPage> {
         title: const Text('عن التطبيق'),
         content: SingleChildScrollView(
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text('سكون · الإصدار 1.0.42', style: TextStyle(fontSize: 12.5, color: p.text)),
+            Text('سكون · الإصدار 1.0.43', style: TextStyle(fontSize: 12.5, color: p.text)),
             const SizedBox(height: 10),
             Text('التلاوات من mp3quran.net، والأذان من ويكيميديا كومنز وأرشيف الإنترنت، والابتهالات من أرشيف الإنترنت:', style: TextStyle(fontSize: 11.5, color: p.text2)),
             const SizedBox(height: 8),
@@ -1602,7 +1702,7 @@ class _SettingsPageState extends State<SettingsPage> {
                     ListTile(
                       leading: Icon(Icons.info_outline_rounded, color: p.icon),
                       title: Text('عن التطبيق', style: TextStyle(color: p.text, fontWeight: FontWeight.w700)),
-                      subtitle: Text('الإصدار 1.0.42', style: TextStyle(color: p.text2, fontSize: 11.5)),
+                      subtitle: Text('الإصدار 1.0.43', style: TextStyle(color: p.text2, fontSize: 11.5)),
                       trailing: Icon(Icons.chevron_left_rounded, color: p.text2),
                       onTap: about,
                     ),

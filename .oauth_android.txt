@@ -1,0 +1,6 @@
+project: sakin-app-517017
+account: ahmedghonim0007@gmail.com
+client_id: 329144194054-ej42dds4jl1nqvlg3gine7ds8tu7kdnt.apps.googleusercontent.com
+name: Sakoon Android
+package: com.quranrooms.app
+sha1: 3C:FC:36:49:5C:11:F5:BB:C1:12:03:DA:9B:77:25:41:FE:44:B9:CB
