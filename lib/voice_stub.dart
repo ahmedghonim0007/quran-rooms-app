@@ -5,6 +5,7 @@ class Peer {
   Peer(this.id, this.name);
   final String id;
   String name;
+  bool connected = true;
 }
 
 class VoiceRoom extends ChangeNotifier {

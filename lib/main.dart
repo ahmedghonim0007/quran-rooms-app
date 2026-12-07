@@ -1037,8 +1037,16 @@ class _JoinCodeDialogState extends State<JoinCodeDialog> {
     super.dispose();
   }
 
+  String norm(String raw) {
+    var t = raw.trim();
+    final k = t.lastIndexOf('/room/');
+    if (k >= 0) t = t.substring(k + 6);
+    t = t.split('?').first.split('#').first;
+    return t.toUpperCase().replaceAll(' ', '').replaceAll('-', '');
+  }
+
   Future<void> go() async {
-    final c = code.text.trim().toUpperCase().replaceAll(' ', '').replaceAll('-', '');
+    final c = norm(code.text);
     if (c.isEmpty) {
       setState(() => err = 'اكتب كود الغرفة');
       return;
@@ -1066,7 +1074,7 @@ class _JoinCodeDialogState extends State<JoinCodeDialog> {
     if (room.count >= room.cap) {
       setState(() {
         busy = false;
-        err = 'الغرفة ممتلئة';
+        err = 'الغرفة ممتلئة (${room.count}/${room.cap})';
       });
       return;
     }
@@ -1537,6 +1545,7 @@ class _RoomPageState extends State<RoomPage> {
   Widget build(BuildContext context) {
     final p = context.p;
     final names = [userName.isEmpty ? 'أنت' : userName, ...vr.peers.values.map((e) => e.name.isEmpty ? 'مستمع' : e.name)];
+    final peerList = vr.peers.values.toList();
     final bn = banner;
     return Scaffold(
       body: Backdrop(
@@ -1598,12 +1607,22 @@ class _RoomPageState extends State<RoomPage> {
                           ),
                         ),
                         child: i < names.length
-                            ? Text(names[i].characters.first, style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800, color: p.icon))
+                            ? Stack(alignment: Alignment.bottomLeft, children: [
+                                Text(names[i].characters.first, style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800, color: p.icon)),
+                                if (i > 0 && i - 1 < peerList.length && !peerList[i - 1].connected)
+                                  Container(
+                                    padding: const EdgeInsets.all(2),
+                                    decoration: BoxDecoration(shape: BoxShape.circle, color: p.bg),
+                                    child: Icon(Icons.volume_off_rounded, size: 11, color: p.accent),
+                                  ),
+                              ])
                             : Icon(Icons.event_seat_outlined, size: 18, color: p.dim.withValues(alpha: .5)),
                       ),
                       const SizedBox(height: 5),
                       Text(
-                        i < names.length ? names[i] : 'فارغ',
+                        i < names.length
+                            ? (i > 0 && i - 1 < peerList.length && !peerList[i - 1].connected ? 'الصوت واقف' : names[i])
+                            : 'فارغ',
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: TextStyle(fontSize: 9.5, color: i < names.length ? p.text2 : p.dim),
@@ -2282,7 +2301,7 @@ class _ProfilePageState extends State<ProfilePage> {
                     ]),
                   ),
               const SizedBox(height: 18),
-              Center(child: Text('غرف التلاوة · الإصدار 1.0.15', style: TextStyle(fontSize: 10, color: p.dim))),
+              Center(child: Text('غرف التلاوة · الإصدار 1.0.16', style: TextStyle(fontSize: 10, color: p.dim))),
             ]),
           ),
         ),
@@ -2367,7 +2386,7 @@ class _SettingsPageState extends State<SettingsPage> {
         title: const Text('عن التطبيق'),
         content: SingleChildScrollView(
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text('غرف التلاوة · الإصدار 1.0.15', style: TextStyle(fontSize: 12.5, color: p.text)),
+            Text('غرف التلاوة · الإصدار 1.0.16', style: TextStyle(fontSize: 12.5, color: p.text)),
             const SizedBox(height: 10),
             Text('التلاوات من mp3quran.net، والأذان من ويكيميديا كومنز وأرشيف الإنترنت، والابتهالات من أرشيف الإنترنت:', style: TextStyle(fontSize: 11.5, color: p.text2)),
             const SizedBox(height: 8),
@@ -2433,7 +2452,7 @@ class _SettingsPageState extends State<SettingsPage> {
                     ListTile(
                       leading: Icon(Icons.info_outline_rounded, color: p.icon),
                       title: Text('عن التطبيق', style: TextStyle(color: p.text, fontWeight: FontWeight.w700)),
-                      subtitle: Text('الإصدار 1.0.15', style: TextStyle(color: p.text2, fontSize: 11.5)),
+                      subtitle: Text('الإصدار 1.0.16', style: TextStyle(color: p.text2, fontSize: 11.5)),
                       trailing: Icon(Icons.chevron_left_rounded, color: p.text2),
                       onTap: about,
                     ),

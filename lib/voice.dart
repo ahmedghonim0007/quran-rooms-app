@@ -31,6 +31,9 @@ class VoiceRoom extends ChangeNotifier {
   MediaStream? _local;
   bool mic = false;
   Timer? _ping;
+  Timer? _watch;
+  DateTime _lastPong = DateTime.now();
+  bool _retrying = false;
 
   /// Baked-in relay, used when the Worker's /turn call fails. Free metered.ca tier;
   /// the Worker stays the source of truth so these can be rotated without a new APK.
@@ -86,7 +89,10 @@ class VoiceRoom extends ChangeNotifier {
       _ws = await WebSocket.connect(uri).timeout(const Duration(seconds: 8));
       status = 'online';
       notifyListeners();
+      _lastPong = DateTime.now();
       _ping = Timer.periodic(const Duration(seconds: 25), (_) => _send({'t': 'ping'}));
+      _watch?.cancel();
+      _watch = Timer.periodic(const Duration(seconds: 10), (_) => _checkAlive());
       _ws!.listen(_onMsg, onDone: _onDone, onError: (_) => _onDone());
     } catch (_) {
       status = 'down';
@@ -95,11 +101,36 @@ class VoiceRoom extends ChangeNotifier {
   }
 
   void _onDone() {
-    if (status == 'full') return;
-    if (status != 'closed') {
-      status = 'down';
-      notifyListeners();
+    if (status == 'full' || status == 'closed') return;
+    _retry();
+  }
+
+  /// A socket that dies without closing is the normal case on mobile data, so a
+  /// missing pong for two ping intervals counts as dead.
+  void _checkAlive() {
+    if (status != 'online' || _retrying) return;
+    if (DateTime.now().difference(_lastPong) > const Duration(seconds: 55)) _retry();
+  }
+
+  Future<void> _retry() async {
+    if (_retrying || status == 'full' || status == 'closed') return;
+    _retrying = true;
+    status = 'connecting';
+    notifyListeners();
+    try { await _ws?.close(); } catch (_) {}
+    _ws = null;
+    _watch?.cancel();
+    _ping?.cancel();
+    const waits = [2, 4, 8, 15, 30];
+    for (var i = 0; i < waits.length; i++) {
+      await Future<void>.delayed(Duration(seconds: waits[i]));
+      if (status == 'closed') { _retrying = false; return; }
+      await connect();
+      if (status == 'online') { _retrying = false; return; }
     }
+    status = 'down';
+    notifyListeners();
+    _retrying = false;
   }
 
   void _send(Map<String, dynamic> m) {
@@ -110,6 +141,8 @@ class VoiceRoom extends ChangeNotifier {
     Map<String, dynamic> m;
     try { m = jsonDecode(raw as String) as Map<String, dynamic>; } catch (_) { return; }
     switch (m['t']) {
+      case 'pong':
+        _lastPong = DateTime.now(); break;
       case 'full':
         status = 'full'; notifyListeners(); break;
       case 'peers':
