@@ -6,6 +6,7 @@ on:
 jobs:
   build:
     runs-on: ubuntu-latest
+    timeout-minutes: 45
     permissions:
       contents: write
     steps:
@@ -18,7 +19,8 @@ jobs:
         with:
           flutter-version: '3.50.2'
           channel: stable
-          cache: true
+      - name: accept android licenses
+        run: yes | flutter doctor --android-licenses || true
       - name: install debug keystore
         run: |
           mkdir -p ~/.android
