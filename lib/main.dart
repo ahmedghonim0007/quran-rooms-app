@@ -38,7 +38,7 @@ String get userName => (prefs?.getString('name') ?? '').trim();
 
 /// The build this app is. A session signed in on an older build is dropped,
 /// so updating the app always lands on the sign-in page.
-const int kBuildCode = 2063;
+const int kBuildCode = 2064;
 // Web application OAuth client of project sakin-app-517017. Android's Google
 // sign-in (google_sign_in 7.x / Credential Manager) requires it as serverClientId.
 const String kWebClientId = '329144194054-n1v52j43ho4mvn19tjdb0u2sef9g44ov.apps.googleusercontent.com';
@@ -91,33 +91,26 @@ bool get profileComplete =>
 /// empty, with no name, photo or any leftover from the previous one.
 const List<String> _profileKeys = ['name', 'age', 'birth', 'gender', 'country', 'photo', 'photo_b64', 'bio'];
 
-Future<void> saveProfileForAccount() async {
-  final email = (prefs?.getString('g_email_for') ?? '').trim();
-  if (email.isEmpty) return;
-  final m = <String, dynamic>{
-    'name': prefs?.getString('name') ?? '',
-    'age': prefs?.getInt('age') ?? 0,
-    'birth': prefs?.getString('birth') ?? '',
-    'gender': prefs?.getString('gender') ?? '',
-    'country': prefs?.getString('country') ?? '',
-    'photo': prefs?.getString('photo') ?? '',
-    'photo_b64': prefs?.getString('photo_b64') ?? '',
-    'bio': prefs?.getString('bio') ?? '',
-  };
-  await prefs?.setString('prof_$email', jsonEncode(m));
+/// Keys are the lowercased email, so the same Google account always finds the
+/// same profile however the address is capitalised.
+String _profKey(String email) => 'prof_' + email.trim().toLowerCase();
+
+Map<String, dynamic> _currentProfile() => <String, dynamic>{
+      'name': prefs?.getString('name') ?? '',
+      'age': prefs?.getInt('age') ?? 0,
+      'birth': prefs?.getString('birth') ?? '',
+      'gender': prefs?.getString('gender') ?? '',
+      'country': prefs?.getString('country') ?? '',
+      'photo': prefs?.getString('photo') ?? '',
+      'photo_b64': prefs?.getString('photo_b64') ?? '',
+      'bio': prefs?.getString('bio') ?? '',
+    };
+
+Future<void> _writeProfile(String key) async {
+  await prefs?.setString(key, jsonEncode(_currentProfile()));
 }
 
-/// Loads the profile stored for [email]. Returns true when that account already
-/// has a complete profile, so the app can go straight in without asking again.
-Future<bool> loadProfileForAccount(String email) async {
-  final raw = prefs?.getString('prof_$email');
-  for (final k in _profileKeys) {
-    await prefs?.remove(k);
-  }
-  if (raw == null || raw.isEmpty) {
-    await prefs?.setInt('p_ver', 0);
-    return false;
-  }
+Future<void> _applyProfile(String raw) async {
   try {
     final m = jsonDecode(raw) as Map;
     await prefs?.setString('name', (m['name'] ?? '').toString());
@@ -128,13 +121,58 @@ Future<bool> loadProfileForAccount(String email) async {
     await prefs?.setString('photo', (m['photo'] ?? '').toString());
     await prefs?.setString('photo_b64', (m['photo_b64'] ?? '').toString());
     await prefs?.setString('bio', (m['bio'] ?? '').toString());
-  } catch (_) {
-    await prefs?.setInt('p_ver', 0);
-    return false;
+  } catch (_) {}
+  await prefs?.setInt('p_ver', profileComplete ? kProfileVer : 0);
+}
+
+Future<void> _clearProfile() async {
+  for (final k in _profileKeys) {
+    await prefs?.remove(k);
   }
-  final done = userName.isNotEmpty && userAge > 0 && userGender.isNotEmpty && userCountry.isNotEmpty;
-  await prefs?.setInt('p_ver', done ? kProfileVer : 0);
-  return done;
+  await prefs?.setInt('p_ver', 0);
+}
+
+/// Saves the profile loaded right now under the account it belongs to.
+Future<void> saveProfileForAccount() async {
+  await _writeProfile('prof_last');
+  final email = (prefs?.getString('g_email_for') ?? '').trim();
+  final fallback = (prefs?.getString('g_email') ?? '').trim();
+  final who = email.isNotEmpty ? email : fallback;
+  if (who.isEmpty) return;
+  await _writeProfile(_profKey(who));
+}
+
+/// Switches the device to [email]'s profile. Data is only cleared when the
+/// account really has nothing stored and nothing on the device belongs to it.
+Future<bool> applyAccountProfile(String email) async {
+  final key = _profKey(email);
+  final prev = (prefs?.getString('g_email_for') ?? '').trim().toLowerCase();
+  final hasDeviceProfile = profileComplete;
+
+  if (prev.isNotEmpty) {
+    await _writeProfile('prof_' + prev);
+  }
+  if (hasDeviceProfile) {
+    await _writeProfile('prof_last');
+  }
+
+  final stored = prefs?.getString(key);
+  if (stored != null && stored.isNotEmpty) {
+    await _applyProfile(stored);
+    return profileComplete;
+  }
+  if (hasDeviceProfile && (prev.isEmpty || prev == key.toLowerCase())) {
+    await _writeProfile(key);
+    return true;
+  }
+  final last = prefs?.getString('prof_last');
+  if (last != null && last.isNotEmpty && prev.isEmpty) {
+    await _applyProfile(last);
+    await _writeProfile(key);
+    return profileComplete;
+  }
+  await _clearProfile();
+  return false;
 }
 
 String makeCode() {
@@ -609,19 +647,12 @@ class _GoogleGatePageState extends State<GoogleGatePage> {
           await prefs?.remove('del_at');
         }
       }
-      // Keep whatever the currently loaded account has, then swap in the
-      // profile that belongs to the account signing in.
-      final prevEmail = (prefs?.getString('g_email_for') ?? '').trim();
-      if (prevEmail.isEmpty && profileComplete) {
-        // First sign-in after this build: the profile on the device has no
-        // account attached yet, so it belongs to whoever is signing in now.
-        await prefs?.setString('g_email_for', email);
-      }
-      await saveProfileForAccount();
+      // Swap the device to this account's profile, keeping any data that
+      // belongs to it.
+      var keep = await applyAccountProfile(email);
       await prefs?.setString('g_email', email);
       await prefs?.setInt('g_build', kBuildCode);
       await prefs?.setString('g_email_for', email);
-      var keep = await loadProfileForAccount(email);
       if (purged) keep = false;
       if (!mounted) return;
       Navigator.of(context).pushReplacementNamed(keep ? '/home' : '/setup');
@@ -2039,7 +2070,7 @@ class _ProfilePageState extends State<ProfilePage> {
                 ]),
               ),
               const SizedBox(height: 18),
-              Center(child: Text('سكون · الإصدار 1.0.63', style: TextStyle(fontSize: 10, color: p.dim))),
+              Center(child: Text('سكون · الإصدار 1.0.64', style: TextStyle(fontSize: 10, color: p.dim))),
             ]),
           ),
         ),
@@ -2298,7 +2329,7 @@ class _SettingsPageState extends State<SettingsPage> {
         title: const Text('عن التطبيق'),
         content: SingleChildScrollView(
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text('سكون · الإصدار 1.0.63', style: TextStyle(fontSize: 12.5, color: p.text)),
+            Text('سكون · الإصدار 1.0.64', style: TextStyle(fontSize: 12.5, color: p.text)),
             const SizedBox(height: 10),
             Text('التلاوات من mp3quran.net، والأذان من ويكيميديا كومنز وأرشيف الإنترنت، والابتهالات من أرشيف الإنترنت:', style: TextStyle(fontSize: 11.5, color: p.text2)),
             const SizedBox(height: 8),
@@ -2372,7 +2403,7 @@ class _SettingsPageState extends State<SettingsPage> {
                     ListTile(
                       leading: Icon(Icons.info_outline_rounded, color: p.icon),
                       title: Text('عن التطبيق', style: TextStyle(color: p.text, fontWeight: FontWeight.w700)),
-                      subtitle: Text('الإصدار 1.0.63', style: TextStyle(color: p.text2, fontSize: 11.5)),
+                      subtitle: Text('الإصدار 1.0.64', style: TextStyle(color: p.text2, fontSize: 11.5)),
                       trailing: Icon(Icons.chevron_left_rounded, color: p.text2),
                       onTap: about,
                     ),
