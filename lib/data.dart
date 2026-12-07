@@ -101,6 +101,7 @@ const List<Muezzin> kMuezzinin = [
     Track('https://archive.org/download/Athan_Mawsoa_mp3/084-3.mp3', 'أذان', 'ياسر الدوسري'),
   ]),
   Muezzin('محمد بن مروان القصاص', 'المسجد النبوي', 'https://archive.org/details/00004331440', [
+    Track('https://ghonim-dml.pages.dev/adhan/qassas-full.m4a', 'أذان كامل — محمد بن مروان قصاص', 'محمد بن مروان قصاص'),
     Track('https://archive.org/download/00004331440/000043%20%20%D8%A7%D8%B0%D8%A7%D9%86%20%D8%A7%D9%84%D9%85%D8%A4%D8%B0%D9%86%20%D9%85%D8%AD%D9%85%D8%AF%20%D9%85%D8%B1%D9%88%D8%A7%D9%86%20%D9%82%D8%B5%D8%A7%D8%B5%20%D9%85%D9%86%20%D8%A7%D9%84%D9%85%D8%B3%D8%AC%D8%AF%20%D8%A7%D9%84%D9%86%D8%A8%D9%88%D9%8A%20%D9%84%D8%B5%D9%84%D8%A7%D8%A9%20%D8%A7%D9%84%D8%B9%D8%B5%D8%B1%203%20%D8%B5%D9%81%D8%B1%201440%D9%87%D9%80.mp4', 'أذان العصر', 'محمد بن مروان القصاص'),
   ]),
   Muezzin('محمد رفعت', 'أذان القاهرة', 'https://archive.org/details/AdhaN_M_up-by-muslem', [

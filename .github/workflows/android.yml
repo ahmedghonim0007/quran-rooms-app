@@ -72,21 +72,21 @@ jobs:
       - name: rename
         run: |
           ls -l build/app/outputs/flutter-apk/
-          cp build/app/outputs/flutter-apk/app-release.apk quran-rooms-1.0.58-arm64.apk
+          cp build/app/outputs/flutter-apk/app-release.apk quran-rooms-1.0.59-arm64.apk
           cp build/app/outputs/flutter-apk/app-release.apk quran-rooms-arm64.apk
       - uses: actions/upload-artifact@v4
         with:
-          name: quran-rooms-1.0.58-arm64
+          name: quran-rooms-1.0.59-arm64
           path: |
-            quran-rooms-1.0.58-arm64.apk
+            quran-rooms-1.0.59-arm64.apk
             quran-rooms-arm64.apk
       - name: publish release
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: v1.0.58
-          name: سكون 1.0.58
+          tag_name: v1.0.59
+          name: سكون 1.0.59
           files: |
-            quran-rooms-1.0.58-arm64.apk
+            quran-rooms-1.0.59-arm64.apk
             quran-rooms-arm64.apk
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
