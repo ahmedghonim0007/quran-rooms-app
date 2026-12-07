@@ -16,6 +16,7 @@ import 'api.dart';
 import 'countries.dart';
 import 'data.dart';
 import 'player.dart';
+import 'photo_check.dart';
 import 'reels.dart';
 import 'theme.dart';
 
@@ -38,7 +39,7 @@ String get userName => (prefs?.getString('name') ?? '').trim();
 
 /// The build this app is. A session signed in on an older build is dropped,
 /// so updating the app always lands on the sign-in page.
-const int kBuildCode = 2064;
+const int kBuildCode = 2065;
 // Web application OAuth client of project sakin-app-517017. Android's Google
 // sign-in (google_sign_in 7.x / Credential Manager) requires it as serverClientId.
 const String kWebClientId = '329144194054-n1v52j43ho4mvn19tjdb0u2sef9g44ov.apps.googleusercontent.com';
@@ -841,6 +842,8 @@ class _ProfileSetupPageState extends State<ProfileSetupPage> {
   String country = '';
   String photo = '';
   bool busy = false;
+  bool checking = false;
+  String photoError = '';
 
   @override
   void initState() {
@@ -857,10 +860,31 @@ class _ProfileSetupPageState extends State<ProfileSetupPage> {
         imageQuality: 90,
       );
       if (f == null || !mounted) return;
+      // The picture is checked before anything else happens: registration does
+      // not go through with a picture that is not suitable.
+      setState(() {
+        checking = true;
+        photoError = '';
+      });
+      final bad = await PhotoCheck.checkFile(f.path);
+      if (!mounted) return;
+      if (bad != null) {
+        await prefs?.remove('photo');
+        await prefs?.remove('photo_b64');
+        setState(() {
+          checking = false;
+          photo = '';
+          photoError = bad;
+        });
+        return;
+      }
+      setState(() => checking = false);
       final ok = await Navigator.of(context)
           .push<bool>(MaterialPageRoute(builder: (_) => PhotoCropPage(path: f.path)));
       if (ok == true) setState(() => photo = prefs?.getString('photo') ?? f.path);
-    } catch (_) {}
+    } catch (_) {
+      if (mounted) setState(() => checking = false);
+    }
   }
 
   int get ageValue {
@@ -873,7 +897,13 @@ class _ProfileSetupPageState extends State<ProfileSetupPage> {
   }
 
   bool get ready =>
-      name.text.trim().length >= 2 && ageValue >= 7 && ageValue <= 110 && gender.isNotEmpty && country.isNotEmpty;
+      !checking &&
+      photoError.isEmpty &&
+      name.text.trim().length >= 2 &&
+      ageValue >= 7 &&
+      ageValue <= 110 &&
+      gender.isNotEmpty &&
+      country.isNotEmpty;
 
   Future<void> pickBirth() async {
     final now = DateTime.now();
@@ -889,7 +919,23 @@ class _ProfileSetupPageState extends State<ProfileSetupPage> {
   }
 
   Future<void> save() async {
+    if (checking) return;
     setState(() => busy = true);
+    final chosen = photo.isNotEmpty ? photo : (prefs?.getString('photo') ?? '');
+    if (chosen.isNotEmpty) {
+      final bad = await PhotoCheck.checkFile(chosen);
+      if (bad != null) {
+        await prefs?.remove('photo');
+        await prefs?.remove('photo_b64');
+        if (!mounted) return;
+        setState(() {
+          busy = false;
+          photo = '';
+          photoError = bad;
+        });
+        return;
+      }
+    }
     await prefs?.setString('name', name.text.trim());
     await prefs?.setString('birth', birth);
     await prefs?.setInt('age', ageValue);
@@ -936,11 +982,31 @@ class _ProfileSetupPageState extends State<ProfileSetupPage> {
               const SizedBox(height: 6),
               Center(
                 child: TextButton(
-                  onPressed: pickPhoto,
-                  child: Text(photo.isEmpty ? 'أضف صورة' : 'غيّر الصورة',
+                  onPressed: checking ? null : pickPhoto,
+                  child: Text(
+                      checking
+                          ? 'بنفحص الصورة…'
+                          : (photo.isEmpty ? 'أضف صورة' : 'غيّر الصورة'),
                       style: TextStyle(fontSize: 12.5, color: p.text2)),
                 ),
               ),
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 18),
+                child: Text(
+                  'ممنوع تحط صورة فيها حاجة غير لائقة. الصورة بتتفحص قبل ما التسجيل يكمل، ولو مش مناسبة هنطلب منك صورة عادية تانية.',
+                  textAlign: TextAlign.center,
+                  style: TextStyle(fontSize: 11.5, height: 1.7, color: p.dim),
+                ),
+              ),
+              if (photoError.isNotEmpty)
+                Padding(
+                  padding: const EdgeInsets.only(top: 8),
+                  child: Text(
+                    photoError,
+                    textAlign: TextAlign.center,
+                    style: const TextStyle(fontSize: 12.5, height: 1.7, color: Color(0xFFE0564B)),
+                  ),
+                ),
               const SizedBox(height: 10),
               _field(name, 'الاسم', p, onChanged: (_) => setState(() {})),
               const SizedBox(height: 14),
@@ -1134,7 +1200,14 @@ class _CountryPageState extends State<CountryPage> {
   @override
   Widget build(BuildContext context) {
     final p = context.p;
-    final list = kCountries.where((c) => q.isEmpty || c.name.contains(q) || c.code.toLowerCase().contains(q.toLowerCase())).toList();
+    final needle = q.toLowerCase();
+    final list = kCountries.where((c) {
+      if (q.isEmpty) return true;
+      if (c.name.contains(q)) return true;
+      if (c.nameEn.toLowerCase().contains(needle)) return true;
+      if (c.code.toLowerCase().contains(needle)) return true;
+      return c.alt.any((a) => a.toLowerCase().contains(needle));
+    }).toList();
     return Scaffold(
       body: Backdrop(
         child: SafeArea(
@@ -2070,7 +2143,7 @@ class _ProfilePageState extends State<ProfilePage> {
                 ]),
               ),
               const SizedBox(height: 18),
-              Center(child: Text('سكون · الإصدار 1.0.64', style: TextStyle(fontSize: 10, color: p.dim))),
+              Center(child: Text('سكون · الإصدار 1.0.65', style: TextStyle(fontSize: 10, color: p.dim))),
             ]),
           ),
         ),
@@ -2329,7 +2402,7 @@ class _SettingsPageState extends State<SettingsPage> {
         title: const Text('عن التطبيق'),
         content: SingleChildScrollView(
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text('سكون · الإصدار 1.0.64', style: TextStyle(fontSize: 12.5, color: p.text)),
+            Text('سكون · الإصدار 1.0.65', style: TextStyle(fontSize: 12.5, color: p.text)),
             const SizedBox(height: 10),
             Text('التلاوات من mp3quran.net، والأذان من ويكيميديا كومنز وأرشيف الإنترنت، والابتهالات من أرشيف الإنترنت:', style: TextStyle(fontSize: 11.5, color: p.text2)),
             const SizedBox(height: 8),
@@ -2403,7 +2476,7 @@ class _SettingsPageState extends State<SettingsPage> {
                     ListTile(
                       leading: Icon(Icons.info_outline_rounded, color: p.icon),
                       title: Text('عن التطبيق', style: TextStyle(color: p.text, fontWeight: FontWeight.w700)),
-                      subtitle: Text('الإصدار 1.0.64', style: TextStyle(color: p.text2, fontSize: 11.5)),
+                      subtitle: Text('الإصدار 1.0.65', style: TextStyle(color: p.text2, fontSize: 11.5)),
                       trailing: Icon(Icons.chevron_left_rounded, color: p.text2),
                       onTap: about,
                     ),
