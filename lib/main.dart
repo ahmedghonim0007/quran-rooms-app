@@ -1897,6 +1897,9 @@ class MiniPlayer extends StatelessWidget {
 }
 
 // ---------------- library ----------------
+/// mp3quran reciter ids pinned to the top of the القرآن tab.
+const List<int> kPinnedQurra = [121, 118]; // محمود علي البنا، محمود خليل الحصري
+
 class LibraryPage extends StatefulWidget {
   const LibraryPage({super.key});
   @override
@@ -1971,6 +1974,15 @@ class _LibraryPageState extends State<LibraryPage> with SingleTickerProviderStat
                   );
                 }
                 final list = snap.data!.where((r) => q.isEmpty || r.name.contains(q)).toList();
+                // The two he asked to see first, kept at the top of the list.
+                list.sort((a, b) {
+                  final ia = kPinnedQurra.indexOf(a.id);
+                  final ib = kPinnedQurra.indexOf(b.id);
+                  if (ia < 0 && ib < 0) return 0;
+                  if (ia < 0) return 1;
+                  if (ib < 0) return -1;
+                  return ia.compareTo(ib);
+                });
                 final loc = kQurraLocal.where((r) => q.isEmpty || r.name.contains(q)).toList();
                 return ListView.builder(
                   padding: const EdgeInsets.fromLTRB(16, 10, 16, 16),
@@ -2364,7 +2376,7 @@ class _ProfilePageState extends State<ProfilePage> {
                     ]),
                   ),
               const SizedBox(height: 18),
-              Center(child: Text('غرف التلاوة · الإصدار 1.0.18', style: TextStyle(fontSize: 10, color: p.dim))),
+              Center(child: Text('غرف التلاوة · الإصدار 1.0.19', style: TextStyle(fontSize: 10, color: p.dim))),
             ]),
           ),
         ),
@@ -2449,7 +2461,7 @@ class _SettingsPageState extends State<SettingsPage> {
         title: const Text('عن التطبيق'),
         content: SingleChildScrollView(
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text('غرف التلاوة · الإصدار 1.0.18', style: TextStyle(fontSize: 12.5, color: p.text)),
+            Text('غرف التلاوة · الإصدار 1.0.19', style: TextStyle(fontSize: 12.5, color: p.text)),
             const SizedBox(height: 10),
             Text('التلاوات من mp3quran.net، والأذان من ويكيميديا كومنز وأرشيف الإنترنت، والابتهالات من أرشيف الإنترنت:', style: TextStyle(fontSize: 11.5, color: p.text2)),
             const SizedBox(height: 8),
@@ -2515,7 +2527,7 @@ class _SettingsPageState extends State<SettingsPage> {
                     ListTile(
                       leading: Icon(Icons.info_outline_rounded, color: p.icon),
                       title: Text('عن التطبيق', style: TextStyle(color: p.text, fontWeight: FontWeight.w700)),
-                      subtitle: Text('الإصدار 1.0.18', style: TextStyle(color: p.text2, fontSize: 11.5)),
+                      subtitle: Text('الإصدار 1.0.19', style: TextStyle(color: p.text2, fontSize: 11.5)),
                       trailing: Icon(Icons.chevron_left_rounded, color: p.text2),
                       onTap: about,
                     ),
