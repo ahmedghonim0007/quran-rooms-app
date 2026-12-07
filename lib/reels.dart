@@ -79,6 +79,9 @@ class _ReelsPageState extends State<ReelsPage> {
   bool _muted = true;
   bool _loading = true;
   bool _failed = false;
+  bool _stalled = false; // the clip on screen would not load
+  final Map<String, VideoPlayerController> _ready = {};
+  final Set<String> _broken = {};
 
   @override
   void initState() {
@@ -99,6 +102,10 @@ class _ReelsPageState extends State<ReelsPage> {
 
   @override
   void dispose() {
+    for (final c in _ready.values) {
+      c.dispose();
+    }
+    _ready.clear();
     _vc?.dispose();
     _pc.dispose();
     super.dispose();
@@ -153,22 +160,93 @@ class _ReelsPageState extends State<ReelsPage> {
     setState(() => _queue = [..._queue, ...more]);
   }
 
+  /// Loads one clip and keeps it ready. Returns null when it will not play, so
+  /// the caller can move on instead of leaving a spinner turning.
+  Future<VideoPlayerController?> _prepare(Reel r) async {
+    if (_broken.contains(r.id)) return null;
+    final have = _ready[r.id];
+    if (have != null && have.value.isInitialized) return have;
+    final c = VideoPlayerController.networkUrl(Uri.parse(r.src));
+    try {
+      await c.initialize().timeout(const Duration(seconds: 12));
+      await c.setLooping(true);
+      await c.setVolume(_muted ? 0 : 1);
+      _ready[r.id] = c;
+      return c;
+    } catch (_) {
+      _broken.add(r.id);
+      try {
+        await c.dispose();
+      } catch (_) {}
+      return null;
+    }
+  }
+
+  /// Keeps at most four clips in memory: the one playing and the two ahead.
+  void _prune() {
+    final keep = <String>{};
+    for (var k = _index - 1; k <= _index + 2; k++) {
+      if (k >= 0 && k < _queue.length) keep.add(_queue[k].id);
+    }
+    final drop = _ready.keys.where((id) => !keep.contains(id)).toList();
+    for (final id in drop) {
+      final c = _ready.remove(id);
+      if (c != null && c != _vc) c.dispose();
+    }
+  }
+
+  /// Warms the next clips so a swipe plays at once.
+  void _prefetch() {
+    for (var k = _index + 1; k <= _index + 2; k++) {
+      if (k < 0 || k >= _queue.length) continue;
+      final r = _queue[k];
+      if (_ready.containsKey(r.id) || _broken.contains(r.id)) continue;
+      _prepare(r);
+    }
+  }
+
   Future<void> _open(int i) async {
     if (i < 0 || i >= _queue.length) return;
-    final old = _vc;
-    _vc = null;
     if (mounted) setState(() => _index = i);
-    await old?.pause();
-    await old?.dispose();
-    final c = VideoPlayerController.networkUrl(Uri.parse(_queue[i].src));
+    final r = _queue[i];
+    var c = _ready[r.id];
+    if (c == null || !c.value.isInitialized) {
+      if (mounted) setState(() => _stalled = false);
+      c = await _prepare(r);
+    }
+    if (!mounted) return;
+    if (c == null) {
+      // this clip will not play: say so, then move on
+      setState(() => _stalled = true);
+      final next = i + 1;
+      if (next < _queue.length) {
+        await Future<void>.delayed(const Duration(milliseconds: 1400));
+        if (!mounted || _index != i) return;
+        setState(() => _stalled = false);
+        if (_pc.hasClients) {
+          await _pc.animateToPage(next, duration: const Duration(milliseconds: 220), curve: Curves.easeOut);
+        } else {
+          _open(next);
+        }
+      }
+      return;
+    }
+    final old = _vc;
     _vc = c;
+    if (old != null && old != c) {
+      await old.pause();
+    }
     try {
-      await c.initialize();
-      await c.setLooping(true);
       await c.setVolume(_muted ? 0 : 1);
       await c.play();
     } catch (_) {}
-    if (mounted) setState(() {});
+    if (!mounted) return;
+    setState(() {
+      _stalled = false;
+      _index = i;
+    });
+    _prune();
+    _prefetch();
   }
 
   Future<void> _refresh() async {
@@ -192,6 +270,17 @@ class _ReelsPageState extends State<ReelsPage> {
     });
     if (_pc.hasClients) _pc.jumpToPage(0);
     if (_queue.isNotEmpty) _open(0);
+  }
+
+  bool _shuffling = false;
+
+  /// Pulls a fresh set of clips so the same one never comes round again.
+  Future<void> _shuffle() async {
+    if (_shuffling) return;
+    setState(() => _shuffling = true);
+    await _refresh();
+    if (mounted) setState(() => _shuffling = false);
+    _toast('مقاطع جديدة');
   }
 
   void _toast(String msg) {
@@ -349,6 +438,8 @@ class _ReelsPageState extends State<ReelsPage> {
               _vc?.setVolume(_muted ? 0 : 1);
             },
             onLongPress: () => _clipSheet(ctx, _queue[i]),
+            onRefresh: _shuffle,
+            stalled: i == _index && _stalled,
           ),
         ),
       ),
@@ -357,11 +448,12 @@ class _ReelsPageState extends State<ReelsPage> {
 }
 
 class _ReelView extends StatelessWidget {
-  const _ReelView({required this.reel, required this.controller, required this.muted, required this.onTap, required this.onMute, required this.onLongPress});
+  const _ReelView({required this.reel, required this.controller, required this.muted, required this.onTap, required this.onMute, required this.onLongPress, required this.onRefresh, required this.stalled});
   final Reel reel;
   final VideoPlayerController? controller;
   final bool muted;
-  final VoidCallback onTap, onMute, onLongPress;
+  final VoidCallback onTap, onMute, onLongPress, onRefresh;
+  final bool stalled;
 
   @override
   Widget build(BuildContext context) {
@@ -375,6 +467,14 @@ class _ReelView extends StatelessWidget {
             child: AspectRatio(
               aspectRatio: c.value.aspectRatio == 0 ? 9 / 16 : c.value.aspectRatio,
               child: VideoPlayer(c),
+            ),
+          )
+        else if (stalled)
+          const Center(
+            child: Padding(
+              padding: EdgeInsets.symmetric(horizontal: 40),
+              child: Text('المقطع مش راضي يفتح، بنجيب اللي بعده',
+                  textAlign: TextAlign.center, style: TextStyle(color: Colors.white70, fontSize: 13, height: 1.8)),
             ),
           )
         else
@@ -406,6 +506,19 @@ class _ReelView extends StatelessWidget {
               height: 40,
               decoration: BoxDecoration(color: Colors.black.withValues(alpha: .38), shape: BoxShape.circle),
               child: Icon(muted ? Icons.volume_off_rounded : Icons.volume_up_rounded, size: 20, color: Colors.white),
+            ),
+          ),
+        ),
+        Positioned(
+          top: 12,
+          right: 12,
+          child: GestureDetector(
+            onTap: onRefresh,
+            child: Container(
+              width: 40,
+              height: 40,
+              decoration: BoxDecoration(color: Colors.black.withValues(alpha: .38), shape: BoxShape.circle),
+              child: const Icon(Icons.refresh_rounded, size: 20, color: Colors.white),
             ),
           ),
         ),
