@@ -5,6 +5,8 @@ import 'package:flutter/material.dart';
 import 'package:http/http.dart' as http;
 import 'package:video_player/video_player.dart';
 
+import 'main.dart' show ReportPage;
+
 const String kReelsBase = 'https://quran-rooms-signal.ahmedghonim0007.workers.dev';
 
 class Reel {
@@ -169,6 +171,44 @@ class _ReelsPageState extends State<ReelsPage> {
     if (_queue.isNotEmpty) _open(0);
   }
 
+  void _clipSheet(BuildContext ctx, Reel r) {
+    final wasPlaying = _vc?.value.isPlaying ?? false;
+    _vc?.pause();
+    showModalBottomSheet<void>(
+      context: ctx,
+      backgroundColor: const Color(0xFF141414),
+      shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(18))),
+      builder: (b) => SafeArea(
+        child: Column(mainAxisSize: MainAxisSize.min, children: [
+          const SizedBox(height: 10),
+          Container(width: 38, height: 4, decoration: BoxDecoration(color: Colors.white24, borderRadius: BorderRadius.circular(2))),
+          const SizedBox(height: 12),
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 18),
+            child: Text(r.title, maxLines: 2, overflow: TextOverflow.ellipsis, textAlign: TextAlign.center, style: const TextStyle(color: Colors.white70, fontSize: 12, height: 1.7)),
+          ),
+          const SizedBox(height: 6),
+          ListTile(
+            leading: const Icon(Icons.flag_rounded, color: Colors.white),
+            title: const Text('بلّغ عن المقطع', style: TextStyle(color: Colors.white, fontSize: 14, fontWeight: FontWeight.w700)),
+            onTap: () {
+              Navigator.pop(b);
+              Navigator.push(context, MaterialPageRoute(builder: (_) => ReportPage(room: r.title.isEmpty ? r.id : r.title, clip: true)));
+            },
+          ),
+          ListTile(
+            leading: const Icon(Icons.close_rounded, color: Colors.white54),
+            title: const Text('إغلاق', style: TextStyle(color: Colors.white54, fontSize: 13)),
+            onTap: () => Navigator.pop(b),
+          ),
+          const SizedBox(height: 6),
+        ]),
+      ),
+    ).whenComplete(() {
+      if (wasPlaying && (_vc?.value.isInitialized ?? false)) _vc?.play();
+    });
+  }
+
   @override
   Widget build(BuildContext context) {
     if (_loading) {
@@ -203,7 +243,7 @@ class _ReelsPageState extends State<ReelsPage> {
             _open(i);
             if (i >= _queue.length - 3) _extend();
           },
-          itemBuilder: (_, i) => _ReelView(
+          itemBuilder: (ctx, i) => _ReelView(
             reel: _queue[i],
             controller: i == _index ? _vc : null,
             muted: _muted,
@@ -221,6 +261,7 @@ class _ReelsPageState extends State<ReelsPage> {
               setState(() => _muted = !_muted);
               _vc?.setVolume(_muted ? 0 : 1);
             },
+            onLongPress: () => _clipSheet(ctx, _queue[i]),
           ),
         ),
       ),
@@ -229,11 +270,11 @@ class _ReelsPageState extends State<ReelsPage> {
 }
 
 class _ReelView extends StatelessWidget {
-  const _ReelView({required this.reel, required this.controller, required this.muted, required this.onTap, required this.onMute});
+  const _ReelView({required this.reel, required this.controller, required this.muted, required this.onTap, required this.onMute, required this.onLongPress});
   final Reel reel;
   final VideoPlayerController? controller;
   final bool muted;
-  final VoidCallback onTap, onMute;
+  final VoidCallback onTap, onMute, onLongPress;
 
   @override
   Widget build(BuildContext context) {
@@ -251,7 +292,7 @@ class _ReelView extends StatelessWidget {
           )
         else
           const Center(child: CircularProgressIndicator(color: Colors.white54, strokeWidth: 2)),
-        GestureDetector(onTap: onTap, behavior: HitTestBehavior.opaque, child: const SizedBox.expand()),
+        GestureDetector(onTap: onTap, onLongPress: onLongPress, behavior: HitTestBehavior.opaque, child: const SizedBox.expand()),
         if (ready && !c.value.isPlaying)
           Center(
             child: Container(

@@ -1621,8 +1621,9 @@ class _RoomPageState extends State<RoomPage> {
 
 // ---------------- 7. التقرير ----------------
 class ReportPage extends StatefulWidget {
-  const ReportPage({super.key, required this.room});
+  const ReportPage({super.key, required this.room, this.clip = false});
   final String room;
+  final bool clip;
   @override
   State<ReportPage> createState() => _ReportPageState();
 }
@@ -1631,6 +1632,7 @@ class _ReportPageState extends State<ReportPage> {
   String reason = 'موسيقى';
   final detail = TextEditingController();
   static const reasons = ['موسيقى', 'محتوى غير لائق', 'سب أو إزعاج', 'غرفة مش على نوعها'];
+  static const clipReasons = ['موسيقى', 'محتوى غير لائق', 'سب أو إزعاج', 'مش قرآن'];
 
   Future<void> send() async {
     final list = (jsonDecode(prefs?.getString('reports') ?? '[]') as List).toList();
@@ -1644,6 +1646,7 @@ class _ReportPageState extends State<ReportPage> {
   @override
   Widget build(BuildContext context) {
     final p = context.p;
+    final rs = widget.clip ? clipReasons : reasons;
     return Scaffold(
       body: Backdrop(
         child: SafeArea(
@@ -1651,30 +1654,30 @@ class _ReportPageState extends State<ReportPage> {
             Row(children: [
               IconBox(icon: Icons.close_rounded, onTap: () => Navigator.pop(context)),
               const SizedBox(width: 12),
-              Expanded(child: Text('بلّغ عن الغرفة', style: TextStyle(fontSize: 19, fontWeight: FontWeight.w800, color: p.text))),
+              Expanded(child: Text(widget.clip ? 'بلّغ عن المقطع' : 'بلّغ عن الغرفة', style: TextStyle(fontSize: 19, fontWeight: FontWeight.w800, color: p.text))),
             ]),
             const SizedBox(height: 14),
-            Text('اكتب سبب البلاغ في «${widget.room}». البلاغ بيتحفظ على جهازك وبيظهر في حسابك.', style: TextStyle(fontSize: 12, height: 1.95, color: p.text2)),
+            Text(widget.clip ? 'اكتب سبب البلاغ في هذا المقطع: «${widget.room}». البلاغ بيتحفظ على جهازك.' : 'اكتب سبب البلاغ في «${widget.room}». البلاغ بيتحفظ على جهازك وبيظهر في حسابك.', style: TextStyle(fontSize: 12, height: 1.95, color: p.text2)),
             const SizedBox(height: 18),
-            for (int i = 0; i < reasons.length; i += 2)
+            for (int i = 0; i < rs.length; i += 2)
               Padding(
-                padding: EdgeInsets.only(bottom: i + 2 < reasons.length ? 8 : 0),
+                padding: EdgeInsets.only(bottom: i + 2 < rs.length ? 8 : 0),
                 child: Row(children: [
-                  for (int j = i; j < i + 2 && j < reasons.length; j++) ...[
+                  for (int j = i; j < i + 2 && j < rs.length; j++) ...[
                     if (j > i) const SizedBox(width: 8),
                     Expanded(
                       child: InkWell(
-                        onTap: () => setState(() => reason = reasons[j]),
+                        onTap: () => setState(() => reason = rs[j]),
                         borderRadius: BorderRadius.circular(12),
                         child: Container(
                           height: 40,
                           alignment: Alignment.center,
                           decoration: BoxDecoration(
                             borderRadius: BorderRadius.circular(12),
-                            color: reason == reasons[j] ? p.tint(.18) : p.line(.06),
-                            border: Border.all(color: reason == reasons[j] ? p.tint(.5) : p.line(.1)),
+                            color: reason == rs[j] ? p.tint(.18) : p.line(.06),
+                            border: Border.all(color: reason == rs[j] ? p.tint(.5) : p.line(.1)),
                           ),
-                          child: Text(reasons[j], maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700, color: reason == reasons[j] ? p.icon : p.text2)),
+                          child: Text(rs[j], maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700, color: reason == rs[j] ? p.icon : p.text2)),
                         ),
                       ),
                     ),
@@ -2213,7 +2216,7 @@ class _ProfilePageState extends State<ProfilePage> {
                     ]),
                   ),
               const SizedBox(height: 18),
-              Center(child: Text('غرف التلاوة · الإصدار 1.0.12', style: TextStyle(fontSize: 10, color: p.dim))),
+              Center(child: Text('غرف التلاوة · الإصدار 1.0.13', style: TextStyle(fontSize: 10, color: p.dim))),
             ]),
           ),
         ),
@@ -2298,7 +2301,7 @@ class _SettingsPageState extends State<SettingsPage> {
         title: const Text('عن التطبيق'),
         content: SingleChildScrollView(
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text('غرف التلاوة · الإصدار 1.0.12', style: TextStyle(fontSize: 12.5, color: p.text)),
+            Text('غرف التلاوة · الإصدار 1.0.13', style: TextStyle(fontSize: 12.5, color: p.text)),
             const SizedBox(height: 10),
             Text('التلاوات من mp3quran.net، والأذان من ويكيميديا كومنز وأرشيف الإنترنت، والابتهالات من أرشيف الإنترنت:', style: TextStyle(fontSize: 11.5, color: p.text2)),
             const SizedBox(height: 8),
@@ -2364,7 +2367,7 @@ class _SettingsPageState extends State<SettingsPage> {
                     ListTile(
                       leading: Icon(Icons.info_outline_rounded, color: p.icon),
                       title: Text('عن التطبيق', style: TextStyle(color: p.text, fontWeight: FontWeight.w700)),
-                      subtitle: Text('الإصدار 1.0.12', style: TextStyle(color: p.text2, fontSize: 11.5)),
+                      subtitle: Text('الإصدار 1.0.13', style: TextStyle(color: p.text2, fontSize: 11.5)),
                       trailing: Icon(Icons.chevron_left_rounded, color: p.text2),
                       onTap: about,
                     ),
