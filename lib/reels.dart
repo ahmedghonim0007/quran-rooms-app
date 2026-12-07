@@ -13,7 +13,8 @@ import 'package:flutter/material.dart';
 import 'package:http/http.dart' as http;
 import 'package:video_player/video_player.dart';
 
-import 'main.dart' show ReportPage;
+import 'main.dart' show ReportPage, TopBar;
+import 'theme.dart';
 
 const String kReelsBase = 'https://quran-rooms-signal.ahmedghonim0007.workers.dev';
 
@@ -88,12 +89,27 @@ class _ReelsPageState extends State<ReelsPage> {
   // clips drop out of the feed quietly; unwatched ones stay and new ones are
   // added on top.
   static const _watchedKey = 'reels_watched_v1';
+  static const _likedKey = 'reels_liked_v1';
+  static const _savedKey = 'reels_saved_v1';
   Set<String> _watched = <String>{};
+  Set<String> _liked = <String>{};
+  Set<String> _saved = <String>{};
 
   Future<void> _loadWatched() async {
     try {
       final p = await SharedPreferences.getInstance();
       _watched = (p.getStringList(_watchedKey) ?? const <String>[]).toSet();
+      _liked = (p.getStringList(_likedKey) ?? const <String>[]).toSet();
+      _saved = (p.getStringList(_savedKey) ?? const <String>[])
+          .map((e) {
+            try {
+              return ((jsonDecode(e) as Map)['id'] ?? '').toString();
+            } catch (_) {
+              return '';
+            }
+          })
+          .where((e) => e.isNotEmpty)
+          .toSet();
     } catch (_) {}
   }
 
@@ -319,6 +335,55 @@ class _ReelsPageState extends State<ReelsPage> {
     _toast('مقاطع جديدة');
   }
 
+  Future<void> _toggleLike(String id) async {
+    final on = !_liked.contains(id);
+    setState(() => on ? _liked.add(id) : _liked.remove(id));
+    try {
+      final p = await SharedPreferences.getInstance();
+      await p.setStringList(_likedKey, _liked.toList());
+    } catch (_) {}
+    _toast(on ? 'أضفناه لإعجاباتك' : 'شلنا الإعجاب');
+  }
+
+  Future<void> _toggleSave(Reel r) async {
+    final on = !_saved.contains(r.id);
+    setState(() => on ? _saved.add(r.id) : _saved.remove(r.id));
+    try {
+      final p = await SharedPreferences.getInstance();
+      final list = p.getStringList(_savedKey) ?? <String>[];
+      if (on) {
+        list.add(jsonEncode({'id': r.id, 'title': r.title, 'src': r.src, 'section': r.section}));
+      } else {
+        list.removeWhere((e) {
+          try {
+            return ((jsonDecode(e) as Map)['id'] ?? '') == r.id;
+          } catch (_) {
+            return false;
+          }
+        });
+      }
+      await p.setStringList(_savedKey, list);
+    } catch (_) {}
+    _toast(on ? 'اتحفظ في «أعجبتني»' : 'شلناه من «أعجبتني»');
+    if (on) _keepMedia(r);
+  }
+
+  /// Saved clips keep their own copy of the video, so they still play if the
+  /// clip is later removed from the catalogue.
+  Future<void> _keepMedia(Reel r) async {
+    try {
+      final dir = await getApplicationDocumentsDirectory();
+      final d = Directory('${dir.path}/saved');
+      if (!await d.exists()) await d.create(recursive: true);
+      final f = File('${d.path}/${r.id}.mp4');
+      if (await f.exists() && await f.length() > 20000) return;
+      final res = await http.get(Uri.parse(r.src)).timeout(const Duration(seconds: 90));
+      if (res.statusCode == 200 && res.bodyBytes.length > 20000) {
+        await f.writeAsBytes(res.bodyBytes, flush: true);
+      }
+    } catch (_) {}
+  }
+
   void _toast(String msg) {
     if (!mounted) return;
     ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(msg), duration: const Duration(seconds: 3)));
@@ -475,6 +540,10 @@ class _ReelsPageState extends State<ReelsPage> {
             },
             onLongPress: () => _clipSheet(ctx, _queue[i]),
             onShare: () => _clipSheet(ctx, _queue[i]),
+            onLike: () => _toggleLike(_queue[i].id),
+            liked: _liked.contains(_queue[i].id),
+            onSave: () => _toggleSave(_queue[i]),
+            saved: _saved.contains(_queue[i].id),
             onRefresh: _shuffle,
             stalled: i == _index && _stalled,
           ),
@@ -485,11 +554,12 @@ class _ReelsPageState extends State<ReelsPage> {
 }
 
 class _ReelView extends StatelessWidget {
-  const _ReelView({required this.reel, required this.controller, required this.muted, required this.onTap, required this.onMute, required this.onLongPress, required this.onRefresh, required this.onShare, required this.stalled});
+  const _ReelView({required this.reel, required this.controller, required this.muted, required this.onTap, required this.onMute, required this.onLongPress, required this.onRefresh, required this.onShare, required this.onLike, required this.liked, required this.onSave, required this.saved, required this.stalled});
   final Reel reel;
   final VideoPlayerController? controller;
   final bool muted;
-  final VoidCallback onTap, onMute, onLongPress, onRefresh, onShare;
+  final VoidCallback onTap, onMute, onLongPress, onRefresh, onShare, onLike, onSave;
+  final bool liked, saved;
   final bool stalled;
 
   @override
@@ -528,22 +598,21 @@ class _ReelView extends StatelessWidget {
           ),
         if (ready)
           Positioned(
-            right: 12,
-            bottom: 52,
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
+            left: 0,
+            right: 0,
+            bottom: 34,
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.center,
               children: [
-                GestureDetector(
-                  onTap: onShare,
-                  child: Container(
-                    width: 46,
-                    height: 46,
-                    decoration: BoxDecoration(color: Colors.black.withValues(alpha: .42), shape: BoxShape.circle),
-                    child: const Icon(Icons.ios_share_rounded, size: 22, color: Colors.white),
-                  ),
-                ),
-                const SizedBox(height: 4),
-                const Text('مشاركة', style: TextStyle(color: Colors.white, fontSize: 11, fontWeight: FontWeight.w600)),
+                _RailButton(icon: liked ? Icons.favorite_rounded : Icons.favorite_border_rounded, label: 'إعجاب', active: liked, onTap: onLike),
+                const SizedBox(width: 14),
+                _RailButton(icon: saved ? Icons.bookmark_rounded : Icons.bookmark_border_rounded, label: 'حفظ', active: saved, onTap: onSave),
+                const SizedBox(width: 14),
+                _RailButton(icon: Icons.ios_share_rounded, label: 'مشاركة', onTap: onShare),
+                const SizedBox(width: 14),
+                _RailButton(icon: Icons.refresh_rounded, label: 'مقاطع جديدة', onTap: onRefresh),
+                const SizedBox(width: 14),
+                _RailButton(icon: muted ? Icons.volume_off_rounded : Icons.volume_up_rounded, label: muted ? 'تشغيل الصوت' : 'كتم الصوت', onTap: onMute),
               ],
             ),
           ),
@@ -554,33 +623,48 @@ class _ReelView extends StatelessWidget {
             bottom: 4,
             child: _ReelProgress(controller: c),
           ),
-        Positioned(
-          top: 12,
-          left: 12,
-          child: GestureDetector(
-            onTap: onMute,
-            child: Container(
-              width: 40,
-              height: 40,
-              decoration: BoxDecoration(color: Colors.black.withValues(alpha: .38), shape: BoxShape.circle),
-              child: Icon(muted ? Icons.volume_off_rounded : Icons.volume_up_rounded, size: 20, color: Colors.white),
-            ),
-          ),
-        ),
-        Positioned(
-          top: 12,
-          right: 12,
-          child: GestureDetector(
-            onTap: onRefresh,
-            child: Container(
-              width: 40,
-              height: 40,
-              decoration: BoxDecoration(color: Colors.black.withValues(alpha: .38), shape: BoxShape.circle),
-              child: const Icon(Icons.refresh_rounded, size: 20, color: Colors.white),
-            ),
-          ),
-        ),
       ]),
+    );
+  }
+}
+
+/// One control in the reel action rail: icon over a short Arabic label.
+class _RailButton extends StatelessWidget {
+  const _RailButton({required this.icon, required this.label, required this.onTap, this.active = false});
+  final IconData icon;
+  final String label;
+  final VoidCallback onTap;
+  final bool active;
+
+  @override
+  Widget build(BuildContext context) {
+    return GestureDetector(
+      onTap: onTap,
+      behavior: HitTestBehavior.opaque,
+      child: SizedBox(
+        width: 58,
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Container(
+              width: 42,
+              height: 42,
+              decoration: BoxDecoration(
+                color: Colors.black.withValues(alpha: .42),
+                shape: BoxShape.circle,
+                border: active ? Border.all(color: const Color(0xFFE3C36A), width: 1.6) : null,
+              ),
+              child: Icon(icon, size: 21, color: active ? const Color(0xFFE3C36A) : Colors.white),
+            ),
+            const SizedBox(height: 3),
+            Text(label,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                textAlign: TextAlign.center,
+                style: TextStyle(color: active ? const Color(0xFFE3C36A) : Colors.white, fontSize: 9.5, fontWeight: FontWeight.w600)),
+          ],
+        ),
+      ),
     );
   }
 }
@@ -656,5 +740,224 @@ class _ReelProgressState extends State<_ReelProgress> {
     final m = d.inMinutes;
     final s = d.inSeconds.remainder(60).toString().padLeft(2, '0');
     return '$m:$s';
+  }
+}
+
+/// «أعجبتني» — the clips the user saved from the reels feed. Each saved clip
+/// keeps its own copy of the video under documents/saved, so it still plays if
+/// the clip is later removed from the catalogue.
+class SavedReelsPage extends StatefulWidget {
+  const SavedReelsPage({super.key});
+  @override
+  State<SavedReelsPage> createState() => _SavedReelsPageState();
+}
+
+class _SavedReelsPageState extends State<SavedReelsPage> {
+  static const _savedKey = 'reels_saved_v1';
+  List<Map<String, dynamic>> _items = const [];
+  bool _loading = true;
+
+  @override
+  void initState() {
+    super.initState();
+    _load();
+  }
+
+  Future<void> _load() async {
+    final out = <Map<String, dynamic>>[];
+    try {
+      final p = await SharedPreferences.getInstance();
+      for (final e in p.getStringList(_savedKey) ?? const <String>[]) {
+        try {
+          out.add(Map<String, dynamic>.from(jsonDecode(e) as Map));
+        } catch (_) {}
+      }
+    } catch (_) {}
+    if (!mounted) return;
+    setState(() {
+      _items = out;
+      _loading = false;
+    });
+  }
+
+  Future<void> _remove(String id) async {
+    try {
+      final p = await SharedPreferences.getInstance();
+      final list = p.getStringList(_savedKey) ?? <String>[];
+      list.removeWhere((e) {
+        try {
+          return ((jsonDecode(e) as Map)['id'] ?? '') == id;
+        } catch (_) {
+          return false;
+        }
+      });
+      await p.setStringList(_savedKey, list);
+      final dir = await getApplicationDocumentsDirectory();
+      final f = File('${dir.path}/saved/$id.mp4');
+      if (await f.exists()) await f.delete();
+    } catch (_) {}
+    _load();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final p = context.p;
+    return Scaffold(
+      backgroundColor: p.bg,
+      body: SafeArea(
+        child: Column(children: [
+          TopBar(title: 'أعجبتني', back: true),
+          Expanded(
+            child: _loading
+                ? const Center(child: CircularProgressIndicator())
+                : _items.isEmpty
+                    ? Center(
+                        child: Padding(
+                          padding: const EdgeInsets.all(28),
+                          child: Text('لا يوجد شيء بعد.\nاضغط علامة الحفظ تحت أي مقطع ليظهر هنا.',
+                              textAlign: TextAlign.center,
+                              style: TextStyle(color: p.text2, height: 1.7, fontSize: 13)),
+                        ),
+                      )
+                    : ListView.separated(
+                        padding: const EdgeInsets.all(14),
+                        itemCount: _items.length,
+                        separatorBuilder: (_, __) => const SizedBox(height: 10),
+                        itemBuilder: (_, i) {
+                          final it = _items[i];
+                          final id = (it['id'] ?? '').toString();
+                          final title = (it['title'] ?? '').toString().trim();
+                          final section = (it['section'] ?? '').toString();
+                          final src = (it['src'] ?? '').toString();
+                          return GestureDetector(
+                            onTap: () => Navigator.push(context,
+                                MaterialPageRoute(builder: (_) => _SavedPlayer(id: id, src: src, title: title))),
+                            child: Container(
+                              padding: const EdgeInsets.all(12),
+                              decoration: BoxDecoration(
+                                color: p.surface,
+                                borderRadius: BorderRadius.circular(14),
+                                border: Border.all(color: p.line(.08)),
+                              ),
+                              child: Row(children: [
+                                Container(
+                                  width: 44,
+                                  height: 44,
+                                  decoration: BoxDecoration(
+                                      color: p.icon.withValues(alpha: .14), shape: BoxShape.circle),
+                                  child: Icon(Icons.play_arrow_rounded, color: p.icon),
+                                ),
+                                const SizedBox(width: 12),
+                                Expanded(
+                                  child: Column(
+                                    crossAxisAlignment: CrossAxisAlignment.start,
+                                    children: [
+                                      Text(title.isEmpty ? 'مقطع محفوظ' : title,
+                                          maxLines: 1,
+                                          overflow: TextOverflow.ellipsis,
+                                          style: TextStyle(color: p.text, fontWeight: FontWeight.w700, fontSize: 13)),
+                                      const SizedBox(height: 3),
+                                      Text(section.isEmpty ? 'محفوظ' : section,
+                                          style: TextStyle(color: p.text2, fontSize: 11)),
+                                    ],
+                                  ),
+                                ),
+                                IconButton(
+                                  icon: Icon(Icons.bookmark_remove_rounded, color: p.text2, size: 20),
+                                  onPressed: () => _remove(id),
+                                ),
+                              ]),
+                            ),
+                          );
+                        },
+                      ),
+          ),
+        ]),
+      ),
+    );
+  }
+}
+
+class _SavedPlayer extends StatefulWidget {
+  const _SavedPlayer({required this.id, required this.src, required this.title});
+  final String id, src, title;
+  @override
+  State<_SavedPlayer> createState() => _SavedPlayerState();
+}
+
+class _SavedPlayerState extends State<_SavedPlayer> {
+  VideoPlayerController? _vc;
+  bool _ready = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _start();
+  }
+
+  Future<void> _start() async {
+    VideoPlayerController? c;
+    try {
+      final dir = await getApplicationDocumentsDirectory();
+      final f = File('${dir.path}/saved/${widget.id}.mp4');
+      if (await f.exists() && await f.length() > 20000) {
+        c = VideoPlayerController.file(f);
+      }
+    } catch (_) {}
+    c ??= (widget.src.isNotEmpty ? VideoPlayerController.networkUrl(Uri.parse(widget.src)) : null);
+    if (c == null) return;
+    try {
+      await c.initialize();
+      await c.setLooping(true);
+      await c.play();
+      if (!mounted) {
+        await c.dispose();
+        return;
+      }
+      setState(() {
+        _vc = c;
+        _ready = true;
+      });
+    } catch (_) {}
+  }
+
+  @override
+  void dispose() {
+    _vc?.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final c = _vc;
+    return Scaffold(
+      backgroundColor: Colors.black,
+      body: Stack(children: [
+        Positioned.fill(
+          child: c == null
+              ? const Center(child: CircularProgressIndicator(color: Colors.white))
+              : Center(
+                  child: AspectRatio(
+                    aspectRatio: c.value.aspectRatio == 0 ? 9 / 16 : c.value.aspectRatio,
+                    child: VideoPlayer(c),
+                  ),
+                ),
+        ),
+        Positioned(
+          top: 40,
+          left: 14,
+          child: GestureDetector(
+            onTap: () => Navigator.pop(context),
+            child: Container(
+              width: 40,
+              height: 40,
+              decoration: BoxDecoration(color: Colors.black.withValues(alpha: .42), shape: BoxShape.circle),
+              child: const Icon(Icons.arrow_forward_rounded, color: Colors.white, size: 20),
+            ),
+          ),
+        ),
+        if (_ready && c != null) Positioned(left: 6, right: 6, bottom: 16, child: _ReelProgress(controller: c)),
+      ]),
+    );
   }
 }
