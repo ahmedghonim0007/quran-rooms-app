@@ -55,13 +55,11 @@ const List<Muezzin> kMuezzinin = [
     Track('https://archive.org/download/20231226_20231226_1744/%D8%A7%D8%B0%D8%A7%D9%86%20%D9%86%D8%A7%D8%AF%D8%B1%20%D8%A7%D9%84%D8%B4%D9%8A%D8%AE%20%D9%85%D8%B5%D8%B7%D9%81%D9%8A%20%D8%A7%D8%B3%D9%85%D8%A7%D8%B9%D9%8A%D9%84%20%20%D9%85%D8%AA%D8%B9%D9%87%20%D9%84%D8%A7%D9%86%D9%87%D8%A7%D8%A6%D9%8A%D9%87%20%D9%81%D9%8A%20%D8%B0%D9%83%D8%B1%D8%A7%D9%87%20.mp3', 'أذان نادر', 'مصطفى إسماعيل'),
   ]),
   Muezzin('عبدالمجيد السريحي', 'مسجد قباء', 'https://archive.org/details/skl385_hotmail', [
-    Track('https://archive.org/download/skl385_hotmail/%D9%85%D8%A4%D8%B0%D9%86%20%D9%82%D8%A8%D8%A7%20%D8%B9%D8%A8%D8%AF%D8%A7%D9%84%D9%85%D8%AC%D9%8A%D8%AF%20%D8%A7%D9%84%D8%B3%D8%B1%D9%8A%D8%AD%D9%8A.mp3', 'أذان مسجد قباء', 'عبدالمجيد السريحي'),
     Track('https://archive.org/download/zied_hadj_hassen1/%D8%A7%D9%84%D8%A3%D8%B0%D8%A7%D9%86%20%D8%A7%D9%84%D8%B9%D8%B0%D8%A8%20%D8%B9%D8%A8%D8%AF%D8%A7%D9%84%D9%85%D8%AC%D9%8A%D8%AF%20%D8%A7%D9%84%D8%B3%D8%B1%D9%8A%D8%AD%D9%8A%20%20%D9%85%D8%A4%D8%B0%D9%86%20%D9%85%D8%B3%D8%AC%D8%AF%20%D9%82%D8%A8%D8%A7%D8%A1.mp3', 'أذان عذب', 'عبدالمجيد السريحي'),
     Track('https://archive.org/download/304143641436/%D8%A7%D8%B0%D8%A7%D9%86%20%D8%B9%D8%B4%D8%A7%D8%A1%2030-4-1436%20%D8%A7%D9%84%D8%B3%D8%B1%D9%8A%D8%AD%D9%8A.mp3', 'أذان العشاء', 'عبدالمجيد السريحي'),
     Track('https://archive.org/download/123143631436/%D8%A7%D8%B0%D8%A7%D9%86%20%D9%85%D8%BA%D8%B1%D8%A8%2012-3-1436%20%D8%A7%D9%84%D8%B3%D8%B1%D9%8A%D8%AD%D9%8A.mp3', 'أذان المغرب', 'عبدالمجيد السريحي'),
   ]),
   Muezzin('حمد دغريري', '', 'https://archive.org/details/x-2-download.app-10-1445-128-kbps', [
-    Track('https://archive.org/download/x-2-download.app-10-1445-128-kbps/X2Download.app%20-%20%D8%A3%D8%B0%D8%A7%D9%86%20%D9%85%D8%AF%D9%86%D9%8A%20%D8%B1%D9%87%D9%8A%D8%A8%20%D9%84%D9%84%D9%85%D8%A4%D8%B0%D9%86%20%D8%AD%D9%85%D8%AF%20%D8%AF%D8%BA%D8%B1%D9%8A%D8%B1%D9%8A%20-%20%D8%A3%D8%B0%D8%A7%D9%86%20%D8%A7%D9%84%D9%81%D8%AC%D8%B1%20%D8%A7%D9%84%D8%A3%D9%88%D9%84%20%D8%A7%D9%84%D9%8A%D9%88%D9%85%20%D8%A7%D9%84%D8%A3%D8%B1%D8%A8%D8%B9%D8%A7%D8%A1%2010%20%D8%B1%D8%A8%D9%8A%D8%B9%20%D8%A7%D9%84%D8%A2%D8%AE%D8%B1%201445%D9%87%D9%80%20%28128%20kbps%29.mp3', 'أذان الفجر الأول', 'حمد دغريري'),
     Track('https://archive.org/download/y-2mate.com-1-1445_20230719_2216/y2mate.com%20-%20%D8%A3%D8%B0%D8%A7%D9%86%20%D8%A7%D9%84%D8%B8%D9%87%D8%B1%20%D9%84%D9%84%D9%85%D8%A4%D8%B0%D9%86%20%D8%AD%D9%85%D8%AF%20%D8%AF%D8%BA%D8%B1%D9%8A%D8%B1%D9%8A%20%D8%A7%D9%84%D8%A3%D8%B1%D8%A8%D8%B9%D8%A7%D8%A1%201%20%D9%85%D8%AD%D8%B1%D9%85%201445%D9%87%D9%80.mp3', 'أذان الظهر', 'حمد دغريري'),
     Track('https://archive.org/download/SheikhDughreereeDuhurAdhan17thSeptember2013/SheikhDughreereeDuhurAdhan17thSeptember2013.mp3', 'أذان الظهر', 'حمد دغريري'),
   ]),
@@ -186,9 +184,6 @@ const List<Muezzin> kMuezzinin = [
   Muezzin('علي البراق', '', 'https://archive.org/details/20250204_20250204_2309', [
     Track('https://archive.org/download/20250204_20250204_2309/%D8%A3%D8%B0%D8%A7%D9%86%20%D8%B1%D8%A7%D8%A6%D8%B9%20%D9%84%D9%84%D8%B4%D9%8A%D8%AE%20%D8%B9%D9%84%D9%8A%20%D8%A7%D9%84%D8%A8%D8%B1%D8%A7%D9%82%20%D8%A7%D9%84%D9%82%D9%8A%D8%B1%D9%88%D8%A7%D9%86%D9%8A%20%D8%A7%D9%84%D8%AA%D9%88%D9%86%D8%B3%D9%8A.mp3', 'أذان', 'علي البراق'),
   ]),
-  Muezzin('علي محمود', 'مصر', 'https://archive.org/details/hanyelbaik1971_hotmail_201307', [
-    Track('https://archive.org/download/hanyelbaik1971_hotmail_201307/%D8%A3%D8%B0%D8%A7%D9%86%20%D8%A7%D9%84%D8%B4%D9%8A%D8%AE%20%D8%B9%D9%84%D9%8A%20%D9%85%D8%AD%D9%85%D9%88%D8%AF.mp3', 'أذان', 'علي محمود'),
-  ]),
   Muezzin('عمر سنبل', '', 'https://archive.org/details/23114361146', [
     Track('https://archive.org/download/23114361146/%D8%A7%D8%B0%D8%A7%D9%86%20%D8%B9%D8%B4%D8%A7%D8%A1%2023-1-1436%20%D8%A7%D9%84%D8%B4%D9%8A%D8%AE%20%D8%B9%D9%85%D8%B1%20%D8%B3%D9%86%D8%A8%D9%84.mp3', 'أذان العشاء', 'عمر سنبل'),
   ]),
@@ -236,9 +231,6 @@ const List<Muezzin> kMuezzinin = [
   ]),
   Muezzin('مسجد الحسن الثاني', 'الدار البيضاء', 'https://commons.wikimedia.org/wiki/File:Llamada_a_oraci%C3%B3n_Mezquita_Hassan_II.wav', [
     Track('https://upload.wikimedia.org/wikipedia/commons/9/9c/Llamada_a_oraci%C3%B3n_Mezquita_Hassan_II.wav', 'أذان من مسجد الحسن الثاني', 'ويكيميديا كومنز'),
-  ]),
-  Muezzin('محمد جازي', 'مؤذن', 'https://archive.org/details/y-2meta.app-....-320-kbps', [
-    Track('https://archive.org/download/y-2meta.app-....-320-kbps/Y2meta.app%20-%20%D8%A7%D9%84%D8%A7%D8%B0%D8%A7%D9%86%20%D8%A7%D9%84%D8%B0%D9%8A%20%D8%A8%D8%AD%D8%AB%20%D8%B9%D9%86%D9%87%20%D8%A7%D9%84%D8%AC%D9%85%D9%8A%D8%B9%20%D9%83%D8%A7%D9%85%D9%84%20%D8%A8%D8%B5%D9%88%D8%AA%20%D8%A7%D9%84%D9%85%D8%A4%D8%B0%D9%86%20%D9%85%D8%AD%D9%85%D8%AF%20%D8%AC%D8%A7%D8%B2%D9%8A%20%D8%B9%D8%A8%D8%AF%D8%A7%D9%84%D9%84%D9%87%20....%E2%9D%A4%EF%B8%8F%F0%9F%A4%8D%20%28320%20kbps%29.mp3', 'أذان كامل', 'محمد جازي'),
   ]),
 ];
 
