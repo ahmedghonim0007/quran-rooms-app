@@ -1713,6 +1713,72 @@ class _ReportPageState extends State<ReportPage> {
 }
 
 // ---------------- mini player ----------------
+/// A one-line label that slides back and forth when the text is wider than the
+/// space it has, so a long Arabic title can still be read in full. Text that
+/// fits is drawn as it is, with no movement.
+class MarqueeText extends StatefulWidget {
+  const MarqueeText(this.text, {super.key, required this.style, this.speed = 26});
+  final String text;
+  final TextStyle style;
+
+  /// Pixels per second while it travels.
+  final double speed;
+
+  @override
+  State<MarqueeText> createState() => _MarqueeTextState();
+}
+
+class _MarqueeTextState extends State<MarqueeText> with SingleTickerProviderStateMixin {
+  late final AnimationController _c = AnimationController(vsync: this, duration: const Duration(seconds: 6));
+
+  @override
+  void dispose() {
+    _c.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final rtl = Directionality.of(context) == TextDirection.rtl;
+    return LayoutBuilder(builder: (context, box) {
+      final painter = TextPainter(
+        text: TextSpan(text: widget.text, style: widget.style),
+        maxLines: 1,
+        textDirection: Directionality.of(context),
+      )..layout();
+      final overflow = painter.width - box.maxWidth;
+      if (overflow <= 1) {
+        if (_c.isAnimating) _c.stop();
+        return Text(widget.text, maxLines: 1, softWrap: false, overflow: TextOverflow.clip, style: widget.style);
+      }
+      final ms = (overflow / widget.speed * 1000).clamp(2500.0, 24000.0).round();
+      if (_c.duration?.inMilliseconds != ms) _c.duration = Duration(milliseconds: ms);
+      if (!_c.isAnimating) _c.repeat(reverse: true);
+      return SizedBox(
+        height: painter.height,
+        child: ClipRect(
+          child: AnimatedBuilder(
+            animation: _c,
+            builder: (_, __) {
+              final t = Curves.easeInOut.transform(_c.value);
+              final left = rtl ? -overflow * (1 - t) : -overflow * t;
+              return Stack(clipBehavior: Clip.hardEdge, children: [
+                Positioned(
+                  left: left,
+                  top: 0,
+                  width: painter.width,
+                  height: painter.height,
+                  child: Text(widget.text, maxLines: 1, softWrap: false, overflow: TextOverflow.clip, style: widget.style),
+                ),
+              ]);
+            },
+          ),
+        ),
+      );
+    });
+  }
+}
+
 /// A vinyl disc that turns while audio plays.
 /// The disc and its label rotate, the sheen stays put, so it reads as a real
 /// record under a fixed light. It freezes mid-turn when playback pauses.
@@ -1883,10 +1949,8 @@ class MiniPlayer extends StatelessWidget {
                   const SizedBox(width: 2),
                   Expanded(
                     child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
-                      Text(
+                      MarqueeText(
                         t.title,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
                         style: TextStyle(fontWeight: FontWeight.w700, fontSize: 13.5, height: 1.25, letterSpacing: .1, color: p.text),
                       ),
                       const SizedBox(height: 2),
