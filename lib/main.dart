@@ -33,7 +33,7 @@ String get userName => (prefs?.getString('name') ?? '').trim();
 
 /// The build this app is. A session signed in on an older build is dropped,
 /// so updating the app always lands on the sign-in page.
-const int kBuildCode = 2053;
+const int kBuildCode = 2054;
 // Web application OAuth client of project sakin-app-517017. Android's Google
 // sign-in (google_sign_in 7.x / Credential Manager) requires it as serverClientId.
 const String kWebClientId = '329144194054-n1v52j43ho4mvn19tjdb0u2sef9g44ov.apps.googleusercontent.com';
@@ -510,8 +510,51 @@ class _GoogleGatePageState extends State<GoogleGatePage> {
       final account = await gsi.authenticate();
       final email = account.email;
       if (email.isEmpty) throw Exception('no email');
+      var purged = false;
+      final delAt = prefs?.getInt('del_at') ?? 0;
+      if (delAt > 0) {
+        const month = 30 * 24 * 60 * 60 * 1000;
+        if (DateTime.now().millisecondsSinceEpoch - delAt >= month) {
+          for (final k in ['name', 'age', 'gender', 'country', 'photo', 'bio', 'del_at']) {
+            await prefs?.remove(k);
+          }
+          await prefs?.setInt('p_ver', 0);
+          purged = true;
+        } else {
+          final until = DateTime.fromMillisecondsSinceEpoch(delAt + month);
+          final restore = await showDialog<bool>(
+            context: context,
+            builder: (c) => AlertDialog(
+              title: const Text('حسابك مجدول للحذف'),
+              content: Text(
+                'هيتحذف نهائياً يوم ${until.year}/${until.month}/${until.day}.\n\nتحب تستعيده؟',
+                style: const TextStyle(height: 1.9),
+              ),
+              actions: [
+                TextButton(
+                  onPressed: () => Navigator.pop(c, false),
+                  child: const Text('سيبه يتحذف'),
+                ),
+                TextButton(
+                  onPressed: () => Navigator.pop(c, true),
+                  child: const Text('استعادة الحساب', style: TextStyle(fontWeight: FontWeight.w700)),
+                ),
+              ],
+            ),
+          );
+          if (restore != true) {
+            if (!mounted) return;
+            setState(() {
+              _busy = false;
+              _err = 'حسابك مجدول للحذف. لو غيرت رأيك، اضغط دخول تاني واختار «استعادة الحساب».';
+            });
+            return;
+          }
+          await prefs?.remove('del_at');
+        }
+      }
       final sameAccount = (prefs?.getString('g_email_for') ?? '') == email;
-      final keep = sameAccount && profileComplete;
+      final keep = sameAccount && profileComplete && !purged;
       await prefs?.setString('g_email', email);
       await prefs?.setInt('g_build', kBuildCode);
       await prefs?.setString('g_email_for', email);
@@ -1954,7 +1997,7 @@ class _ProfilePageState extends State<ProfilePage> {
                 ]),
               ),
               const SizedBox(height: 18),
-              Center(child: Text('سكون · الإصدار 1.0.53', style: TextStyle(fontSize: 10, color: p.dim))),
+              Center(child: Text('سكون · الإصدار 1.0.54', style: TextStyle(fontSize: 10, color: p.dim))),
             ]),
           ),
         ),
@@ -2013,6 +2056,41 @@ class SettingsPage extends StatefulWidget {
 }
 
 class _SettingsPageState extends State<SettingsPage> {
+  static const Color _exit = Color(0xFFE2726A);
+
+  Future<void> _signOut() async {
+    await prefs?.remove('g_email');
+    await prefs?.remove('g_build');
+    if (!mounted) return;
+    Navigator.of(context).pushNamedAndRemoveUntil('/gate', (r) => false);
+  }
+
+  Future<void> _deleteAccount() async {
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (c) => AlertDialog(
+        title: const Text('حذف الحساب'),
+        content: const Text(
+          'هيتحذف حسابك وبياناتك نهائياً بعد 30 يوم.\n\nلو سجّلت دخول تاني خلال المدة دي، هيظهرلك خيار استعادة الحساب.\n\nبعد الـ30 يوم مفيش رجوع، ومش هتقدر تستعيد بياناتك.',
+          style: TextStyle(height: 1.9),
+        ),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(c, false), child: const Text('إلغاء')),
+          TextButton(
+            onPressed: () => Navigator.pop(c, true),
+            child: const Text('حذف حسابي', style: TextStyle(color: _exit, fontWeight: FontWeight.w700)),
+          ),
+        ],
+      ),
+    );
+    if (ok != true) return;
+    await prefs?.setInt('del_at', DateTime.now().millisecondsSinceEpoch);
+    await prefs?.remove('g_email');
+    await prefs?.remove('g_build');
+    if (!mounted) return;
+    Navigator.of(context).pushNamedAndRemoveUntil('/gate', (r) => false);
+  }
+
   Future<void> editName() async {
     final c = TextEditingController(text: userName);
     final ok = await showDialog<bool>(
@@ -2039,7 +2117,7 @@ class _SettingsPageState extends State<SettingsPage> {
         title: const Text('عن التطبيق'),
         content: SingleChildScrollView(
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text('سكون · الإصدار 1.0.53', style: TextStyle(fontSize: 12.5, color: p.text)),
+            Text('سكون · الإصدار 1.0.54', style: TextStyle(fontSize: 12.5, color: p.text)),
             const SizedBox(height: 10),
             Text('التلاوات من mp3quran.net، والأذان من ويكيميديا كومنز وأرشيف الإنترنت، والابتهالات من أرشيف الإنترنت:', style: TextStyle(fontSize: 11.5, color: p.text2)),
             const SizedBox(height: 8),
@@ -2113,9 +2191,24 @@ class _SettingsPageState extends State<SettingsPage> {
                     ListTile(
                       leading: Icon(Icons.info_outline_rounded, color: p.icon),
                       title: Text('عن التطبيق', style: TextStyle(color: p.text, fontWeight: FontWeight.w700)),
-                      subtitle: Text('الإصدار 1.0.53', style: TextStyle(color: p.text2, fontSize: 11.5)),
+                      subtitle: Text('الإصدار 1.0.54', style: TextStyle(color: p.text2, fontSize: 11.5)),
                       trailing: Icon(Icons.chevron_left_rounded, color: p.text2),
                       onTap: about,
+                    ),
+                    Divider(height: 1, color: p.line(.08)),
+                    ListTile(
+                      leading: const Icon(Icons.logout_rounded, color: _exit),
+                      title: const Text('تسجيل الخروج', style: TextStyle(color: _exit, fontWeight: FontWeight.w700)),
+                      trailing: Icon(Icons.chevron_left_rounded, color: p.text2),
+                      onTap: _signOut,
+                    ),
+                    Divider(height: 1, color: p.line(.08)),
+                    ListTile(
+                      leading: const Icon(Icons.delete_outline_rounded, color: _exit),
+                      title: const Text('حذف الحساب', style: TextStyle(color: _exit, fontWeight: FontWeight.w700)),
+                      subtitle: Text('يُحذف نهائياً بعد 30 يوم', style: TextStyle(color: p.text2, fontSize: 11.5)),
+                      trailing: Icon(Icons.chevron_left_rounded, color: p.text2),
+                      onTap: _deleteAccount,
                     ),
                   ]),
                 ),
