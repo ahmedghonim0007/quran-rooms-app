@@ -41,7 +41,7 @@ String get userName => (prefs?.getString('name') ?? '').trim();
 
 /// The build this app is. A session signed in on an older build is dropped,
 /// so updating the app always lands on the sign-in page.
-const int kBuildCode = 2067;
+const int kBuildCode = 2068;
 // Web application OAuth client of project sakin-app-517017. Android's Google
 // sign-in (google_sign_in 7.x / Credential Manager) requires it as serverClientId.
 const String kWebClientId = '329144194054-n1v52j43ho4mvn19tjdb0u2sef9g44ov.apps.googleusercontent.com';
@@ -51,6 +51,37 @@ bool get gSignedIn => gEmail.isNotEmpty && gBuild == kBuildCode;
 String get userCountry => (prefs?.getString('country') ?? '').trim();
 
 /// Country names are stored in Arabic; show them in English when the app is.
+/// Sorting has to follow the language on screen: English A→Z by the English
+/// name, Arabic by the Arabic name with the hamza and ta-marbuta forms folded
+/// so أ/إ/آ sort with ا and ة with ه.
+String _sortKey(String s) {
+  var t = s.trim().toLowerCase();
+  if (isArabic) {
+    t = t
+        .replaceAll('أ', 'ا')
+        .replaceAll('إ', 'ا')
+        .replaceAll('آ', 'ا')
+        .replaceAll('ٱ', 'ا')
+        .replaceAll('ة', 'ه')
+        .replaceAll('ى', 'ي')
+        .replaceAll('ئ', 'ي')
+        .replaceAll('ؤ', 'و');
+  }
+  return t;
+}
+
+List<Country> get sortedCountries {
+  final l = List<Country>.from(kCountries);
+  l.sort((a, b) => _sortKey(isArabic ? a.name : a.nameEn).compareTo(_sortKey(isArabic ? b.name : b.nameEn)));
+  return l;
+}
+
+List<Lang> get sortedLangs {
+  final l = List<Lang>.from(kLangs);
+  l.sort((a, b) => _sortKey(isArabic ? a.ar : a.en).compareTo(_sortKey(isArabic ? b.ar : b.en)));
+  return l;
+}
+
 String countryLabel(String ar) {
   if (isArabic || ar.isEmpty) return ar;
   for (final c in kCountries) {
@@ -1077,24 +1108,28 @@ class _ProfileSetupPageState extends State<ProfileSetupPage> {
               const SizedBox(height: 18),
               Text(t('الدولة'), style: TextStyle(fontSize: 13, color: p.text2)),
               const SizedBox(height: 8),
-              Container(
-                padding: const EdgeInsets.symmetric(horizontal: 12),
-                decoration: BoxDecoration(color: p.surface, borderRadius: BorderRadius.circular(14)),
-                child: DropdownButtonHideUnderline(
-                  child: DropdownButton<String>(
-                    value: country.isEmpty ? null : country,
-                    isExpanded: true,
-                    dropdownColor: p.surface,
-                    hint: Text(t('اختر الدولة'), style: TextStyle(fontSize: 13.5, color: p.dim)),
-                    items: [
-                      for (final c in kCountries)
-                        DropdownMenuItem(
-                          value: c.name,
-                          child: Text(isArabic ? c.name : c.nameEn, style: TextStyle(fontSize: 13.5, color: p.text)),
-                        ),
-                    ],
-                    onChanged: (v) => setState(() => country = v ?? ''),
-                  ),
+              InkWell(
+                onTap: () async {
+                  final chosen = await Navigator.of(context).push<String>(
+                    MaterialPageRoute(builder: (_) => const CountryPage(pick: true)),
+                  );
+                  if (chosen != null && chosen.isNotEmpty) setState(() => country = chosen);
+                },
+                borderRadius: BorderRadius.circular(14),
+                child: Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 16),
+                  decoration: BoxDecoration(color: p.surface, borderRadius: BorderRadius.circular(14)),
+                  child: Row(children: [
+                    Icon(Icons.public_rounded, size: 18, color: p.dim),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: Text(
+                        country.isEmpty ? t('اختر الدولة') : countryLabel(country),
+                        style: TextStyle(fontSize: 13.5, color: country.isEmpty ? p.dim : p.text),
+                      ),
+                    ),
+                    Icon(Icons.search_rounded, size: 16, color: p.dim),
+                  ]),
                 ),
               ),
               const SizedBox(height: 26),
@@ -1203,7 +1238,9 @@ class _LoginPageState extends State<LoginPage> {
 
 // ---------------- 2. اختيار البلد ----------------
 class CountryPage extends StatefulWidget {
-  const CountryPage({super.key});
+  const CountryPage({super.key, this.pick = false});
+  /// When true the page only returns the chosen country to whoever opened it.
+  final bool pick;
   @override
   State<CountryPage> createState() => _CountryPageState();
 }
@@ -1217,7 +1254,7 @@ class _CountryPageState extends State<CountryPage> {
   Widget build(BuildContext context) {
     final p = context.p;
     final needle = q.toLowerCase();
-    final list = kCountries.where((c) {
+    final list = sortedCountries.where((c) {
       if (q.isEmpty) return true;
       if (c.name.contains(q)) return true;
       if (c.nameEn.toLowerCase().contains(needle)) return true;
@@ -1230,9 +1267,9 @@ class _CountryPageState extends State<CountryPage> {
           child: Column(children: [
             TopBar(
               title: t('اختار بلدك'),
-              sub: t('خطوة 2 من 3 · البلد بيظهر في بروفايلك'),
+              sub: widget.pick ? t('دوّر على بلدك...') : t('خطوة 2 من 3 · البلد بيظهر في بروفايلك'),
               back: true,
-              action: IconBox(icon: Icons.check_rounded, gold: true, onTap: save),
+              action: widget.pick ? null : IconBox(icon: Icons.check_rounded, gold: true, onTap: save),
             ),
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 16),
@@ -1289,7 +1326,13 @@ class _CountryPageState extends State<CountryPage> {
                   return Padding(
                     padding: const EdgeInsets.only(bottom: 5),
                     child: InkWell(
-                      onTap: () => setState(() => picked = c.name),
+                      onTap: () {
+                        if (widget.pick) {
+                          Navigator.pop(context, c.name);
+                          return;
+                        }
+                        setState(() => picked = c.name);
+                      },
                       borderRadius: BorderRadius.circular(14),
                       child: Container(
                         padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
@@ -2371,7 +2414,7 @@ class _LangPageState extends State<LangPage> {
   Widget build(BuildContext context) {
     final p = context.p;
     final needle = q.trim().toLowerCase();
-    final list = kLangs.where((l) {
+    final list = sortedLangs.where((l) {
       if (needle.isEmpty) return true;
       return l.ar.toLowerCase().contains(needle) || l.en.toLowerCase().contains(needle) || l.code.contains(needle);
     }).toList();
