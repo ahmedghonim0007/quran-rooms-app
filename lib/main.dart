@@ -29,7 +29,10 @@ String get userName => (prefs?.getString('name') ?? '').trim();
 
 /// The build this app is. A session signed in on an older build is dropped,
 /// so updating the app always lands on the sign-in page.
-const int kBuildCode = 2043;
+const int kBuildCode = 2044;
+// Web application OAuth client of project sakin-app-517017. Android's Google
+// sign-in (google_sign_in 7.x / Credential Manager) requires it as serverClientId.
+const String kWebClientId = '329144194054-n1v52j43ho4mvn19tjdb0u2sef9g44ov.apps.googleusercontent.com';
 String get gEmail => (prefs?.getString('g_email') ?? '').trim();
 int get gBuild => prefs?.getInt('g_build') ?? 0;
 bool get gSignedIn => gEmail.isNotEmpty && gBuild == kBuildCode;
@@ -75,7 +78,7 @@ class App extends StatelessWidget {
         valueListenable: themeIdx,
         builder: (_, i, __) => MaterialApp(
           debugShowCheckedModeBanner: false,
-          title: 'سكون',
+          title: 'سكون المسلم',
           locale: const Locale('ar'),
           supportedLocales: const [Locale('ar')],
           localizationsDelegates: const [
@@ -461,7 +464,7 @@ class _GoogleGatePageState extends State<GoogleGatePage> {
     });
     try {
       final gsi = GoogleSignIn.instance;
-      await gsi.initialize();
+      await gsi.initialize(serverClientId: kWebClientId);
       final account = await gsi.authenticate();
       final email = account.email;
       if (email.isEmpty) throw Exception('no email');
@@ -471,9 +474,17 @@ class _GoogleGatePageState extends State<GoogleGatePage> {
       Navigator.of(context).pushReplacementNamed(userName.isEmpty ? '/login' : '/home');
     } catch (e) {
       if (!mounted) return;
+      var code = '';
+      if (e is GoogleSignInException) {
+        code = '${e.code.name}';
+        if (e.description != null && e.description!.isNotEmpty) code += ': ${e.description}';
+      } else {
+        code = e.toString();
+      }
+      if (code.length > 160) code = code.substring(0, 160);
       setState(() {
         _busy = false;
-        _err = 'تعذّر الدخول. جرّب تاني.';
+        _err = 'تعذّر الدخول. جرّب تاني.\n($code)';
       });
     }
   }
@@ -498,22 +509,36 @@ class _GoogleGatePageState extends State<GoogleGatePage> {
                       borderRadius: BorderRadius.circular(24),
                       border: Border.all(color: p.raised),
                     ),
-                    child: Icon(Icons.menu_book_rounded, size: 40, color: p.accent),
+                    child: Image.asset('assets/mark_dark.png', width: 46, height: 46, filterQuality: FilterQuality.high),
                   ),
                   const SizedBox(height: 18),
-                  Text('سكون', style: TextStyle(fontSize: 26, fontWeight: FontWeight.w800, color: p.text)),
+                  Text('سكون المسلم', style: TextStyle(fontSize: 26, fontWeight: FontWeight.w800, color: p.text)),
                   const SizedBox(height: 6),
                   Text('ادخل بحساب جوجل عشان تكمّل',
                       style: TextStyle(fontSize: 13.5, color: p.text2), textAlign: TextAlign.center),
                   const SizedBox(height: 26),
-                  SizedBox(
-                    width: double.infinity,
-                    height: 52,
-                    child: FilledButton(
-                      onPressed: _busy ? null : _signIn,
-                      child: _busy
-                          ? const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2))
-                          : const Text('الدخول بحساب جوجل', style: TextStyle(fontSize: 15, fontWeight: FontWeight.w800)),
+                  Center(
+                    child: ConstrainedBox(
+                      constraints: const BoxConstraints(maxWidth: 290),
+                      child: SizedBox(
+                        width: double.infinity,
+                        height: 50,
+                        child: FilledButton(
+                          onPressed: _busy ? null : _signIn,
+                          child: _busy
+                              ? const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2))
+                              : Row(
+                                  mainAxisAlignment: MainAxisAlignment.center,
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    Image.asset('assets/g_logo.png', width: 20, height: 20),
+                                    const SizedBox(width: 10),
+                                    const Text('الدخول بحساب جوجل',
+                                        style: TextStyle(fontSize: 15, fontWeight: FontWeight.w800)),
+                                  ],
+                                ),
+                        ),
+                      ),
                     ),
                   ),
                   if (_err.isNotEmpty) ...[
@@ -859,7 +884,7 @@ class _HomePageState extends State<HomePage> {
               Expanded(
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                   Text('أهلاً بيك', style: TextStyle(fontSize: 11, color: p.text2)),
-                  Text(userName.isEmpty ? 'سكون' : userName, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 17, fontWeight: FontWeight.w800, color: p.text)),
+                  Text(userName.isEmpty ? 'سكون المسلم' : userName, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 17, fontWeight: FontWeight.w800, color: p.text)),
                 ]),
               ),
               const Mark(size: 42, radius: 14),
@@ -1508,7 +1533,7 @@ class _ProfilePageState extends State<ProfilePage> {
                     label: 'مشاركة',
                     height: 48,
                     onTap: () {
-                      Clipboard.setData(ClipboardData(text: '${userName.isEmpty ? 'أنا' : userName} على سكون'));
+                      Clipboard.setData(ClipboardData(text: '${userName.isEmpty ? 'أنا' : userName} على سكون المسلم'));
                       ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('تم النسخ')));
                     },
                   ),
@@ -1543,7 +1568,7 @@ class _ProfilePageState extends State<ProfilePage> {
                 ]),
               ),
               const SizedBox(height: 18),
-              Center(child: Text('سكون · الإصدار 1.0.43', style: TextStyle(fontSize: 10, color: p.dim))),
+              Center(child: Text('سكون المسلم · الإصدار 1.0.44', style: TextStyle(fontSize: 10, color: p.dim))),
             ]),
           ),
         ),
@@ -1628,7 +1653,7 @@ class _SettingsPageState extends State<SettingsPage> {
         title: const Text('عن التطبيق'),
         content: SingleChildScrollView(
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text('سكون · الإصدار 1.0.43', style: TextStyle(fontSize: 12.5, color: p.text)),
+            Text('سكون المسلم · الإصدار 1.0.44', style: TextStyle(fontSize: 12.5, color: p.text)),
             const SizedBox(height: 10),
             Text('التلاوات من mp3quran.net، والأذان من ويكيميديا كومنز وأرشيف الإنترنت، والابتهالات من أرشيف الإنترنت:', style: TextStyle(fontSize: 11.5, color: p.text2)),
             const SizedBox(height: 8),
@@ -1702,7 +1727,7 @@ class _SettingsPageState extends State<SettingsPage> {
                     ListTile(
                       leading: Icon(Icons.info_outline_rounded, color: p.icon),
                       title: Text('عن التطبيق', style: TextStyle(color: p.text, fontWeight: FontWeight.w700)),
-                      subtitle: Text('الإصدار 1.0.43', style: TextStyle(color: p.text2, fontSize: 11.5)),
+                      subtitle: Text('الإصدار 1.0.44', style: TextStyle(color: p.text2, fontSize: 11.5)),
                       trailing: Icon(Icons.chevron_left_rounded, color: p.text2),
                       onTap: about,
                     ),
