@@ -39,24 +39,40 @@ jobs:
       - name: build apk
         timeout-minutes: 25
         run: flutter build apk --release --target-platform android-arm64
+      - name: verify intent filters in the shipped apk
+        run: |
+          set -e
+          MM=$(find build/app/intermediates/merged_manifests -name AndroidManifest.xml | head -1)
+          echo "merged manifest: $MM"
+          grep -c "ghonim-dml.pages.dev" "$MM"
+          grep -c "quranrooms" "$MM"
+          grep -c 'autoVerify="true"' "$MM"
+          AAPT=$(ls $ANDROID_HOME/build-tools/*/aapt2 | tail -1)
+          echo "aapt2: $AAPT"
+          "$AAPT" dump xmltree --file AndroidManifest.xml build/app/outputs/flutter-apk/app-release.apk > /tmp/apkmanifest.txt
+          grep -c "ghonim-dml.pages.dev" /tmp/apkmanifest.txt
+          grep -c "quranrooms" /tmp/apkmanifest.txt
+          grep -i "autoVerify" /tmp/apkmanifest.txt
+          echo "--- intent filters in the APK ---"
+          grep -iE "intent-filter|scheme|host|pathPrefix|autoVerify" /tmp/apkmanifest.txt
       - name: rename
         run: |
           ls -l build/app/outputs/flutter-apk/
-          cp build/app/outputs/flutter-apk/app-release.apk quran-rooms-1.0.24-arm64.apk
+          cp build/app/outputs/flutter-apk/app-release.apk quran-rooms-1.0.25-arm64.apk
           cp build/app/outputs/flutter-apk/app-release.apk quran-rooms-arm64.apk
       - uses: actions/upload-artifact@v4
         with:
-          name: quran-rooms-1.0.24-arm64
+          name: quran-rooms-1.0.25-arm64
           path: |
-            quran-rooms-1.0.24-arm64.apk
+            quran-rooms-1.0.25-arm64.apk
             quran-rooms-arm64.apk
       - name: publish release
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: v1.0.24
-          name: quran-rooms 1.0.24
+          tag_name: v1.0.25
+          name: quran-rooms 1.0.25
           files: |
-            quran-rooms-1.0.24-arm64.apk
+            quran-rooms-1.0.25-arm64.apk
             quran-rooms-arm64.apk
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
