@@ -38,7 +38,7 @@ String get userName => (prefs?.getString('name') ?? '').trim();
 
 /// The build this app is. A session signed in on an older build is dropped,
 /// so updating the app always lands on the sign-in page.
-const int kBuildCode = 2062;
+const int kBuildCode = 2063;
 // Web application OAuth client of project sakin-app-517017. Android's Google
 // sign-in (google_sign_in 7.x / Credential Manager) requires it as serverClientId.
 const String kWebClientId = '329144194054-n1v52j43ho4mvn19tjdb0u2sef9g44ov.apps.googleusercontent.com';
@@ -951,6 +951,15 @@ class _ProfileSetupPageState extends State<ProfileSetupPage> {
                       onSelected: (_) => setState(() => gender = g),
                     ),
                   ),
+              ]),
+              const SizedBox(height: 8),
+              Row(children: [
+                Icon(Icons.lock_outline_rounded, size: 13, color: p.dim),
+                const SizedBox(width: 6),
+                Expanded(
+                  child: Text('السن والجنس مش هيتغيروا بعد التسجيل.',
+                      style: TextStyle(fontSize: 11.5, color: p.dim)),
+                ),
               ]),
               const SizedBox(height: 18),
               Text('الدولة', style: TextStyle(fontSize: 13, color: p.text2)),
@@ -1919,28 +1928,9 @@ class _ProfilePageState extends State<ProfilePage> {
   }
 
   Future<void> edit() async {
-    final n = TextEditingController(text: userName);
-    final b = TextEditingController(text: userBio);
-    final ok = await showDialog<bool>(
-      context: context,
-      builder: (c) => AlertDialog(
-        title: const Text('تعديل البروفايل'),
-        content: Column(mainAxisSize: MainAxisSize.min, children: [
-          TextField(controller: n, decoration: const InputDecoration(labelText: 'الاسم')),
-          const SizedBox(height: 10),
-          TextField(controller: b, maxLines: 3, decoration: const InputDecoration(labelText: 'نبذة')),
-        ]),
-        actions: [
-          TextButton(onPressed: () => Navigator.pop(c, false), child: const Text('إلغاء')),
-          TextButton(onPressed: () => Navigator.pop(c, true), child: const Text('حفظ')),
-        ],
-      ),
-    );
-    if (ok != true) return;
-    await prefs?.setString('name', n.text.trim());
-    await prefs?.setString('bio', b.text.trim());
-    await saveProfileForAccount();
-    if (mounted) setState(() {});
+    final ok = await Navigator.of(context)
+        .push<bool>(MaterialPageRoute(builder: (_) => const ProfileEditPage()));
+    if (ok == true && mounted) setState(() {});
   }
 
   @override
@@ -2049,7 +2039,7 @@ class _ProfilePageState extends State<ProfilePage> {
                 ]),
               ),
               const SizedBox(height: 18),
-              Center(child: Text('سكون · الإصدار 1.0.62', style: TextStyle(fontSize: 10, color: p.dim))),
+              Center(child: Text('سكون · الإصدار 1.0.63', style: TextStyle(fontSize: 10, color: p.dim))),
             ]),
           ),
         ),
@@ -2101,6 +2091,144 @@ class ReportsListPage extends StatelessWidget {
 }
 
 // ---------------- settings / themes ----------------
+/// Editing what the person is allowed to change: name, bio and picture.
+/// Age and gender are fixed at sign-up and shown locked here.
+class ProfileEditPage extends StatefulWidget {
+  const ProfileEditPage({super.key});
+  @override
+  State<ProfileEditPage> createState() => _ProfileEditPageState();
+}
+
+class _ProfileEditPageState extends State<ProfileEditPage> {
+  late final TextEditingController _name = TextEditingController(text: userName);
+  late final TextEditingController _bio = TextEditingController(text: userBio);
+  bool _busy = false;
+
+  Future<void> _changePhoto() async {
+    try {
+      final f = await ImagePicker().pickImage(source: ImageSource.gallery, maxWidth: 1600, imageQuality: 90);
+      if (f == null || !mounted) return;
+      final ok = await Navigator.of(context)
+          .push<bool>(MaterialPageRoute(builder: (_) => PhotoCropPage(path: f.path)));
+      if (ok == true && mounted) setState(() {});
+    } catch (_) {}
+  }
+
+  Future<void> _save() async {
+    setState(() => _busy = true);
+    await prefs?.setString('name', _name.text.trim());
+    await prefs?.setString('bio', _bio.text.trim());
+    await saveProfileForAccount();
+    if (!mounted) return;
+    Navigator.of(context).pop(true);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final p = context.p;
+    return Scaffold(
+      body: Backdrop(
+        child: SafeArea(
+          child: Column(children: [
+            const TopBar(title: 'تعديل البروفايل', back: true),
+            Expanded(
+              child: ListView(padding: const EdgeInsets.fromLTRB(20, 8, 20, 24), children: [
+                Center(
+                  child: GestureDetector(
+                    onTap: _changePhoto,
+                    child: Container(
+                      width: 96,
+                      height: 96,
+                      alignment: Alignment.center,
+                      clipBehavior: Clip.antiAlias,
+                      decoration: BoxDecoration(
+                        shape: BoxShape.circle,
+                        gradient: RadialGradient(colors: [
+                          Color.alphaBlend(p.tint(.55), p.raised),
+                          Color.alphaBlend(p.tint(.2), p.bg),
+                        ]),
+                        border: Border.all(color: p.tint(.5), width: 2),
+                      ),
+                      child: userPhotoWidget(96) ??
+                          Text(userName.isEmpty ? '؟' : userName.characters.first,
+                              style: TextStyle(fontSize: 30, fontWeight: FontWeight.w800, color: p.icon)),
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 6),
+                Center(
+                  child: TextButton(
+                    onPressed: _changePhoto,
+                    child: Text('تغيير الصورة', style: TextStyle(fontSize: 12.5, color: p.text2)),
+                  ),
+                ),
+                const SizedBox(height: 10),
+                TextField(
+                  controller: _name,
+                  style: TextStyle(color: p.text, fontSize: 14),
+                  decoration: InputDecoration(
+                    labelText: 'الاسم',
+                    filled: true,
+                    fillColor: p.surface,
+                    border: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: BorderSide.none),
+                  ),
+                ),
+                const SizedBox(height: 14),
+                TextField(
+                  controller: _bio,
+                  maxLines: 5,
+                  maxLength: 400,
+                  style: TextStyle(color: p.text, fontSize: 13.5, height: 1.7),
+                  decoration: InputDecoration(
+                    labelText: 'نبذة',
+                    hintText: 'اكتب نبذة قصيرة عنك',
+                    filled: true,
+                    fillColor: p.surface,
+                    border: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: BorderSide.none),
+                  ),
+                  onChanged: (_) => setState(() {}),
+                ),
+                const SizedBox(height: 6),
+                _lockedRow(context, Icons.cake_outlined, 'السن', userAge > 0 ? '$userAge سنة' : 'غير محدد'),
+                const SizedBox(height: 10),
+                _lockedRow(context, Icons.wc_rounded, 'النوع', userGender.isEmpty ? 'غير محدد' : userGender),
+                const SizedBox(height: 10),
+                Row(children: [
+                  Icon(Icons.lock_outline_rounded, size: 13, color: p.dim),
+                  const SizedBox(width: 6),
+                  Expanded(
+                    child: Text('السن والنوع مش بيتغيروا بعد التسجيل.',
+                        style: TextStyle(fontSize: 11.5, color: p.dim)),
+                  ),
+                ]),
+                const SizedBox(height: 20),
+                GoldButton(label: _busy ? '...' : 'حفظ', height: 48, onTap: _busy ? () {} : _save),
+              ]),
+            ),
+          ]),
+        ),
+      ),
+    );
+  }
+
+  Widget _lockedRow(BuildContext context, IconData icon, String title, String value) {
+    final p = context.p;
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
+      decoration: BoxDecoration(color: p.surface, borderRadius: BorderRadius.circular(14)),
+      child: Row(children: [
+        Icon(icon, size: 18, color: p.dim),
+        const SizedBox(width: 10),
+        Text(title, style: TextStyle(fontSize: 13.5, color: p.text)),
+        const Spacer(),
+        Text(value, style: TextStyle(fontSize: 12.5, color: p.text2)),
+        const SizedBox(width: 8),
+        Icon(Icons.lock_rounded, size: 14, color: p.dim),
+      ]),
+    );
+  }
+}
+
 class SettingsPage extends StatefulWidget {
   const SettingsPage({super.key});
   @override
@@ -2170,7 +2298,7 @@ class _SettingsPageState extends State<SettingsPage> {
         title: const Text('عن التطبيق'),
         content: SingleChildScrollView(
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text('سكون · الإصدار 1.0.62', style: TextStyle(fontSize: 12.5, color: p.text)),
+            Text('سكون · الإصدار 1.0.63', style: TextStyle(fontSize: 12.5, color: p.text)),
             const SizedBox(height: 10),
             Text('التلاوات من mp3quran.net، والأذان من ويكيميديا كومنز وأرشيف الإنترنت، والابتهالات من أرشيف الإنترنت:', style: TextStyle(fontSize: 11.5, color: p.text2)),
             const SizedBox(height: 8),
@@ -2244,7 +2372,7 @@ class _SettingsPageState extends State<SettingsPage> {
                     ListTile(
                       leading: Icon(Icons.info_outline_rounded, color: p.icon),
                       title: Text('عن التطبيق', style: TextStyle(color: p.text, fontWeight: FontWeight.w700)),
-                      subtitle: Text('الإصدار 1.0.62', style: TextStyle(color: p.text2, fontSize: 11.5)),
+                      subtitle: Text('الإصدار 1.0.63', style: TextStyle(color: p.text2, fontSize: 11.5)),
                       trailing: Icon(Icons.chevron_left_rounded, color: p.text2),
                       onTap: about,
                     ),
