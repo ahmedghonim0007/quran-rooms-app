@@ -2,7 +2,7 @@ import 'dart:convert';
 import 'dart:io';
 import 'dart:math';
 
-import 'package:flutter/foundation.dart' show kIsWeb;
+import 'package:flutter/foundation.dart' show ValueListenable, kIsWeb;
 import 'package:flutter/services.dart';
 import 'package:gal/gal.dart';
 import 'package:path_provider/path_provider.dart';
@@ -64,8 +64,12 @@ Future<File?> fetchClipFile(Reel r) async {
 }
 
 class ReelsPage extends StatefulWidget {
-  const ReelsPage({super.key, this.active = true});
+  const ReelsPage({super.key, this.active = true, this.refreshSignal});
   final bool active;
+
+  /// Bumped by the shell when the reels tab is tapped again while it is already
+  /// the current tab. Nothing else refreshes the feed: no pull, no scroll.
+  final ValueListenable<int>? refreshSignal;
   @override
   State<ReelsPage> createState() => _ReelsPageState();
 }
@@ -127,7 +131,13 @@ class _ReelsPageState extends State<ReelsPage> {
   @override
   void initState() {
     super.initState();
+    widget.refreshSignal?.addListener(_onRefreshSignal);
     _boot();
+  }
+
+  void _onRefreshSignal() {
+    if (!widget.active) return;
+    _shuffle();
   }
 
   @override
@@ -143,6 +153,7 @@ class _ReelsPageState extends State<ReelsPage> {
 
   @override
   void dispose() {
+    widget.refreshSignal?.removeListener(_onRefreshSignal);
     for (final c in _ready.values) {
       c.dispose();
     }
@@ -507,11 +518,7 @@ class _ReelsPageState extends State<ReelsPage> {
     }
     return ColoredBox(
       color: Colors.black,
-      child: RefreshIndicator(
-        color: Colors.white,
-        backgroundColor: Colors.black54,
-        onRefresh: _refresh,
-        child: PageView.builder(
+      child: PageView.builder(
           controller: _pc,
           scrollDirection: Axis.vertical,
           physics: const AlwaysScrollableScrollPhysics(),
@@ -548,7 +555,6 @@ class _ReelsPageState extends State<ReelsPage> {
             stalled: i == _index && _stalled,
           ),
         ),
-      ),
     );
   }
 }

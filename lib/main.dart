@@ -647,10 +647,20 @@ class Shell extends StatefulWidget {
 class _ShellState extends State<Shell> {
   int tab = int.tryParse(Uri.base.queryParameters['t'] ?? '') ?? 0;
 
+  /// Only a second tap on the reels tab while it is already open refreshes the
+  /// feed. Arriving at the tab from another screen must never refresh it.
+  final ValueNotifier<int> _reelsBump = ValueNotifier<int>(0);
+
+  @override
+  void dispose() {
+    _reelsBump.dispose();
+    super.dispose();
+  }
+
   @override
   Widget build(BuildContext context) {
     final p = context.p;
-    final pages = [HomePage(go: (i) => setState(() => tab = i)), const LibraryPage(), ReelsPage(active: tab == 2), const ProfilePage()];
+    final pages = [HomePage(go: (i) => setState(() => tab = i)), const LibraryPage(), ReelsPage(active: tab == 2, refreshSignal: _reelsBump), const ProfilePage()];
     return Scaffold(
       body: Material(color: Colors.transparent, child: SafeArea(bottom: false, child: IndexedStack(index: tab, children: pages))),
       bottomNavigationBar: Column(mainAxisSize: MainAxisSize.min, children: [
@@ -680,7 +690,13 @@ class _ShellState extends State<Shell> {
 
   Widget _navItem(Pal p, int i, IconData icon, String label) => Expanded(
         child: InkWell(
-          onTap: () => setState(() => tab = i),
+          onTap: () {
+            if (i == 2 && tab == 2) {
+              _reelsBump.value++;
+              return;
+            }
+            setState(() => tab = i);
+          },
           child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
             Icon(icon, size: 21, color: i == tab ? p.icon : p.dim),
             const SizedBox(height: 4),
@@ -1427,7 +1443,7 @@ class _ProfilePageState extends State<ProfilePage> {
                 ]),
               ),
               const SizedBox(height: 18),
-              Center(child: Text('سكون · الإصدار 1.0.33', style: TextStyle(fontSize: 10, color: p.dim))),
+              Center(child: Text('سكون · الإصدار 1.0.34', style: TextStyle(fontSize: 10, color: p.dim))),
             ]),
           ),
         ),
@@ -1512,7 +1528,7 @@ class _SettingsPageState extends State<SettingsPage> {
         title: const Text('عن التطبيق'),
         content: SingleChildScrollView(
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text('سكون · الإصدار 1.0.33', style: TextStyle(fontSize: 12.5, color: p.text)),
+            Text('سكون · الإصدار 1.0.34', style: TextStyle(fontSize: 12.5, color: p.text)),
             const SizedBox(height: 10),
             Text('التلاوات من mp3quran.net، والأذان من ويكيميديا كومنز وأرشيف الإنترنت، والابتهالات من أرشيف الإنترنت:', style: TextStyle(fontSize: 11.5, color: p.text2)),
             const SizedBox(height: 8),
@@ -1586,7 +1602,7 @@ class _SettingsPageState extends State<SettingsPage> {
                     ListTile(
                       leading: Icon(Icons.info_outline_rounded, color: p.icon),
                       title: Text('عن التطبيق', style: TextStyle(color: p.text, fontWeight: FontWeight.w700)),
-                      subtitle: Text('الإصدار 1.0.33', style: TextStyle(color: p.text2, fontSize: 11.5)),
+                      subtitle: Text('الإصدار 1.0.34', style: TextStyle(color: p.text2, fontSize: 11.5)),
                       trailing: Icon(Icons.chevron_left_rounded, color: p.text2),
                       onTap: about,
                     ),
