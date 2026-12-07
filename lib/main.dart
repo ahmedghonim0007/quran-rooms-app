@@ -41,7 +41,7 @@ String get userName => (prefs?.getString('name') ?? '').trim();
 
 /// The build this app is. A session signed in on an older build is dropped,
 /// so updating the app always lands on the sign-in page.
-const int kBuildCode = 2066;
+const int kBuildCode = 2067;
 // Web application OAuth client of project sakin-app-517017. Android's Google
 // sign-in (google_sign_in 7.x / Credential Manager) requires it as serverClientId.
 const String kWebClientId = '329144194054-n1v52j43ho4mvn19tjdb0u2sef9g44ov.apps.googleusercontent.com';
@@ -49,6 +49,15 @@ String get gEmail => (prefs?.getString('g_email') ?? '').trim();
 int get gBuild => prefs?.getInt('g_build') ?? 0;
 bool get gSignedIn => gEmail.isNotEmpty && gBuild == kBuildCode;
 String get userCountry => (prefs?.getString('country') ?? '').trim();
+
+/// Country names are stored in Arabic; show them in English when the app is.
+String countryLabel(String ar) {
+  if (isArabic || ar.isEmpty) return ar;
+  for (final c in kCountries) {
+    if (c.name == ar) return c.nameEn;
+  }
+  return ar;
+}
 String get userBio => (prefs?.getString('bio') ?? '').trim();
 String get userBirth => (prefs?.getString('birth') ?? '').trim();
 
@@ -1081,7 +1090,7 @@ class _ProfileSetupPageState extends State<ProfileSetupPage> {
                       for (final c in kCountries)
                         DropdownMenuItem(
                           value: c.name,
-                          child: Text(c.name, style: TextStyle(fontSize: 13.5, color: p.text)),
+                          child: Text(isArabic ? c.name : c.nameEn, style: TextStyle(fontSize: 13.5, color: p.text)),
                         ),
                     ],
                     onChanged: (v) => setState(() => country = v ?? ''),
@@ -1301,7 +1310,7 @@ class _CountryPageState extends State<CountryPage> {
                             child: on ? Icon(Icons.check_rounded, size: 11, color: p.onAccent) : null,
                           ),
                           const SizedBox(width: 10),
-                          Expanded(child: Text(c.name, style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: p.text))),
+                          Expanded(child: Text(isArabic ? c.name : c.nameEn, style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: p.text))),
                           Container(
                             width: 32,
                             height: 30,
@@ -2093,7 +2102,7 @@ class _ProfilePageState extends State<ProfilePage> {
                   child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                     Text(userName.isEmpty ? t('بدون اسم') : userName, style: TextStyle(fontSize: 20, fontWeight: FontWeight.w800, color: p.text)),
                     const SizedBox(height: 3),
-                    Text(userCountry.isEmpty ? t('اختر بلدك') : userCountry, style: TextStyle(fontSize: 11.5, color: p.text2)),
+                    Text(userCountry.isEmpty ? t('اختر بلدك') : countryLabel(userCountry), style: TextStyle(fontSize: 11.5, color: p.text2)),
                   ]),
                 ),
               ]),
@@ -2101,7 +2110,7 @@ class _ProfilePageState extends State<ProfilePage> {
               Text(userBio.isEmpty ? t('اكتب نبذة قصيرة عنك من «تعديل البروفايل».') : userBio, style: TextStyle(fontSize: 12, height: 1.9, color: p.text2)),
               const SizedBox(height: 12),
               Wrap(spacing: 8, runSpacing: 8, children: [
-                if (userCountry.isNotEmpty) Pill(userCountry, gold: true),
+                if (userCountry.isNotEmpty) Pill(countryLabel(userCountry), gold: true),
                 if (userAge > 0) Pill(tt('$userAge سنة', '$userAge years')),
                 Pill(tt('استماع: $plays', 'Listens: $plays')),
                 Pill(tt('بلاغات: $reports', 'Reports: $reports')),
@@ -2534,7 +2543,7 @@ class _SettingsPageState extends State<SettingsPage> {
                     ListTile(
                       leading: Icon(Icons.public_rounded, color: p.icon),
                       title: Text(t('البلد'), style: TextStyle(color: p.text, fontWeight: FontWeight.w700)),
-                      subtitle: Text(userCountry.isEmpty ? t('لم يُحدد') : userCountry, style: TextStyle(color: p.text2, fontSize: 11.5)),
+                      subtitle: Text(userCountry.isEmpty ? t('لم يُحدد') : countryLabel(userCountry), style: TextStyle(color: p.text2, fontSize: 11.5)),
                       trailing: Icon(Icons.chevron_left_rounded, color: p.text2),
                       onTap: () => Navigator.pushNamed(context, '/country'),
                     ),
