@@ -250,11 +250,6 @@ class _ReelsPageState extends State<ReelsPage> {
           const SizedBox(height: 10),
           Container(width: 38, height: 4, decoration: BoxDecoration(color: Colors.white24, borderRadius: BorderRadius.circular(2))),
           const SizedBox(height: 12),
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 18),
-            child: Text(r.title, maxLines: 2, overflow: TextOverflow.ellipsis, textAlign: TextAlign.center, style: const TextStyle(color: Colors.white70, fontSize: 12, height: 1.7)),
-          ),
-          const SizedBox(height: 6),
           ListTile(
             leading: const Icon(Icons.ios_share_rounded, color: Colors.white),
             title: const Text('مشاركة', style: TextStyle(color: Colors.white, fontSize: 14, fontWeight: FontWeight.w700)),
