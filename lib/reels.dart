@@ -82,7 +82,7 @@ class _ReelsPageState extends State<ReelsPage> {
   List<Reel> _queue = [];
   final List<String> _seen = [];
   int _index = 0;
-  bool _muted = true;
+  bool _muted = false;   // sound on by default; his choice is remembered below
   bool _loading = true;
   bool _failed = false;
   bool _stalled = false; // the clip on screen would not load
@@ -95,6 +95,7 @@ class _ReelsPageState extends State<ReelsPage> {
   static const _watchedKey = 'reels_watched_v1';
   static const _likedKey = 'reels_liked_v1';
   static const _savedKey = 'reels_saved_v1';
+  static const _mutedKey = 'reels_muted_v1';
   Set<String> _watched = <String>{};
   Set<String> _liked = <String>{};
   Set<String> _saved = <String>{};
@@ -104,6 +105,7 @@ class _ReelsPageState extends State<ReelsPage> {
       final p = await SharedPreferences.getInstance();
       _watched = (p.getStringList(_watchedKey) ?? const <String>[]).toSet();
       _liked = (p.getStringList(_likedKey) ?? const <String>[]).toSet();
+      _muted = p.getBool(_mutedKey) ?? false;
       _saved = (p.getStringList(_savedKey) ?? const <String>[])
           .map((e) {
             try {
@@ -544,6 +546,7 @@ class _ReelsPageState extends State<ReelsPage> {
             onMute: () {
               setState(() => _muted = !_muted);
               _vc?.setVolume(_muted ? 0 : 1);
+              SharedPreferences.getInstance().then((p) => p.setBool(_mutedKey, _muted)).catchError((_) => false);
             },
             onLongPress: () => _clipSheet(ctx, _queue[i]),
             onShare: () => _clipSheet(ctx, _queue[i]),
@@ -604,20 +607,20 @@ class _ReelView extends StatelessWidget {
           ),
         if (ready)
           Positioned(
-            left: 0,
-            right: 0,
-            bottom: 34,
-            child: Row(
-              mainAxisAlignment: MainAxisAlignment.center,
+            left: 10,
+            bottom: 64,
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.center,
               children: [
-                _RailButton(icon: liked ? Icons.favorite_rounded : Icons.favorite_border_rounded, label: 'إعجاب', active: liked, onTap: onLike),
-                const SizedBox(width: 14),
-                _RailButton(icon: saved ? Icons.bookmark_rounded : Icons.bookmark_border_rounded, label: 'حفظ', active: saved, onTap: onSave),
-                const SizedBox(width: 14),
+                _RailButton(icon: liked ? Icons.favorite_rounded : Icons.favorite_border_rounded, label: 'إعجاب', active: liked, activeColor: const Color(0xFFFF2D55), onTap: onLike),
+                const SizedBox(height: 18),
+                _RailButton(icon: saved ? Icons.bookmark_rounded : Icons.bookmark_border_rounded, label: 'حفظ', onTap: onSave),
+                const SizedBox(height: 18),
                 _RailButton(icon: Icons.ios_share_rounded, label: 'مشاركة', onTap: onShare),
-                const SizedBox(width: 14),
+                const SizedBox(height: 18),
                 _RailButton(icon: Icons.refresh_rounded, label: 'مقاطع جديدة', onTap: onRefresh),
-                const SizedBox(width: 14),
+                const SizedBox(height: 18),
                 _RailButton(icon: muted ? Icons.volume_off_rounded : Icons.volume_up_rounded, label: muted ? 'تشغيل الصوت' : 'كتم الصوت', onTap: onMute),
               ],
             ),
@@ -635,39 +638,40 @@ class _ReelView extends StatelessWidget {
 }
 
 /// One control in the reel action rail: icon over a short Arabic label.
+/// No circle and no ring, on tap or when active.
 class _RailButton extends StatelessWidget {
-  const _RailButton({required this.icon, required this.label, required this.onTap, this.active = false});
+  const _RailButton({required this.icon, required this.label, required this.onTap, this.active = false, this.activeColor});
   final IconData icon;
   final String label;
   final VoidCallback onTap;
   final bool active;
+  final Color? activeColor;
 
   @override
   Widget build(BuildContext context) {
+    final color = active ? (activeColor ?? Colors.white) : Colors.white;
     return GestureDetector(
       onTap: onTap,
       behavior: HitTestBehavior.opaque,
       child: SizedBox(
-        width: 58,
+        width: 62,
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Container(
-              width: 42,
-              height: 42,
-              decoration: BoxDecoration(
-                color: Colors.black.withValues(alpha: .42),
-                shape: BoxShape.circle,
-                border: active ? Border.all(color: const Color(0xFFE3C36A), width: 1.6) : null,
-              ),
-              child: Icon(icon, size: 21, color: active ? const Color(0xFFE3C36A) : Colors.white),
-            ),
+            Icon(icon,
+                size: 30,
+                color: color,
+                shadows: const [Shadow(color: Colors.black54, blurRadius: 8, offset: Offset(0, 1))]),
             const SizedBox(height: 3),
             Text(label,
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
                 textAlign: TextAlign.center,
-                style: TextStyle(color: active ? const Color(0xFFE3C36A) : Colors.white, fontSize: 9.5, fontWeight: FontWeight.w600)),
+                style: TextStyle(
+                    color: color,
+                    fontSize: 9.5,
+                    fontWeight: FontWeight.w700,
+                    shadows: const [Shadow(color: Colors.black87, blurRadius: 6)])),
           ],
         ),
       ),
@@ -805,6 +809,21 @@ class _SavedReelsPageState extends State<SavedReelsPage> {
     _load();
   }
 
+  Future<void> _confirmRemove(String id) async {
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (c) => AlertDialog(
+        title: const Text('إزالة المقطع؟'),
+        content: const Text('سيختفي من «أعجبتني» وتُحذف نسخته من الجهاز.'),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(c, false), child: const Text('إلغاء')),
+          TextButton(onPressed: () => Navigator.pop(c, true), child: const Text('إزالة')),
+        ],
+      ),
+    );
+    if (ok == true) _remove(id);
+  }
+
   @override
   Widget build(BuildContext context) {
     final p = context.p;
@@ -820,57 +839,51 @@ class _SavedReelsPageState extends State<SavedReelsPage> {
                     ? Center(
                         child: Padding(
                           padding: const EdgeInsets.all(28),
-                          child: Text('لا يوجد شيء بعد.\nاضغط علامة الحفظ تحت أي مقطع ليظهر هنا.',
+                          child: Text('لا يوجد شيء بعد.\nاضغط علامة الحفظ على يسار أي مقطع ليظهر هنا.',
                               textAlign: TextAlign.center,
                               style: TextStyle(color: p.text2, height: 1.7, fontSize: 13)),
                         ),
                       )
-                    : ListView.separated(
-                        padding: const EdgeInsets.all(14),
+                    : GridView.builder(
+                        padding: const EdgeInsets.all(10),
+                        gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+                          crossAxisCount: 3,
+                          crossAxisSpacing: 6,
+                          mainAxisSpacing: 6,
+                          childAspectRatio: 9 / 14,
+                        ),
                         itemCount: _items.length,
-                        separatorBuilder: (_, __) => const SizedBox(height: 10),
                         itemBuilder: (_, i) {
                           final it = _items[i];
                           final id = (it['id'] ?? '').toString();
-                          final title = (it['title'] ?? '').toString().trim();
-                          final section = (it['section'] ?? '').toString();
                           final src = (it['src'] ?? '').toString();
+                          final title = (it['title'] ?? '').toString().trim();
                           return GestureDetector(
                             onTap: () => Navigator.push(context,
                                 MaterialPageRoute(builder: (_) => _SavedPlayer(id: id, src: src, title: title))),
-                            child: Container(
-                              padding: const EdgeInsets.all(12),
-                              decoration: BoxDecoration(
-                                color: p.surface,
-                                borderRadius: BorderRadius.circular(14),
-                                border: Border.all(color: p.line(.08)),
-                              ),
-                              child: Row(children: [
-                                Container(
-                                  width: 44,
-                                  height: 44,
-                                  decoration: BoxDecoration(
-                                      color: p.icon.withValues(alpha: .14), shape: BoxShape.circle),
-                                  child: Icon(Icons.play_arrow_rounded, color: p.icon),
-                                ),
-                                const SizedBox(width: 12),
-                                Expanded(
-                                  child: Column(
-                                    crossAxisAlignment: CrossAxisAlignment.start,
-                                    children: [
-                                      Text(title.isEmpty ? 'مقطع محفوظ' : title,
-                                          maxLines: 1,
-                                          overflow: TextOverflow.ellipsis,
-                                          style: TextStyle(color: p.text, fontWeight: FontWeight.w700, fontSize: 13)),
-                                      const SizedBox(height: 3),
-                                      Text(section.isEmpty ? 'محفوظ' : section,
-                                          style: TextStyle(color: p.text2, fontSize: 11)),
-                                    ],
+                            onLongPress: () => _confirmRemove(id),
+                            child: ClipRRect(
+                              borderRadius: BorderRadius.circular(10),
+                              child: Stack(fit: StackFit.expand, children: [
+                                _SavedThumb(id: id, src: src),
+                                Positioned(
+                                  left: 0,
+                                  right: 0,
+                                  bottom: 0,
+                                  child: Container(
+                                    padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 5),
+                                    decoration: const BoxDecoration(
+                                      gradient: LinearGradient(
+                                        begin: Alignment.topCenter,
+                                        end: Alignment.bottomCenter,
+                                        colors: [Colors.transparent, Colors.black87],
+                                      ),
+                                    ),
+                                    child: Text(title.isEmpty ? 'مقطع' : title,
+                                        maxLines: 2,
+                                        overflow: TextOverflow.ellipsis,
+                                        style: const TextStyle(color: Colors.white, fontSize: 9.5, height: 1.25)),
                                   ),
-                                ),
-                                IconButton(
-                                  icon: Icon(Icons.bookmark_remove_rounded, color: p.text2, size: 20),
-                                  onPressed: () => _remove(id),
                                 ),
                               ]),
                             ),
@@ -879,6 +892,65 @@ class _SavedReelsPageState extends State<SavedReelsPage> {
                       ),
           ),
         ]),
+      ),
+    );
+  }
+}
+
+/// First frame of a saved clip, used as the tile picture. Plays nothing.
+class _SavedThumb extends StatefulWidget {
+  const _SavedThumb({required this.id, required this.src});
+  final String id, src;
+  @override
+  State<_SavedThumb> createState() => _SavedThumbState();
+}
+
+class _SavedThumbState extends State<_SavedThumb> {
+  VideoPlayerController? _c;
+
+  @override
+  void initState() {
+    super.initState();
+    _start();
+  }
+
+  Future<void> _start() async {
+    VideoPlayerController? c;
+    try {
+      final dir = await getApplicationDocumentsDirectory();
+      final f = File('${dir.path}/saved/${widget.id}.mp4');
+      if (await f.exists()) c = VideoPlayerController.file(f);
+    } catch (_) {}
+    c ??= (widget.src.isNotEmpty ? VideoPlayerController.networkUrl(Uri.parse(widget.src)) : null);
+    if (c == null) return;
+    try {
+      await c.initialize();
+      await c.seekTo(const Duration(milliseconds: 300));
+      if (!mounted) {
+        await c.dispose();
+        return;
+      }
+      setState(() => _c = c);
+    } catch (_) {}
+  }
+
+  @override
+  void dispose() {
+    _c?.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final c = _c;
+    if (c == null) return const ColoredBox(color: Color(0xFF141414));
+    return FittedBox(
+      fit: BoxFit.cover,
+      clipBehavior: Clip.hardEdge,
+      child: SizedBox(
+        width: c.value.size.width == 0 ? 9 : c.value.size.width,
+        height: c.value.size.height == 0 ? 16 : c.value.size.height,
+        child: VideoPlayer(c),
       ),
     );
   }
