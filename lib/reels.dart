@@ -88,6 +88,8 @@ class _ReelsPageState extends State<ReelsPage> {
   final Set<String> _stalledIds = {}; // clips that would not load, by id
   final Map<String, VideoPlayerController> _ready = {};
   final Set<String> _broken = {};
+  final Map<String,int> _fails = {}; // transient failures per clip, retried once
+  int _skipped = 0; // clips skipped back to back because they would not open
 
   // What this person has already watched, kept on the device for now. Watched
   // clips drop out of the feed quietly; unwatched ones stay and new ones are
@@ -273,26 +275,36 @@ class _ReelsPageState extends State<ReelsPage> {
     if (_broken.contains(r.id)) return null;
     final have = _ready[r.id];
     if (have != null && have.value.isInitialized) return have;
-    final c = VideoPlayerController.networkUrl(Uri.parse(r.src));
-    try {
-      await c.initialize().timeout(const Duration(seconds: 12));
-      await c.setLooping(true);
-      await c.setVolume(_muted ? 0 : 1);
-      _ready[r.id] = c;
-      return c;
-    } catch (_) {
-      _broken.add(r.id);
+    var c = VideoPlayerController.networkUrl(Uri.parse(r.src));
+    for (var attempt = 0; attempt < 2; attempt++) {
       try {
-        await c.dispose();
-      } catch (_) {}
-      return null;
+        await c.initialize().timeout(const Duration(seconds: 22));
+        await c.setLooping(true);
+        await c.setVolume(_muted ? 0 : 1);
+        _ready[r.id] = c;
+        _fails.remove(r.id);
+        return c;
+      } catch (_) {
+        try {
+          await c.dispose();
+        } catch (_) {}
+        // a slow connection is not a dead clip: one retry, then give up on it
+        if (attempt == 0) {
+          await Future<void>.delayed(const Duration(milliseconds: 500));
+          c = VideoPlayerController.networkUrl(Uri.parse(r.src));
+          continue;
+        }
+      }
     }
+    _fails[r.id] = (_fails[r.id] ?? 0) + 1;
+    if (_fails[r.id]! > 1) _broken.add(r.id);
+    return null;
   }
 
   /// Keeps at most four clips in memory: the one playing and the two ahead.
   void _prune() {
     final keep = <String>{};
-    for (var k = _index - 2; k <= _index + 6; k++) {
+    for (var k = _index - 1; k <= _index + 4; k++) {
       if (k >= 0 && k < _queue.length) keep.add(_queue[k].id);
     }
     final drop = _ready.keys.where((id) => !keep.contains(id)).toList();
@@ -303,13 +315,25 @@ class _ReelsPageState extends State<ReelsPage> {
   }
 
   /// Warms the next clips so a swipe plays at once.
+  bool _prefetching = false;
   void _prefetch() {
-    for (var k = _index + 1; k <= _index + 5; k++) {
-      if (k < 0 || k >= _queue.length) continue;
-      final r = _queue[k];
-      if (_ready.containsKey(r.id) || _broken.contains(r.id)) continue;
-      _prepare(r);
-    }
+    if (_prefetching) return;
+    // one at a time, three ahead: opening six clips at once starved the
+    // connection on a phone and made ordinary clips look like dead ones
+    _prefetching = true;
+    () async {
+      try {
+        for (var k = _index + 1; k <= _index + 3; k++) {
+          if (!mounted) return;
+          if (k < 0 || k >= _queue.length) continue;
+          final r = _queue[k];
+          if (_ready.containsKey(r.id) || _broken.contains(r.id)) continue;
+          await _prepare(r);
+        }
+      } finally {
+        _prefetching = false;
+      }
+    }();
   }
 
   Future<void> _open(int i) async {
@@ -330,19 +354,23 @@ class _ReelsPageState extends State<ReelsPage> {
     }
     if (c == null) {
       if (!mounted) return;
-      setState(() => _stalledIds.add(r.id));
       final next = i + 1;
-      if (next < _queue.length) {
-        await Future<void>.delayed(const Duration(milliseconds: 900));
-        if (!mounted || _index != i) return;
+      if (_skipped < 1 && next < _queue.length) {
+        // a dead clip is passed over at once, without a message and without
+        // making the person wait: only one is skipped this way in a row
+        _skipped++;
         if (_pc.hasClients) {
-          await _pc.animateToPage(next, duration: const Duration(milliseconds: 180), curve: Curves.easeOut);
+          await _pc.animateToPage(next, duration: const Duration(milliseconds: 120), curve: Curves.easeOut);
         } else {
           _open(next);
         }
+        return;
       }
+      // two in a row: say so instead of scrolling through the whole feed
+      setState(() => _stalledIds.add(r.id));
       return;
     }
+    _skipped = 0;
     final old = _vc;
     if (!identical(old, c)) {
       _vc = c;
