@@ -1,5 +1,12 @@
 import 'dart:convert';
+import 'dart:io';
 import 'dart:math';
+
+import 'package:flutter/foundation.dart' show kIsWeb;
+import 'package:flutter/services.dart';
+import 'package:gal/gal.dart';
+import 'package:path_provider/path_provider.dart';
+import 'package:share_plus/share_plus.dart';
 
 import 'package:flutter/material.dart';
 import 'package:http/http.dart' as http;
@@ -36,6 +43,22 @@ Future<List<Reel>> loadReels() async {
   ).timeout(const Duration(seconds: 12));
   final list = jsonDecode(utf8.decode(r.bodyBytes)) as List;
   return list.map((e) => Reel.fromJson(e as Map<String, dynamic>)).whereType<Reel>().toList();
+}
+
+
+/// Downloads a clip to a temp file so it can be shared or saved to the gallery.
+Future<File?> fetchClipFile(Reel r) async {
+  final dir = await getTemporaryDirectory();
+  final f = File('${dir.path}/quran_reel_${r.id}.mp4');
+  try {
+    if (await f.exists() && await f.length() > 20000) return f;
+    final res = await http.get(Uri.parse(r.src)).timeout(const Duration(seconds: 90));
+    if (res.statusCode != 200 || res.bodyBytes.length < 20000) return null;
+    await f.writeAsBytes(res.bodyBytes, flush: true);
+    return f;
+  } catch (_) {
+    return null;
+  }
 }
 
 class ReelsPage extends StatefulWidget {
@@ -171,6 +194,50 @@ class _ReelsPageState extends State<ReelsPage> {
     if (_queue.isNotEmpty) _open(0);
   }
 
+  void _toast(String msg) {
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(msg), duration: const Duration(seconds: 3)));
+  }
+
+  Future<void> _shareClip(Reel r) async {
+    _toast('بجهّز المقطع للمشاركة…');
+    final f = await fetchClipFile(r);
+    if (f == null) {
+      _toast('تعذر تجهيز المقطع، جرب تاني');
+      return;
+    }
+    try {
+      await SharePlus.instance.share(ShareParams(files: [XFile(f.path, mimeType: 'video/mp4')]));
+    } catch (_) {
+      _toast('تعذر فتح قائمة المشاركة');
+    }
+  }
+
+  Future<void> _saveClip(Reel r) async {
+    if (kIsWeb) {
+      _toast('الحفظ في الاستوديو متاح على تطبيق أندرويد');
+      return;
+    }
+    _toast('بنزّل المقطع…');
+    final f = await fetchClipFile(r);
+    if (f == null) {
+      _toast('تعذر تنزيل المقطع، جرب تاني');
+      return;
+    }
+    try {
+      var ok = await Gal.hasPermission();
+      if (!ok) ok = await Gal.requestPermission();
+      if (!ok) {
+        _toast('التطبيق محتاج إذن الحفظ في الاستوديو');
+        return;
+      }
+      await Gal.putVideo(f.path, album: 'غرف التلاوة');
+      _toast('اتحفظ في استوديو الصور');
+    } catch (_) {
+      _toast('تعذر الحفظ في الاستوديو');
+    }
+  }
+
   void _clipSheet(BuildContext ctx, Reel r) {
     final wasPlaying = _vc?.value.isPlaying ?? false;
     _vc?.pause();
@@ -188,6 +255,31 @@ class _ReelsPageState extends State<ReelsPage> {
             child: Text(r.title, maxLines: 2, overflow: TextOverflow.ellipsis, textAlign: TextAlign.center, style: const TextStyle(color: Colors.white70, fontSize: 12, height: 1.7)),
           ),
           const SizedBox(height: 6),
+          ListTile(
+            leading: const Icon(Icons.ios_share_rounded, color: Colors.white),
+            title: const Text('مشاركة', style: TextStyle(color: Colors.white, fontSize: 14, fontWeight: FontWeight.w700)),
+            onTap: () {
+              Navigator.pop(b);
+              _shareClip(r);
+            },
+          ),
+          ListTile(
+            leading: const Icon(Icons.link_rounded, color: Colors.white),
+            title: const Text('نسخ اللينك', style: TextStyle(color: Colors.white, fontSize: 14, fontWeight: FontWeight.w700)),
+            onTap: () async {
+              Navigator.pop(b);
+              await Clipboard.setData(ClipboardData(text: r.src));
+              _toast('تم نسخ اللينك');
+            },
+          ),
+          ListTile(
+            leading: const Icon(Icons.download_rounded, color: Colors.white),
+            title: const Text('تنزيل في الاستوديو', style: TextStyle(color: Colors.white, fontSize: 14, fontWeight: FontWeight.w700)),
+            onTap: () {
+              Navigator.pop(b);
+              _saveClip(r);
+            },
+          ),
           ListTile(
             leading: const Icon(Icons.flag_rounded, color: Colors.white),
             title: const Text('بلّغ عن المقطع', style: TextStyle(color: Colors.white, fontSize: 14, fontWeight: FontWeight.w700)),

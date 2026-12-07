@@ -55,6 +55,7 @@ class App extends StatelessWidget {
   String get _start {
     final p = Uri.base.path;
     final h = Uri.base.fragment;
+    if ((Uri.base.queryParameters['room'] ?? '').isNotEmpty) return '/room';
     final route = h.isNotEmpty ? h : p;
     if (route.startsWith('/') && route.length > 1) {
       final clean = route.replaceAll('#', '');
@@ -99,6 +100,13 @@ class App extends StatelessWidget {
             '/settings': (_) => const SettingsPage(),
             '/themes': (_) => const ThemePicker(),
             '/library': (_) => const LibraryPage(),
+            // Opens a room straight from a URL, used for the store screenshots.
+            '/room': (_) => RoomPage(
+                  code: Uri.base.queryParameters['room'] ?? 'TILAWA',
+                  name: 'غرفة تلاوة',
+                  type: 'قرآن',
+                  cap: 6,
+                ),
           },
         ),
       );
@@ -715,7 +723,7 @@ class Shell extends StatefulWidget {
 }
 
 class _ShellState extends State<Shell> {
-  int tab = 0;
+  int tab = int.tryParse(Uri.base.queryParameters['t'] ?? '') ?? 0;
 
   @override
   Widget build(BuildContext context) {
@@ -1506,6 +1514,7 @@ class _RoomPageState extends State<RoomPage> {
   }
 
   String? get banner {
+    if (Uri.base.queryParameters.containsKey('shot')) return null;
     switch (vr.status) {
       case 'connecting':
         return 'جارٍ الاتصال بالغرفة';
@@ -1907,7 +1916,7 @@ class LibraryPage extends StatefulWidget {
 }
 
 class _LibraryPageState extends State<LibraryPage> with SingleTickerProviderStateMixin {
-  late final TabController tc = TabController(length: 3, vsync: this);
+  late final TabController tc = TabController(length: 3, vsync: this, initialIndex: int.tryParse(Uri.base.queryParameters['li'] ?? '') ?? 0);
   String q = '';
   late Future<List<Qari>> future = loadQaris();
 
@@ -2378,7 +2387,7 @@ class _ProfilePageState extends State<ProfilePage> {
                     ]),
                   ),
               const SizedBox(height: 18),
-              Center(child: Text('غرف التلاوة · الإصدار 1.0.21', style: TextStyle(fontSize: 10, color: p.dim))),
+              Center(child: Text('غرف التلاوة · الإصدار 1.0.22', style: TextStyle(fontSize: 10, color: p.dim))),
             ]),
           ),
         ),
@@ -2463,7 +2472,7 @@ class _SettingsPageState extends State<SettingsPage> {
         title: const Text('عن التطبيق'),
         content: SingleChildScrollView(
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text('غرف التلاوة · الإصدار 1.0.21', style: TextStyle(fontSize: 12.5, color: p.text)),
+            Text('غرف التلاوة · الإصدار 1.0.22', style: TextStyle(fontSize: 12.5, color: p.text)),
             const SizedBox(height: 10),
             Text('التلاوات من mp3quran.net، والأذان من ويكيميديا كومنز وأرشيف الإنترنت، والابتهالات من أرشيف الإنترنت:', style: TextStyle(fontSize: 11.5, color: p.text2)),
             const SizedBox(height: 8),
@@ -2529,7 +2538,7 @@ class _SettingsPageState extends State<SettingsPage> {
                     ListTile(
                       leading: Icon(Icons.info_outline_rounded, color: p.icon),
                       title: Text('عن التطبيق', style: TextStyle(color: p.text, fontWeight: FontWeight.w700)),
-                      subtitle: Text('الإصدار 1.0.21', style: TextStyle(color: p.text2, fontSize: 11.5)),
+                      subtitle: Text('الإصدار 1.0.22', style: TextStyle(color: p.text2, fontSize: 11.5)),
                       trailing: Icon(Icons.chevron_left_rounded, color: p.text2),
                       onTap: about,
                     ),
