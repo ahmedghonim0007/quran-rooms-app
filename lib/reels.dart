@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'i18n.dart';
 import 'dart:io';
 import 'dart:math';
 
@@ -476,7 +477,7 @@ class _ReelsPageState extends State<ReelsPage> {
     setState(() => _shuffling = true);
     await _refresh();
     if (mounted) setState(() => _shuffling = false);
-    _toast('مقاطع جديدة');
+    _toast(t('مقاطع جديدة'));
   }
 
   /// The heart is the only save control: a liked clip goes into «أعجبتني» and
@@ -543,41 +544,41 @@ class _ReelsPageState extends State<ReelsPage> {
   }
 
   Future<void> _shareClip(Reel r) async {
-    _toast('بجهّز المقطع للمشاركة…');
+    _toast(t('بجهّز المقطع للمشاركة…'));
     final f = await fetchClipFile(r);
     if (f == null) {
-      _toast('تعذر تجهيز المقطع، جرب تاني');
+      _toast(t('تعذر تجهيز المقطع، جرب تاني'));
       return;
     }
     try {
       await SharePlus.instance.share(ShareParams(files: [XFile(f.path, mimeType: 'video/mp4')]));
     } catch (_) {
-      _toast('تعذر فتح قائمة المشاركة');
+      _toast(t('تعذر فتح قائمة المشاركة'));
     }
   }
 
   Future<void> _saveClip(Reel r) async {
     if (kIsWeb) {
-      _toast('الحفظ في الاستوديو متاح على تطبيق أندرويد');
+      _toast(t('الحفظ في الاستوديو متاح على تطبيق أندرويد'));
       return;
     }
-    _toast('بنزّل المقطع…');
+    _toast(t('بنزّل المقطع…'));
     final f = await fetchClipFile(r);
     if (f == null) {
-      _toast('تعذر تنزيل المقطع، جرب تاني');
+      _toast(t('تعذر تنزيل المقطع، جرب تاني'));
       return;
     }
     try {
       var ok = await Gal.hasPermission();
       if (!ok) ok = await Gal.requestPermission();
       if (!ok) {
-        _toast('التطبيق محتاج إذن الحفظ في الاستوديو');
+        _toast(t('التطبيق محتاج إذن الحفظ في الاستوديو'));
         return;
       }
-      await Gal.putVideo(f.path, album: 'سكون');
-      _toast('اتحفظ في استوديو الصور');
+      await Gal.putVideo(f.path, album: t('سكون'));
+      _toast(t('اتحفظ في استوديو الصور'));
     } catch (_) {
-      _toast('تعذر الحفظ في الاستوديو');
+      _toast(t('تعذر الحفظ في الاستوديو'));
     }
   }
 
@@ -595,7 +596,7 @@ class _ReelsPageState extends State<ReelsPage> {
           const SizedBox(height: 12),
           ListTile(
             leading: const Icon(Icons.ios_share_rounded, color: Colors.white),
-            title: const Text('مشاركة', style: TextStyle(color: Colors.white, fontSize: 14, fontWeight: FontWeight.w700)),
+            title: Text(t('مشاركة'), style: TextStyle(color: Colors.white, fontSize: 14, fontWeight: FontWeight.w700)),
             onTap: () {
               Navigator.pop(b);
               _shareClip(r);
@@ -603,16 +604,16 @@ class _ReelsPageState extends State<ReelsPage> {
           ),
           ListTile(
             leading: const Icon(Icons.link_rounded, color: Colors.white),
-            title: const Text('نسخ اللينك', style: TextStyle(color: Colors.white, fontSize: 14, fontWeight: FontWeight.w700)),
+            title: Text(t('نسخ اللينك'), style: TextStyle(color: Colors.white, fontSize: 14, fontWeight: FontWeight.w700)),
             onTap: () async {
               Navigator.pop(b);
               await Clipboard.setData(ClipboardData(text: r.src));
-              _toast('تم نسخ اللينك');
+              _toast(t('تم نسخ اللينك'));
             },
           ),
           ListTile(
             leading: const Icon(Icons.download_rounded, color: Colors.white),
-            title: const Text('تنزيل في الاستوديو', style: TextStyle(color: Colors.white, fontSize: 14, fontWeight: FontWeight.w700)),
+            title: Text(t('تنزيل في الاستوديو'), style: TextStyle(color: Colors.white, fontSize: 14, fontWeight: FontWeight.w700)),
             onTap: () {
               Navigator.pop(b);
               _saveClip(r);
@@ -620,7 +621,7 @@ class _ReelsPageState extends State<ReelsPage> {
           ),
           ListTile(
             leading: const Icon(Icons.flag_rounded, color: Colors.white),
-            title: const Text('بلّغ عن المقطع', style: TextStyle(color: Colors.white, fontSize: 14, fontWeight: FontWeight.w700)),
+            title: Text(t('بلّغ عن المقطع'), style: TextStyle(color: Colors.white, fontSize: 14, fontWeight: FontWeight.w700)),
             onTap: () {
               Navigator.pop(b);
               Navigator.push(context, MaterialPageRoute(builder: (_) => ReportPage(room: r.title.isEmpty ? r.id : r.title, clip: true)));
@@ -628,7 +629,7 @@ class _ReelsPageState extends State<ReelsPage> {
           ),
           ListTile(
             leading: const Icon(Icons.close_rounded, color: Colors.white54),
-            title: const Text('إغلاق', style: TextStyle(color: Colors.white54, fontSize: 13)),
+            title: Text(t('إغلاق'), style: TextStyle(color: Colors.white54, fontSize: 13)),
             onTap: () => Navigator.pop(b),
           ),
           const SizedBox(height: 6),
@@ -724,10 +725,10 @@ class _ReelView extends StatelessWidget {
             ),
           )
         else if (stalled)
-          const Center(
+          Center(
             child: Padding(
               padding: EdgeInsets.symmetric(horizontal: 40),
-              child: Text('المقطع مش راضي يفتح، بنجيب اللي بعده',
+              child: Text(t('المقطع مش راضي يفتح، بنجيب اللي بعده'),
                   textAlign: TextAlign.center, style: TextStyle(color: Colors.white70, fontSize: 13, height: 1.8)),
             ),
           )
@@ -751,14 +752,14 @@ class _ReelView extends StatelessWidget {
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.center,
               children: [
-                _RailButton(icon: liked ? Icons.favorite_rounded : Icons.favorite_border_rounded, label: 'إعجاب', active: liked, activeColor: const Color(0xFFFF2D55), onTap: onLike),
+                _RailButton(icon: liked ? Icons.favorite_rounded : Icons.favorite_border_rounded, label: t('إعجاب'), active: liked, activeColor: const Color(0xFFFF2D55), onTap: onLike),
 
                 const SizedBox(height: 18),
-                _RailButton(icon: Icons.ios_share_rounded, label: 'مشاركة', onTap: onShare),
+                _RailButton(icon: Icons.ios_share_rounded, label: t('مشاركة'), onTap: onShare),
                 const SizedBox(height: 18),
-                _RailButton(icon: Icons.refresh_rounded, label: 'مقاطع جديدة', onTap: onRefresh),
+                _RailButton(icon: Icons.refresh_rounded, label: t('مقاطع جديدة'), onTap: onRefresh),
                 const SizedBox(height: 18),
-                _RailButton(icon: muted ? Icons.volume_off_rounded : Icons.volume_up_rounded, label: muted ? 'تشغيل الصوت' : 'كتم الصوت', onTap: onMute),
+                _RailButton(icon: muted ? Icons.volume_off_rounded : Icons.volume_up_rounded, label: muted ? t('تشغيل الصوت') : t('كتم الصوت'), onTap: onMute),
               ],
             ),
           ),
@@ -958,11 +959,11 @@ class _SavedReelsPageState extends State<SavedReelsPage> {
     final ok = await showDialog<bool>(
       context: context,
       builder: (c) => AlertDialog(
-        title: Text(n == 1 ? 'إزالة المقطع؟' : 'إزالة $n مقاطع؟'),
-        content: const Text('ستختفي من «أعجبتني» وتُحذف نسخها من الجهاز. لا تتأثر بقية المقاطع.'),
+        title: Text(n == 1 ? t('إزالة المقطع؟') : tt('إزالة $n مقاطع؟', 'Remove $n clips?')),
+        content: Text(t('ستختفي من «أعجبتني» وتُحذف نسخها من الجهاز. لا تتأثر بقية المقاطع.')),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(c, false), child: const Text('إلغاء')),
-          TextButton(onPressed: () => Navigator.pop(c, true), child: const Text('إزالة')),
+          TextButton(onPressed: () => Navigator.pop(c, false), child: Text(t('إلغاء'))),
+          TextButton(onPressed: () => Navigator.pop(c, true), child: Text(t('إزالة'))),
         ],
       ),
     );
@@ -981,11 +982,11 @@ class _SavedReelsPageState extends State<SavedReelsPage> {
     final ok = await showDialog<bool>(
       context: context,
       builder: (c) => AlertDialog(
-        title: const Text('إزالة المقطع؟'),
-        content: const Text('سيختفي من «أعجبتني» وتُحذف نسخته من الجهاز.'),
+        title: Text(t('إزالة المقطع؟')),
+        content: Text(t('سيختفي من «أعجبتني» وتُحذف نسخته من الجهاز.')),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(c, false), child: const Text('إلغاء')),
-          TextButton(onPressed: () => Navigator.pop(c, true), child: const Text('إزالة')),
+          TextButton(onPressed: () => Navigator.pop(c, false), child: Text(t('إلغاء'))),
+          TextButton(onPressed: () => Navigator.pop(c, true), child: Text(t('إزالة'))),
         ],
       ),
     );
@@ -1000,7 +1001,7 @@ class _SavedReelsPageState extends State<SavedReelsPage> {
       body: SafeArea(
         child: Column(children: [
           TopBar(
-            title: 'أعجبتني',
+            title: t('أعجبتني'),
             back: true,
             action: _items.isEmpty
                 ? null
@@ -1008,7 +1009,7 @@ class _SavedReelsPageState extends State<SavedReelsPage> {
                     if (_selecting)
                       TextButton(
                         onPressed: _deleteSelected,
-                        child: Text('حذف (${_sel.length})', style: TextStyle(color: p.text, fontWeight: FontWeight.w800)),
+                        child: Text(tt('حذف (${_sel.length})', 'Delete (${_sel.length})'), style: TextStyle(color: p.text, fontWeight: FontWeight.w800)),
                       )
                     else
                       TextButton(
@@ -1018,7 +1019,7 @@ class _SavedReelsPageState extends State<SavedReelsPage> {
                             ..clear()
                             ..addAll(_items.map((e) => (e['id'] ?? '').toString()));
                         }),
-                        child: Text('تحديد الكل', style: TextStyle(color: p.text2, fontWeight: FontWeight.w700)),
+                        child: Text(t('تحديد الكل'), style: TextStyle(color: p.text2, fontWeight: FontWeight.w700)),
                       ),
                   ]),
           ),
@@ -1029,7 +1030,7 @@ class _SavedReelsPageState extends State<SavedReelsPage> {
                     ? Center(
                         child: Padding(
                           padding: const EdgeInsets.all(28),
-                          child: Text('لا يوجد شيء بعد.\nاضغط علامة الحفظ على يسار أي مقطع ليظهر هنا.',
+                          child: Text(t('لا يوجد شيء بعد.\nاضغط علامة الحفظ على يسار أي مقطع ليظهر هنا.'),
                               textAlign: TextAlign.center,
                               style: TextStyle(color: p.text2, height: 1.7, fontSize: 13)),
                         ),
@@ -1087,7 +1088,7 @@ class _SavedReelsPageState extends State<SavedReelsPage> {
                                         colors: [Colors.transparent, Colors.black87],
                                       ),
                                     ),
-                                    child: Text(title.isEmpty ? 'مقطع' : title,
+                                    child: Text(title.isEmpty ? t('مقطع') : title,
                                         maxLines: 2,
                                         overflow: TextOverflow.ellipsis,
                                         style: const TextStyle(color: Colors.white, fontSize: 9.5, height: 1.25)),

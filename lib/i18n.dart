@@ -1,0 +1,184 @@
+/// Language state and the small translation layer.
+///
+/// Arabic is the source language: every user-visible string stays written in
+/// Arabic in the code, and [t] swaps it for the chosen language. A string with
+/// no translation yet falls back to Arabic, so nothing ever disappears.
+import 'package:flutter/foundation.dart';
+
+import 'langs.dart';
+
+String gLang = 'ar';
+
+/// Bumped whenever the language changes so the whole app rebuilds.
+final ValueNotifier<int> langTick = ValueNotifier<int>(0);
+
+String langName(String code) {
+  for (final l in kLangs) {
+    if (l.code == code) return gLang == 'ar' ? l.ar : l.en;
+  }
+  return code;
+}
+
+bool get isArabic => gLang == 'ar';
+
+String t(String ar) => gLang == 'ar' ? ar : (kEn[ar] ?? ar);
+
+/// For strings that carry values, where the key cannot be the final text.
+String tt(String ar, String en) => gLang == 'ar' ? ar : en;
+
+const Map<String, String> kEn = <String, String>{
+  'سكون': 'Sakin',
+  'حسابك مجدول للحذف': 'Your account is scheduled for deletion',
+  'سيبه يتحذف': 'Let it be deleted',
+  'استعادة الحساب': 'Restore account',
+  'حسابك مجدول للحذف. لو غيرت رأيك، اضغط دخول تاني واختار «استعادة الحساب».':
+      'Your account is scheduled for deletion. If you change your mind, tap sign in again and choose "Restore account".',
+  'كل ما يحتاجه المسلم': 'Everything a Muslim needs',
+  'ادخل بحساب جوجل عشان تكمّل': 'Sign in with Google to continue',
+  'الدخول بحساب جوجل': 'Sign in with Google',
+  'تحديد الصورة': 'Crop photo',
+  'حفظ': 'Save',
+  'اسحب وقرّب لحد ما الجزء اللي عايزه يبان في الدايرة':
+      'Drag and zoom until the part you want shows in the circle',
+  'تاريخ الميلاد': 'Date of birth',
+  'بياناتك': 'Your details',
+  'اكتب بياناتك عشان نكمل. مش هتقدر تعدي من غيرها.':
+      "Fill in your details to continue. You can't skip this.",
+  'بنفحص الصورة…': 'Checking the photo…',
+  'أضف صورة': 'Add a photo',
+  'غيّر الصورة': 'Change photo',
+  'ممنوع تحط صورة فيها حاجة غير لائقة. الصورة بتتفحص قبل ما التسجيل يكمل، ولو مش مناسبة هنطلب منك صورة عادية تانية.':
+      "No inappropriate photos. Your photo is checked before sign-up completes; if it isn't suitable we'll ask for another normal photo.",
+  'الاسم': 'Name',
+  'النوع': 'Gender',
+  'ذكر': 'Male',
+  'أنثى': 'Female',
+  'السن والجنس مش هيتغيروا بعد التسجيل.': "Age and gender can't be changed after sign-up.",
+  'الدولة': 'Country',
+  'اختر الدولة': 'Choose your country',
+  'متابعة': 'Continue',
+  'اكتب اسمك الأول': 'Enter your first name',
+  'القرآن والأذان والابتهالات.\nاستمع، واسمك يفضل على جهازك.':
+      'Quran, adhan and supplications.\nListen, and your name stays on your device.',
+  'اسمك': 'Your name',
+  'اكتب اسمك': 'Enter your name',
+  'مفيش حساب ومفيش بريد. الاسم بيتحفظ على الموبايل بس.':
+      'No account, no email. The name is saved on your phone only.',
+  'مصر': 'Egypt',
+  'السعودية': 'Saudi Arabia',
+  'الإمارات': 'UAE',
+  'الكويت': 'Kuwait',
+  'قطر': 'Qatar',
+  'اختار بلدك': 'Choose your country',
+  'خطوة 2 من 3 · البلد بيظهر في بروفايلك': 'Step 2 of 3 · your country shows on your profile',
+  'دوّر على بلدك...': 'Search your country…',
+  'الرئيسية': 'Home',
+  'المكتبة': 'Library',
+  'ريلز': 'Reels',
+  'حسابي': 'My account',
+  '؟': '?',
+  'أهلاً بيك': 'Welcome',
+  'تابع الاستماع': 'Keep listening',
+  'القرآن والأذان والابتهالات، لكل قارئ ومبتهل صفحته.':
+      'Quran, adhan and supplications; every reciter and munshid has a page.',
+  'افتح المكتبة': 'Open the library',
+  'موسيقى': 'Music',
+  'محتوى غير لائق': 'Inappropriate content',
+  'سب أو إزعاج': 'Abuse or harassment',
+  'محتوى غير دقيق': 'Inaccurate content',
+  'مش قرآن': 'Not Quran',
+  'تم حفظ البلاغ': 'Report saved',
+  'بلّغ عن المقطع': 'Report this clip',
+  'اكتب سبب البلاغ في هذا المقطع. البلاغ بيتحفظ على جهازك وبيظهر في حسابك.':
+      "Write why you're reporting this clip. The report is saved on your device and shows in your account.",
+  'اكتب السبب بالتفصيل...': 'Write the reason in detail…',
+  'إرسال البلاغ': 'Send report',
+  'إلغاء': 'Cancel',
+  'القرآن والأذان': 'Quran and adhan',
+  'ابحث عن قارئ': 'Search for a reciter',
+  'القرآن': 'Quran',
+  'الابتهالات': 'Supplications',
+  'الأذان': 'Adhan',
+  'تعذر تحميل قائمة القراء': "Couldn't load the reciter list",
+  'حاول تاني': 'Try again',
+  'تلاوة': 'Recitation',
+  'الحرم المكي': 'Makkah',
+  'الحرم المدني': 'Madinah',
+  'المسجد النبوي': "The Prophet's Mosque",
+  'أذان': 'Adhan',
+  'ابتهال': 'Supplication',
+  'بدون اسم': 'No name',
+  'اختر بلدك': 'Choose your country',
+  'اكتب نبذة قصيرة عنك من «تعديل البروفايل».': 'Add a short bio from "Edit profile".',
+  'تعديل البروفايل': 'Edit profile',
+  'مشاركة': 'Share',
+  'أنا': 'Me',
+  'تم النسخ': 'Copied',
+  'أعجبتني': 'Liked',
+  'المقاطع التي حفظتها': 'Saved clips',
+  'الإعدادات': 'Settings',
+  'البلاغات والشكاوى': 'Reports',
+  'مفيش بلاغات محفوظة.': 'No saved reports.',
+  'تغيير الصورة': 'Change photo',
+  'نبذة': 'Bio',
+  'اكتب نبذة قصيرة عنك': 'Write a short bio',
+  'السن': 'Age',
+  'غير محدد': 'Not set',
+  'السن والنوع مش بيتغيروا بعد التسجيل.': "Age and gender can't be changed after sign-up.",
+  'حذف الحساب': 'Delete account',
+  'هيتحذف حسابك وبياناتك نهائياً بعد 30 يوم.\n\nلو سجّلت دخول تاني خلال المدة دي، هيظهرلك خيار استعادة الحساب.\n\nبعد الـ30 يوم مفيش رجوع، ومش هتقدر تستعيد بياناتك.':
+      "Your account and data are permanently deleted after 30 days.\n\nIf you sign in again during that time, you'll be offered the option to restore your account.\n\nAfter 30 days there's no going back, and your data can't be recovered.",
+  'حذف حسابي': 'Delete my account',
+  'عن التطبيق': 'About the app',
+  'التلاوات من mp3quran.net، والأذان من ويكيميديا كومنز وأرشيف الإنترنت، والابتهالات من أرشيف الإنترنت:':
+      'Recitations from mp3quran.net, adhan from Wikimedia Commons and the Internet Archive, supplications from the Internet Archive:',
+  'التسجيلات هنا مستخدمة على أساس انتهاء مدة حمايتها. لأي صاحب حق يريد مراجعة أو إزالة تسجيل، راسلنا على ahmedghonim0007@gmail.com وسنتصرف فوراً.':
+      "Recordings here are used on the basis that their protection has expired. Any rights holder who wants a recording reviewed or removed can email ahmedghonim0007@gmail.com and we'll act immediately.",
+  'تمام': 'OK',
+  'لم يُحدد': 'Not set',
+  'البلد': 'Country',
+  'المظهر': 'Appearance',
+  'تسجيل الخروج': 'Sign out',
+  'يُحذف نهائياً بعد 30 يوم': 'Permanently deleted after 30 days',
+  'مقاطع جديدة': 'New clips',
+  'بجهّز المقطع للمشاركة…': 'Preparing the clip to share…',
+  'تعذر تجهيز المقطع، جرب تاني': "Couldn't prepare the clip, try again",
+  'تعذر فتح قائمة المشاركة': "Couldn't open the share sheet",
+  'الحفظ في الاستوديو متاح على تطبيق أندرويد': 'Saving to the gallery is available on Android',
+  'بنزّل المقطع…': 'Downloading the clip…',
+  'تعذر تنزيل المقطع، جرب تاني': "Couldn't download the clip, try again",
+  'التطبيق محتاج إذن الحفظ في الاستوديو': 'The app needs permission to save to your gallery',
+  'اتحفظ في استوديو الصور': 'Saved to your gallery',
+  'تعذر الحفظ في الاستوديو': "Couldn't save to your gallery",
+  'نسخ اللينك': 'Copy link',
+  'تم نسخ اللينك': 'Link copied',
+  'تنزيل في الاستوديو': 'Download to gallery',
+  'إغلاق': 'Close',
+  'المقطع مش راضي يفتح، بنجيب اللي بعده': "This clip won't open, moving to the next one",
+  'إعجاب': 'Like',
+  'تشغيل الصوت': 'Unmute',
+  'كتم الصوت': 'Mute',
+  'إزالة المقطع؟': 'Remove this clip?',
+  'ستختفي من «أعجبتني» وتُحذف نسخها من الجهاز. لا تتأثر بقية المقاطع.':
+      'It will disappear from "Liked" and its copies will be deleted from your device. Other clips are not affected.',
+  'إزالة': 'Remove',
+  'سيختفي من «أعجبتني» وتُحذف نسخته من الجهاز.':
+      'It will disappear from "Liked" and its copy will be deleted from your device.',
+  'تحديد الكل': 'Select all',
+  'لا يوجد شيء بعد.\nاضغط علامة الحفظ على يسار أي مقطع ليظهر هنا.':
+      'Nothing here yet.\nTap the save mark on the left of any clip to see it here.',
+  'مقطع': 'clip',
+  'تعذر التشغيل، تأكد من الاتصال': "Couldn't play, check your connection",
+  'زمردي وذهبي': 'Emerald and gold',
+  'كحلي وذهبي': 'Navy and gold',
+  'ليلي بنفسجي': 'Night violet',
+  'فحمي ونحاسي': 'Charcoal and copper',
+  'عاجي وأخضر': 'Ivory and green',
+  'وردي فاتح': 'Soft pink',
+  'فيروزي': 'Turquoise',
+  'أبيض وأسود': 'Black and white',
+  'الإصدار': 'Version',
+  'اللغة': 'Language',
+  'لغة واجهة التطبيق': 'App language',
+  'دوّر على اللغة...': 'Search for a language…',
+};

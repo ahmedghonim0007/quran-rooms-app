@@ -14,6 +14,8 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import 'api.dart';
 import 'countries.dart';
+import 'i18n.dart';
+import 'langs.dart';
 import 'data.dart';
 import 'player.dart';
 import 'photo_check.dart';
@@ -39,7 +41,7 @@ String get userName => (prefs?.getString('name') ?? '').trim();
 
 /// The build this app is. A session signed in on an older build is dropped,
 /// so updating the app always lands on the sign-in page.
-const int kBuildCode = 2065;
+const int kBuildCode = 2066;
 // Web application OAuth client of project sakin-app-517017. Android's Google
 // sign-in (google_sign_in 7.x / Credential Manager) requires it as serverClientId.
 const String kWebClientId = '329144194054-n1v52j43ho4mvn19tjdb0u2sef9g44ov.apps.googleusercontent.com';
@@ -187,6 +189,7 @@ Future<void> main() async {
   try {
     prefs = await SharedPreferences.getInstance();
     themeIdx.value = (prefs?.getInt('theme') ?? 0).clamp(0, kPalettes.length - 1);
+    gLang = prefs?.getString('lang') ?? 'ar';
   } catch (_) {}
   runApp(const App());
 }
@@ -211,19 +214,21 @@ class App extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => ValueListenableBuilder<int>(
+        valueListenable: langTick,
+        builder: (_, __, ___) => ValueListenableBuilder<int>(
         valueListenable: themeIdx,
         builder: (_, i, __) => MaterialApp(
           debugShowCheckedModeBanner: false,
-          title: 'سكون',
-          locale: const Locale('ar'),
-          supportedLocales: const [Locale('ar')],
+          title: t('سكون'),
+          locale: Locale(isArabic ? 'ar' : 'en'),
+          supportedLocales: const [Locale('ar'), Locale('en')],
           localizationsDelegates: const [
             GlobalMaterialLocalizations.delegate,
             GlobalWidgetsLocalizations.delegate,
             GlobalCupertinoLocalizations.delegate,
           ],
           builder: (c, w) => Directionality(
-            textDirection: TextDirection.rtl,
+            textDirection: isArabic ? TextDirection.rtl : TextDirection.ltr,
             child: DefaultTextStyle(
               style: TextStyle(color: kPalettes[i].text, fontSize: 14, height: 1.5),
               child: w!,
@@ -240,9 +245,11 @@ class App extends StatelessWidget {
             '/profile': (_) => const ProfilePage(),
             '/settings': (_) => const SettingsPage(),
             '/themes': (_) => const ThemePicker(),
+            '/langs': (_) => const LangPage(),
             '/library': (_) => const LibraryPage(),
           },
         ),
+      ),
       );
 }
 
@@ -620,19 +627,19 @@ class _GoogleGatePageState extends State<GoogleGatePage> {
           final restore = await showDialog<bool>(
             context: context,
             builder: (c) => AlertDialog(
-              title: const Text('حسابك مجدول للحذف'),
+              title: Text(t('حسابك مجدول للحذف')),
               content: Text(
-                'هيتحذف نهائياً يوم ${until.year}/${until.month}/${until.day}.\n\nتحب تستعيده؟',
+                tt('هيتحذف نهائياً يوم ${until.year}/${until.month}/${until.day}.\n\nتحب تستعيده؟', 'Permanently deleted on ${until.year}/${until.month}/${until.day}.\\n\\nDo you want to restore it?'),
                 style: const TextStyle(height: 1.9),
               ),
               actions: [
                 TextButton(
                   onPressed: () => Navigator.pop(c, false),
-                  child: const Text('سيبه يتحذف'),
+                  child: Text(t('سيبه يتحذف')),
                 ),
                 TextButton(
                   onPressed: () => Navigator.pop(c, true),
-                  child: const Text('استعادة الحساب', style: TextStyle(fontWeight: FontWeight.w700)),
+                  child: Text(t('استعادة الحساب'), style: TextStyle(fontWeight: FontWeight.w700)),
                 ),
               ],
             ),
@@ -641,7 +648,7 @@ class _GoogleGatePageState extends State<GoogleGatePage> {
             if (!mounted) return;
             setState(() {
               _busy = false;
-              _err = 'حسابك مجدول للحذف. لو غيرت رأيك، اضغط دخول تاني واختار «استعادة الحساب».';
+              _err = t('حسابك مجدول للحذف. لو غيرت رأيك، اضغط دخول تاني واختار «استعادة الحساب».');
             });
             return;
           }
@@ -669,7 +676,7 @@ class _GoogleGatePageState extends State<GoogleGatePage> {
       if (code.length > 160) code = code.substring(0, 160);
       setState(() {
         _busy = false;
-        _err = 'تعذّر الدخول. جرّب تاني.\n($code)';
+        _err = tt('تعذّر الدخول. جرّب تاني.\n($code)', 'Couldn\'t sign in. Try again.\\n($code)');
       });
     }
   }
@@ -700,11 +707,11 @@ class _GoogleGatePageState extends State<GoogleGatePage> {
                     ),
                   ),
                   const SizedBox(height: 18),
-                  Text('سكون', style: TextStyle(fontSize: 26, fontWeight: FontWeight.w800, color: p.text)),
+                  Text(t('سكون'), style: TextStyle(fontSize: 26, fontWeight: FontWeight.w800, color: p.text)),
                   const SizedBox(height: 4),
-                  Text('كل ما يحتاجه المسلم', style: TextStyle(fontSize: 13, color: p.text2)),
+                  Text(t('كل ما يحتاجه المسلم'), style: TextStyle(fontSize: 13, color: p.text2)),
                   const SizedBox(height: 6),
-                  Text('ادخل بحساب جوجل عشان تكمّل',
+                  Text(t('ادخل بحساب جوجل عشان تكمّل'),
                       style: TextStyle(fontSize: 13.5, color: p.text2), textAlign: TextAlign.center),
                   const SizedBox(height: 26),
                   Center(
@@ -723,7 +730,7 @@ class _GoogleGatePageState extends State<GoogleGatePage> {
                                   children: [
                                     Image.asset('assets/g_logo.png', width: 20, height: 20),
                                     const SizedBox(width: 10),
-                                    const Text('الدخول بحساب جوجل',
+                                    Text(t('الدخول بحساب جوجل'),
                                         style: TextStyle(fontSize: 15, fontWeight: FontWeight.w800)),
                                   ],
                                 ),
@@ -791,11 +798,11 @@ class _PhotoCropPageState extends State<PhotoCropPage> {
       backgroundColor: p.bg,
       appBar: AppBar(
         backgroundColor: p.bg,
-        title: Text('تحديد الصورة', style: TextStyle(fontSize: 15, color: p.text)),
+        title: Text(t('تحديد الصورة'), style: TextStyle(fontSize: 15, color: p.text)),
         actions: [
           TextButton(
             onPressed: _busy ? null : _save,
-            child: Text('حفظ', style: TextStyle(fontSize: 14, fontWeight: FontWeight.w800, color: p.accent)),
+            child: Text(t('حفظ'), style: TextStyle(fontSize: 14, fontWeight: FontWeight.w800, color: p.accent)),
           ),
         ],
       ),
@@ -818,7 +825,7 @@ class _PhotoCropPageState extends State<PhotoCropPage> {
             ),
           ),
           const SizedBox(height: 14),
-          Text('اسحب وقرّب لحد ما الجزء اللي عايزه يبان في الدايرة',
+          Text(t('اسحب وقرّب لحد ما الجزء اللي عايزه يبان في الدايرة'),
               style: TextStyle(fontSize: 12.5, color: p.text2)),
         ]),
       ),
@@ -912,7 +919,7 @@ class _ProfileSetupPageState extends State<ProfileSetupPage> {
       initialDate: DateTime(now.year - 18, 1, 1),
       firstDate: DateTime(now.year - 110, 1, 1),
       lastDate: DateTime(now.year - 7, 12, 31),
-      helpText: 'تاريخ الميلاد',
+      helpText: t('تاريخ الميلاد'),
     );
     if (picked == null) return;
     setState(() => birth = picked.toIso8601String().substring(0, 10));
@@ -957,9 +964,9 @@ class _ProfileSetupPageState extends State<ProfileSetupPage> {
           child: ListView(
             padding: const EdgeInsets.fromLTRB(24, 20, 24, 28),
             children: [
-              Text('بياناتك', style: TextStyle(fontSize: 24, fontWeight: FontWeight.w800, color: p.text)),
+              Text(t('بياناتك'), style: TextStyle(fontSize: 24, fontWeight: FontWeight.w800, color: p.text)),
               const SizedBox(height: 6),
-              Text('اكتب بياناتك عشان نكمل. مش هتقدر تعدي من غيرها.',
+              Text(t('اكتب بياناتك عشان نكمل. مش هتقدر تعدي من غيرها.'),
                   style: TextStyle(fontSize: 13, color: p.text2)),
               const SizedBox(height: 22),
               Center(
@@ -985,15 +992,15 @@ class _ProfileSetupPageState extends State<ProfileSetupPage> {
                   onPressed: checking ? null : pickPhoto,
                   child: Text(
                       checking
-                          ? 'بنفحص الصورة…'
-                          : (photo.isEmpty ? 'أضف صورة' : 'غيّر الصورة'),
+                          ? t('بنفحص الصورة…')
+                          : (photo.isEmpty ? t('أضف صورة') : t('غيّر الصورة')),
                       style: TextStyle(fontSize: 12.5, color: p.text2)),
                 ),
               ),
               Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 18),
                 child: Text(
-                  'ممنوع تحط صورة فيها حاجة غير لائقة. الصورة بتتفحص قبل ما التسجيل يكمل، ولو مش مناسبة هنطلب منك صورة عادية تانية.',
+                  t('ممنوع تحط صورة فيها حاجة غير لائقة. الصورة بتتفحص قبل ما التسجيل يكمل، ولو مش مناسبة هنطلب منك صورة عادية تانية.'),
                   textAlign: TextAlign.center,
                   style: TextStyle(fontSize: 11.5, height: 1.7, color: p.dim),
                 ),
@@ -1008,7 +1015,7 @@ class _ProfileSetupPageState extends State<ProfileSetupPage> {
                   ),
                 ),
               const SizedBox(height: 10),
-              _field(name, 'الاسم', p, onChanged: (_) => setState(() {})),
+              _field(name, t('الاسم'), p, onChanged: (_) => setState(() {})),
               const SizedBox(height: 14),
               InkWell(
                 onTap: pickBirth,
@@ -1021,7 +1028,7 @@ class _ProfileSetupPageState extends State<ProfileSetupPage> {
                     const SizedBox(width: 10),
                     Expanded(
                       child: Text(
-                        birth.isEmpty ? 'تاريخ الميلاد' : '$birth  (${ageValue > 0 ? '$ageValue سنة' : ''})',
+                        birth.isEmpty ? t('تاريخ الميلاد') : '$birth  (${ageValue > 0 ? tt('$ageValue سنة', '$ageValue years') : ''})',
                         style: TextStyle(fontSize: 13.5, color: birth.isEmpty ? p.dim : p.text),
                       ),
                     ),
@@ -1029,17 +1036,17 @@ class _ProfileSetupPageState extends State<ProfileSetupPage> {
                 ),
               ),
               const SizedBox(height: 18),
-              Text('النوع', style: TextStyle(fontSize: 13, color: p.text2)),
-              const SizedBox(height: 8),
+              Text(t('النوع'), style: TextStyle(fontSize: 13, color: p.text2)),
+              SizedBox(height: 8),
               Row(children: [
-                for (final g in const ['ذكر', 'أنثى'])
+                for (final g in [t('ذكر'), t('أنثى')])
                   Padding(
                     padding: const EdgeInsets.only(left: 8),
                     child: ChoiceChip(
                       avatar: Icon(
-                        g == 'ذكر' ? Icons.male_rounded : Icons.female_rounded,
+                        g == t('ذكر') ? Icons.male_rounded : Icons.female_rounded,
                         size: 18,
-                        color: g == 'ذكر' ? const Color(0xFF3B82F6) : const Color(0xFFEC4899),
+                        color: g == t('ذكر') ? const Color(0xFF3B82F6) : const Color(0xFFEC4899),
                       ),
                       label: Text(g, style: TextStyle(fontSize: 13.5, color: gender == g ? p.onAccent : p.text)),
                       selected: gender == g,
@@ -1054,12 +1061,12 @@ class _ProfileSetupPageState extends State<ProfileSetupPage> {
                 Icon(Icons.lock_outline_rounded, size: 13, color: p.dim),
                 const SizedBox(width: 6),
                 Expanded(
-                  child: Text('السن والجنس مش هيتغيروا بعد التسجيل.',
+                  child: Text(t('السن والجنس مش هيتغيروا بعد التسجيل.'),
                       style: TextStyle(fontSize: 11.5, color: p.dim)),
                 ),
               ]),
               const SizedBox(height: 18),
-              Text('الدولة', style: TextStyle(fontSize: 13, color: p.text2)),
+              Text(t('الدولة'), style: TextStyle(fontSize: 13, color: p.text2)),
               const SizedBox(height: 8),
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 12),
@@ -1069,7 +1076,7 @@ class _ProfileSetupPageState extends State<ProfileSetupPage> {
                     value: country.isEmpty ? null : country,
                     isExpanded: true,
                     dropdownColor: p.surface,
-                    hint: Text('اختر الدولة', style: TextStyle(fontSize: 13.5, color: p.dim)),
+                    hint: Text(t('اختر الدولة'), style: TextStyle(fontSize: 13.5, color: p.dim)),
                     items: [
                       for (final c in kCountries)
                         DropdownMenuItem(
@@ -1088,7 +1095,7 @@ class _ProfileSetupPageState extends State<ProfileSetupPage> {
                   onPressed: (!ready || busy) ? null : save,
                   child: busy
                       ? const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2))
-                      : const Text('متابعة', style: TextStyle(fontSize: 15, fontWeight: FontWeight.w800)),
+                      : Text(t('متابعة'), style: TextStyle(fontSize: 15, fontWeight: FontWeight.w800)),
                 ),
               ),
             ],
@@ -1129,7 +1136,7 @@ class _LoginPageState extends State<LoginPage> {
   Future<void> next() async {
     final n = ctrl.text.trim();
     if (n.length < 2) {
-      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('اكتب اسمك الأول')));
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(t('اكتب اسمك الأول'))));
       return;
     }
     await prefs?.setString('name', n);
@@ -1149,17 +1156,17 @@ class _LoginPageState extends State<LoginPage> {
               const SizedBox(height: 96),
               const Center(child: Mark(size: 96)),
               const SizedBox(height: 30),
-              Text('سكون', textAlign: TextAlign.center, style: TextStyle(fontSize: 27, fontWeight: FontWeight.w800, color: p.text, height: 1.4)),
+              Text(t('سكون'), textAlign: TextAlign.center, style: TextStyle(fontSize: 27, fontWeight: FontWeight.w800, color: p.text, height: 1.4)),
               const SizedBox(height: 12),
-              Text('القرآن والأذان والابتهالات.\nاستمع، واسمك يفضل على جهازك.', textAlign: TextAlign.center, style: TextStyle(fontSize: 12.5, height: 1.95, color: p.text2)),
+              Text(t('القرآن والأذان والابتهالات.\nاستمع، واسمك يفضل على جهازك.'), textAlign: TextAlign.center, style: TextStyle(fontSize: 12.5, height: 1.95, color: p.text2)),
               const SizedBox(height: 48),
-              Text('اسمك', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: p.text2)),
+              Text(t('اسمك'), style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: p.text2)),
               const SizedBox(height: 8),
               TextField(
                 controller: ctrl,
                 style: TextStyle(color: p.text, fontSize: 14),
                 decoration: InputDecoration(
-                  hintText: 'اكتب اسمك',
+                  hintText: t('اكتب اسمك'),
                   hintStyle: TextStyle(color: p.dim),
                   prefixIcon: Icon(Icons.person_outline_rounded, color: p.icon, size: 19),
                   filled: true,
@@ -1172,10 +1179,10 @@ class _LoginPageState extends State<LoginPage> {
                 onSubmitted: (_) => next(),
               ),
               const SizedBox(height: 20),
-              GoldButton(label: 'متابعة', onTap: next, icon: Icons.arrow_back_rounded),
+              GoldButton(label: t('متابعة'), onTap: next, icon: Icons.arrow_back_rounded),
               const SizedBox(height: 16),
               const Spacer(),
-              Text('مفيش حساب ومفيش بريد. الاسم بيتحفظ على الموبايل بس.', textAlign: TextAlign.center, style: TextStyle(fontSize: 10.5, height: 1.9, color: p.dim)),
+              Text(t('مفيش حساب ومفيش بريد. الاسم بيتحفظ على الموبايل بس.'), textAlign: TextAlign.center, style: TextStyle(fontSize: 10.5, height: 1.9, color: p.dim)),
               const SizedBox(height: 24),
             ]),
           ),
@@ -1194,8 +1201,8 @@ class CountryPage extends StatefulWidget {
 
 class _CountryPageState extends State<CountryPage> {
   String q = '';
-  late String picked = userCountry.isEmpty ? 'مصر' : userCountry;
-  static const quick = ['مصر', 'السعودية', 'الإمارات', 'الكويت', 'قطر'];
+  late String picked = userCountry.isEmpty ? t('مصر') : userCountry;
+  static final List<String> quick = [t('مصر'), t('السعودية'), t('الإمارات'), t('الكويت'), t('قطر')];
 
   @override
   Widget build(BuildContext context) {
@@ -1213,8 +1220,8 @@ class _CountryPageState extends State<CountryPage> {
         child: SafeArea(
           child: Column(children: [
             TopBar(
-              title: 'اختار بلدك',
-              sub: 'خطوة 2 من 3 · البلد بيظهر في بروفايلك',
+              title: t('اختار بلدك'),
+              sub: t('خطوة 2 من 3 · البلد بيظهر في بروفايلك'),
               back: true,
               action: IconBox(icon: Icons.check_rounded, gold: true, onTap: save),
             ),
@@ -1224,7 +1231,7 @@ class _CountryPageState extends State<CountryPage> {
                 onChanged: (v) => setState(() => q = v.trim()),
                 style: TextStyle(color: p.text, fontSize: 12.5),
                 decoration: InputDecoration(
-                  hintText: 'دوّر على بلدك...',
+                  hintText: t('دوّر على بلدك...'),
                   hintStyle: TextStyle(color: p.dim),
                   prefixIcon: Icon(Icons.search_rounded, color: p.icon, size: 18),
                   filled: true,
@@ -1315,7 +1322,7 @@ class _CountryPageState extends State<CountryPage> {
             ),
             Padding(
               padding: const EdgeInsets.fromLTRB(16, 4, 16, 20),
-              child: GoldButton(label: 'متابعة', onTap: save),
+              child: GoldButton(label: t('متابعة'), onTap: save),
             ),
           ]),
         ),
@@ -1370,10 +1377,10 @@ class _ShellState extends State<Shell> {
             child: SizedBox(
               height: 66,
               child: Row(children: [
-                _navItem(p, 0, Icons.home_rounded, 'الرئيسية'),
-                _navItem(p, 1, Icons.headphones_rounded, 'المكتبة'),
-                _navItem(p, 2, Icons.play_circle_outline_rounded, 'ريلز'),
-                _navItem(p, 3, Icons.person_rounded, 'حسابي'),
+                _navItem(p, 0, Icons.home_rounded, t('الرئيسية')),
+                _navItem(p, 1, Icons.headphones_rounded, t('المكتبة')),
+                _navItem(p, 2, Icons.play_circle_outline_rounded, t('ريلز')),
+                _navItem(p, 3, Icons.person_rounded, t('حسابي')),
               ]),
             ),
           ),
@@ -1447,20 +1454,20 @@ class _HomePageState extends State<HomePage> {
                   gradient: RadialGradient(colors: [Color.alphaBlend(p.tint(.55), p.raised), Color.alphaBlend(p.tint(.2), p.bg)]),
                   border: Border.all(color: p.tint(.34)),
                 ),
-                child: Text(userName.isEmpty ? '؟' : userName.characters.first, style: TextStyle(fontSize: 19, fontWeight: FontWeight.w800, color: p.icon)),
+                child: Text(userName.isEmpty ? t('؟') : userName.characters.first, style: TextStyle(fontSize: 19, fontWeight: FontWeight.w800, color: p.icon)),
               ),
               const SizedBox(width: 12),
               Expanded(
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  Text('أهلاً بيك', style: TextStyle(fontSize: 11, color: p.text2)),
-                  Text(userName.isEmpty ? 'سكون' : userName, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 17, fontWeight: FontWeight.w800, color: p.text)),
+                  Text(t('أهلاً بيك'), style: TextStyle(fontSize: 11, color: p.text2)),
+                  Text(userName.isEmpty ? t('سكون') : userName, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 17, fontWeight: FontWeight.w800, color: p.text)),
                 ]),
               ),
               const Mark(size: 42, radius: 14),
             ]),
           ),
           if (last != null) ...[
-            const Sect(title: 'تابع الاستماع'),
+            Sect(title: t('تابع الاستماع')),
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 16),
               child: Card(
@@ -1504,12 +1511,12 @@ class _HomePageState extends State<HomePage> {
                 Row(children: [
                   Icon(Icons.headphones_rounded, size: 18, color: p.icon),
                   const SizedBox(width: 8),
-                  const Text('المكتبة', style: TextStyle(fontSize: 19, fontWeight: FontWeight.w800, color: Color(0xFFF8F4EA))),
+                  Text(t('المكتبة'), style: TextStyle(fontSize: 19, fontWeight: FontWeight.w800, color: Color(0xFFF8F4EA))),
                 ]),
                 const SizedBox(height: 8),
-                const Text('القرآن والأذان والابتهالات، لكل قارئ ومبتهل صفحته.', style: TextStyle(fontSize: 12.5, height: 1.95, color: Color(0xFFBFD8CC))),
+                Text(t('القرآن والأذان والابتهالات، لكل قارئ ومبتهل صفحته.'), style: TextStyle(fontSize: 12.5, height: 1.95, color: Color(0xFFBFD8CC))),
                 const SizedBox(height: 16),
-                GoldButton(label: 'افتح المكتبة', icon: Icons.menu_book_rounded, onTap: () => widget.go(1)),
+                GoldButton(label: t('افتح المكتبة'), icon: Icons.menu_book_rounded, onTap: () => widget.go(1)),
               ]),
             ),
           ),
@@ -1521,14 +1528,14 @@ class _HomePageState extends State<HomePage> {
               child: Row(children: [
                 Icon(Icons.play_circle_outline_rounded, size: 20, color: p.icon),
                 const SizedBox(width: 10),
-                Expanded(child: Text('ريلز', style: TextStyle(fontSize: 15, fontWeight: FontWeight.w800, color: p.text))),
+                Expanded(child: Text(t('ريلز'), style: TextStyle(fontSize: 15, fontWeight: FontWeight.w800, color: p.text))),
                 Icon(Icons.arrow_back_rounded, size: 16, color: p.icon),
               ]),
             ),
           ),
           Padding(
             padding: const EdgeInsets.fromLTRB(24, 18, 24, 0),
-            child: Text('تلاوات اتسمعت: $plays', style: TextStyle(fontSize: 10.5, color: p.dim)),
+            child: Text(tt('تلاوات اتسمعت: $plays', 'Recitations listened: $plays'), style: TextStyle(fontSize: 10.5, color: p.dim)),
           ),
         ]),
       ),
@@ -1546,17 +1553,17 @@ class ReportPage extends StatefulWidget {
 }
 
 class _ReportPageState extends State<ReportPage> {
-  String reason = 'موسيقى';
+  String reason = t('موسيقى');
   final detail = TextEditingController();
-  static const reasons = ['موسيقى', 'محتوى غير لائق', 'سب أو إزعاج', 'محتوى غير دقيق'];
-  static const clipReasons = ['موسيقى', 'محتوى غير لائق', 'سب أو إزعاج', 'مش قرآن'];
+  static final List<String> reasons = [t('موسيقى'), t('محتوى غير لائق'), t('سب أو إزعاج'), t('محتوى غير دقيق')];
+  static final List<String> clipReasons = [t('موسيقى'), t('محتوى غير لائق'), t('سب أو إزعاج'), t('مش قرآن')];
 
   Future<void> send() async {
     final list = (jsonDecode(prefs?.getString('reports') ?? '[]') as List).toList();
     list.insert(0, {'room': widget.room, 'reason': reason, 'detail': detail.text.trim(), 'ts': DateTime.now().millisecondsSinceEpoch});
     await prefs?.setString('reports', jsonEncode(list));
     if (!mounted) return;
-    ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('تم حفظ البلاغ')));
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(t('تم حفظ البلاغ'))));
     Navigator.pop(context);
   }
 
@@ -1571,10 +1578,10 @@ class _ReportPageState extends State<ReportPage> {
             Row(children: [
               IconBox(icon: Icons.close_rounded, onTap: () => Navigator.pop(context)),
               const SizedBox(width: 12),
-              Expanded(child: Text('بلّغ عن المقطع', style: TextStyle(fontSize: 19, fontWeight: FontWeight.w800, color: p.text))),
+              Expanded(child: Text(t('بلّغ عن المقطع'), style: TextStyle(fontSize: 19, fontWeight: FontWeight.w800, color: p.text))),
             ]),
             const SizedBox(height: 14),
-            Text('اكتب سبب البلاغ في هذا المقطع. البلاغ بيتحفظ على جهازك وبيظهر في حسابك.', style: TextStyle(fontSize: 12, height: 1.95, color: p.text2)),
+            Text(t('اكتب سبب البلاغ في هذا المقطع. البلاغ بيتحفظ على جهازك وبيظهر في حسابك.'), style: TextStyle(fontSize: 12, height: 1.95, color: p.text2)),
             const SizedBox(height: 18),
             for (int i = 0; i < rs.length; i += 2)
               Padding(
@@ -1607,7 +1614,7 @@ class _ReportPageState extends State<ReportPage> {
               maxLines: 5,
               style: TextStyle(color: p.text, fontSize: 13),
               decoration: InputDecoration(
-                hintText: 'اكتب السبب بالتفصيل...',
+                hintText: t('اكتب السبب بالتفصيل...'),
                 hintStyle: TextStyle(color: p.dim),
                 filled: true,
                 fillColor: p.line(.05),
@@ -1617,9 +1624,9 @@ class _ReportPageState extends State<ReportPage> {
               ),
             ),
             const SizedBox(height: 20),
-            GoldButton(label: 'إرسال البلاغ', onTap: send, icon: Icons.flag_rounded),
+            GoldButton(label: t('إرسال البلاغ'), onTap: send, icon: Icons.flag_rounded),
             const SizedBox(height: 10),
-            GhostButton(label: 'إلغاء', onTap: () => Navigator.pop(context)),
+            GhostButton(label: t('إلغاء'), onTap: () => Navigator.pop(context)),
           ]),
         ),
       ),
@@ -1686,8 +1693,8 @@ class _LibraryPageState extends State<LibraryPage> with SingleTickerProviderStat
     return Backdrop(
       child: Column(children: [
         TopBar(
-          title: 'المكتبة',
-          sub: 'القرآن والأذان',
+          title: t('المكتبة'),
+          sub: t('القرآن والأذان'),
           action: IconBox(icon: Icons.refresh_rounded, onTap: () => setState(() => future = loadQaris(force: true))),
         ),
         Padding(
@@ -1696,7 +1703,7 @@ class _LibraryPageState extends State<LibraryPage> with SingleTickerProviderStat
             onChanged: (v) => setState(() => q = v.trim()),
             style: TextStyle(color: p.text, fontSize: 12.5),
             decoration: InputDecoration(
-              hintText: 'ابحث عن قارئ',
+              hintText: t('ابحث عن قارئ'),
               hintStyle: TextStyle(color: p.dim),
               prefixIcon: Icon(Icons.search_rounded, color: p.icon, size: 18),
               filled: true,
@@ -1715,9 +1722,9 @@ class _LibraryPageState extends State<LibraryPage> with SingleTickerProviderStat
           unselectedLabelColor: p.text2,
           indicatorColor: p.accent,
           dividerColor: p.line(.08),
-          overlayColor: const WidgetStatePropertyAll(Colors.transparent),
-          labelStyle: const TextStyle(fontWeight: FontWeight.w800, fontSize: 14),
-          tabs: const [Tab(text: 'القرآن'), Tab(text: 'الابتهالات'), Tab(text: 'الأذان')],
+          overlayColor: WidgetStatePropertyAll(Colors.transparent),
+          labelStyle: TextStyle(fontWeight: FontWeight.w800, fontSize: 14),
+          tabs: [Tab(text: t('القرآن')), Tab(text: t('الابتهالات')), Tab(text: t('الأذان'))],
         ),
         Expanded(
           child: TabBarView(controller: tc, children: [
@@ -1732,11 +1739,11 @@ class _LibraryPageState extends State<LibraryPage> with SingleTickerProviderStat
                     child: Padding(
                       padding: const EdgeInsets.all(28),
                       child: Column(mainAxisSize: MainAxisSize.min, children: [
-                        Text('تعذر تحميل قائمة القراء', style: TextStyle(fontSize: 13, color: p.text2)),
+                        Text(t('تعذر تحميل قائمة القراء'), style: TextStyle(fontSize: 13, color: p.text2)),
                         const SizedBox(height: 12),
                         TextButton(
                           onPressed: () => setState(() => future = loadQaris(force: true)),
-                          child: Text('حاول تاني', style: TextStyle(color: p.icon)),
+                          child: Text(t('حاول تاني'), style: TextStyle(color: p.icon)),
                         ),
                       ]),
                     ),
@@ -1761,14 +1768,14 @@ class _LibraryPageState extends State<LibraryPage> with SingleTickerProviderStat
                       final it = loc[i];
                       return PersonRow(
                         name: it.name,
-                        sub: '${it.sub} · ${it.tracks.length} تلاوة',
-                        onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => TrackListPage(title: it.name, sub: it.sub, tracks: it.tracks, unit: 'تلاوة'))),
+                        sub: tt('${it.sub} · ${it.tracks.length} تلاوة', '${it.sub} · ${it.tracks.length} recitations'),
+                        onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => TrackListPage(title: it.name, sub: it.sub, tracks: it.tracks, unit: t('تلاوة')))),
                       );
                     }
                     final r = list[i - loc.length];
                     return PersonRow(
                       name: r.name,
-                      sub: r.moshafs.length > 1 ? '${r.moshafs.length} مصاحف' : r.moshafs.first.name,
+                      sub: r.moshafs.length > 1 ? tt('${r.moshafs.length} مصاحف', '${r.moshafs.length} mushafs') : r.moshafs.first.name,
                       onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => QariPage(qari: r))),
                     );
                   },
@@ -1784,7 +1791,7 @@ class _LibraryPageState extends State<LibraryPage> with SingleTickerProviderStat
                   final it = list[i];
                   return PersonRow(
                     name: it.name,
-                    sub: '${it.sub} · ${it.tracks.length} ابتهال',
+                    sub: tt('${it.sub} · ${it.tracks.length} ابتهال', '${it.sub} · ${it.tracks.length} supplications'),
                     onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => TrackListPage(title: it.name, sub: it.sub, tracks: it.tracks))),
                   );
                 },
@@ -1792,18 +1799,18 @@ class _LibraryPageState extends State<LibraryPage> with SingleTickerProviderStat
             }),
             Builder(builder: (context) {
               final list = kMuezzinin.where((r) => q.isEmpty || r.name.contains(q)).toList();
-              int rank(String sub) => sub.contains('الحرم المكي') ? 0 : (sub.contains('الحرم المدني') || sub.contains('المسجد النبوي') ? 1 : 2);
+              int rank(String sub) => sub.contains(t('الحرم المكي')) ? 0 : (sub.contains(t('الحرم المدني')) || sub.contains(t('المسجد النبوي')) ? 1 : 2);
               list.sort((a, b) => rank(a.sub).compareTo(rank(b.sub)));
               return ListView.builder(
                 padding: const EdgeInsets.fromLTRB(16, 10, 16, 16),
                 itemCount: list.length,
                 itemBuilder: (_, i) {
                   final it = list[i];
-                  final sub = it.sub.isEmpty ? '${it.tracks.length} أذان' : '${it.sub} · ${it.tracks.length} أذان';
+                  final sub = it.sub.isEmpty ? tt('${it.tracks.length} أذان', '${it.tracks.length} adhan') : tt('${it.sub} · ${it.tracks.length} أذان', '${it.sub} · ${it.tracks.length} adhan');
                   return PersonRow(
                     name: it.name,
                     sub: sub,
-                    onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => TrackListPage(title: it.name, sub: it.sub, tracks: it.tracks, unit: 'أذان'))),
+                    onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => TrackListPage(title: it.name, sub: it.sub, tracks: it.tracks, unit: t('أذان')))),
                   );
                 },
               );
@@ -1816,7 +1823,7 @@ class _LibraryPageState extends State<LibraryPage> with SingleTickerProviderStat
 }
 
 class TrackListPage extends StatelessWidget {
-  const TrackListPage({super.key, required this.title, required this.sub, required this.tracks, this.unit = 'ابتهال'});
+  TrackListPage({super.key, required this.title, required this.sub, required this.tracks, this.unit = 'ابتهال'});
   final String title, sub, unit;
   final List<Track> tracks;
 
@@ -1974,7 +1981,7 @@ class _QariPageState extends State<QariPage> {
                     padding: const EdgeInsets.only(bottom: 6),
                     child: InkWell(
                       onTap: () {
-                        final tracks = [for (final s in surahs) Track(m.url(s), 'سورة ${kSurahs[s - 1]}', widget.qari.name)];
+                        final tracks = [for (final s in surahs) Track(m.url(s), tt('سورة ${kSurahs[s - 1]}', 'Surah ${kSurahs[s - 1]}'), widget.qari.name)];
                         audio.playQueue(tracks, i);
                       },
                       borderRadius: BorderRadius.circular(16),
@@ -1990,7 +1997,7 @@ class _QariPageState extends State<QariPage> {
                             child: Text('$n', style: TextStyle(color: p.icon, fontWeight: FontWeight.w700, fontSize: 12)),
                           ),
                           const SizedBox(width: 12),
-                          Expanded(child: Text('سورة ${kSurahs[n - 1]}', style: TextStyle(color: p.text, fontSize: 14))),
+                          Expanded(child: Text(tt('سورة ${kSurahs[n - 1]}', 'Surah ${kSurahs[n - 1]}'), style: TextStyle(color: p.text, fontSize: 14))),
                           Icon(Icons.play_arrow_rounded, color: p.icon),
                         ]),
                       ),
@@ -2077,39 +2084,39 @@ class _ProfilePageState extends State<ProfilePage> {
                       boxShadow: [BoxShadow(color: p.tint(.25), blurRadius: 0, spreadRadius: 6)],
                     ),
                     child: userPhotoWidget(76) ??
-                        Text(userName.isEmpty ? '؟' : userName.characters.first,
+                        Text(userName.isEmpty ? t('؟') : userName.characters.first,
                             style: TextStyle(fontSize: 30, fontWeight: FontWeight.w800, color: p.icon)),
                   ),
                 ),
                 const SizedBox(width: 16),
                 Expanded(
                   child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                    Text(userName.isEmpty ? 'بدون اسم' : userName, style: TextStyle(fontSize: 20, fontWeight: FontWeight.w800, color: p.text)),
+                    Text(userName.isEmpty ? t('بدون اسم') : userName, style: TextStyle(fontSize: 20, fontWeight: FontWeight.w800, color: p.text)),
                     const SizedBox(height: 3),
-                    Text(userCountry.isEmpty ? 'اختر بلدك' : userCountry, style: TextStyle(fontSize: 11.5, color: p.text2)),
+                    Text(userCountry.isEmpty ? t('اختر بلدك') : userCountry, style: TextStyle(fontSize: 11.5, color: p.text2)),
                   ]),
                 ),
               ]),
               const SizedBox(height: 14),
-              Text(userBio.isEmpty ? 'اكتب نبذة قصيرة عنك من «تعديل البروفايل».' : userBio, style: TextStyle(fontSize: 12, height: 1.9, color: p.text2)),
+              Text(userBio.isEmpty ? t('اكتب نبذة قصيرة عنك من «تعديل البروفايل».') : userBio, style: TextStyle(fontSize: 12, height: 1.9, color: p.text2)),
               const SizedBox(height: 12),
               Wrap(spacing: 8, runSpacing: 8, children: [
                 if (userCountry.isNotEmpty) Pill(userCountry, gold: true),
-                if (userAge > 0) Pill('$userAge سنة'),
-                Pill('استماع: $plays'),
-                Pill('بلاغات: $reports'),
+                if (userAge > 0) Pill(tt('$userAge سنة', '$userAge years')),
+                Pill(tt('استماع: $plays', 'Listens: $plays')),
+                Pill(tt('بلاغات: $reports', 'Reports: $reports')),
               ]),
               const SizedBox(height: 18),
               Row(children: [
-                Expanded(child: GoldButton(label: 'تعديل البروفايل', height: 48, onTap: edit)),
+                Expanded(child: GoldButton(label: t('تعديل البروفايل'), height: 48, onTap: edit)),
                 const SizedBox(width: 10),
                 Expanded(
                   child: GhostButton(
-                    label: 'مشاركة',
+                    label: t('مشاركة'),
                     height: 48,
                     onTap: () {
-                      Clipboard.setData(ClipboardData(text: '${userName.isEmpty ? 'أنا' : userName} على سكون'));
-                      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('تم النسخ')));
+                      Clipboard.setData(ClipboardData(text: '${userName.isEmpty ? t('أنا') : userName} على سكون'));
+                      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(t('تم النسخ'))));
                     },
                   ),
                 ),
@@ -2120,30 +2127,30 @@ class _ProfilePageState extends State<ProfilePage> {
                 child: Column(children: [
                   ListTile(
                     leading: Icon(Icons.bookmark_rounded, color: p.icon),
-                    title: Text('أعجبتني', style: TextStyle(color: p.text, fontWeight: FontWeight.w700)),
-                    subtitle: Text('المقاطع التي حفظتها', style: TextStyle(color: p.text2, fontSize: 11)),
+                    title: Text(t('أعجبتني'), style: TextStyle(color: p.text, fontWeight: FontWeight.w700)),
+                    subtitle: Text(t('المقاطع التي حفظتها'), style: TextStyle(color: p.text2, fontSize: 11)),
                     trailing: Icon(Icons.chevron_left_rounded, color: p.text2),
                     onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const SavedReelsPage())),
                   ),
                   Divider(height: 1, color: p.line(.08)),
                   ListTile(
                     leading: Icon(Icons.tune_rounded, color: p.icon),
-                    title: Text('الإعدادات', style: TextStyle(color: p.text, fontWeight: FontWeight.w700)),
+                    title: Text(t('الإعدادات'), style: TextStyle(color: p.text, fontWeight: FontWeight.w700)),
                     trailing: Icon(Icons.chevron_left_rounded, color: p.text2),
                     onTap: () => Navigator.pushNamed(context, '/settings'),
                   ),
                   Divider(height: 1, color: p.line(.08)),
                   ListTile(
                     leading: Icon(Icons.flag_outlined, color: p.icon),
-                    title: Text('البلاغات والشكاوى', style: TextStyle(color: p.text, fontWeight: FontWeight.w700)),
-                    subtitle: Text('$reports بلاغ محفوظ', style: TextStyle(color: p.text2, fontSize: 11)),
+                    title: Text(t('البلاغات والشكاوى'), style: TextStyle(color: p.text, fontWeight: FontWeight.w700)),
+                    subtitle: Text(tt('$reports بلاغ محفوظ', '$reports saved reports'), style: TextStyle(color: p.text2, fontSize: 11)),
                     trailing: Icon(Icons.chevron_left_rounded, color: p.text2),
                     onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const ReportsListPage())),
                   ),
                 ]),
               ),
               const SizedBox(height: 18),
-              Center(child: Text('سكون · الإصدار 1.0.65', style: TextStyle(fontSize: 10, color: p.dim))),
+              Center(child: Text((t('سكون') + ' · ' + t('الإصدار') + ' 1.0.65'), style: TextStyle(fontSize: 10, color: p.dim))),
             ]),
           ),
         ),
@@ -2162,10 +2169,10 @@ class ReportsListPage extends StatelessWidget {
       body: Backdrop(
         child: SafeArea(
           child: Column(children: [
-            const TopBar(title: 'البلاغات والشكاوى', back: true),
+            TopBar(title: t('البلاغات والشكاوى'), back: true),
             Expanded(
               child: list.isEmpty
-                  ? Center(child: Text('مفيش بلاغات محفوظة.', style: TextStyle(fontSize: 12.5, color: p.text2)))
+                  ? Center(child: Text(t('مفيش بلاغات محفوظة.'), style: TextStyle(fontSize: 12.5, color: p.text2)))
                   : ListView.builder(
                       padding: const EdgeInsets.all(16),
                       itemCount: list.length,
@@ -2234,7 +2241,7 @@ class _ProfileEditPageState extends State<ProfileEditPage> {
       body: Backdrop(
         child: SafeArea(
           child: Column(children: [
-            const TopBar(title: 'تعديل البروفايل', back: true),
+            TopBar(title: t('تعديل البروفايل'), back: true),
             Expanded(
               child: ListView(padding: const EdgeInsets.fromLTRB(20, 8, 20, 24), children: [
                 Center(
@@ -2254,7 +2261,7 @@ class _ProfileEditPageState extends State<ProfileEditPage> {
                         border: Border.all(color: p.tint(.5), width: 2),
                       ),
                       child: userPhotoWidget(96) ??
-                          Text(userName.isEmpty ? '؟' : userName.characters.first,
+                          Text(userName.isEmpty ? t('؟') : userName.characters.first,
                               style: TextStyle(fontSize: 30, fontWeight: FontWeight.w800, color: p.icon)),
                     ),
                   ),
@@ -2263,7 +2270,7 @@ class _ProfileEditPageState extends State<ProfileEditPage> {
                 Center(
                   child: TextButton(
                     onPressed: _changePhoto,
-                    child: Text('تغيير الصورة', style: TextStyle(fontSize: 12.5, color: p.text2)),
+                    child: Text(t('تغيير الصورة'), style: TextStyle(fontSize: 12.5, color: p.text2)),
                   ),
                 ),
                 const SizedBox(height: 10),
@@ -2271,7 +2278,7 @@ class _ProfileEditPageState extends State<ProfileEditPage> {
                   controller: _name,
                   style: TextStyle(color: p.text, fontSize: 14),
                   decoration: InputDecoration(
-                    labelText: 'الاسم',
+                    labelText: t('الاسم'),
                     filled: true,
                     fillColor: p.surface,
                     border: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: BorderSide.none),
@@ -2284,8 +2291,8 @@ class _ProfileEditPageState extends State<ProfileEditPage> {
                   maxLength: 400,
                   style: TextStyle(color: p.text, fontSize: 13.5, height: 1.7),
                   decoration: InputDecoration(
-                    labelText: 'نبذة',
-                    hintText: 'اكتب نبذة قصيرة عنك',
+                    labelText: t('نبذة'),
+                    hintText: t('اكتب نبذة قصيرة عنك'),
                     filled: true,
                     fillColor: p.surface,
                     border: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: BorderSide.none),
@@ -2293,20 +2300,20 @@ class _ProfileEditPageState extends State<ProfileEditPage> {
                   onChanged: (_) => setState(() {}),
                 ),
                 const SizedBox(height: 6),
-                _lockedRow(context, Icons.cake_outlined, 'السن', userAge > 0 ? '$userAge سنة' : 'غير محدد'),
+                _lockedRow(context, Icons.cake_outlined, t('السن'), userAge > 0 ? tt('$userAge سنة', '$userAge years') : t('غير محدد')),
                 const SizedBox(height: 10),
-                _lockedRow(context, Icons.wc_rounded, 'النوع', userGender.isEmpty ? 'غير محدد' : userGender),
+                _lockedRow(context, Icons.wc_rounded, t('النوع'), userGender.isEmpty ? t('غير محدد') : userGender),
                 const SizedBox(height: 10),
                 Row(children: [
                   Icon(Icons.lock_outline_rounded, size: 13, color: p.dim),
                   const SizedBox(width: 6),
                   Expanded(
-                    child: Text('السن والنوع مش بيتغيروا بعد التسجيل.',
+                    child: Text(t('السن والنوع مش بيتغيروا بعد التسجيل.'),
                         style: TextStyle(fontSize: 11.5, color: p.dim)),
                   ),
                 ]),
                 const SizedBox(height: 20),
-                GoldButton(label: _busy ? '...' : 'حفظ', height: 48, onTap: _busy ? () {} : _save),
+                GoldButton(label: _busy ? '...' : t('حفظ'), height: 48, onTap: _busy ? () {} : _save),
               ]),
             ),
           ]),
@@ -2333,6 +2340,81 @@ class _ProfileEditPageState extends State<ProfileEditPage> {
   }
 }
 
+// ---------------- اختيار لغة التطبيق ----------------
+class LangPage extends StatefulWidget {
+  const LangPage({super.key});
+  @override
+  State<LangPage> createState() => _LangPageState();
+}
+
+class _LangPageState extends State<LangPage> {
+  String q = '';
+
+  Future<void> pick(String code) async {
+    await prefs?.setString('lang', code);
+    gLang = code;
+    langTick.value++;
+    if (!mounted) return;
+    Navigator.pop(context);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final p = context.p;
+    final needle = q.trim().toLowerCase();
+    final list = kLangs.where((l) {
+      if (needle.isEmpty) return true;
+      return l.ar.toLowerCase().contains(needle) || l.en.toLowerCase().contains(needle) || l.code.contains(needle);
+    }).toList();
+    return Scaffold(
+      body: Backdrop(
+        child: SafeArea(
+          child: Column(children: [
+            TopBar(title: t('اللغة'), sub: t('لغة واجهة التطبيق'), back: true),
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 16),
+              child: TextField(
+                onChanged: (v) => setState(() => q = v),
+                style: TextStyle(color: p.text, fontSize: 12.5),
+                decoration: InputDecoration(
+                  hintText: t('دوّر على اللغة...'),
+                  hintStyle: TextStyle(color: p.dim),
+                  prefixIcon: Icon(Icons.search_rounded, color: p.icon, size: 18),
+                  filled: true,
+                  fillColor: p.line(.05),
+                  contentPadding: const EdgeInsets.symmetric(vertical: 15),
+                  border: OutlineInputBorder(borderRadius: BorderRadius.circular(16), borderSide: BorderSide(color: p.line(.11))),
+                  enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(16), borderSide: BorderSide(color: p.line(.11))),
+                  focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(16), borderSide: BorderSide(color: p.tint(.55))),
+                ),
+              ),
+            ),
+            const SizedBox(height: 8),
+            Expanded(
+              child: ListView.separated(
+                padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
+                itemCount: list.length,
+                separatorBuilder: (_, __) => Divider(height: 1, color: p.line(.07)),
+                itemBuilder: (c, i) {
+                  final l = list[i];
+                  final on = l.code == gLang;
+                  return ListTile(
+                    title: Text(isArabic ? l.ar : l.en,
+                        style: TextStyle(color: p.text, fontSize: 13.5, fontWeight: on ? FontWeight.w800 : FontWeight.w500)),
+                    subtitle: Text(isArabic ? l.en : l.ar, style: TextStyle(color: p.text2, fontSize: 11)),
+                    trailing: on ? Icon(Icons.check_rounded, color: p.accent, size: 18) : null,
+                    onTap: () => pick(l.code),
+                  );
+                },
+              ),
+            ),
+          ]),
+        ),
+      ),
+    );
+  }
+}
+
 class SettingsPage extends StatefulWidget {
   const SettingsPage({super.key});
   @override
@@ -2353,16 +2435,16 @@ class _SettingsPageState extends State<SettingsPage> {
     final ok = await showDialog<bool>(
       context: context,
       builder: (c) => AlertDialog(
-        title: const Text('حذف الحساب'),
-        content: const Text(
-          'هيتحذف حسابك وبياناتك نهائياً بعد 30 يوم.\n\nلو سجّلت دخول تاني خلال المدة دي، هيظهرلك خيار استعادة الحساب.\n\nبعد الـ30 يوم مفيش رجوع، ومش هتقدر تستعيد بياناتك.',
+        title: Text(t('حذف الحساب')),
+        content: Text(
+          t('هيتحذف حسابك وبياناتك نهائياً بعد 30 يوم.\n\nلو سجّلت دخول تاني خلال المدة دي، هيظهرلك خيار استعادة الحساب.\n\nبعد الـ30 يوم مفيش رجوع، ومش هتقدر تستعيد بياناتك.'),
           style: TextStyle(height: 1.9),
         ),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(c, false), child: const Text('إلغاء')),
+          TextButton(onPressed: () => Navigator.pop(c, false), child: Text(t('إلغاء'))),
           TextButton(
             onPressed: () => Navigator.pop(c, true),
-            child: const Text('حذف حسابي', style: TextStyle(color: _exit, fontWeight: FontWeight.w700)),
+            child: Text(t('حذف حسابي'), style: TextStyle(color: _exit, fontWeight: FontWeight.w700)),
           ),
         ],
       ),
@@ -2380,11 +2462,11 @@ class _SettingsPageState extends State<SettingsPage> {
     final ok = await showDialog<bool>(
       context: context,
       builder: (c2) => AlertDialog(
-        title: const Text('اسمك'),
-        content: TextField(controller: c, decoration: const InputDecoration(hintText: 'اكتب اسمك')),
+        title: Text(t('اسمك')),
+        content: TextField(controller: c, decoration: InputDecoration(hintText: t('اكتب اسمك'))),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(c2, false), child: const Text('إلغاء')),
-          TextButton(onPressed: () => Navigator.pop(c2, true), child: const Text('حفظ')),
+          TextButton(onPressed: () => Navigator.pop(c2, false), child: Text(t('إلغاء'))),
+          TextButton(onPressed: () => Navigator.pop(c2, true), child: Text(t('حفظ'))),
         ],
       ),
     );
@@ -2399,31 +2481,31 @@ class _SettingsPageState extends State<SettingsPage> {
     showDialog(
       context: context,
       builder: (c) => AlertDialog(
-        title: const Text('عن التطبيق'),
+        title: Text(t('عن التطبيق')),
         content: SingleChildScrollView(
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text('سكون · الإصدار 1.0.65', style: TextStyle(fontSize: 12.5, color: p.text)),
+            Text((t('سكون') + ' · ' + t('الإصدار') + ' 1.0.65'), style: TextStyle(fontSize: 12.5, color: p.text)),
             const SizedBox(height: 10),
-            Text('التلاوات من mp3quran.net، والأذان من ويكيميديا كومنز وأرشيف الإنترنت، والابتهالات من أرشيف الإنترنت:', style: TextStyle(fontSize: 11.5, color: p.text2)),
+            Text(t('التلاوات من mp3quran.net، والأذان من ويكيميديا كومنز وأرشيف الإنترنت، والابتهالات من أرشيف الإنترنت:'), style: TextStyle(fontSize: 11.5, color: p.text2)),
             const SizedBox(height: 8),
             for (final z in kMuezzinin)
               Padding(
                 padding: const EdgeInsets.only(bottom: 6),
-                child: Text('• ${z.name} — ${z.tracks.length} أذان، ${z.itemUrl}', style: TextStyle(fontSize: 11, height: 1.7, color: p.text2)),
+                child: Text(tt('• ${z.name} — ${z.tracks.length} أذان، ${z.itemUrl}', '• ${z.name} — ${z.tracks.length} adhan, ${z.itemUrl}'), style: TextStyle(fontSize: 11, height: 1.7, color: p.text2)),
               ),
             for (final m in kMubtahilin)
               Padding(
                 padding: const EdgeInsets.only(bottom: 6),
-                child: Text('• ${m.name} — ${m.tracks.length} ابتهال، ${m.itemUrl}', style: TextStyle(fontSize: 11, height: 1.7, color: p.text2)),
+                child: Text(tt('• ${m.name} — ${m.tracks.length} ابتهال، ${m.itemUrl}', '• ${m.name} — ${m.tracks.length} supplications, ${m.itemUrl}'), style: TextStyle(fontSize: 11, height: 1.7, color: p.text2)),
               ),
             const SizedBox(height: 10),
             Text(
-              'التسجيلات هنا مستخدمة على أساس انتهاء مدة حمايتها. لأي صاحب حق يريد مراجعة أو إزالة تسجيل، راسلنا على ahmedghonim0007@gmail.com وسنتصرف فوراً.',
+              t('التسجيلات هنا مستخدمة على أساس انتهاء مدة حمايتها. لأي صاحب حق يريد مراجعة أو إزالة تسجيل، راسلنا على ahmedghonim0007@gmail.com وسنتصرف فوراً.'),
               style: TextStyle(fontSize: 11, height: 1.8, color: p.dim),
             ),
           ]),
         ),
-        actions: [TextButton(onPressed: () => Navigator.pop(c), child: const Text('تمام'))],
+        actions: [TextButton(onPressed: () => Navigator.pop(c), child: Text(t('تمام')))],
       ),
     );
   }
@@ -2435,7 +2517,7 @@ class _SettingsPageState extends State<SettingsPage> {
       body: Backdrop(
         child: SafeArea(
           child: Column(children: [
-            const TopBar(title: 'الإعدادات', back: true),
+            TopBar(title: t('الإعدادات'), back: true),
             Expanded(
               child: ListView(padding: const EdgeInsets.all(16), children: [
                 Card(
@@ -2443,55 +2525,63 @@ class _SettingsPageState extends State<SettingsPage> {
                   child: Column(children: [
                     ListTile(
                       leading: Icon(Icons.person_outline_rounded, color: p.icon),
-                      title: Text('اسمك', style: TextStyle(color: p.text, fontWeight: FontWeight.w700)),
-                      subtitle: Text(userName.isEmpty ? 'لم يُحدد' : userName, style: TextStyle(color: p.text2, fontSize: 11.5)),
+                      title: Text(t('اسمك'), style: TextStyle(color: p.text, fontWeight: FontWeight.w700)),
+                      subtitle: Text(userName.isEmpty ? t('لم يُحدد') : userName, style: TextStyle(color: p.text2, fontSize: 11.5)),
                       trailing: Icon(Icons.chevron_left_rounded, color: p.text2),
                       onTap: editName,
                     ),
                     Divider(height: 1, color: p.line(.08)),
                     ListTile(
                       leading: Icon(Icons.public_rounded, color: p.icon),
-                      title: Text('البلد', style: TextStyle(color: p.text, fontWeight: FontWeight.w700)),
-                      subtitle: Text(userCountry.isEmpty ? 'لم يُحدد' : userCountry, style: TextStyle(color: p.text2, fontSize: 11.5)),
+                      title: Text(t('البلد'), style: TextStyle(color: p.text, fontWeight: FontWeight.w700)),
+                      subtitle: Text(userCountry.isEmpty ? t('لم يُحدد') : userCountry, style: TextStyle(color: p.text2, fontSize: 11.5)),
                       trailing: Icon(Icons.chevron_left_rounded, color: p.text2),
                       onTap: () => Navigator.pushNamed(context, '/country'),
                     ),
                     Divider(height: 1, color: p.line(.08)),
                     ListTile(
                       leading: Icon(Icons.bookmark_rounded, color: p.icon),
-                      title: Text('أعجبتني', style: TextStyle(color: p.text, fontWeight: FontWeight.w700)),
-                      subtitle: Text('المقاطع التي حفظتها', style: TextStyle(color: p.text2, fontSize: 11.5)),
+                      title: Text(t('أعجبتني'), style: TextStyle(color: p.text, fontWeight: FontWeight.w700)),
+                      subtitle: Text(t('المقاطع التي حفظتها'), style: TextStyle(color: p.text2, fontSize: 11.5)),
                       trailing: Icon(Icons.chevron_left_rounded, color: p.text2),
                       onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const SavedReelsPage())),
                     ),
                     Divider(height: 1, color: p.line(.08)),
                     ListTile(
                       leading: Icon(Icons.palette_rounded, color: p.icon),
-                      title: Text('المظهر', style: TextStyle(color: p.text, fontWeight: FontWeight.w700)),
+                      title: Text(t('المظهر'), style: TextStyle(color: p.text, fontWeight: FontWeight.w700)),
                       subtitle: Text(kPalettes[themeIdx.value].name, style: TextStyle(color: p.text2, fontSize: 11.5)),
                       trailing: Icon(Icons.chevron_left_rounded, color: p.text2),
                       onTap: () => Navigator.pushNamed(context, '/themes'),
                     ),
                     Divider(height: 1, color: p.line(.08)),
                     ListTile(
+                      leading: Icon(Icons.translate_rounded, color: p.icon),
+                      title: Text(t('اللغة'), style: TextStyle(color: p.text, fontWeight: FontWeight.w700)),
+                      subtitle: Text(langName(gLang), style: TextStyle(color: p.text2, fontSize: 11.5)),
+                      trailing: Icon(Icons.chevron_left_rounded, color: p.text2),
+                      onTap: () => Navigator.pushNamed(context, '/langs'),
+                    ),
+                    Divider(height: 1, color: p.line(.08)),
+                    ListTile(
                       leading: Icon(Icons.info_outline_rounded, color: p.icon),
-                      title: Text('عن التطبيق', style: TextStyle(color: p.text, fontWeight: FontWeight.w700)),
-                      subtitle: Text('الإصدار 1.0.65', style: TextStyle(color: p.text2, fontSize: 11.5)),
+                      title: Text(t('عن التطبيق'), style: TextStyle(color: p.text, fontWeight: FontWeight.w700)),
+                      subtitle: Text((t('الإصدار') + ' 1.0.65'), style: TextStyle(color: p.text2, fontSize: 11.5)),
                       trailing: Icon(Icons.chevron_left_rounded, color: p.text2),
                       onTap: about,
                     ),
                     Divider(height: 1, color: p.line(.08)),
                     ListTile(
                       leading: const Icon(Icons.logout_rounded, color: _exit),
-                      title: const Text('تسجيل الخروج', style: TextStyle(color: _exit, fontWeight: FontWeight.w700)),
+                      title: Text(t('تسجيل الخروج'), style: TextStyle(color: _exit, fontWeight: FontWeight.w700)),
                       trailing: Icon(Icons.chevron_left_rounded, color: p.text2),
                       onTap: _signOut,
                     ),
                     Divider(height: 1, color: p.line(.08)),
                     ListTile(
                       leading: const Icon(Icons.delete_outline_rounded, color: _exit),
-                      title: const Text('حذف الحساب', style: TextStyle(color: _exit, fontWeight: FontWeight.w700)),
-                      subtitle: Text('يُحذف نهائياً بعد 30 يوم', style: TextStyle(color: p.text2, fontSize: 11.5)),
+                      title: Text(t('حذف الحساب'), style: TextStyle(color: _exit, fontWeight: FontWeight.w700)),
+                      subtitle: Text(t('يُحذف نهائياً بعد 30 يوم'), style: TextStyle(color: p.text2, fontSize: 11.5)),
                       trailing: Icon(Icons.chevron_left_rounded, color: p.text2),
                       onTap: _deleteAccount,
                     ),
@@ -2516,7 +2606,7 @@ class ThemePicker extends StatelessWidget {
       body: Backdrop(
         child: SafeArea(
           child: Column(children: [
-            const TopBar(title: 'المظهر', back: true),
+            TopBar(title: t('المظهر'), back: true),
             Expanded(
               child: GridView.count(
                 padding: const EdgeInsets.all(16),

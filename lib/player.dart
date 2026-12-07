@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'i18n.dart';
 
 import 'package:flutter/foundation.dart';
 import 'package:just_audio/just_audio.dart';
@@ -56,7 +57,7 @@ class PlayerState2 extends ChangeNotifier {
       if (autoPlay) _p.play();
       _remember(track!);
     } catch (_) {
-      error = 'تعذر التشغيل، تأكد من الاتصال';
+      error = t('تعذر التشغيل، تأكد من الاتصال');
       loading = false;
       playing = false;
     }
