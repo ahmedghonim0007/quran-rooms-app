@@ -33,9 +33,22 @@ android {
         abortOnError = false
     }
 
+    signingConfigs {
+        // One key for every release, committed next to the project, so each APK
+        // installs over the last one. Never fall back to the debug key: AGP
+        // generates a fresh random one per build machine, which is what broke
+        // installing over a previous release.
+        create("release") {
+            storeFile = rootProject.file("../release.keystore")
+            storePassword = "quranrooms2026"
+            keyAlias = "quranrooms"
+            keyPassword = "quranrooms2026"
+        }
+    }
+
     buildTypes {
         release {
-            signingConfig = signingConfigs.getByName("debug")
+            signingConfig = signingConfigs.getByName("release")
             isMinifyEnabled = false
             isShrinkResources = false
         }
