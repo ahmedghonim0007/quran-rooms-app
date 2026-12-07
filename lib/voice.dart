@@ -434,7 +434,7 @@ class VoiceRoom extends ChangeNotifier {
         var outBytes = 0;
         var inBytes = 0;
         final candidates = <String, String>{};
-        final pairs = <Map<String, dynamic>>[];
+        final pairs = <Map<dynamic, dynamic>>[];
         for (final s in report) {
           final v = s.values;
           if (s.type == 'local-candidate' || s.type == 'remote-candidate') {
