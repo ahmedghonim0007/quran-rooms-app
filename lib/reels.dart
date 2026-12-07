@@ -822,6 +822,7 @@ class SavedReelsPage extends StatefulWidget {
 
 class _SavedReelsPageState extends State<SavedReelsPage> {
   static const _savedKey = 'reels_saved_v1';
+  static const _likedKey = 'reels_liked_v1';
   List<Map<String, dynamic>> _items = const [];
   bool _loading = true;
   final Set<String> _sel = <String>{};
