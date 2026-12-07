@@ -87,13 +87,17 @@ class PlayerState2 extends BaseAudioHandler
       queueIndex: qi,
     ));
     if (t != null) {
+      // The notification only gets the munshed's name: Android cuts the second
+      // line short, and the "· ابتهالات / تسجيلات الإذاعة" suffix is what gets
+      // lost. The bar keeps the full line.
+      final who = t.sub.split('·').first.trim();
       mediaItem.add(MediaItem(
         id: t.url,
         title: t.title,
-        artist: t.sub,
+        artist: who,
         duration: _p.duration,
         displayTitle: t.title,
-        displaySubtitle: t.sub,
+        displaySubtitle: who,
       ));
     }
   }
@@ -102,7 +106,7 @@ class PlayerState2 extends BaseAudioHandler
     tracks = List<Track>.from(q);
     qi = index.clamp(0, tracks.length - 1);
     _rebuildSeq();
-    this.queue.add([for (final x in tracks) MediaItem(id: x.url, title: x.title, artist: x.sub)]);
+    this.queue.add([for (final x in tracks) MediaItem(id: x.url, title: x.title, artist: x.sub.split('·').first.trim())]);
     await _load(autoPlay: true);
   }
 
