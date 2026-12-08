@@ -3,12 +3,22 @@
 // The page never changes and neither does this URL: /dl always redirects to the
 // newest published arm64 build, and /meta describes that build. Nothing has to
 // be deployed when a release goes out; the redirect follows the release list on
-// its own. The answer is cached at the edge for ten minutes, so a fresh release
-// is picked up quickly without asking GitHub on every tap.
+// its own.
+//
+// The cached copy is held for a minute, not ten. Ten minutes meant a page that
+// still offered the previous build after a release went out, and a reader who
+// tapped it installed the old version. A minute is short enough that a release
+// is live everywhere before anyone can reach the page, and long enough that
+// GitHub is asked once a minute per data centre rather than once per tap.
+//
+// The cache key carries a generation number. Bumping it is how a change to this
+// code takes effect at once: entries under the old key are simply never read
+// again, which a purge cannot do for the Workers cache API.
 
 const REPO = 'ahmedghonim0007/quran-rooms-app';
 const ASSET = /^quran-rooms-[0-9][A-Za-z0-9._-]*-arm64-small\.apk$/;
-const CACHE_SECONDS = 600;
+const CACHE_SECONDS = 60;
+const CACHE_GEN = 2;
 
 // Used only when GitHub cannot be reached: the last build verified by hand.
 const FALLBACK = {
@@ -52,7 +62,7 @@ async function resolve() {
 
 async function current(fresh) {
   const cache = caches.default;
-  const key = new Request('https://quran-rooms-dl.internal/meta');
+  const key = new Request(`https://quran-rooms-dl.internal/meta-${CACHE_GEN}`);
   if (!fresh) {
     const hit = await cache.match(key);
     if (hit) return hit.json();
