@@ -237,6 +237,9 @@ const List<Muezzin> kMuezzinin = [
   Muezzin('مسجد الحسن الثاني', 'الدار البيضاء', 'https://commons.wikimedia.org/wiki/File:Llamada_a_oraci%C3%B3n_Mezquita_Hassan_II.wav', [
     Track('https://upload.wikimedia.org/wikipedia/commons/9/9c/Llamada_a_oraci%C3%B3n_Mezquita_Hassan_II.wav', 'أذان من مسجد الحسن الثاني', 'ويكيميديا كومنز'),
   ]),
+  Muezzin('علي الملا', 'مؤذن المسجد الحرام · مكة المكرمة', 'https://audio.islamweb.net/audio/index.php?audioid=122648&page=audioinfo', [
+    Track('https://github.com/ahmedghonim0007/quran-rooms-app/releases/download/audio-ibtihal/adhan-ali-almulla.mp3', 'أذان الحرم المكي', 'علي الملا'),
+  ]),
 ];
 
 class Mubtahil {
@@ -343,6 +346,7 @@ const List<Mubtahil> kMubtahilin = [
     Track('https://archive.org/download/Sheikh-Abdulsameem-Bayoumi-Ibtihalat/%D9%8A%D9%85%D8%B6%D9%8A%20%D8%A7%D9%84%D8%B2%D9%85%D8%A7%D9%86%20%20%20%D8%A7%D9%84%D8%B4%D9%8A%D8%AE%20%D8%B9%D8%A8%D8%AF%D8%A7%D9%84%D8%B3%D9%85%D9%8A%D8%B9%20%D8%A8%D9%8A%D9%88%D9%85%D9%8A%20%D9%88%20%D8%A8%D8%B7%D8%A7%D9%86%D8%AA%D9%87%20%20%20%D8%A7%D8%AD%D8%AA%D9%81%D8%A7%D9%84%20%D9%85%D9%86%20%D9%85%D8%B3%D8%AC%D8%AF%20%D8%A7%D9%84%D8%AD%D8%B3%D9%8A%D9%86%20_%20%D8%A7%D9%84%D8%B3%D8%AA%D9%8A%D9%86%D9%8A%D8%A7%D8%AA%20%20%20%D8%AD%D8%B5%D8%B1%D9%8A%D9%8B%D8%A7.mp3', 'يمضي الزمان', 'مبتهل مصري · تسجيلات الإذاعة'),
   ]),
   Mubtahil('نصر الدين طوبار', 'مبتهل مصري · تسجيلات الإذاعة', 'https://archive.org/details/www.arabp-2p.net_20240615_1050', [
+    Track('https://github.com/ahmedghonim0007/quran-rooms-app/releases/download/audio-ibtihal/ramadan-ashraq-tobar.mp3', 'رمضان وأشرق ودنا', 'ابتهال · تسجيلات الإذاعة المصرية'),
     Track('https://archive.org/download/20240220_20240220_0219/056%20%206%20%D9%8A%D8%A7%20%D9%85%D8%A4%D9%86%D8%B3%D9%8A%20%D9%81%D9%8A%20%D9%88%D8%AD%D8%AF%D8%AA%D9%8A%20%20_..mp3', 'يا مؤنسي في وحدتي', 'مبتهل مصري · تسجيلات الإذاعة'),
     Track('https://github.com/ahmedghonim0007/quran-rooms-app/releases/download/audio-ibtihal/bin-alhajij.mp3', 'بين الحجيج وفرحة البشراء', 'ابتهال · تسجيلات الإذاعة المصرية'),
     Track('https://archive.org/download/mp-3-320-k_202602/%D8%B3%D8%A7%D9%84%20%D8%AF%D9%85%D8%B9%D9%8A%20%D9%8A%D8%A7%20%D8%A5%D9%84%D9%87%D9%8A%20-%20%D9%88%D9%84%D9%8A%D9%84%20%D8%B7%D9%88%D9%8A%D9%84%20-%20%D8%A7%D9%84%D8%B4%D9%8A%D8%AE%20%D9%86%D8%B5%D8%B1%20%D8%A7%D9%84%D8%AF%D9%8A%D9%86%20%D8%B7%D9%88%D8%A8%D8%A7%D8%B1%20-%20%D8%AE%D8%B4%D9%88%D8%B9%20%D9%88%D8%A7%D8%AD%D8%B3%D8%A7%D8%B3%20%D9%8A%D8%A8%D9%83%D9%8A%20%D8%A7%D9%84%D8%AD%D8%AC%D8%B1%28MP3_320K%29.mp3', 'سال دمعي يا إلهي', 'مبتهل مصري · تسجيلات الإذاعة'),
