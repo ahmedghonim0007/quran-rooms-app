@@ -2505,51 +2505,6 @@ class _AyahSheetState extends State<_AyahSheet> {
                   ),
                 ),
               ),
-              const SizedBox(height: 6),
-              Row(
-                children: [
-                  Expanded(child: _label(c, t('أو اختر من القائمة'))),
-                  InkWell(
-                    onTap: _playRange,
-                    borderRadius: BorderRadius.circular(8),
-                    child: Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 10,
-                        vertical: 4,
-                      ),
-                      decoration: BoxDecoration(
-                        color: c.raised,
-                        borderRadius: BorderRadius.circular(8),
-                        border: Border.all(color: c.line(.12)),
-                      ),
-                      child: Row(
-                        children: [
-                          Icon(
-                            Icons.queue_music_rounded,
-                            size: 15,
-                            color: c.icon,
-                          ),
-                          const SizedBox(width: 4),
-                          Text(
-                            t('تشغيل المقطع'),
-                            style: TextStyle(fontSize: 10.5, color: c.text),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-              _pickRow(c, t('من'), list, from, (v) => setState(() {
-                from = v;
-                if (to < from) to = v;
-              })),
-              const SizedBox(height: 6),
-              _pickRow(c, t('إلى'), list, to, (v) => setState(() {
-                to = v;
-                if (from > to) from = v;
-              })),
-              const SizedBox(height: 8),
               _summary(c),
               _divider(c),
               _label(c, t('التكرار')),

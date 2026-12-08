@@ -38,7 +38,11 @@ jobs:
         run: flutter pub get
       - name: build apk
         timeout-minutes: 25
-        run: flutter build apk --release --target-platform android-arm,android-arm64
+        # Icons are not const-referenced everywhere, and tree-shaking dropped
+        # the glyphs that were only reached indirectly: the phone drew hollow
+        # boxes. Keeping the whole icon font costs a few hundred kilobytes and
+        # removes that class of bug for good.
+        run: flutter build apk --release --no-tree-shake-icons --target-platform android-arm,android-arm64
       - name: verify intent filters in the shipped apk
         run: |
           set -e
