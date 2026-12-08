@@ -30,40 +30,6 @@ class _Line {
   final double natural;
 }
 
-/// Kashida: a printed page fills a short line by lengthening the joins inside
-/// its words, not by opening the gaps between them. One tatweel goes in at a
-/// join the script allows, next to the word's own marks.
-class _Kashida {
-  /// Letters that do not join to the letter after them.
-  static const Set<int> _nonJoining = {
-    0x0621, 0x0622, 0x0623, 0x0624, 0x0625, 0x0626, 0x0627, 0x0629,
-    0x062F, 0x0630, 0x0631, 0x0632, 0x0648, 0x0649,
-  };
-
-  static bool _isMark(int c) =>
-      (c >= 0x0610 && c <= 0x061A) ||
-      (c >= 0x064B && c <= 0x065F) ||
-      c == 0x0670 ||
-      (c >= 0x06D6 && c <= 0x06ED) ||
-      (c >= 0x08D3 && c <= 0x08FF);
-
-  /// The word with one more tatweel, or null when it cannot take another.
-  static String? grow(String w) {
-    final runes = w.runes.toList();
-    final letters = <int>[];
-    for (var i = 0; i < runes.length; i++) {
-      if (!_isMark(runes[i])) letters.add(i);
-    }
-    if (letters.length < 3) return null;
-    for (var k = letters.length - 2; k >= 1; k--) {
-      if (_nonJoining.contains(runes[letters[k]])) continue;
-      final at = letters[k + 1];
-      return String.fromCharCodes(<int>[...runes.sublist(0, at), 0x0640, ...runes.sublist(at)]);
-    }
-    return null;
-  }
-}
-
 /// A page set as fixed justified lines, the way a printed mushaf sets it.
 /// The printed Madani line breaks, page by page: every word knows the line it
 /// sits on in the 604-page, 15-line mushaf, so the page is not laid out by an
@@ -331,7 +297,7 @@ class MushafLayout {
         if (n > 0) {
           toks.add(_Tok.r(n));
         } else {
-          toks.add(_Tok.w(t[1]));
+          toks.add(_Tok.w(attachMarks(t[1])));
         }
       }
       double naturalOf(List<_Tok> ts) {
@@ -343,36 +309,11 @@ class MushafLayout {
         return sum;
       }
 
-      var natural = naturalOf(toks);
-      // A line that would end up centred anyway is left alone: elongating a
-      // short closing line would only stretch it away from the middle.
-      if (natural >= w * 0.55) {
-        // Elongate the joins inside the words until only a sliver is left for
-        // the gaps to carry. The cap keeps a line from reading as a drawn-out
-        // word rather than a line of the mushaf.
-        final sliver = size * 0.30;
-        // A page of few lines has few words on each of them, so the joins have
-        // to carry more before the gaps are asked to.
-        final cap = src.length <= 8 ? 6.0 : 3.0;
-        var spent = 0.0;
-        for (var round = 0; round < 6 && w - natural > sliver; round++) {
-          var grew = false;
-          for (var i = 0; i < toks.length; i++) {
-            if (w - natural <= sliver) break;
-            final t = toks[i];
-            if (!t.isWord) continue;
-            final longer = _Kashida.grow(t.word);
-            if (longer == null) continue;
-            final add = MushafLayout.wordWidth(longer, size) - MushafLayout.wordWidth(t.word, size);
-            if (add <= 0 || spent + add > size * cap) continue;
-            toks[i] = _Tok.w(longer);
-            natural += add;
-            spent += add;
-            grew = true;
-          }
-          if (!grew) break;
-        }
-      }
+      // No tatweel is ever inserted inside a word: the stored letters reach the
+      // shaper untouched, and the slack a line needs is carried by the gaps
+      // between words, which the painter stretches. A stretch inside a word
+      // changes which form the shaper picks for the letters either side of it,
+      // so a ن after a stretched join came out as the deep final bowl.
       final painters = <TextPainter>[
         for (final t in toks)
           t.isWord
@@ -1229,6 +1170,32 @@ String arSearchNorm(String s) {
   return x;
 }
 
+/// The stored Uthmani text keeps a space between a word and the waqf mark that
+/// belongs over its last letter (صلى، قلى، ج، م). Drawn after a space the mark
+/// floats off its word into the gap, so the space is dropped when the word is
+/// handed to the shaper and the mark attaches where it belongs. The stored text
+/// itself is never modified.
+String attachMarks(String w) {
+  if (!w.contains(' ')) return w;
+  final chars = w.split('');
+  final out = StringBuffer();
+  for (var i = 0; i < chars.length; i++) {
+    final ch = chars[i];
+    if (ch == ' ' && i + 1 < chars.length && _isMark(chars[i + 1])) continue;
+    out.write(ch);
+  }
+  return out.toString();
+}
+
+bool _isMark(String ch) {
+  final c = ch.runes.first;
+  return (c >= 0x0610 && c <= 0x061A) ||
+      (c >= 0x064B && c <= 0x065F) ||
+      (c >= 0x06D6 && c <= 0x06ED) ||
+      c == 0x0670 ||
+      (c >= 0x08D3 && c <= 0x08FF);
+}
+
 class _SurahSheet extends StatefulWidget {
   const _SurahSheet();
   @override
@@ -1247,7 +1214,9 @@ class _SurahSheetState extends State<_SurahSheet> {
         if (nq.isEmpty || arSearchNorm(kSurahsVowelled[i]).contains(nq)) i
     ];
     return SafeArea(
-      child: Column(children: [
+      child: Directionality(
+        textDirection: TextDirection.rtl,
+        child: Column(children: [
         Padding(
           padding: const EdgeInsets.fromLTRB(16, 14, 16, 6),
           child: TextField(
@@ -1265,14 +1234,6 @@ class _SurahSheetState extends State<_SurahSheet> {
             ),
           ),
         ),
-        Padding(
-          padding: const EdgeInsets.fromLTRB(18, 2, 18, 4),
-          child: Row(children: [
-            Text(arDigits(idx.length), style: TextStyle(fontSize: 12, color: c.dim)),
-            const Spacer(),
-            Text(arDigits(114), style: TextStyle(fontSize: 12, color: c.dim)),
-          ]),
-        ),
         Expanded(
           child: ListView.builder(
             itemCount: idx.length,
@@ -1288,6 +1249,7 @@ class _SurahSheetState extends State<_SurahSheet> {
           ),
         ),
       ]),
+      ),
     );
   }
 }

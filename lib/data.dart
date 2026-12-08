@@ -145,7 +145,7 @@ const List<Muezzin> kMuezzinin = [
     Track('https://archive.org/download/00004331440/000043%20%20%D8%A7%D8%B0%D8%A7%D9%86%20%D8%A7%D9%84%D9%85%D8%A4%D8%B0%D9%86%20%D9%85%D8%AD%D9%85%D8%AF%20%D9%85%D8%B1%D9%88%D8%A7%D9%86%20%D9%82%D8%B5%D8%A7%D8%B5%20%D9%85%D9%86%20%D8%A7%D9%84%D9%85%D8%B3%D8%AC%D8%AF%20%D8%A7%D9%84%D9%86%D8%A8%D9%88%D9%8A%20%D9%84%D8%B5%D9%84%D8%A7%D8%A9%20%D8%A7%D9%84%D8%B9%D8%B5%D8%B1%203%20%D8%B5%D9%81%D8%B1%201440%D9%87%D9%80.mp4', 'أذان العصر', 'محمد بن مروان القصاص'),
   ]),
   Muezzin('محمد رفعت', 'أذان القاهرة', 'https://archive.org/details/AdhaN_M_up-by-muslem', [
-    Track('https://github.com/ahmedghonim0007/quran-rooms-app/releases/download/audio-ibtihal/adhan-refaat.mp3', 'أذان القاهرة', 'محمد رفعت'),
+    Track('https://github.com/ahmedghonim0007/quran-rooms-app/releases/download/audio-ibtihal/adhan-refaat-cairo.mp3', 'أذان القاهرة', 'محمد رفعت'),
   ]),
   Muezzin('محمود خليل الحصري', 'أذان القاهرة', 'https://archive.org/details/AdhaN_M_up-by-muslem', [
     Track('https://archive.org/download/AdhaN_M_up-by-muslem/044--.mp3', 'أذان القاهرة', 'محمود خليل الحصري'),
