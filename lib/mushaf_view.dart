@@ -799,7 +799,7 @@ class MushafSheet extends StatelessWidget {
             // The surah band and the basmala are page furniture, not text
             // lines: they keep their own height and the printed lines share
             // everything that is left, so no slot is ever left empty.
-            final bandH = showBand ? 30.0 : 0.0;
+            final bandH = showBand ? 36.0 : 0.0;
             final basmalaH = showBasmala ? 32.0 : 0.0;
             // The juz and the surah name sit inside the frame, on its top band,
             // so the frame itself starts flush under the app header and nothing
@@ -848,13 +848,13 @@ class _Band extends StatelessWidget {
     final p = context.p;
     final gold = p.icon;
     return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 8),
+      padding: const EdgeInsets.symmetric(horizontal: 4),
       child: Container(
         decoration: BoxDecoration(
           borderRadius: BorderRadius.circular(9),
           border: Border.all(color: gold.withValues(alpha: .85), width: 1.2),
         ),
-        padding: const EdgeInsets.all(2),
+        padding: const EdgeInsets.all(4),
         child: Container(
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(7),
@@ -870,7 +870,7 @@ class _Band extends StatelessWidget {
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   textDirection: TextDirection.rtl,
-                  style: TextStyle(fontFamily: 'AmiriQuran', fontSize: 17, color: gold, height: 1.0),
+                  style: TextStyle(fontFamily: 'AmiriQuran', fontSize: 18, color: gold, height: 1.0),
                 ),
               ),
             ),
@@ -990,9 +990,9 @@ class _ReaderBar extends StatelessWidget {
 
 /// The folio, in its pill, with the page arrow and the bookmark.
 class _Folio extends StatelessWidget {
-  const _Folio({required this.page, required this.onBack, required this.onBookmark, required this.marked});
+  const _Folio({required this.page, required this.onBack, required this.onBookmark, required this.marked, required this.onIndex});
   final int page;
-  final VoidCallback onBack, onBookmark;
+  final VoidCallback onBack, onBookmark, onIndex;
   final bool marked;
 
   @override
@@ -1010,6 +1010,8 @@ class _Folio extends StatelessWidget {
             child: Icon(marked ? Icons.bookmark_rounded : Icons.bookmark_border_rounded, color: p.icon, size: 22),
           ),
         ),
+        // keeps the page number dead centre now the index sits on the other side
+        const SizedBox(width: 40),
         Expanded(
           child: Center(
             child: Container(
@@ -1021,6 +1023,11 @@ class _Folio extends StatelessWidget {
               child: Text(arDigits(page), style: TextStyle(fontSize: 13, color: p.icon, fontWeight: FontWeight.w700)),
             ),
           ),
+        ),
+        InkWell(
+          onTap: onIndex,
+          customBorder: const CircleBorder(),
+          child: SizedBox(width: 40, height: 40, child: Icon(Icons.menu_book_rounded, color: p.icon, size: 20)),
         ),
         InkWell(
           onTap: onBack,
@@ -1181,16 +1188,11 @@ class _MushafTabState extends State<MushafTab> {
       Padding(
         padding: const EdgeInsets.fromLTRB(14, 8, 8, 2),
         child: Row(children: [
-          Text(t('القرآن'), style: TextStyle(fontSize: 17, fontWeight: FontWeight.w800, color: p.text)),
+          Text(isArabic ? 'الجزء ${arDigits(kPageJuz[page - 1])}' : 'Juz ${kPageJuz[page - 1]}',
+              style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: p.text)),
           const Spacer(),
-          InkWell(
-            onTap: _pickSurah,
-            borderRadius: BorderRadius.circular(12),
-            child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-              child: Icon(Icons.menu_book_rounded, size: 20, color: p.icon),
-            ),
-          ),
+          Text(kSurahs[q.surahOfPage(page) - 1],
+              style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: p.icon)),
         ]),
       ),
       Expanded(
@@ -1228,6 +1230,7 @@ class _MushafTabState extends State<MushafTab> {
       _Folio(
         page: page,
         marked: bookmarked,
+        onIndex: _pickSurah,
         onBack: () => _goTo(page + 1),
         onBookmark: () async {
           final sp = await SharedPreferences.getInstance();
