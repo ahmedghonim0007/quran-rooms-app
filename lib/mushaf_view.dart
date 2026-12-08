@@ -959,7 +959,10 @@ class _ReaderBar extends StatelessWidget {
                   Icon(Icons.keyboard_arrow_down_rounded, size: 18, color: p.dim),
                   const SizedBox(width: 4),
                   Expanded(
-                    child: Text(name, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: p.text)),
+                    child: Transform.translate(
+                      offset: const Offset(0, -7.5),
+                      child: Text(name, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: p.text)),
+                    ),
                   ),
                 ]),
               ),
