@@ -113,6 +113,8 @@ class MushafLines {
 
 
 
+  static int lineCount(int page) => _data?[page]?.length ?? 0;
+
   static double sizeForPage(int page, double width, double gapFactor, double rosetteFactor,
       [double? height]) {
     final std = standard(width, gapFactor, rosetteFactor);
@@ -144,6 +146,17 @@ class MushafLayout {
 
   final List<_Line> lines;
   final double size, gap, rosette, lineH, top, width, margin;
+
+  MushafLayout copyWith({double? top}) => MushafLayout(
+        lines: lines,
+        size: size,
+        gap: gap,
+        rosette: rosette,
+        lineH: lineH,
+        top: top ?? this.top,
+        width: width,
+        margin: margin,
+      );
 
   static const int slots = 15;
 
@@ -228,16 +241,7 @@ class MushafLayout {
     final slotH = height / slots;
     var lineH = slotH * (size / std);
     if (built.isNotEmpty && built.length * lineH > height) lineH = height / built.length;
-    // A page that opens a surah already carries its header and basmala band
-    // above this box; a printed page sets those ayahs straight under it, so the
-    // block starts at the top instead of being centred away from them.
-    final firstKey = src.isNotEmpty && src.first.isNotEmpty ? src.first.first.first : '';
-    final firstSurah = int.tryParse(firstKey.split(':').first) ?? 0;
-    // Only a page whose basmala band is drawn above this box (surah 1 and 9
-    // carry their own) is set from the top; every other short page is centred.
-    final opensSurah =
-        firstKey.endsWith(':1') && firstSurah != 1 && firstSurah != 9;
-    final top = built.isEmpty || opensSurah ? 0.0 : (height - built.length * lineH) / 2;
+    final top = built.isEmpty ? 0.0 : (height - built.length * lineH) / 2;
     return MushafLayout(
       lines: built,
       size: size,
@@ -509,6 +513,15 @@ class MushafSheet extends StatelessWidget {
     final surah = ayahs.isEmpty ? 1 : ayahs.first.surah;
     final starts = ayahs.isNotEmpty && ayahs.first.number == 1;
     final juz = kPageJuz[page - 1];
+    // A page that carries fewer than fifteen lines is centred as a whole -
+    // band, basmala and text together - the way a printed page centres its
+    // block inside the ornamental field. There is no ornament on a phone, so a
+    // block hung from the top would read as a broken page.
+    final short = MushafLines.ready && MushafLines.lineCount(page) < MushafLayout.slots;
+    final band = starts ? _Band(name: kSurahs[surah - 1]) : const SizedBox.shrink();
+    final basmala = starts && surah != 9 && surah != 1
+        ? _BasmalaBand(text: quran.basmala)
+        : const SizedBox.shrink();
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 6),
       child: Column(children: [
@@ -520,19 +533,48 @@ class MushafSheet extends StatelessWidget {
             Text(kSurahs[surah - 1], style: TextStyle(fontSize: 10.5, color: p.dim)),
           ]),
         ),
-        SizedBox(height: 40, child: starts ? _Band(name: kSurahs[surah - 1]) : const SizedBox.shrink()),
-        SizedBox(
-          height: 46,
-          child: starts && surah != 9 && surah != 1 ? _BasmalaBand(text: quran.basmala) : const SizedBox.shrink(),
-        ),
         Expanded(
           child: LayoutBuilder(builder: (context, box) {
+            if (!short) {
+              // A full page keeps the headroom the band would have taken, so
+              // fifteen lines never run into the strip or the bottom edge.
+              const reserve = 86.0;
+              final h = math.max(1.0, box.maxHeight - reserve);
+              final full = MushafLines.ready
+                  ? MushafLayout.fromLines(page, box.maxWidth, h)
+                  : MushafLayout.of(ayahs, box.maxWidth, h);
+              return Column(children: [
+                const SizedBox(height: reserve),
+                SizedBox(
+                  height: h,
+                  child: CustomPaint(
+                    painter: _MushafPainter(layout: full, text: p.text, orn: p.icon, paper: p.bg),
+                    size: Size(box.maxWidth, h),
+                  ),
+                ),
+              ]);
+            }
             final layout = MushafLines.ready
                 ? MushafLayout.fromLines(page, box.maxWidth, box.maxHeight)
                 : MushafLayout.of(ayahs, box.maxWidth, box.maxHeight);
-            return CustomPaint(
-              painter: _MushafPainter(layout: layout, text: p.text, orn: p.icon, paper: p.bg),
-              size: Size(box.maxWidth, box.maxHeight),
+            final blockH = layout.lines.isEmpty ? box.maxHeight : layout.lines.length * layout.lineH;
+            return Center(
+              child: Column(mainAxisSize: MainAxisSize.min, children: [
+                SizedBox(height: starts ? 40 : 0, child: band),
+                SizedBox(height: starts && surah != 9 && surah != 1 ? 46 : 0, child: basmala),
+                SizedBox(
+                  height: blockH,
+                  child: CustomPaint(
+                    painter: _MushafPainter(
+                      layout: layout.copyWith(top: 0),
+                      text: p.text,
+                      orn: p.icon,
+                      paper: p.bg,
+                    ),
+                    size: Size(box.maxWidth, blockH),
+                  ),
+                ),
+              ]),
             );
           }),
         ),
