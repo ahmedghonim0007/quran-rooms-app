@@ -1480,7 +1480,7 @@ class _ShellState extends State<Shell> {
               height: 66,
               child: Row(children: [
                 _navItem(p, 0, Icons.home_rounded, t('الرئيسية')),
-                _navItem(p, 1, Icons.headphones_rounded, t('صوتيات')),
+                _navItem(p, 1, Icons.headphones_rounded, t('القرآن الصوتي')),
                 _navItem(p, 2, Icons.play_circle_outline_rounded, t('ريلز')),
                 _navItem(p, 3, Icons.person_rounded, t('حسابي')),
               ]),
@@ -1522,7 +1522,6 @@ class HomePage extends StatefulWidget {
 
 class _HomePageState extends State<HomePage> {
   Track? last;
-  int plays = 0;
 
   @override
   void initState() {
@@ -1533,10 +1532,7 @@ class _HomePageState extends State<HomePage> {
   Future<void> _boot() async {
     final l = await PlayerState2.lastPlayed();
     if (!mounted) return;
-    setState(() {
-      last = l;
-      plays = prefs?.getInt('plays') ?? 0;
-    });
+    setState(() => last = l);
   }
 
   /// One home tile: the palette's own metal icon on a raised card, label under it.
@@ -1642,10 +1638,6 @@ class _HomePageState extends State<HomePage> {
               const SizedBox(width: 14),
               _tile(p, 'ibtihal', t('الابتهالات'), () => widget.goLib(1)),
             ]),
-          ),
-          Padding(
-            padding: const EdgeInsets.fromLTRB(24, 18, 24, 0),
-            child: Text(tt('تلاوات اتسمعت: $plays', 'Recitations listened: $plays'), style: TextStyle(fontSize: 10.5, color: p.dim)),
           ),
         ]),
       ),
@@ -2225,7 +2217,7 @@ class _LibraryPageState extends State<LibraryPage> with SingleTickerProviderStat
     return Backdrop(
       child: Column(children: [
         TopBar(
-          title: t('صوتيات'),
+          title: t('القرآن الصوتي'),
           sub: t('القرآن والأذان'),
           action: IconBox(icon: Icons.refresh_rounded, onTap: () => setState(() => future = loadQaris(force: true))),
         ),

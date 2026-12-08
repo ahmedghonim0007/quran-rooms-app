@@ -93,6 +93,7 @@ const Map<String, String> kEn = <String, String>{
   'الرئيسية': 'Home',
   'المكتبة': 'Library',
   'صوتيات': 'Audio',
+  'القرآن الصوتي': 'Quran audio',
   'ريلز': 'Reels',
   'حسابي': 'My account',
   '؟': '?',
