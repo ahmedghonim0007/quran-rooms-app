@@ -16,6 +16,7 @@ import 'i18n.dart';
 import 'main.dart' as app;
 import 'mushaf_pages.dart';
 import 'quran_text.dart';
+import 'tafsir.dart';
 import 'theme.dart';
 
 /// True while the reading page owns the whole screen: the app's nav bar and
@@ -2789,6 +2790,20 @@ class _AyahSheetState extends State<_AyahSheet> {
                 ),
               ),
               _divider(c),
+              _menuRow(
+                c,
+                t('التفسير الميسر'),
+                Icons.menu_book_rounded,
+                () {
+                  final nav = Navigator.of(context);
+                  nav.pop();
+                  nav.push(MaterialPageRoute(
+                    builder: (_) =>
+                        TafsirScreen(surah: _s, ayah: widget.ayah),
+                  ));
+                },
+              ),
+              _divider(c),
               _label(c, t('التكرار')),
               Row(
                 children: [
@@ -2898,6 +2913,40 @@ class _AyahSheetState extends State<_AyahSheet> {
       ),
     ),
   );
+
+  /// One line of the ayah menu: a quiet row in the app's own colours, with
+  /// the icon and the words on the same baseline.
+  Widget _menuRow(Pal c, String label, IconData icon, VoidCallback tap) =>
+      InkWell(
+        onTap: tap,
+        borderRadius: BorderRadius.circular(12),
+        child: Container(
+          padding: const EdgeInsets.fromLTRB(12, 11, 12, 11),
+          margin: const EdgeInsets.symmetric(vertical: 2),
+          decoration: BoxDecoration(
+            color: c.raised,
+            borderRadius: BorderRadius.circular(12),
+            border: Border.all(color: c.line(.10)),
+          ),
+          child: Row(
+            children: [
+              Icon(icon, size: 18, color: c.icon),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Text(
+                  label,
+                  style: TextStyle(
+                    fontSize: 13,
+                    fontWeight: FontWeight.w600,
+                    color: c.text,
+                  ),
+                ),
+              ),
+              Icon(Icons.chevron_left_rounded, size: 18, color: c.dim),
+            ],
+          ),
+        ),
+      );
 
   Widget _scope(Pal c, String label, bool on, VoidCallback tap) => InkWell(
     onTap: tap,

@@ -25,10 +25,11 @@ final List<Pal> kPalettes = [
   Pal(key: 'navy', name: t('كحلي وذهبي'), dark: true, bg: _c(0x070E18), surface: _c(0x0E1826), raised: _c(0x132133), text: _c(0xEAF0F7), text2: _c(0xC2D2E2), dim: _c(0x93A6BB), accent: _c(0xD9C08A), onAccent: _c(0x161006), icon: _c(0xE0C995)),
   Pal(key: 'violet', name: t('ليلي بنفسجي'), dark: true, bg: _c(0x120D1A), surface: _c(0x1B1426), raised: _c(0x241A33), text: _c(0xF2EAF8), text2: _c(0xD3C7E0), dim: _c(0xB3A3C6), accent: _c(0xE9B7C9), onAccent: _c(0x2A1020), icon: _c(0xEFC6D4)),
   Pal(key: 'charcoal', name: t('فحمي ونحاسي'), dark: true, bg: _c(0x14100E), surface: _c(0x1E1815), raised: _c(0x29201C), text: _c(0xF4EDE8), text2: _c(0xD6C8BE), dim: _c(0xB8A79C), accent: _c(0xD98E5F), onAccent: _c(0x2A1408), icon: _c(0xE2A077)),
-  Pal(key: 'ivory', name: t('عاجي وأخضر'), dark: false, bg: _c(0xFAF6EE), surface: _c(0xFFFFFF), raised: _c(0xF3EDE1), text: _c(0x14231C), text2: _c(0x3A4F45), dim: _c(0x4E6157), accent: _c(0x14543C), onAccent: _c(0xF7F1E4), icon: _c(0x14543C)),
+  Pal(key: 'ivory', name: t('عاجي وأخضر'), dark: false, bg: _c(0xF7F3EA), surface: _c(0xFEFCF7), raised: _c(0xEFE9DC), text: _c(0x1B2620), text2: _c(0x414C46), dim: _c(0x5B665F), accent: _c(0x245C46), onAccent: _c(0xFBF8F0), icon: _c(0x2C5F4A)),
   Pal(key: 'rose', name: t('وردي فاتح'), dark: false, bg: _c(0xFFF7F6), surface: _c(0xFFFFFF), raised: _c(0xFBE9E7), text: _c(0x2A1417), text2: _c(0x5E363D), dim: _c(0x7A4A52), accent: _c(0xA8385A), onAccent: _c(0xFFF7F6), icon: _c(0xA8385A)),
-  Pal(key: 'teal', name: t('فيروزي'), dark: false, bg: _c(0xF2FAF8), surface: _c(0xFFFFFF), raised: _c(0xE6F3EF), text: _c(0x0D2622), text2: _c(0x33544B), dim: _c(0x46685F), accent: _c(0x0F6B5C), onAccent: _c(0xF3FAF8), icon: _c(0x0F6B5C)),
-  Pal(key: 'mono', name: t('أبيض وأسود'), dark: false, bg: _c(0xFFFFFF), surface: _c(0xF7F7F4), raised: _c(0xEDEDE8), text: _c(0x0C0C0C), text2: _c(0x3A3A3A), dim: _c(0x5E5E5E), accent: _c(0x111111), onAccent: _c(0xFFFFFF), icon: _c(0x1A1A1A)),
+  Pal(key: 'teal', name: t('فيروزي'), dark: false, bg: _c(0xF4F7F6), surface: _c(0xFDFEFD), raised: _c(0xE9EFED), text: _c(0x1A2422), text2: _c(0x3F4A47), dim: _c(0x59645F), accent: _c(0x2E5F55), onAccent: _c(0xF7FAF9), icon: _c(0x33685C)),
+  Pal(key: 'sand', name: t('رملي هادئ'), dark: false, bg: _c(0xF6F1E7), surface: _c(0xFFFDF8), raised: _c(0xEDE6D8), text: _c(0x2A2419), text2: _c(0x4E4636), dim: _c(0x6B6252), accent: _c(0x6B5B3E), onAccent: _c(0xFBF7EE), icon: _c(0x6B5B3E)),
+  Pal(key: 'mono', name: t('أبيض وأسود'), dark: false, bg: _c(0xFCFCFA), surface: _c(0xFFFFFF), raised: _c(0xF0F0EB), text: _c(0x1C1C1A), text2: _c(0x3E3E3A), dim: _c(0x5C5C57), accent: _c(0x33332F), onAccent: _c(0xFCFCFA), icon: _c(0x3A3A35)),
 ];
 
 ThemeData buildTheme(Pal p) {
