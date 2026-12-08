@@ -66,6 +66,11 @@ void main() {
       await tester.pump(const Duration(milliseconds: 40));
     }
     expect(find.byType(ListView), findsOneWidget, reason: 'the pages run down the screen');
+    final lv = tester.widget<ListView>(find.byType(ListView));
+    final del = lv.childrenDelegate as SliverChildBuilderDelegate;
+    // ignore: avoid_print
+    print('VERT pages in the column: ${del.childCount} (al-Baqara runs 2..49)');
+    expect(del.childCount, 48, reason: 'the column stops at the end of the surah');
 
     Future<void> shot(int n) async {
       final png = await tester.runAsync(() async {

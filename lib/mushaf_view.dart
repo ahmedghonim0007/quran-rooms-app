@@ -2303,6 +2303,11 @@ class _MushafTabState extends State<MushafTab> {
   double? _vExtent;
   bool _vNeedJump = false;
 
+  /// The first page of the surah the column is showing. The column runs from
+  /// here to the page its last ayah is on and stops, the way he asked: down to
+  /// the end of the surah and no further.
+  int _vFirst = 1;
+
   /// True when the pages run down the screen instead of turning sideways.
   bool vertical = false;
   bool loading = true;
@@ -2542,8 +2547,9 @@ class _MushafTabState extends State<MushafTab> {
     if (vertical) {
       final e = _vExtent;
       if (e != null && _vctl.hasClients) {
+        final first = _surahFirstPage(t);
         _vctl.jumpTo(
-          ((t - 1) * e).clamp(0.0, _vctl.position.maxScrollExtent),
+          ((t - first) * e).clamp(0.0, _vctl.position.maxScrollExtent),
         );
       }
     } else {
@@ -2573,7 +2579,8 @@ class _MushafTabState extends State<MushafTab> {
         final e = _vExtent;
         if (e != null && _vctl.hasClients) {
           _vctl.jumpTo(
-            ((page - 1) * e).clamp(0.0, _vctl.position.maxScrollExtent),
+            ((page - _surahFirstPage(page)) * e)
+                .clamp(0.0, _vctl.position.maxScrollExtent),
           );
         }
       } else if (pc != null && pc!.hasClients) {
@@ -2582,12 +2589,28 @@ class _MushafTabState extends State<MushafTab> {
     });
   }
 
+  /// The pages the surah he is on occupies: where it starts, and the page its
+  /// last ayah is on.
+  int _surahFirstPage(int at) {
+    final q = quran!;
+    return q.pageOf(q.surahOfPage(at), 1);
+  }
+
+  int _surahLastPage(int at) {
+    final q = quran!;
+    final s = q.surahOfPage(at);
+    return q.pageOf(s, q.ayahCount(s));
+  }
+
   /// The continuous reader: the same page widget, one under the next in order.
   /// Every page is given the height of the viewport, which is the box it is set
   /// to when the pages turn sideways, so the page itself - its frame, its
   /// rosettes, the ring on an armed range - is identical in both modes.
   Widget _verticalReader(String? sounding) {
     final q = quran!;
+    final first = _surahFirstPage(page);
+    final last = _surahLastPage(page);
+    _vFirst = first;
     return LayoutBuilder(
       builder: (context, box) {
         _vExtent = box.maxHeight;
@@ -2596,7 +2619,7 @@ class _MushafTabState extends State<MushafTab> {
           WidgetsBinding.instance.addPostFrameCallback((_) {
             if (!mounted || !_vctl.hasClients) return;
             _vctl.jumpTo(
-              ((page - 1) * box.maxHeight)
+              ((page - first) * box.maxHeight)
                   .clamp(0.0, _vctl.position.maxScrollExtent),
             );
           });
@@ -2607,15 +2630,17 @@ class _MushafTabState extends State<MushafTab> {
           // same, so the mushaf never stretches under the finger.
           physics: const ClampingScrollPhysics(),
           itemExtent: box.maxHeight,
-          itemCount: kPageCount,
+          // The surah only: the column starts on its first page and stops on
+          // the page its last ayah is on.
+          itemCount: (last - first + 1).clamp(1, kPageCount),
           cacheExtent: box.maxHeight,
           itemBuilder: (_, i) => MushafSheet(
-            page: i + 1,
+            page: first + i,
             quran: q,
             showFrame: false,
             highlight: sounding,
-            marks: _marksOn(i + 1),
-            range: _rangeRefs(i + 1),
+            marks: _marksOn(first + i),
+            range: _rangeRefs(first + i),
             rangeEnds: _rangeEnds(),
             playAt: _voice,
             onAyahLongPress: _openAyah,
@@ -2629,7 +2654,7 @@ class _MushafTabState extends State<MushafTab> {
   void _onVerticalScroll() {
     final e = _vExtent;
     if (e == null || e <= 0 || !_vctl.hasClients) return;
-    final i = (_vctl.offset / e).round() + 1;
+    final i = _vFirst + (_vctl.offset / e).round();
     if (i < 1 || i > kPageCount || i == page) return;
     setState(() => page = i);
     _savePage(i);
