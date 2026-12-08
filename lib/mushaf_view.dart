@@ -296,11 +296,17 @@ class MushafLayout {
     required this.top,
     required this.width,
     required this.margin,
+    this.cacheKey = '',
     this.opening = false,
   });
 
   final List<_Line> lines;
   final double size, gap, rosette, lineH, top, width, margin;
+
+  /// Identifies this page's measured layout: page, width, height and slots.
+  /// The shaped word painters are cached under it, so a page measured once is
+  /// never shaped again.
+  final String cacheKey;
 
   /// True for the two opening pages, which are set to their own measure.
   final bool opening;
@@ -314,9 +320,18 @@ class MushafLayout {
     top: top ?? this.top,
     width: width,
     margin: margin,
+    cacheKey: cacheKey,
+    opening: opening,
   );
 
   static const int slots = 15;
+
+  /// How many pages have actually been measured, cache misses only. Read by
+  /// the turn test.
+  static int measured = 0;
+
+  /// How many pages have had their words shaped. Read by the turn test.
+  static int shaped = 0;
 
   static final Map<String, MushafLayout> _cache = {};
 
@@ -389,6 +404,7 @@ class MushafLayout {
     double width,
     double height, {
     int? slots,
+    Color? wordColour,
   }) {
     if (_warmScheduled.contains(page)) return;
     _warmScheduled.add(page);
@@ -396,10 +412,15 @@ class MushafLayout {
       for (final p in [page + 1, page - 1]) {
         if (p < 1 || p > 611) continue;
         final k = _key(p, width, height, slots);
-        if (_pageCache.containsKey(k)) continue;
         // Idle work: it must never land inside a frame that is being drawn.
         SchedulerBinding.instance.scheduleTask(() {
-          warm(p, width, height, slots: slots);
+          if (!_pageCache.containsKey(k)) warm(p, width, height, slots: slots);
+          // The neighbour's shaped words too, so the turn that arrives there
+          // paints from the cache instead of shaping inside the gesture.
+          final l = _pageCache[k];
+          if (l != null && wordColour != null) {
+            _MushafPainter.wordsFor(l, wordColour);
+          }
         }, Priority.idle);
       }
     });
@@ -424,6 +445,7 @@ class MushafLayout {
     final k = _key(page, width, height, slots);
     final hit = _pageCache[k];
     if (hit != null) return hit;
+    measured++;
     final made = _fromLines(page, width, height, slots: slots);
     _pageCache[k] = made;
     // Six pages of slack: the one being read, its two neighbours, and room to
@@ -550,6 +572,7 @@ class MushafLayout {
       top: top,
       width: w,
       margin: margin,
+      cacheKey: _key(page, width, height, slots),
       opening: opening,
     );
   }
@@ -790,9 +813,20 @@ class _MushafPainter extends CustomPainter {
 
   final Color accent;
 
-  /// One painter per word, built once with the palette's colour, so turning a
-  /// page never re-shapes the text.
-  late final List<List<TextPainter>> _tps = [
+  /// One painter per word, shaped once per page, size and colour and then
+  /// kept, so turning to a page that has been seen is a paint rather than a
+  /// re-shape. The cache is keyed by the layout's own key, which carries the
+  /// page, its width, its height and its slots.
+  static final Map<String, List<List<TextPainter>>> _wordCache =
+      <String, List<List<TextPainter>>>{};
+
+  static List<List<TextPainter>> wordsFor(MushafLayout layout, Color colour) {
+    final key = '${layout.cacheKey}|${layout.size.toStringAsFixed(2)}|'
+        '${colour.toARGB32()}';
+    final hit = _wordCache[key];
+    if (hit != null) return hit;
+    MushafLayout.shaped++;
+    final made = <List<TextPainter>>[
     for (final line in layout.lines)
       [
         for (final t in line.toks)
@@ -804,7 +838,7 @@ class _MushafPainter extends CustomPainter {
                       fontFamily: kMushafFont,
                       fontSize: layout.size,
                       height: 1.0,
-                      color: text,
+                      color: colour,
                     ),
                   ),
                   textDirection: TextDirection.rtl,
@@ -814,6 +848,16 @@ class _MushafPainter extends CustomPainter {
               : TextPainter(text: const TextSpan(text: '')),
       ],
   ];
+    _wordCache[key] = made;
+    // Eight pages of slack: the page being read, its two neighbours, and room
+    // to keep turns in both directions reversible.
+    while (_wordCache.length > 8) {
+      _wordCache.remove(_wordCache.keys.first);
+    }
+    return made;
+  }
+
+  late final List<List<TextPainter>> _tps = wordsFor(layout, text);
 
   /// The printed Madani page carries five marks on this word - the two dots of
   /// the ق, the fatha and the two tanween marks - and no small low meem, though
@@ -1297,6 +1341,10 @@ class _FramePainter extends CustomPainter {
 /// One page of the mushaf: the strip, the surah band and basmala when a surah
 /// opens here, then the text block.
 class MushafSheet extends StatelessWidget {
+  /// How many times a page widget has been built. Read by the turn test, so a
+  /// page turn can be shown to build nothing once the gesture has ended.
+  static int builds = 0;
+
   const MushafSheet({
     super.key,
     required this.page,
@@ -1333,6 +1381,7 @@ class MushafSheet extends StatelessWidget {
   );
 
   Widget _build(BuildContext context) {
+    MushafSheet.builds++;
     final p = context.p;
     final ayahs = quran.page(page);
     final surah = ayahs.isEmpty ? 1 : ayahs.first.surah;
@@ -1451,6 +1500,7 @@ class MushafSheet extends StatelessWidget {
                   box.maxWidth,
                   textH,
                   slots: math.max(1, slotCount - leadSlots),
+                  wordColour: p.text,
                 );
                 // The print fills the sheet. On the two opening pages the block
                 // is short, and he wants it centred in the frame with the same
@@ -1742,6 +1792,43 @@ class _BasmalaRun extends CustomPainter {
   @override
   bool shouldRepaint(_BasmalaRun o) =>
       o.text != text || o.size != size || o.color != color || o.fraction != fraction;
+}
+
+/// A page that snaps over and stops.
+///
+/// PageScrollPhysics settles on a slightly underdamped spring, so after the
+/// finger lifts the page keeps drifting and rocks back into place: under the
+/// hand that reads as rubbery rather than as a page turning. This keeps the
+/// page Flutter would have chosen and settles onto it with a stiff, critically
+/// damped spring instead, so the page arrives and stays there.
+class _SnapPhysics extends PageScrollPhysics {
+  const _SnapPhysics({super.parent});
+
+  @override
+  Simulation? createBallisticSimulation(ScrollMetrics position, double velocity) {
+    final base = super.createBallisticSimulation(position, velocity);
+    if (base == null) return null;
+    // Where the page physics was heading. Ten seconds is far past the settle of
+    // any page spring, so this is the resting pixel.
+    final end = base.x(10.0);
+    final tol = toleranceFor(position);
+    if (!end.isFinite || (end - position.pixels).abs() < tol.distance) {
+      return null;
+    }
+    return ScrollSpringSimulation(
+      // Critically damped: no overshoot, no rock back. Stiff, so the turn is
+      // over in about a tenth of a second rather than a long glide.
+      SpringDescription.withDampingRatio(
+        mass: 0.5,
+        stiffness: 900.0,
+        ratio: 1.0,
+      ),
+      position.pixels,
+      end,
+      velocity,
+      tolerance: tol,
+    );
+  }
 }
 
 /// The reader's bar: what is playing, play, and the next surah.
@@ -2475,8 +2562,20 @@ class _MushafTabState extends State<MushafTab> {
                   child: ValueListenableBuilder<String?>(
                     valueListenable: _sounding,
                     builder: (_, sounding, __) {
-                      return PageView.builder(
+                      return ScrollConfiguration(
+                        // Android 12 and later stretch the content itself under
+                        // the finger when it is pulled past its end. That is the
+                        // elastic pull he described; it is turned off for the
+                        // mushaf, along with the scrollbars.
+                        behavior: ScrollConfiguration.of(context).copyWith(
+                          overscroll: false,
+                          scrollbars: false,
+                        ),
+                        child: PageView.builder(
                         controller: pc,
+                        physics: const _SnapPhysics(
+                          parent: ClampingScrollPhysics(),
+                        ),
                         // Build and lay out the neighbouring page while the
                         // reader is still on this one, so a turn is a paint
                         // rather than a measure of a page that has never been
@@ -2497,6 +2596,7 @@ class _MushafTabState extends State<MushafTab> {
                           playAt: _voice,
                           onAyahLongPress: _openAyah,
                         ),
+                      ),
                       );
                     },
                   ),
