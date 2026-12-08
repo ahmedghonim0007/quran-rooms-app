@@ -33,10 +33,15 @@ void main() {
     await tester.pump(const Duration(milliseconds: 200));
     expect(find.text('ابحث عن قارئ'), findsOneWidget);
 
+    // A filter typed on one tab must not survive into the next one.
+    await tester.enterText(find.byType(TextField), 'طوبار');
+    await tester.pump(const Duration(milliseconds: 100));
+
     await tester.tap(find.text('الابتهالات'));
     await tester.pump(const Duration(milliseconds: 400));
     expect(find.text('ابحث عن منشد'), findsOneWidget);
     expect(find.text('ابحث عن قارئ'), findsNothing);
+    expect(tester.widget<TextField>(find.byType(TextField)).controller!.text, isEmpty);
 
     await tester.tap(find.text('الأذان'));
     await tester.pump(const Duration(milliseconds: 400));

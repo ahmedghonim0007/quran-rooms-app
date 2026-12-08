@@ -2148,10 +2148,24 @@ class LibraryPage extends StatefulWidget {
 class _LibraryPageState extends State<LibraryPage> with SingleTickerProviderStateMixin {
   late final TabController tc = TabController(length: 3, vsync: this, initialIndex: int.tryParse(Uri.base.queryParameters['li'] ?? '') ?? 0);
   String q = '';
+  final _qCtl = TextEditingController();
   late Future<List<Qari>> future = loadQaris();
 
   @override
+  void initState() {
+    super.initState();
+    // The same field filters three different name lists, so a filter typed on
+    // one tab would empty the next one. Clear it when the tab changes.
+    tc.addListener(() {
+      if (_qCtl.text.isEmpty) return;
+      _qCtl.clear();
+      setState(() => q = '');
+    });
+  }
+
+  @override
   void dispose() {
+    _qCtl.dispose();
     tc.dispose();
     super.dispose();
   }
@@ -2171,6 +2185,7 @@ class _LibraryPageState extends State<LibraryPage> with SingleTickerProviderStat
           builder: (_, __) => Padding(
           padding: const EdgeInsets.symmetric(horizontal: 16),
           child: TextField(
+            controller: _qCtl,
             onChanged: (v) => setState(() => q = v.trim()),
             style: TextStyle(color: p.text, fontSize: 12.5),
             decoration: InputDecoration(
