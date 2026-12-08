@@ -54,6 +54,16 @@ android {
         }
     }
 
+    // Telegram caps a document at 50 MB, and the arm64-only build only fits
+    // under that with the native libraries deflated inside the apk. Android
+    // extracts them on install, so nothing about the app changes. The universal
+    // build keeps the default (stored, page aligned) packaging.
+    packaging {
+        jniLibs {
+            useLegacyPackaging = (project.findProperty("legacyLibs") == "true")
+        }
+    }
+
     buildTypes {
         release {
             signingConfig = signingConfigs.getByName("release")

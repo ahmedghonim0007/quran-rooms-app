@@ -47,8 +47,10 @@ jobs:
           flutter build apk --release --no-tree-shake-icons --target-platform android-arm,android-arm64
           cp build/app/outputs/flutter-apk/app-release.apk /tmp/app-universal.apk
           # the same build again for a 64-bit phone only: half the download, and
-          # one less thing to go wrong on a phone installing over mobile data
-          flutter build apk --release --no-tree-shake-icons --target-platform android-arm64
+          # one less thing to go wrong on a phone installing over mobile data.
+          # Native libraries are deflated here so the file fits under Telegram's
+          # 50 MB document cap; Android extracts them on install.
+          ORG_GRADLE_PROJECT_legacyLibs=true flutter build apk --release --no-tree-shake-icons --target-platform android-arm64
           cp build/app/outputs/flutter-apk/app-release.apk /tmp/app-arm64only.apk
           cp /tmp/app-universal.apk build/app/outputs/flutter-apk/app-release.apk
       - name: verify intent filters in the shipped apk
