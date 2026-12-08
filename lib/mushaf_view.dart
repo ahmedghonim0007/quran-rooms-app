@@ -93,25 +93,18 @@ class MushafLayout {
     }
     // The type is set per page so the block fills the frame, the way a printed
     // mushaf does: grow the size while the page still fits its fifteen lines.
-    final maxLineH = height / slots;
     var size = w * 0.030;
     var lines = _break(toks, w, size, size * 0.22, size * 1.5);
-    for (var s = size; s <= maxLineH * 0.86; s += w * 0.0016) {
+    // Grow the type until the page either runs out of its fifteen lines or the
+    // glyphs no longer fit the height those lines have to cover. A short page
+    // therefore ends up with fewer, taller lines that still fill the frame.
+    for (var s = size; s <= height * 0.5; s += w * 0.0016) {
       final t = _break(toks, w, s, s * 0.22, s * 1.5);
+      if (t.isEmpty) continue;
       if (t.length > slots) break;
+      if (s > height / t.length * 0.50) break;
       size = s;
       lines = t;
-    }
-    // A short page cannot reach fifteen lines, so let the type grow into the
-    // height its few lines have to cover rather than sitting in a band on top.
-    if (lines.isNotEmpty && lines.length < slots) {
-      final cap = math.min(maxLineH * 0.86 * slots / lines.length, maxLineH * 2.4);
-      for (var s = size; s <= cap; s += w * 0.0016) {
-        final t = _break(toks, w, s, s * 0.22, s * 1.5);
-        if (t.length > lines.length) break;
-        size = s;
-        lines = t;
-      }
     }
     final gap = size * 0.22;
     final rosette = size * 1.5;
