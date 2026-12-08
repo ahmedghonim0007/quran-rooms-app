@@ -2535,15 +2535,23 @@ class _AyahSheetState extends State<_AyahSheet> {
                         setState(() => repeat = n);
                       }),
                     ),
-                  const Spacer(),
+                ],
+              ),
+              const SizedBox(height: 8),
+              // The page-repeat switch gets its own line: five repeat chips
+              // plus a switch plus a label overflow a 393-wide phone.
+              Row(
+                children: [
                   _toggle(c, pageRepeat, (v) => setState(() {
                     pageRepeat = v;
                     if (v) repeat = 1;
                   })),
-                  const SizedBox(width: 6),
-                  Text(
-                    t('تكرار الصفحة'),
-                    style: TextStyle(fontSize: 11.5, color: c.text),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: Text(
+                      t('تكرار الصفحة'),
+                      style: TextStyle(fontSize: 11.5, color: c.text),
+                    ),
                   ),
                 ],
               ),
