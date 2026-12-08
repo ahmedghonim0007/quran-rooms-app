@@ -764,7 +764,7 @@ class MushafSheet extends StatelessWidget {
     final ayahs = quran.page(page);
     final surah = ayahs.isEmpty ? 1 : ayahs.first.surah;
     final starts = ayahs.isNotEmpty && ayahs.first.number == 1;
-    final band = starts ? _Band(name: kSurahs[surah - 1]) : const SizedBox.shrink();
+    final band = starts ? _Band(name: kSurahsVowelled[surah - 1]) : const SizedBox.shrink();
     final basmala = _BasmalaBand(text: quran.basmala);
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 6),
@@ -858,7 +858,7 @@ class _Band extends StatelessWidget {
                 // the box alone leaves the name sitting under the bar's middle.
                 // The name is lifted by this much to centre its ink instead.
                 child: Transform.translate(
-                  offset: const Offset(0, -5),
+                  offset: const Offset(0, -8),
                   child: Text(
                     'سُورَةُ $name',
                     maxLines: 1,
@@ -1124,7 +1124,7 @@ class _MushafTabState extends State<MushafTab> {
                 itemBuilder: (_, i) {
                   return ListTile(
                     dense: true,
-                    title: Text('سورة ${kSurahs[i]}', textDirection: TextDirection.rtl, style: TextStyle(fontSize: 14, color: c.text)),
+                    title: Text('سُورَةُ ${kSurahsVowelled[i]}', textDirection: TextDirection.rtl, style: TextStyle(fontSize: 14, color: c.text)),
                     trailing: Text(arDigits(kSurahPage[i]), style: TextStyle(fontSize: 12, color: c.dim)),
                     onTap: () => Navigator.pop(ctx, kSurahPage[i]),
                   );
@@ -1186,7 +1186,7 @@ class _MushafTabState extends State<MushafTab> {
           Text(isArabic ? 'الجزء ${arDigits(kPageJuz[page - 1])}' : 'Juz ${kPageJuz[page - 1]}',
               style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: p.icon)),
           const Spacer(),
-          Text(kSurahs[q.surahOfPage(page) - 1],
+          Text(kSurahsVowelled[q.surahOfPage(page) - 1],
               style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: p.icon)),
         ]),
       ),
