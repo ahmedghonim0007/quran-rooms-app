@@ -1452,6 +1452,21 @@ class MushafSheet extends StatelessWidget {
                   textH,
                   slots: math.max(1, slotCount - leadSlots),
                 );
+                // The print fills the sheet. On the two opening pages the block
+                // is short, and he wants it centred in the frame with the same
+                // air above the first line as below the last, not hanging under
+                // the band. Nothing else moves: the type size and the leading
+                // come from textH, which is unchanged.
+                var openingShift = 0.0;
+                if (page <= 2 && layout.lines.isNotEmpty) {
+                  var lastSlot = 0;
+                  for (final l in layout.lines) {
+                    if (l.slot > lastSlot) lastSlot = l.slot;
+                  }
+                  final blockH = basmalaH + (lastSlot + 1) * layout.lineH;
+                  final avail = textH + basmalaH;
+                  if (avail > blockH) openingShift = (avail - blockH) / 2 - 22.0;
+                }
                 return Column(
                   children: [
                     if (showBand)
@@ -1461,7 +1476,9 @@ class MushafSheet extends StatelessWidget {
                       ),
                     Expanded(
                       child: framed(
-                  Column(
+                  Transform.translate(
+                    offset: Offset(0, openingShift),
+                    child: Column(
                     children: [
                       // A hair of margin so the bar starts just under the frame's own
                       // rule; the bar itself fills the rest of the header area.
@@ -1505,6 +1522,7 @@ class MushafSheet extends StatelessWidget {
                         ),
                       ),
                     ],
+                  ),
                   ),
                       ),
                     ),
