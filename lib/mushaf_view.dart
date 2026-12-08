@@ -112,6 +112,7 @@ class MushafLines {
   /// printed mushaf does with its first pages.
 
 
+
   static double sizeForPage(int page, double width, double gapFactor, double rosetteFactor) {
     final std = standard(width, gapFactor, rosetteFactor);
     final src = _data?[page];
@@ -431,7 +432,9 @@ class _MushafPainter extends CustomPainter {
       final need = gaps > 0 ? (L.width - line.natural) / gaps : 0.0;
       // A line that would need more than this to reach the left margin is a
       // short closing line: centre it instead of tearing its words apart.
-      final centred = gaps > 0 && need > L.size * 1.6;
+      // One cap for every line on every page: a line that would need more than
+      // this much gap is centred, never torn to the margins.
+      final centred = gaps > 0 && need > L.size * 1.45;
       final extra =
           gaps > 0 && !centred ? need.clamp(-L.size * 0.12, L.size * 1.45) : 0.0;
       var x = centred
