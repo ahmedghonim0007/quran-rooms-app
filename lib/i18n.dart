@@ -200,4 +200,8 @@ const Map<String, String> kEn = <String, String>{
   'اللغة': 'Language',
   'لغة واجهة التطبيق': 'App language',
   'دوّر على اللغة...': 'Search for a language…',
+  'ابحث عن منشد': 'Search for a munshed',
+  'ابحث عن مؤذن': 'Search for a muezzin',
+  'ابحث في ابتهالات {n}': 'Search in the ibtihal of {n}',
+  'ابحث في تلاوات {n}': 'Search in the recitations of {n}',
 };

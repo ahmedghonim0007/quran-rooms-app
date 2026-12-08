@@ -2190,8 +2190,8 @@ class _LibraryPageState extends State<LibraryPage> with SingleTickerProviderStat
             style: TextStyle(color: p.text, fontSize: 12.5),
             decoration: InputDecoration(
               hintText: switch (tc.index) {
-                1 => tt('ابحث عن منشد', 'Search for a munshed'),
-                2 => tt('ابحث عن مؤذن', 'Search for a muezzin'),
+                1 => t('ابحث عن منشد'),
+                2 => t('ابحث عن مؤذن'),
                 _ => t('ابحث عن قارئ'),
               },
               hintStyle: TextStyle(color: p.dim),
@@ -2358,9 +2358,10 @@ class _TrackListPageState extends State<TrackListPage> {
               onChanged: (v) => setState(() => q = v.trim()),
               style: TextStyle(color: p.text, fontSize: 12.5),
               decoration: InputDecoration(
-                hintText: widget.unit == t('تلاوة')
-                    ? tt('ابحث في تلاوات ${widget.title}', 'Search in ${widget.title} recitations')
-                    : tt('ابحث في ابتهالات ${widget.title}', 'Search in ${widget.title} ibtihal'),
+                hintText: (widget.unit == t('تلاوة')
+                        ? t('ابحث في تلاوات {n}')
+                        : t('ابحث في ابتهالات {n}'))
+                    .replaceAll('{n}', widget.title),
                 hintStyle: TextStyle(color: p.dim),
                 prefixIcon: Icon(Icons.search_rounded, color: p.icon, size: 18),
                 filled: true,

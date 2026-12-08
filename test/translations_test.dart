@@ -30,4 +30,13 @@ void main() {
     gLang = 'ar';
     expect(t('بياناتك'), 'بياناتك');
   });
+
+  test('the search hints are translated, name included', () {
+    gLang = 'tr';
+    expect(t('ابحث عن منشد'), 'Bir münşit ara');
+    expect(t('ابحث عن مؤذن'), 'Bir müezzin ara');
+    expect(t('ابحث في ابتهالات {n}').replaceAll('{n}', 'Tabar'), 'Tabar ibtihallerinde ara');
+    gLang = 'ar';
+    expect(t('ابحث عن منشد'), 'ابحث عن منشد');
+  });
 }
