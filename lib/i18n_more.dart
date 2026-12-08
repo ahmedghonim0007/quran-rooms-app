@@ -164,6 +164,8 @@ const Map<String, Map<String, String>> kMore = <String, Map<String, String>>{
     'Your account and data are permanently deleted after 30 days.\n\nIf you sign in again during that time, you\'ll be offered the option to restore your account.\n\nAfter 30 days there\'s no going back, and your data can\'t be recovered.': 'Hesabınız ve verileriniz 30 gün sonra kalıcı olarak silinir.\n\nBu süre içinde tekrar giriş yaparsanız hesabınızı geri yükleme seçeneği sunulur.\n\n30 gün sonra geri dönüş yok ve verileriniz kurtarılamaz.',
   },
   'tyv': <String, String>{
+    'Continuous scrolling': 'Тохтатпайн эргилдери',
+    'Turn pages sideways': 'Арыннарны хажыынче эргилдери',
     'Fullscreen': 'Полный экран',
     'Auto-scroll': 'Автопрокрутка',
     'Download': 'Скачать',
@@ -312,6 +314,8 @@ const Map<String, Map<String, String>> kMore = <String, Map<String, String>>{
     'Your account and data are permanently deleted after 30 days.\n\nIf you sign in again during that time, you\'ll be offered the option to restore your account.\n\nAfter 30 days there\'s no going back, and your data can\'t be recovered.': 'Аккаунтыгыз болгаш мәгълүматларыгыз 30 көннән соң бөтенләй бетерелә.\\\\n\\\\nӘгәр бу вакыт эчендә яңадан керсәгез, аккаунтны торгызу тәкъдим ителәчәк.\\\\n\\\\n30 көннән соң кире юл чок, мәгълүматларны торгызып булмый.',
   },
   'sah': <String, String>{
+    'Continuous scrolling': 'Тохтобот эргитии',
+    'Turn pages sideways': 'Сирэйдэри ойоҕос өттүгэр эргитии',
     'Fullscreen': 'Полный экран',
     'Auto-scroll': 'Автопрокрутка',
     'Download': 'Хачай',
@@ -460,6 +464,8 @@ const Map<String, Map<String, String>> kMore = <String, Map<String, String>>{
     'Your account and data are permanently deleted after 30 days.\n\nIf you sign in again during that time, you\'ll be offered the option to restore your account.\n\nAfter 30 days there\'s no going back, and your data can\'t be recovered.': 'Аккаунтыгыз уонна мәгълүматларыгыз 30 көннән соң бөтенләй бетерелә.\\\\n\\\\nӘгәр бу вакыт эчендә яңадан керсәгез, аккаунтны торгызу тәкъдим ителәчәк.\\\\n\\\\n30 көннән соң кире юл суох, мәгълүматларны торгызып булмый.',
   },
   'lbe': <String, String>{
+    'Continuous scrolling': 'Непрерывная прокрутка',
+    'Turn pages sideways': 'Листать страницы вбок',
     'Fullscreen': 'Полный экран',
     'Auto-scroll': 'Автопрокрутка',
     'Download': 'Скачать',
@@ -608,6 +614,8 @@ const Map<String, Map<String, String>> kMore = <String, Map<String, String>>{
     'Your account and data are permanently deleted after 30 days.\n\nIf you sign in again during that time, you\'ll be offered the option to restore your account.\n\nAfter 30 days there\'s no going back, and your data can\'t be recovered.': 'Аккаунтугъуз ва маълуматларыгъыз 30 гюнден сонъ бутонлей тюшюрюле.\\\\n\\\\nБу вахыт ичинде янгыдан гирсенъиз, аккаунтну къайтарыв теклиф этиле.\\\\n\\\\n30 гюнден сонъ къайтарыв ёл ёкъ, маълуматлар къайтарылмай.',
   },
   'nog': <String, String>{
+    'Continuous scrolling': 'Үзликсиз айландырув',
+    'Turn pages sideways': 'Бетлерди янга бурув',
     'Fullscreen': 'Полный экран',
     'Auto-scroll': 'Автопрокрутка',
     'Download': 'Скачать',
@@ -756,6 +764,8 @@ const Map<String, Map<String, String>> kMore = <String, Map<String, String>>{
     'Your account and data are permanently deleted after 30 days.\n\nIf you sign in again during that time, you\'ll be offered the option to restore your account.\n\nAfter 30 days there\'s no going back, and your data can\'t be recovered.': 'Аккаунтугъуз ва маълуматларыгъыз 30 гюнден сонъ бутонлей тюшюрюле.\\\\n\\\\nБу вахыт ичинде янгыдан гирсенъиз, аккаунтну кайтарув теклиф этиле.\\\\n\\\\n30 гюнден сонъ кайтарув ёл ёкъ, маълуматлар къайтарылмай.',
   },
   'krc': <String, String>{
+    'Continuous scrolling': 'Тохтаусуз айландырыу',
+    'Turn pages sideways': 'Бетлени жанына буруу',
     'Fullscreen': 'Полный экран',
     'Auto-scroll': 'Автопрокрутка',
     'Download': 'Скачать',
@@ -904,6 +914,8 @@ const Map<String, Map<String, String>> kMore = <String, Map<String, String>>{
     'Your account and data are permanently deleted after 30 days.\n\nIf you sign in again during that time, you\'ll be offered the option to restore your account.\n\nAfter 30 days there\'s no going back, and your data can\'t be recovered.': 'Аккаунтугъуз эм белгилеригиз 30 кюнден сора тюзетилир.\\n\\nБу болджалда джангыдан кирсениз, аккаунтугъузну ызына къайтарыргъа онг барды.\\n\\n30 кюнден сора ызына къайтарыргъа джол джокъду, белгилеригизни ызына къайтарыргъа онг джокъду.',
   },
   'kbd': <String, String>{
+    'Continuous scrolling': 'Непрерывная прокрутка',
+    'Turn pages sideways': 'Листать страницы вбок',
     'Fullscreen': 'Полный экран',
     'Auto-scroll': 'Автопрокрутка',
     'Download': 'Скачать',
@@ -1052,6 +1064,8 @@ const Map<String, Map<String, String>> kMore = <String, Map<String, String>>{
     'Your account and data are permanently deleted after 30 days.\n\nIf you sign in again during that time, you\'ll be offered the option to restore your account.\n\nAfter 30 days there\'s no going back, and your data can\'t be recovered.': 'Уи аккаунтыррэ уи дамыгъэхэррэ махуэ 30-кӀэ иужькӀэ зэгъэзэхуащ.\\n\\nМы зэманым кӀуэри кӀэуэ зэхыхьэмэ, уи аккаунтыр къэгъэзэжыныр хуэщӀащ.\\n\\nМахуэ 30-кӀэ иужькӀэ къэгъэзэжыныр щыӀэкъым, уи дамыгъэхэр къэгъэзэжыныр хуэмыщӀыжыр.',
   },
   'gag': <String, String>{
+    'Continuous scrolling': 'Durmadan kaydırma',
+    'Turn pages sideways': 'Sayfaları yana çevir',
     'Fullscreen': 'Tam ekran',
     'Auto-scroll': 'Avtomatik kaydırma',
     'Download': 'İndir',
@@ -1200,6 +1214,8 @@ const Map<String, Map<String, String>> kMore = <String, Map<String, String>>{
     'Your account and data are permanently deleted after 30 days.\n\nIf you sign in again during that time, you\'ll be offered the option to restore your account.\n\nAfter 30 days there\'s no going back, and your data can\'t be recovered.': 'Hesabınız hem belirtileriniz 30 gündän sora düzenir.\\n\\nBu süredä yenidän girärsäniz, hesabınızı geri almaa imek var.\\n\\n30 gündän sora geri almaa yol yok, belirtilerinizi geri almaa imek yok.',
   },
   'crh': <String, String>{
+    'Continuous scrolling': 'Tohtamay aylandırma',
+    'Turn pages sideways': 'Sahifelerni yanğa çevirme',
     'Fullscreen': 'Tam ekran',
     'Auto-scroll': 'Avtomatik kaydırma',
     'Download': 'İndir',
@@ -1348,6 +1364,8 @@ const Map<String, Map<String, String>> kMore = <String, Map<String, String>>{
     'Your account and data are permanently deleted after 30 days.\n\nIf you sign in again during that time, you\'ll be offered the option to restore your account.\n\nAfter 30 days there\'s no going back, and your data can\'t be recovered.': 'Эсабынъыз ве бельгилеринъиз 30 куньден сонъ тертипке кетирилир.\\n\\nБу муддетте янъыдан кирсенъиз, эсабынъызны кери къайтарув темин этиле.\\n\\n30 куньден сонъ кери къайтарув ёлу ёкъ, бельгилеринъизни кери къайтарып оламайсыз.',
   },
   'myv': <String, String>{
+    'Continuous scrolling': 'Непрерывная прокрутка',
+    'Turn pages sideways': 'Листать страницы вбок',
     'Fullscreen': 'Полный экран',
     'Auto-scroll': 'Автопрокрутка',
     'Download': 'Скачать',
@@ -1496,6 +1514,8 @@ const Map<String, Map<String, String>> kMore = <String, Map<String, String>>{
     'Your account and data are permanently deleted after 30 days.\n\nIf you sign in again during that time, you\'ll be offered the option to restore your account.\n\nAfter 30 days there\'s no going back, and your data can\'t be recovered.': 'Тонь аккаунтот ды тешкстнэ 30 читэде мейле весе нардовить.\\n\\nТе шкасто одов соват, аккаунтонть мекев велявтомась евтави.\\n\\n30 читэде мейле мекев велявтомань ки арась, тешкстнэнь мекев велявтомс а мери.',
   },
   'mhr': <String, String>{
+    'Continuous scrolling': 'Непрерывная прокрутка',
+    'Turn pages sideways': 'Листать страницы вбок',
     'Fullscreen': 'Полный экран',
     'Auto-scroll': 'Автопрокрутка',
     'Download': 'Скачать',
@@ -1644,6 +1664,8 @@ const Map<String, Map<String, String>> kMore = <String, Map<String, String>>{
     'Your account and data are permanently deleted after 30 days.\n\nIf you sign in again during that time, you\'ll be offered the option to restore your account.\n\nAfter 30 days there\'s no going back, and your data can\'t be recovered.': 'Тидын аккаунт да данный-влак 30 кечыште йӧршын лукталтыт.\\n\\nТиде жапыште угыч пуртет гын, аккаунтым пӧртылташ темлалтеш.\\n\\n30 кечыште пӧртылташ корно уке, данный-влакым пӧртылташ ок лий.',
   },
   'udm': <String, String>{
+    'Continuous scrolling': 'Непрерывная прокрутка',
+    'Turn pages sideways': 'Листать страницы вбок',
     'Fullscreen': 'Полный экран',
     'Auto-scroll': 'Автопрокрутка',
     'Download': 'Скачать',
@@ -1792,6 +1814,8 @@ const Map<String, Map<String, String>> kMore = <String, Map<String, String>>{
     'Your account and data are permanently deleted after 30 days.\n\nIf you sign in again during that time, you\'ll be offered the option to restore your account.\n\nAfter 30 days there\'s no going back, and your data can\'t be recovered.': 'Тӥляд аккаунт но данныйёс 30 нунал бере йыртэм быдэстсько.\\n\\nТа дырӧ выльысь пыре ке, аккаунтэз берен кутскыны тӥлядлы ӧтиськоз.\\n\\n30 нунал бере берен кутон сюрес ӧвӧл, данныйёсты берен кутскыны уг луы.',
   },
   'kv': <String, String>{
+    'Continuous scrolling': 'Непрерывная прокрутка',
+    'Turn pages sideways': 'Листать страницы вбок',
     'Fullscreen': 'Полный экран',
     'Auto-scroll': 'Автопрокрутка',
     'Download': 'Скачать',
@@ -1940,6 +1964,8 @@ const Map<String, Map<String, String>> kMore = <String, Map<String, String>>{
     'Your account and data are permanently deleted after 30 days.\n\nIf you sign in again during that time, you\'ll be offered the option to restore your account.\n\nAfter 30 days there\'s no going back, and your data can\'t be recovered.': 'Тіян аккаунт да даннӧйяс 30 лун мысти дзикӧдз чужъяласны.\\n\\nТайӧ кадӧ выльысь пырас кӧ, аккаунт бӧр бергӧдны тӧдчӧдас.\\n\\n30 лун мысти бӧр бергӧдны туй абу, даннӧйясӧс оз позь бӧр бергӧдны.',
   },
   'ab': <String, String>{
+    'Continuous scrolling': 'Непрерывная прокрутка',
+    'Turn pages sideways': 'Листать страницы вбок',
     'Fullscreen': 'Полный экран',
     'Auto-scroll': 'Автопрокрутка',
     'Download': 'Скачать',
@@ -2088,6 +2114,8 @@ const Map<String, Map<String, String>> kMore = <String, Map<String, String>>{
     'Your account and data are permanently deleted after 30 days.\n\nIf you sign in again during that time, you\'ll be offered the option to restore your account.\n\nAfter 30 days there\'s no going back, and your data can\'t be recovered.': 'Шәакаунт уа шәдыррақәа 30 амш анаҩс иныхуеит.\\n\\nАри аамҭа аҟны даҩаҟәыҭҵааны шәыҭааизар, акаунт аҿыхра шәаԥхьаӡоит.\\n\\n30 амш анаҩс аиҭаҩра амҩа ыҟам, адыррақәа аҿыхра ауам.',
   },
   'os': <String, String>{
+    'Continuous scrolling': 'Æнæрахиз скролл',
+    'Turn pages sideways': 'Сахъфæтæ фарс зилын кæнын',
     'Fullscreen': 'Полный экран',
     'Auto-scroll': 'Автопрокрутка',
     'Download': 'Скачать',
@@ -2236,6 +2264,8 @@ const Map<String, Map<String, String>> kMore = <String, Map<String, String>>{
     'Your account and data are permanently deleted after 30 days.\n\nIf you sign in again during that time, you\'ll be offered the option to restore your account.\n\nAfter 30 days there\'s no going back, and your data can\'t be recovered.': 'Дæ аккаунт æмæ дæ бæрæггæнæнтæ 30 боны фæстæ фыццаг æнæмæнг аппгонд æрцæуынц.\\n\\nАцы рæстæджы ногæй бацыдай, уæд дæ аккаунт фæстæмæ æрбайсын бафæнда.\\n\\n30 боны фæстæ фæстæмæ фæндаг нæй, бæрæггæнæнтæ фæстæмæ æрбайсын нæй.',
   },
   'lez': <String, String>{
+    'Continuous scrolling': 'Непрерывная прокрутка',
+    'Turn pages sideways': 'Листать страницы вбок',
     'Fullscreen': 'Полный экран',
     'Auto-scroll': 'Автопрокрутка',
     'Download': 'Скачать',
@@ -2384,6 +2414,8 @@ const Map<String, Map<String, String>> kMore = <String, Map<String, String>>{
     'Your account and data are permanently deleted after 30 days.\n\nIf you sign in again during that time, you\'ll be offered the option to restore your account.\n\nAfter 30 days there\'s no going back, and your data can\'t be recovered.': 'Куь аккаунт ва малуматар 30 югъдалай кьулухъ кутӀун жеда.\\n\\nИ вахтунда мад гьахьайитӀа, аккаунт гуьнгуьна ийиз тӀалабда.\\n\\n30 югъдалай кьулухъ элкъвена рехъ авач, малуматар гуьнгуьна ийиз жедач.',
   },
   'kum': <String, String>{
+    'Continuous scrolling': 'Тохтаусуз айландырыв',
+    'Turn pages sideways': 'Бетлени янына бурув',
     'Fullscreen': 'Полный экран',
     'Auto-scroll': 'Автопрокрутка',
     'Download': 'Скачать',
@@ -2532,6 +2564,8 @@ const Map<String, Map<String, String>> kMore = <String, Map<String, String>>{
     'Your account and data are permanently deleted after 30 days.\n\nIf you sign in again during that time, you\'ll be offered the option to restore your account.\n\nAfter 30 days there\'s no going back, and your data can\'t be recovered.': 'Аккаунтугъуз ва маълуматларыгъыз 30 гюнден сонъ бутонлей тюшюрюле.\\n\\nБу вахыт ичинде янгыдан гирсенъиз, аккаунтну къайтарыв теклиф этиле.\\n\\n30 гюнден сонъ къайтарыв ёл ёкъ, маълуматлар къайтарылмай.',
   },
   'av': <String, String>{
+    'Continuous scrolling': 'Непрерывная прокрутка',
+    'Turn pages sideways': 'Листать страницы вбок',
     'Fullscreen': 'Полный экран',
     'Auto-scroll': 'Автопрокрутка',
     'Download': 'Скачать',
@@ -2680,6 +2714,8 @@ const Map<String, Map<String, String>> kMore = <String, Map<String, String>>{
     'Your account and data are permanently deleted after 30 days.\n\nIf you sign in again during that time, you\'ll be offered the option to restore your account.\n\nAfter 30 days there\'s no going back, and your data can\'t be recovered.': 'Дуца аккаунтги баяналги 30 къоялдаса хадуб тӀаса бацӀцӀияла.\\n\\nГьаб заманалда цӀидасан жужани, аккаунт тухӀизе тӀадегӀанабила.\\n\\n30 къоялдаса хадуб нахъе нух гьечӀо, баянал тухӀизариларо.',
   },
   'ce': <String, String>{
+    'Continuous scrolling': 'Тохталуш доцу дӀасадалар',
+    'Turn pages sideways': 'АгӀонаш дӀасадерзор',
     'Fullscreen': 'Полный экран',
     'Auto-scroll': 'Автопрокрутка',
     'Download': 'Скачать',
@@ -2828,6 +2864,8 @@ const Map<String, Map<String, String>> kMore = <String, Map<String, String>>{
     'Your account and data are permanently deleted after 30 days.\n\nIf you sign in again during that time, you\'ll be offered the option to restore your account.\n\nAfter 30 days there\'s no going back, and your data can\'t be recovered.': 'Хьан аккаунт а, хаамаш а 30 де даьлча тӀаьххьара дӀаяьккхина.\\n\\nХӀокху хенахь юха чуволлахь, аккаунт меттахӀотто кховдор хир ду.\\n\\n30 де даьлча юха некъ бац, хаамаш меттахӀотто ца таро.',
   },
   'ba': <String, String>{
+    'Continuous scrolling': 'Өҙлөкһөҙ әйләндереү',
+    'Turn pages sideways': 'Биттәрҙе янға әйләндереү',
     'Fullscreen': 'Тулы экран',
     'Auto-scroll': 'Автоматик шылдырыу',
     'Download': 'Скачать итеү',
@@ -2976,6 +3014,8 @@ const Map<String, Map<String, String>> kMore = <String, Map<String, String>>{
     'Your account and data are permanently deleted after 30 days.\n\nIf you sign in again during that time, you\'ll be offered the option to restore your account.\n\nAfter 30 days there\'s no going back, and your data can\'t be recovered.': 'Иҫәп яҙмағыҙ һәм мәғлүмәттәрегеҙ 30 көндән һуң бөтөнләй юйыла.\\n\\nӘгәр был ваҡыт эсендә яңынан инһәгеҙ, иҫәп яҙмаһын тергеҙеү тәҡдим ителәсәк.\\n\\n30 көндән һуң кире юл юҡ, мәғлүмәттәрҙе тергеҙеп булмай.',
   },
   'tt': <String, String>{
+    'Continuous scrolling': 'Өзлексез әйләндерү',
+    'Turn pages sideways': 'Битләрне янга әйләндерү',
     'Fullscreen': 'Тулы экран',
     'Auto-scroll': 'Автоматик төшерү',
     'Download': 'Йөкләү',
@@ -3124,6 +3164,8 @@ const Map<String, Map<String, String>> kMore = <String, Map<String, String>>{
     'Your account and data are permanently deleted after 30 days.\n\nIf you sign in again during that time, you\'ll be offered the option to restore your account.\n\nAfter 30 days there\'s no going back, and your data can\'t be recovered.': 'Аккаунтыгыз һәм мәгълүматларыгыз 30 көннән соң бөтенләй бетерелә.\\n\\nӘгәр бу вакыт эчендә яңадан керсәгез, аккаунтны торгызу тәкъдим ителәчәк.\\n\\n30 көннән соң кире юл юк, мәгълүматларны торгызып булмый.',
   },
   'ti': <String, String>{
+    'Continuous scrolling': 'ቀጻሊ ምንቅስቓስ',
+    'Turn pages sideways': 'ገጻት ናብ ጎኒ ምጥዋይ',
     'Fullscreen': 'ምሉእ ስክሪን',
     'Auto-scroll': 'ቀጻሊ ምንቅስቓስ',
     'Download': 'ኣውርድ',
@@ -3272,6 +3314,8 @@ const Map<String, Map<String, String>> kMore = <String, Map<String, String>>{
     'Your account and data are permanently deleted after 30 days.\n\nIf you sign in again during that time, you\'ll be offered the option to restore your account.\n\nAfter 30 days there\'s no going back, and your data can\'t be recovered.': 'ሕሳባኻን ሓበሬታኻን ድሕሪ 30 መዓልታት ብምሉኡ ይጠፍኡ።\\n\\nኣብዚ ግዜ እዚ ደጊምካ እንተኣቲኻ፡ ሕሳብ ንምምላስ ኣጋጣሚ ይወሃበካ።\\n\\nድሕሪ 30 መዓልታት መመለሲ መንገዲ የለን፡ ሓበሬታ እውን ክምለስ ኣይክእልን።',
   },
   'xh': <String, String>{
+    'Continuous scrolling': 'Ukuskrola okungapheliyo',
+    'Turn pages sideways': 'Ukupheqa amaphepha ecaleni',
     'Fullscreen': 'Isikrini esipheleleyo',
     'Auto-scroll': 'Ukuskrola okuzenzekelayo',
     'Download': 'Khuphela',
@@ -3420,6 +3464,8 @@ const Map<String, Map<String, String>> kMore = <String, Map<String, String>>{
     'Your account and data are permanently deleted after 30 days.\n\nIf you sign in again during that time, you\'ll be offered the option to restore your account.\n\nAfter 30 days there\'s no going back, and your data can\'t be recovered.': 'I-akhawunti yakho neenkcukacha zakho zicinywa ngokupheleleyo emva kweentsuku ezingama-30.\\n\\nUkuba ungena kwakhona ngeli xesha, uza kunikwa ithuba lokubuyisela i-akhawunti.\\n\\nEmva kweentsuku ezingama-30 akukho ndlela yokubuya, kwaye iinkcukacha azinakubuyiselwa.',
   },
   'bm': <String, String>{
+    'Continuous scrolling': 'Défilement continu',
+    'Turn pages sideways': 'Tourner les pages sur le côté',
     'Fullscreen': 'Ekaran fɛɛ',
     'Auto-scroll': 'Jigin ni jɛgɛn',
     'Download': 'Jigin',
@@ -3568,6 +3614,8 @@ const Map<String, Map<String, String>> kMore = <String, Map<String, String>>{
     'Your account and data are permanently deleted after 30 days.\n\nIf you sign in again during that time, you\'ll be offered the option to restore your account.\n\nAfter 30 days there\'s no going back, and your data can\'t be recovered.': 'I ka kont ni kunnafoniw bɛ bɔ fo 30 don kɔnɔ.\\n\\nNi i donina kokura nin waati kɔnɔ, a bɛ na i ka kont segin.\\n\\n30 don kɔfɛ, segin sira tɛ yen, kunnafoniw tɛ se ka segin.',
   },
   'ff': <String, String>{
+    'Continuous scrolling': 'Défilement continu',
+    'Turn pages sideways': 'Tourner les pages sur le côté',
     'Fullscreen': 'Ecran timmuɗo',
     'Auto-scroll': 'Roƴƴere jaajnde',
     'Download': 'Aawto',
@@ -3716,6 +3764,8 @@ const Map<String, Map<String, String>> kMore = <String, Map<String, String>>{
     'Your account and data are permanently deleted after 30 days.\n\nIf you sign in again during that time, you\'ll be offered the option to restore your account.\n\nAfter 30 days there\'s no going back, and your data can\'t be recovered.': 'Konte maa e humpito maa ina momtee haa abada caggal balɗe 30.\\n\\nSo a naatii kadi e ndee sahaa, a rokketee ruttinde konte maa.\\n\\nCaggal balɗe 30 alaa laawol ruttorde, humpito ngo waawaa ruttineede.',
   },
   'wo': <String, String>{
+    'Continuous scrolling': 'Défilement continu',
+    'Turn pages sideways': 'Tourner les pages sur le côté',
     'Fullscreen': 'Ecran bu wépp',
     'Auto-scroll': 'Wàllu bopp',
     'Download': 'Wàllu ci tool',
@@ -4014,6 +4064,8 @@ const Map<String, Map<String, String>> kMore = <String, Map<String, String>>{
     'Your account and data are permanently deleted after 30 days.\n\nIf you sign in again during that time, you\'ll be offered the option to restore your account.\n\nAfter 30 days there\'s no going back, and your data can\'t be recovered.': 'Il-kont u d-dettalji tiegħek jitħassru għal kollox wara 30 jum.\\n\\nJekk terġa tidħol f dan il-perjodu, tiġi offruta l-istabbiliment mill-ġdid tal-kont.\\n\\nWara 30 jum ma hemmx triq lura, u d-dettalji ma jistgħux jiġu stabbiliti mill-ġdid.',
   },
   'mg': <String, String>{
+    'Continuous scrolling': 'Défilement continu',
+    'Turn pages sideways': 'Tourner les pages sur le côté',
     'Fullscreen': 'Efeno feno',
     'Auto-scroll': 'Fikisana ho azy',
     'Download': 'Télécharger',
