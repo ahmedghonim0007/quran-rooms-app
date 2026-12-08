@@ -2704,17 +2704,21 @@ class _MushafTabState extends State<MushafTab> {
           // the page its last ayah is on.
           itemCount: (last - first + 1).clamp(1, kPageCount),
           cacheExtent: box.maxHeight,
-          itemBuilder: (_, i) => MushafSheet(
-            page: first + i,
-            quran: q,
-            showFrame: false,
-            endRef: first + i == last ? _surahLastRef(first + i) : null,
-            highlight: sounding,
-            marks: _marksOn(first + i),
-            range: _rangeRefs(first + i),
-            rangeEnds: _rangeEnds(),
-            playAt: _voice,
-            onAyahLongPress: _openAyah,
+          // One layer per page, so a drag moves rasterised pages instead of
+          // repainting every glyph on screen.
+          itemBuilder: (_, i) => RepaintBoundary(
+            child: MushafSheet(
+              page: first + i,
+              quran: q,
+              showFrame: false,
+              endRef: first + i == last ? _surahLastRef(first + i) : null,
+              highlight: sounding,
+              marks: _marksOn(first + i),
+              range: _rangeRefs(first + i),
+              rangeEnds: _rangeEnds(),
+              playAt: _voice,
+              onAyahLongPress: _openAyah,
+            ),
           ),
         );
       },
@@ -2939,15 +2943,21 @@ class _MushafTabState extends State<MushafTab> {
                           setState(() => page = i + 1);
                           _savePage(i + 1);
                         },
-                        itemBuilder: (_, i) => MushafSheet(
-                          page: i + 1,
-                          quran: q,
-                          highlight: sounding,
-                          marks: _marksOn(i + 1),
-                          range: _rangeRefs(i + 1),
-                          rangeEnds: _rangeEnds(),
-                          playAt: _voice,
-                          onAyahLongPress: _openAyah,
+                        // Each page is its own layer. Without this the whole
+                        // viewport is one layer, so every frame of a drag paints
+                        // every visible page's glyphs again. With it a page is
+                        // rasterised once and the drag only moves it.
+                        itemBuilder: (_, i) => RepaintBoundary(
+                          child: MushafSheet(
+                            page: i + 1,
+                            quran: q,
+                            highlight: sounding,
+                            marks: _marksOn(i + 1),
+                            range: _rangeRefs(i + 1),
+                            rangeEnds: _rangeEnds(),
+                            playAt: _voice,
+                            onAyahLongPress: _openAyah,
+                          ),
                         ),
                       ),
                       );
