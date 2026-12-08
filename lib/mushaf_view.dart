@@ -854,12 +854,18 @@ class _Band extends StatelessWidget {
             _diamond(gold),
             Expanded(
               child: Center(
-                child: Text(
-                  'سُورَةُ $name',
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  textDirection: TextDirection.rtl,
-                  style: TextStyle(fontFamily: 'AmiriQuran', fontSize: 28, color: gold, height: 1.0),
+                // AmiriQuran carries its ink low in the line box, so centring
+                // the box alone leaves the name sitting under the bar's middle.
+                // The name is lifted by this much to centre its ink instead.
+                child: Transform.translate(
+                  offset: const Offset(0, -5),
+                  child: Text(
+                    'سُورَةُ $name',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    textDirection: TextDirection.rtl,
+                    style: TextStyle(fontFamily: 'AmiriQuran', fontSize: 28, color: gold, height: 1.0),
+                  ),
                 ),
               ),
             ),
