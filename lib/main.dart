@@ -38,12 +38,29 @@ const String kHttp = 'https://quran-rooms-signal.ahmedghonim0007.workers.dev';
 /// Tapping a reciter or a munshid only opens their list; nothing plays until
 /// he taps a track himself.
 
+/// Hosts that serve their audio straight to the phone. Going through the
+/// relay costs a round trip and a cold start before the first byte, which is
+/// what made playback take seconds to begin, and a very large file can fail
+/// there outright. These hosts answer with audio/mpeg and byte ranges, so the
+/// player reads them directly and the relay stays as the fallback.
+const List<String> kDirectAudioHosts = <String>[
+  'archive.org',
+  'cdn.mp3quran.net',
+  'github.com',
+  'githubusercontent.com',
+];
+
 String audioProxy(String url) {
-  // The endpoint only forwards a fixed list of sources; anything else it
-  // answers with 403, so those files play straight from their own host.
-  if (url.contains('github.com') || url.contains('githubusercontent.com')) return url;
+  final host = Uri.tryParse(url)?.host ?? '';
+  for (final h in kDirectAudioHosts) {
+    if (host == h || host.endsWith('.$h') || host.contains(h)) return url;
+  }
   return '$kHttp/audio?u=${Uri.encodeComponent(url)}';
 }
+
+/// The relay's address for a file, whatever host it came from. Used to retry
+/// once when a direct URL will not play.
+String audioRelay(String url) => '$kHttp/audio?u=${Uri.encodeComponent(url)}';
 
 String get userName => (prefs?.getString('name') ?? '').trim();
 

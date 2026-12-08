@@ -7,6 +7,7 @@ import 'package:just_audio/just_audio.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'data.dart';
+import 'main.dart' as app;
 import 'i18n.dart';
 
 /// One player for the whole app: surah recitations and adhan recordings.
@@ -139,7 +140,17 @@ class PlayerState2 extends BaseAudioHandler
       if (src.startsWith('/') || src.startsWith('file:')) {
         await _p.setFilePath(src.startsWith('file:') ? Uri.parse(src).toFilePath() : src);
       } else {
-        await _p.setUrl(src);
+        try {
+          await _p.setUrl(src);
+        } catch (_) {
+          // A host that refuses the phone directly still plays through the
+          // relay, so one retry there instead of failing the track.
+          if (!src.contains('/audio?u=')) {
+            await _p.setUrl(app.audioRelay(src));
+          } else {
+            rethrow;
+          }
+        }
       }
       if (autoPlay) _p.play();
       _remember(track!);

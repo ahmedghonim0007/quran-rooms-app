@@ -221,6 +221,14 @@ class MushafLines {
     return (s == null || s.isEmpty) ? 1 : s.first;
   }
 
+  /// The printed line the page's data ends on. A page whose data stops before
+  /// line 15 leaves those bottom slots for the next surah's name band, which is
+  /// where the print draws it.
+  static int lastSlot(int page) {
+    final s = _slotNos?[page];
+    return (s == null || s.isEmpty) ? MushafLayout.slots : s.last;
+  }
+
   /// The page's printed lines, each a list of [ayahRef, word].
   static List<List<List<String>>> lines(int page) =>
       _data?[page] ?? const <List<List<String>>>[];
@@ -1147,8 +1155,14 @@ class MushafSheet extends StatelessWidget {
     final ayahs = quran.page(page);
     final surah = ayahs.isEmpty ? 1 : ayahs.first.surah;
     final starts = ayahs.isNotEmpty && ayahs.first.number == 1;
-    Widget bandFor(double h) => starts
-        ? _Band(name: kSurahsVowelled[surah - 1], height: h)
+    // The print draws the surah's name in the free slot at the bottom of the
+    // page BEFORE the surah starts, and the surah's own page opens on the
+    // basmala. So the band belongs to the previous page, not to this one.
+    final nextPage = page < kPageCount ? quran.page(page + 1) : const <Ayah>[];
+    final nextStarts = nextPage.isNotEmpty && nextPage.first.number == 1;
+    final nextSurah = nextStarts ? nextPage.first.surah : 1;
+    Widget bandFor(double h) => nextStarts
+        ? _Band(name: kSurahsVowelled[nextSurah - 1], height: h)
         : const SizedBox.shrink();
     final basmala = _BasmalaBand(text: quran.basmala);
     return Padding(
@@ -1209,16 +1223,19 @@ class MushafSheet extends StatelessWidget {
                         math.max(0, MushafLines.firstSlot(page) - 1),
                       );
                 final lead = leadSlots * pitch;
-                final bandH = showBand
-                    ? (showBasmala ? lead * 0.62 : lead)
-                    : lead;
-                final basmalaH = math.max(0.0, lead - bandH);
-                final textH = math.max(1.0, frame - lead);
+                final basmalaH = showBasmala ? lead : 0.0;
+                // Slots the page leaves empty at the bottom: the print fills
+                // them with the next surah's name band.
+                final tailSlots = page <= 2
+                    ? 0
+                    : math.max(0, slotCount - MushafLines.lastSlot(page));
+                final tailH = tailSlots * pitch;
+                final textH = math.max(1.0, frame - lead - tailH);
                 final layout = MushafLayout.fromLines(
                   page,
                   box.maxWidth,
                   textH,
-                  slots: math.max(1, slotCount - leadSlots),
+                  slots: math.max(1, slotCount - leadSlots - tailSlots),
                 );
                 return framed(
                   Column(
@@ -1226,11 +1243,6 @@ class MushafSheet extends StatelessWidget {
                       // A hair of margin so the bar starts just under the frame's own
                       // rule; the bar itself fills the rest of the header area.
                       const SizedBox(height: labelH),
-                      if (showBand)
-                        SizedBox(
-                          height: bandH,
-                          child: Center(child: bandFor(bandH)),
-                        ),
                       if (showBasmala)
                         SizedBox(
                           height: basmalaH,
@@ -1259,6 +1271,11 @@ class MushafSheet extends StatelessWidget {
                           ),
                         ),
                       ),
+                      if (nextStarts && tailH > 0)
+                        SizedBox(
+                          height: tailH,
+                          child: Center(child: bandFor(tailH)),
+                        ),
                     ],
                   ),
                 );
