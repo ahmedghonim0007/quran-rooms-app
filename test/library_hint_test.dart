@@ -26,27 +26,19 @@ void main() {
     await _font('MaterialIcons', <String>['build/unit_test_assets/fonts/MaterialIcons-Regular.otf']);
   });
 
-  testWidgets('the search hint follows the library tab', (tester) async {
+  testWidgets('each listening section carries its own search hint', (tester) async {
     gLang = 'ar';
     await tester.binding.setSurfaceSize(const Size(380, 700));
-    await tester.pumpWidget(MaterialApp(theme: buildTheme(kPalettes[0]), home: const LibraryPage()));
-    await tester.pump(const Duration(milliseconds: 200));
-    expect(find.text('ابحث عن قارئ'), findsOneWidget);
-
-    // A filter typed on one tab must not survive into the next one.
-    await tester.enterText(find.byType(TextField), 'طوبار');
-    await tester.pump(const Duration(milliseconds: 100));
-
-    await tester.tap(find.text('الابتهالات'));
-    await tester.pump(const Duration(milliseconds: 400));
-    expect(find.text('ابحث عن منشد'), findsOneWidget);
-    expect(find.text('ابحث عن قارئ'), findsNothing);
-    expect(tester.widget<TextField>(find.byType(TextField)).controller!.text, isEmpty);
-
-    await tester.tap(find.text('الأذان'));
-    await tester.pump(const Duration(milliseconds: 400));
-    expect(find.text('ابحث عن مؤذن'), findsOneWidget);
-    expect(find.text('ابحث عن منشد'), findsNothing);
+    final cases = <(Widget, String)>[
+      (const QuranAudioPage(), 'ابحث عن قارئ'),
+      (const IbtihalPage(), 'ابحث عن منشد'),
+      (const AdhanPage(), 'ابحث عن مؤذن'),
+    ];
+    for (final (page, hint) in cases) {
+      await tester.pumpWidget(MaterialApp(theme: buildTheme(kPalettes[0]), home: page));
+      await tester.pump(const Duration(milliseconds: 200));
+      expect(find.text(hint), findsOneWidget);
+    }
   });
 
   testWidgets('the hint inside a person list names that person', (tester) async {

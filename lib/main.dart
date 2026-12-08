@@ -306,7 +306,7 @@ class App extends StatelessWidget {
             '/settings': (_) => const SettingsPage(),
             '/themes': (_) => const ThemePicker(),
             '/langs': (_) => const LangPage(),
-            '/library': (_) => const LibraryPage(),
+            '/library': (_) => const QuranAudioPage(),
           },
         ),
       ),
@@ -1439,31 +1439,16 @@ class _ShellState extends State<Shell> {
   /// feed. Arriving at the tab from another screen must never refresh it.
   final ValueNotifier<int> _reelsBump = ValueNotifier<int>(0);
 
-  /// Which library tab a home tile opens. The library lives inside an
-  /// IndexedStack, so a tile moves the tab that is already built instead of
-  /// pushing a second copy of the page.
-  final ValueNotifier<int> _libTab = ValueNotifier<int>(0);
-
-  /// Opens the library on one of its tabs, from a home tile. The value is
-  /// parked first so asking for the same tab twice still moves a page the user
-  /// left on another tab through the bottom bar.
-  void _openLibrary(int i) {
-    if (_libTab.value == i) _libTab.value = -1;
-    _libTab.value = i;
-    setState(() => tab = 1);
-  }
-
   @override
   void dispose() {
     _reelsBump.dispose();
-    _libTab.dispose();
     super.dispose();
   }
 
   @override
   Widget build(BuildContext context) {
     final p = context.p;
-    final pages = [HomePage(go: (i) => setState(() => tab = i), goLib: _openLibrary), LibraryPage(tabSignal: _libTab), ReelsPage(active: tab == 2, refreshSignal: _reelsBump), const ProfilePage()];
+    final pages = [HomePage(go: (i) => setState(() => tab = i)), const QuranAudioPage(), ReelsPage(active: tab == 2, refreshSignal: _reelsBump), const ProfilePage()];
     return Scaffold(
       body: Material(color: Colors.transparent, child: SafeArea(bottom: false, child: IndexedStack(index: tab, children: pages))),
       bottomNavigationBar: Column(mainAxisSize: MainAxisSize.min, children: [
@@ -1511,11 +1496,8 @@ class _ShellState extends State<Shell> {
 
 // ---------------- 3. الرئيسية ----------------
 class HomePage extends StatefulWidget {
-  const HomePage({super.key, required this.go, required this.goLib});
+  const HomePage({super.key, required this.go});
   final void Function(int) go;
-
-  /// Opens the library on one of its tabs: 1 الابتهالات, 2 الأذان.
-  final void Function(int) goLib;
   @override
   State<HomePage> createState() => _HomePageState();
 }
@@ -1634,9 +1616,11 @@ class _HomePageState extends State<HomePage> {
           Padding(
             padding: const EdgeInsets.fromLTRB(16, 16, 16, 0),
             child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              _tile(p, 'adhan', t('الأذان'), () => widget.goLib(2)),
+              _tile(p, 'adhan', t('الأذان'),
+                  () => Navigator.push(context, MaterialPageRoute(builder: (_) => const AdhanPage()))),
               const SizedBox(width: 14),
-              _tile(p, 'ibtihal', t('الابتهالات'), () => widget.goLib(1)),
+              _tile(p, 'ibtihal', t('الابتهالات'),
+                  () => Navigator.push(context, MaterialPageRoute(builder: (_) => const IbtihalPage()))),
             ]),
           ),
         ]),
@@ -2169,45 +2153,51 @@ class _BarIcon extends StatelessWidget {
 /// mp3quran reciter ids pinned to the top of the القرآن tab.
 const List<int> kPinnedQurra = [121, 118, 241]; // البنا، الحصري، محمد رفعت
 
-class LibraryPage extends StatefulWidget {
-  const LibraryPage({super.key, this.tabSignal});
+// ---------------- library: three sections of its own ----------------
+/// The listening side is three separate screens now: Quran audio,
+/// supplications and adhan. They share one list body so a person row looks the
+/// same everywhere, and each keeps its own search field.
+enum PeopleKind { quran, ibtihal, adhan }
 
-  /// A home tile asks for a specific tab through this. The page is already
-  /// built inside the shell's IndexedStack, so it has to move, not rebuild.
-  final ValueNotifier<int>? tabSignal;
+class QuranAudioPage extends StatelessWidget {
+  const QuranAudioPage({super.key});
   @override
-  State<LibraryPage> createState() => _LibraryPageState();
+  Widget build(BuildContext context) =>
+      const _PeoplePage(kind: PeopleKind.quran, titleKey: 'القرآن الصوتي', hintKey: 'ابحث عن قارئ');
 }
 
-class _LibraryPageState extends State<LibraryPage> with SingleTickerProviderStateMixin {
-  late final TabController tc = TabController(length: 3, vsync: this, initialIndex: widget.tabSignal?.value ?? int.tryParse(Uri.base.queryParameters['li'] ?? '') ?? 0);
+class IbtihalPage extends StatelessWidget {
+  const IbtihalPage({super.key});
+  @override
+  Widget build(BuildContext context) =>
+      const _PeoplePage(kind: PeopleKind.ibtihal, titleKey: 'الابتهالات', hintKey: 'ابحث عن منشد');
+}
+
+class AdhanPage extends StatelessWidget {
+  const AdhanPage({super.key});
+  @override
+  Widget build(BuildContext context) =>
+      const _PeoplePage(kind: PeopleKind.adhan, titleKey: 'الأذان', hintKey: 'ابحث عن مؤذن');
+}
+
+class _PeoplePage extends StatefulWidget {
+  const _PeoplePage({required this.kind, required this.titleKey, required this.hintKey});
+  final PeopleKind kind;
+  final String titleKey, hintKey;
+  @override
+  State<_PeoplePage> createState() => _PeoplePageState();
+}
+
+class _PeoplePageState extends State<_PeoplePage> {
   String q = '';
   final _qCtl = TextEditingController();
   late Future<List<Qari>> future = loadQaris();
 
-  @override
-  void initState() {
-    super.initState();
-    // The same field filters three different name lists, so a filter typed on
-    // one tab would empty the next one. Clear it when the tab changes.
-    tc.addListener(() {
-      if (_qCtl.text.isEmpty) return;
-      _qCtl.clear();
-      setState(() => q = '');
-    });
-    widget.tabSignal?.addListener(_onTabSignal);
-  }
-
-  void _onTabSignal() {
-    final i = widget.tabSignal?.value ?? 0;
-    if (i >= 0 && i < tc.length && i != tc.index) tc.animateTo(i);
-  }
+  bool get isQuran => widget.kind == PeopleKind.quran;
 
   @override
   void dispose() {
-    widget.tabSignal?.removeListener(_onTabSignal);
     _qCtl.dispose();
-    tc.dispose();
     super.dispose();
   }
 
@@ -2217,24 +2207,18 @@ class _LibraryPageState extends State<LibraryPage> with SingleTickerProviderStat
     return Backdrop(
       child: Column(children: [
         TopBar(
-          title: t('القرآن الصوتي'),
-          sub: t('القرآن والأذان'),
-          action: IconBox(icon: Icons.refresh_rounded, onTap: () => setState(() => future = loadQaris(force: true))),
+          back: !isQuran,
+          title: t(widget.titleKey),
+          action: isQuran ? IconBox(icon: Icons.refresh_rounded, onTap: () => setState(() => future = loadQaris(force: true))) : null,
         ),
-        AnimatedBuilder(
-          animation: tc,
-          builder: (_, __) => Padding(
+        Padding(
           padding: const EdgeInsets.symmetric(horizontal: 16),
           child: TextField(
             controller: _qCtl,
             onChanged: (v) => setState(() => q = v.trim()),
             style: TextStyle(color: p.text, fontSize: 12.5),
             decoration: InputDecoration(
-              hintText: switch (tc.index) {
-                1 => t('ابحث عن منشد'),
-                2 => t('ابحث عن مؤذن'),
-                _ => t('ابحث عن قارئ'),
-              },
+              hintText: t(widget.hintKey),
               hintStyle: TextStyle(color: p.dim),
               prefixIcon: Icon(Icons.search_rounded, color: p.icon, size: 18),
               filled: true,
@@ -2246,118 +2230,113 @@ class _LibraryPageState extends State<LibraryPage> with SingleTickerProviderStat
             ),
           ),
         ),
-        ),
         const SizedBox(height: 8),
-        TabBar(
-          controller: tc,
-          labelColor: p.icon,
-          unselectedLabelColor: p.text2,
-          indicatorColor: p.accent,
-          dividerColor: p.line(.08),
-          overlayColor: WidgetStatePropertyAll(Colors.transparent),
-          labelStyle: TextStyle(fontWeight: FontWeight.w800, fontSize: 14),
-          tabs: [Tab(text: t('القرآن')), Tab(text: t('الابتهالات')), Tab(text: t('الأذان'))],
-        ),
         Expanded(
-          child: TabBarView(controller: tc, children: [
-            FutureBuilder<List<Qari>>(
-              future: future,
-              builder: (_, snap) {
-                if (snap.connectionState != ConnectionState.done) {
-                  return Center(child: CircularProgressIndicator(color: p.accent));
-                }
-                if (snap.hasError || (snap.data?.isEmpty ?? true)) {
-                  return Center(
-                    child: Padding(
-                      padding: const EdgeInsets.all(28),
-                      child: Column(mainAxisSize: MainAxisSize.min, children: [
-                        Text(t('تعذر تحميل قائمة القراء'), style: TextStyle(fontSize: 13, color: p.text2)),
-                        const SizedBox(height: 12),
-                        TextButton(
-                          onPressed: () => setState(() => future = loadQaris(force: true)),
-                          child: Text(t('حاول تاني'), style: TextStyle(color: p.icon)),
-                        ),
-                      ]),
-                    ),
-                  );
-                }
-                final list = snap.data!.where((r) => q.isEmpty || r.name.contains(q)).toList();
-                // The two he asked to see first, kept at the top of the list.
-                list.sort((a, b) {
-                  final ia = kPinnedQurra.indexOf(a.id);
-                  final ib = kPinnedQurra.indexOf(b.id);
-                  if (ia < 0 && ib < 0) return 0;
-                  if (ia < 0) return 1;
-                  if (ib < 0) return -1;
-                  return ia.compareTo(ib);
-                });
-                final loc = kQurraLocal.where((r) => q.isEmpty || r.name.contains(q)).toList();
-                return ListView.builder(
-                  padding: const EdgeInsets.fromLTRB(16, 10, 16, 16),
-                  itemCount: loc.length + list.length,
-                  itemBuilder: (_, i) {
-                    if (i < loc.length) {
-                      final it = loc[i];
-                      return PersonRow(
-                        name: it.name,
-                        sub: tt('${it.sub} · ${it.tracks.length} تلاوة', '${it.sub} · ${it.tracks.length} recitations'),
-                        onTap: () {
-                          Navigator.push(context, MaterialPageRoute(builder: (_) => TrackListPage(title: it.name, sub: it.sub, tracks: it.tracks, unit: t('تلاوة'))));
-                        },
-                      );
-                    }
-                    final r = list[i - loc.length];
-                    return PersonRow(
-                      name: r.name,
-                      sub: r.moshafs.length > 1 ? tt('${r.moshafs.length} مصاحف', '${r.moshafs.length} mushafs') : r.moshafs.first.name,
-                      onTap: () {
-                        Navigator.push(context, MaterialPageRoute(builder: (_) => QariPage(qari: r)));
-                      },
-                    );
-                  },
-                );
-              },
-            ),
-            Builder(builder: (context) {
-              final list = kMubtahilin.where((r) => q.isEmpty || r.name.contains(q)).toList();
-              return ListView.builder(
-                padding: const EdgeInsets.fromLTRB(16, 10, 16, 16),
-                itemCount: list.length,
-                itemBuilder: (_, i) {
-                  final it = list[i];
-                  return PersonRow(
-                    name: it.name,
-                    sub: tt('${it.sub} · ${it.tracks.length} ابتهال', '${it.sub} · ${it.tracks.length} supplications'),
-                    onTap: () {
-                      Navigator.push(context, MaterialPageRoute(builder: (_) => TrackListPage(title: it.name, sub: it.sub, tracks: it.tracks)));
-                    },
-                  );
-                },
-              );
-            }),
-            Builder(builder: (context) {
-              final list = List<Muezzin>.from(kMuezzinin.where((r) => q.isEmpty || r.name.contains(q)));
-              int rank(String sub) => sub.contains(t('الحرم المكي')) ? 0 : (sub.contains(t('الحرم المدني')) || sub.contains(t('المسجد النبوي')) ? 1 : 2);
-              list.sort((a, b) => rank(a.sub).compareTo(rank(b.sub)));
-              return ListView.builder(
-                padding: const EdgeInsets.fromLTRB(16, 10, 16, 16),
-                itemCount: list.length,
-                itemBuilder: (_, i) {
-                  final it = list[i];
-                  final sub = it.sub.isEmpty ? tt('${it.tracks.length} أذان', '${it.tracks.length} adhan') : tt('${it.sub} · ${it.tracks.length} أذان', '${it.sub} · ${it.tracks.length} adhan');
-                  return PersonRow(
-                    name: it.name,
-                    sub: sub,
-                    onTap: () {
-                      Navigator.push(context, MaterialPageRoute(builder: (_) => TrackListPage(title: it.name, sub: it.sub, tracks: it.tracks, unit: t('أذان'), searchable: false)));
-                    },
-                  );
-                },
-              );
-            }),
-          ]),
+          child: switch (widget.kind) {
+            PeopleKind.quran => _quranList(p),
+            PeopleKind.ibtihal => _ibtihalList(p),
+            PeopleKind.adhan => _adhanList(p),
+          },
         ),
       ]),
+    );
+  }
+
+  Widget _quranList(Pal p) => FutureBuilder<List<Qari>>(
+        future: future,
+        builder: (_, snap) {
+          if (snap.connectionState != ConnectionState.done) {
+            return Center(child: CircularProgressIndicator(color: p.accent));
+          }
+          if (snap.hasError || (snap.data?.isEmpty ?? true)) {
+            return Center(
+              child: Padding(
+                padding: const EdgeInsets.all(28),
+                child: Column(mainAxisSize: MainAxisSize.min, children: [
+                  Text(t('تعذر تحميل قائمة القراء'), style: TextStyle(fontSize: 13, color: p.text2)),
+                  const SizedBox(height: 12),
+                  TextButton(
+                    onPressed: () => setState(() => future = loadQaris(force: true)),
+                    child: Text(t('حاول تاني'), style: TextStyle(color: p.icon)),
+                  ),
+                ]),
+              ),
+            );
+          }
+          final list = snap.data!.where((r) => q.isEmpty || r.name.contains(q)).toList();
+          // The two he asked to see first, kept at the top of the list.
+          list.sort((a, b) {
+            final ia = kPinnedQurra.indexOf(a.id);
+            final ib = kPinnedQurra.indexOf(b.id);
+            if (ia < 0 && ib < 0) return 0;
+            if (ia < 0) return 1;
+            if (ib < 0) return -1;
+            return ia.compareTo(ib);
+          });
+          final loc = kQurraLocal.where((r) => q.isEmpty || r.name.contains(q)).toList();
+          return ListView.builder(
+            padding: const EdgeInsets.fromLTRB(16, 10, 16, 16),
+            itemCount: loc.length + list.length,
+            itemBuilder: (_, i) {
+              if (i < loc.length) {
+                final it = loc[i];
+                return PersonRow(
+                  name: it.name,
+                  sub: tt('${it.sub} · ${it.tracks.length} تلاوة', '${it.sub} · ${it.tracks.length} recitations'),
+                  onTap: () {
+                    Navigator.push(context, MaterialPageRoute(builder: (_) => TrackListPage(title: it.name, sub: it.sub, tracks: it.tracks, unit: t('تلاوة'))));
+                  },
+                );
+              }
+              final r = list[i - loc.length];
+              return PersonRow(
+                name: r.name,
+                sub: r.moshafs.length > 1 ? tt('${r.moshafs.length} مصاحف', '${r.moshafs.length} mushafs') : r.moshafs.first.name,
+                onTap: () {
+                  Navigator.push(context, MaterialPageRoute(builder: (_) => QariPage(qari: r)));
+                },
+              );
+            },
+          );
+        },
+      );
+
+  Widget _ibtihalList(Pal p) {
+    final list = kMubtahilin.where((r) => q.isEmpty || r.name.contains(q)).toList();
+    return ListView.builder(
+      padding: const EdgeInsets.fromLTRB(16, 10, 16, 16),
+      itemCount: list.length,
+      itemBuilder: (_, i) {
+        final it = list[i];
+        return PersonRow(
+          name: it.name,
+          sub: tt('${it.sub} · ${it.tracks.length} ابتهال', '${it.sub} · ${it.tracks.length} supplications'),
+          onTap: () {
+            Navigator.push(context, MaterialPageRoute(builder: (_) => TrackListPage(title: it.name, sub: it.sub, tracks: it.tracks)));
+          },
+        );
+      },
+    );
+  }
+
+  Widget _adhanList(Pal p) {
+    final list = List<Muezzin>.from(kMuezzinin.where((r) => q.isEmpty || r.name.contains(q)));
+    int rank(String sub) => sub.contains(t('الحرم المكي')) ? 0 : (sub.contains(t('الحرم المدني')) || sub.contains(t('المسجد النبوي')) ? 1 : 2);
+    list.sort((a, b) => rank(a.sub).compareTo(rank(b.sub)));
+    return ListView.builder(
+      padding: const EdgeInsets.fromLTRB(16, 10, 16, 16),
+      itemCount: list.length,
+      itemBuilder: (_, i) {
+        final it = list[i];
+        final sub = it.sub.isEmpty ? tt('${it.tracks.length} أذان', '${it.tracks.length} adhan') : tt('${it.sub} · ${it.tracks.length} أذان', '${it.sub} · ${it.tracks.length} adhan');
+        return PersonRow(
+          name: it.name,
+          sub: sub,
+          onTap: () {
+            Navigator.push(context, MaterialPageRoute(builder: (_) => TrackListPage(title: it.name, sub: it.sub, tracks: it.tracks, unit: t('أذان'), searchable: false)));
+          },
+        );
+      },
     );
   }
 }
