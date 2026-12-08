@@ -149,6 +149,13 @@ class MushafLines {
 
   static int lineCount(int page) => _data?[page]?.length ?? 0;
 
+  /// The first word of the page's first printed line.
+  static String firstWord(int page) {
+    final src = _data?[page];
+    if (src == null || src.isEmpty || src.first.isEmpty) return '';
+    return src.first.first[1];
+  }
+
   static double sizeForPage(int page, double width, double gapFactor, double rosetteFactor,
       [double? height]) {
     final std = standard(width, gapFactor, rosetteFactor);
@@ -235,13 +242,21 @@ class MushafLayout {
   /// A page drawn from the printed line breaks: fifteen fixed slots, the words
   /// of each line in the order the mushaf has them, the ayah rosette where the
   /// mushaf puts it.
-  static MushafLayout fromLines(int page, double width, double height) {
+  static MushafLayout fromLines(int page, double width, double height, {int? slots}) {
     final margin = width * 0.030;
     final w = width - 2 * margin;
-    final size = MushafLines.sizeForPage(page, w, 0.20, 1.30, height);
+    final src = MushafLines._data?[page] ?? const <List<List<String>>>[];
+    // The printed page is a fixed grid. A page whose text is short is set in
+    // bigger type with wider leading until the grid is full - that is what the
+    // printed mushaf does with الفاتحة - and the width is the only thing that
+    // can stop it growing.
+    final slotCount = slots ?? (src.isEmpty ? MushafLayout.slots : src.length);
+    final byWidth = MushafLines.sizeForPage(page, w, 0.20, 1.30);
+    final std = MushafLines.standard(w, 0.20, 1.30);
+    final byHeight = slotCount <= 0 ? std : std * MushafLayout.slots / slotCount;
+    final size = (byWidth < byHeight ? byWidth : byHeight) * 0.995;
     final gap = size * 0.20;
     final rosette = size * 1.30;
-    final src = MushafLines._data?[page] ?? const <List<List<String>>>[];
     final built = <_Line>[];
     for (final line in src) {
       final toks = <_Tok>[];
@@ -269,13 +284,10 @@ class MushafLayout {
       }
       built.add(_Line(toks, painters, natural));
     }
-    // Leading keeps the ratio a full page has; it is never stretched to fill
-    // the frame. A short page instead sits centred on the page.
-    final std = MushafLines.standard(w, 0.20, 1.30);
-    final slotH = height / slots;
-    var lineH = slotH * (size / std);
-    if (built.isNotEmpty && built.length * lineH > height) lineH = height / built.length;
-    final top = built.isEmpty ? 0.0 : (height - built.length * lineH) / 2;
+    // Every slot is the same height and the grid fills the page top to bottom:
+    // no centred block, no void underneath.
+    final lineH = height / (slotCount <= 0 ? 1 : slotCount);
+    const top = 0.0;
     return MushafLayout(
       lines: built,
       size: size,
@@ -500,25 +512,26 @@ class _MushafPainter extends CustomPainter {
 
   /// The ayah mark: eight petals round a ring, the number in the middle.
   void _rosette(Canvas canvas, double cx, double cy, double r, int n, Paint fill) {
-    fill.color = Color.alphaBlend(orn.withValues(alpha: .16), paper);
+    // Knock out the line behind the mark first, then draw the petals round it,
+    // then the ring and the number: eight lobes, so it reads as an ornament at
+    // the end of an ayah rather than a box in the text.
+    canvas.drawCircle(Offset(cx, cy), r * 0.70, Paint()..color = paper);
+    final petal = Paint()..color = Color.alphaBlend(orn.withValues(alpha: .50), paper);
     for (var i = 0; i < 8; i++) {
-      final a = i * math.pi / 4;
-      canvas.drawCircle(Offset(cx + r * 0.62 * math.cos(a), cy + r * 0.62 * math.sin(a)), r * 0.30, fill);
+      final a = i * math.pi / 4 + math.pi / 8;
+      canvas.drawCircle(Offset(cx + r * 0.72 * math.cos(a), cy + r * 0.72 * math.sin(a)), r * 0.24, petal);
     }
-    final ring = Paint()
-      ..style = PaintingStyle.fill
-      ..color = paper;
-    canvas.drawCircle(Offset(cx, cy), r * 0.80, ring);
+    canvas.drawCircle(Offset(cx, cy), r * 0.66, Paint()..color = paper);
     final stroke = Paint()
       ..style = PaintingStyle.stroke
-      ..strokeWidth = math.max(1.0, r * 0.10)
+      ..strokeWidth = math.max(1.0, r * 0.09)
       ..color = orn;
-    canvas.drawCircle(Offset(cx, cy), r * 0.80, stroke);
+    canvas.drawCircle(Offset(cx, cy), r * 0.66, stroke);
     final thin = Paint()
       ..style = PaintingStyle.stroke
       ..strokeWidth = 0.8
       ..color = orn.withValues(alpha: .45);
-    canvas.drawCircle(Offset(cx, cy), r * 0.58, thin);
+    canvas.drawCircle(Offset(cx, cy), r * 0.48, thin);
     final num = TextPainter(
       text: TextSpan(text: arDigits(n), style: TextStyle(fontSize: r * 0.95, color: orn, fontWeight: FontWeight.w700)),
       textDirection: TextDirection.rtl,
@@ -530,6 +543,91 @@ class _MushafPainter extends CustomPainter {
   @override
   bool shouldRepaint(covariant _MushafPainter old) =>
       old.layout != layout || old.text != text || old.orn != orn || old.paper != paper;
+}
+
+/// The ornamental frame of a printed mushaf page: an outer rule, an inner
+/// rule and drawn corner work, in gold on the page ground. Everything is
+/// stroked - no bitmap, no scaling - so it stays sharp at any size and cannot
+/// go soft on a phone.
+class _FramePainter extends CustomPainter {
+  _FramePainter({required this.orn});
+
+  final Color orn;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    if (size.width < 24 || size.height < 24) return;
+    final outer = Rect.fromLTWH(0.9, 0.9, size.width - 1.8, size.height - 1.8);
+    final inner = outer.deflate(4.4);
+    canvas.drawRRect(
+      RRect.fromRectAndRadius(outer, const Radius.circular(1.6)),
+      Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 1.15
+        ..color = orn.withValues(alpha: .60),
+    );
+    canvas.drawRRect(
+      RRect.fromRectAndRadius(inner, const Radius.circular(1.0)),
+      Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 0.7
+        ..color = orn.withValues(alpha: .34),
+    );
+    for (final sx in const [1.0, -1.0]) {
+      for (final sy in const [1.0, -1.0]) {
+        canvas.save();
+        canvas.translate(sx > 0 ? 0 : size.width, sy > 0 ? 0 : size.height);
+        canvas.scale(sx, sy);
+        _corner(canvas);
+        canvas.restore();
+      }
+    }
+  }
+
+  /// One corner: two concentric quarter arcs turning the corner inside the
+  /// rules, with a small diamond on the diagonal between them. Drawn, so it is
+  /// sharp at any size and identical in all four corners.
+  void _corner(Canvas canvas) {
+    const o = 0.9;
+    canvas.drawArc(
+      Rect.fromCircle(center: const Offset(o, o), radius: 13.0),
+      0,
+      math.pi / 2,
+      false,
+      Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 0.95
+        ..color = orn.withValues(alpha: .68),
+    );
+    canvas.drawArc(
+      Rect.fromCircle(center: const Offset(o, o), radius: 9.0),
+      0,
+      math.pi / 2,
+      false,
+      Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 0.6
+        ..color = orn.withValues(alpha: .40),
+    );
+    final c = Offset(o + 9.0 * 0.70, o + 9.0 * 0.70);
+    final d = Path()
+      ..moveTo(c.dx, c.dy - 2.3)
+      ..lineTo(c.dx + 2.3, c.dy)
+      ..lineTo(c.dx, c.dy + 2.3)
+      ..lineTo(c.dx - 2.3, c.dy)
+      ..close();
+    canvas.drawPath(
+      d,
+      Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 0.8
+        ..color = orn.withValues(alpha: .75),
+    );
+    canvas.drawCircle(c, 0.65, Paint()..color = orn.withValues(alpha: .60));
+  }
+
+  @override
+  bool shouldRepaint(covariant _FramePainter old) => old.orn != orn;
 }
 
 /// One page of the mushaf: the strip, the surah band and basmala when a surah
@@ -547,20 +645,13 @@ class MushafSheet extends StatelessWidget {
     final surah = ayahs.isEmpty ? 1 : ayahs.first.surah;
     final starts = ayahs.isNotEmpty && ayahs.first.number == 1;
     final juz = kPageJuz[page - 1];
-    // A page that carries fewer than fifteen lines is centred as a whole -
-    // band, basmala and text together - the way a printed page centres its
-    // block inside the ornamental field. There is no ornament on a phone, so a
-    // block hung from the top would read as a broken page.
-    final short = MushafLines.ready && MushafLines.lineCount(page) < MushafLayout.slots;
     final band = starts ? _Band(name: kSurahs[surah - 1]) : const SizedBox.shrink();
-    final basmala = starts && surah != 9 && surah != 1
-        ? _BasmalaBand(text: quran.basmala)
-        : const SizedBox.shrink();
+    final basmala = _BasmalaBand(text: quran.basmala);
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 6),
       child: Column(children: [
         Padding(
-          padding: const EdgeInsets.fromLTRB(14, 2, 14, 6),
+          padding: const EdgeInsets.fromLTRB(14, 2, 14, 4),
           child: Row(children: [
             Text(isArabic ? 'الجزء ${arDigits(juz)}' : 'Juz $juz', style: TextStyle(fontSize: 10.5, color: p.dim)),
             const Spacer(),
@@ -569,47 +660,48 @@ class MushafSheet extends StatelessWidget {
         ),
         Expanded(
           child: LayoutBuilder(builder: (context, box) {
-            if (!short) {
-              // A full page keeps the headroom the band would have taken, so
-              // fifteen lines never run into the strip or the bottom edge.
-              const reserve = 86.0;
-              final h = math.max(1.0, box.maxHeight - reserve);
-              final full = MushafLines.ready
-                  ? MushafLayout.fromLines(page, box.maxWidth, h)
-                  : MushafLayout.of(ayahs, box.maxWidth, h);
-              return Column(children: [
-                const SizedBox(height: reserve),
-                SizedBox(
-                  height: h,
+            const padTop = 8.0;
+            const padBottom = 12.0;
+            final h = math.max(1.0, box.maxHeight - padTop - padBottom);
+            Widget framed(Widget child) => Padding(
+                  padding: const EdgeInsets.only(top: padTop, bottom: padBottom),
                   child: CustomPaint(
-                    painter: _MushafPainter(layout: full, text: p.text, orn: p.icon, paper: p.bg),
-                    size: Size(box.maxWidth, h),
+                    foregroundPainter: _FramePainter(orn: p.icon),
+                    child: SizedBox(width: box.maxWidth, height: h, child: child),
                   ),
-                ),
-              ]);
+                );
+            final n = MushafLines.ready ? MushafLines.lineCount(page) : 0;
+            if (n == 0) {
+              // Before the printed line data is in memory there is nothing to
+              // place on a grid; this path only bridges that moment.
+              final layout = MushafLayout.of(ayahs, box.maxWidth, h);
+              return framed(CustomPaint(
+                painter: _MushafPainter(layout: layout.copyWith(top: 0), text: p.text, orn: p.icon, paper: p.bg),
+                size: Size(box.maxWidth, h),
+              ));
             }
-            final layout = MushafLines.ready
-                ? MushafLayout.fromLines(page, box.maxWidth, box.maxHeight)
-                : MushafLayout.of(ayahs, box.maxWidth, box.maxHeight);
-            final blockH = layout.lines.isEmpty ? box.maxHeight : layout.lines.length * layout.lineH;
-            return Center(
-              child: Column(mainAxisSize: MainAxisSize.min, children: [
-                SizedBox(height: starts ? 40 : 0, child: band),
-                SizedBox(height: starts && surah != 9 && surah != 1 ? 46 : 0, child: basmala),
-                SizedBox(
-                  height: blockH,
-                  child: CustomPaint(
-                    painter: _MushafPainter(
-                      layout: layout.copyWith(top: 0),
-                      text: p.text,
-                      orn: p.icon,
-                      paper: p.bg,
-                    ),
-                    size: Size(box.maxWidth, blockH),
-                  ),
+            final first = MushafLines.firstWord(page);
+            final basmalaInLines = first.startsWith('بِسْمِ') || first.startsWith('بسم');
+            final showBand = starts;
+            final showBasmala = starts && surah != 9 && surah != 1 && !basmalaInLines;
+            // The surah band and the basmala are page furniture, not text
+            // lines: they keep their own height and the printed lines share
+            // everything that is left, so no slot is ever left empty.
+            final bandH = showBand ? 30.0 : 0.0;
+            final basmalaH = showBasmala ? 32.0 : 0.0;
+            final textH = math.max(1.0, h - bandH - basmalaH);
+            final layout = MushafLayout.fromLines(page, box.maxWidth, textH, slots: n);
+            return framed(Column(children: [
+              if (showBand) SizedBox(height: bandH, child: Center(child: band)),
+              if (showBasmala) SizedBox(height: basmalaH, child: Center(child: basmala)),
+              SizedBox(
+                height: textH,
+                child: CustomPaint(
+                  painter: _MushafPainter(layout: layout, text: p.text, orn: p.icon, paper: p.bg),
+                  size: Size(box.maxWidth, textH),
                 ),
-              ]),
-            );
+              ),
+            ]));
           }),
         ),
       ]),
