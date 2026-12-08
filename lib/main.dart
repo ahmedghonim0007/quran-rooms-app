@@ -46,7 +46,7 @@ String get userName => (prefs?.getString('name') ?? '').trim();
 
 /// The build this app is. A session signed in on an older build is dropped,
 /// so updating the app always lands on the sign-in page.
-const int kBuildCode = 2075;
+const int kBuildCode = 2076;
 // Web application OAuth client of project sakin-app-517017. Android's Google
 // sign-in (google_sign_in 7.x / Credential Manager) requires it as serverClientId.
 const String kWebClientId = '329144194054-n1v52j43ho4mvn19tjdb0u2sef9g44ov.apps.googleusercontent.com';
@@ -409,6 +409,21 @@ class Mark extends StatelessWidget {
         child: Image.asset(p.dark ? 'assets/mark_dark.png' : 'assets/mark_light.png', fit: BoxFit.cover),
       ),
     );
+  }
+}
+
+/// The home tiles carry one metal icon rendering per palette, toned from that
+/// palette's own accent so the icon sits inside the theme instead of fighting
+/// it. The right file is picked from the active palette.
+class ThemeIcon extends StatelessWidget {
+  const ThemeIcon(this.name, {super.key, this.size = 112});
+  final String name;
+  final double size;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = context.p;
+    return Image.asset('assets/icons/${p.key}/$name.png', width: size, height: size, filterQuality: FilterQuality.medium, gaplessPlayback: true);
   }
 }
 
@@ -1424,16 +1439,31 @@ class _ShellState extends State<Shell> {
   /// feed. Arriving at the tab from another screen must never refresh it.
   final ValueNotifier<int> _reelsBump = ValueNotifier<int>(0);
 
+  /// Which library tab a home tile opens. The library lives inside an
+  /// IndexedStack, so a tile moves the tab that is already built instead of
+  /// pushing a second copy of the page.
+  final ValueNotifier<int> _libTab = ValueNotifier<int>(0);
+
+  /// Opens the library on one of its tabs, from a home tile. The value is
+  /// parked first so asking for the same tab twice still moves a page the user
+  /// left on another tab through the bottom bar.
+  void _openLibrary(int i) {
+    if (_libTab.value == i) _libTab.value = -1;
+    _libTab.value = i;
+    setState(() => tab = 1);
+  }
+
   @override
   void dispose() {
     _reelsBump.dispose();
+    _libTab.dispose();
     super.dispose();
   }
 
   @override
   Widget build(BuildContext context) {
     final p = context.p;
-    final pages = [HomePage(go: (i) => setState(() => tab = i)), const LibraryPage(), ReelsPage(active: tab == 2, refreshSignal: _reelsBump), const ProfilePage()];
+    final pages = [HomePage(go: (i) => setState(() => tab = i), goLib: _openLibrary), LibraryPage(tabSignal: _libTab), ReelsPage(active: tab == 2, refreshSignal: _reelsBump), const ProfilePage()];
     return Scaffold(
       body: Material(color: Colors.transparent, child: SafeArea(bottom: false, child: IndexedStack(index: tab, children: pages))),
       bottomNavigationBar: Column(mainAxisSize: MainAxisSize.min, children: [
@@ -1481,8 +1511,11 @@ class _ShellState extends State<Shell> {
 
 // ---------------- 3. الرئيسية ----------------
 class HomePage extends StatefulWidget {
-  const HomePage({super.key, required this.go});
+  const HomePage({super.key, required this.go, required this.goLib});
   final void Function(int) go;
+
+  /// Opens the library on one of its tabs: 1 الابتهالات, 2 الأذان.
+  final void Function(int) goLib;
   @override
   State<HomePage> createState() => _HomePageState();
 }
@@ -1505,6 +1538,34 @@ class _HomePageState extends State<HomePage> {
       plays = prefs?.getInt('plays') ?? 0;
     });
   }
+
+  /// One home tile: the palette's own metal icon on a raised card, label under it.
+  Widget _tile(Pal p, String icon, String label, VoidCallback onTap) => Expanded(
+        child: Column(children: [
+          InkWell(
+            onTap: onTap,
+            borderRadius: BorderRadius.circular(28),
+            child: Container(
+              height: 152,
+              decoration: BoxDecoration(
+                borderRadius: BorderRadius.circular(28),
+                gradient: LinearGradient(
+                  begin: Alignment.topLeft,
+                  end: Alignment.bottomRight,
+                  colors: p.dark
+                      ? [p.line(.085), p.line(.025)]
+                      : [Colors.white, Color.alphaBlend(p.tint(.05), p.surface)],
+                ),
+                border: Border.all(color: p.line(.10)),
+                boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: p.dark ? .30 : .10), blurRadius: 26, offset: const Offset(0, 14))],
+              ),
+              child: Center(child: Padding(padding: const EdgeInsets.all(16), child: ThemeIcon(icon, size: 112))),
+            ),
+          ),
+          const SizedBox(height: 10),
+          Text(label, style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w800, color: p.text)),
+        ]),
+      );
 
   @override
   Widget build(BuildContext context) {
@@ -1576,34 +1637,11 @@ class _HomePageState extends State<HomePage> {
           ],
           Padding(
             padding: const EdgeInsets.fromLTRB(16, 16, 16, 0),
-            child: Card(
-              emerald: true,
-              pad: 18,
-              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Row(children: [
-                  Icon(Icons.headphones_rounded, size: 18, color: p.icon),
-                  const SizedBox(width: 8),
-                  Text(t('المكتبة'), style: TextStyle(fontSize: 19, fontWeight: FontWeight.w800, color: Color(0xFFF8F4EA))),
-                ]),
-                const SizedBox(height: 8),
-                Text(t('القرآن والأذان والابتهالات، لكل قارئ ومبتهل صفحته.'), style: TextStyle(fontSize: 12.5, height: 1.95, color: Color(0xFFBFD8CC))),
-                const SizedBox(height: 16),
-                GoldButton(label: t('افتح المكتبة'), icon: Icons.menu_book_rounded, onTap: () => widget.go(1)),
-              ]),
-            ),
-          ),
-          Padding(
-            padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
-            child: Card(
-              pad: 16,
-              onTap: () => widget.go(2),
-              child: Row(children: [
-                Icon(Icons.play_circle_outline_rounded, size: 20, color: p.icon),
-                const SizedBox(width: 10),
-                Expanded(child: Text(t('ريلز'), style: TextStyle(fontSize: 15, fontWeight: FontWeight.w800, color: p.text))),
-                Icon(Icons.arrow_back_rounded, size: 16, color: p.icon),
-              ]),
-            ),
+            child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              _tile(p, 'adhan', t('الأذان'), () => widget.goLib(2)),
+              const SizedBox(width: 14),
+              _tile(p, 'ibtihal', t('الابتهالات'), () => widget.goLib(1)),
+            ]),
           ),
           Padding(
             padding: const EdgeInsets.fromLTRB(24, 18, 24, 0),
@@ -2140,13 +2178,17 @@ class _BarIcon extends StatelessWidget {
 const List<int> kPinnedQurra = [121, 118, 241]; // البنا، الحصري، محمد رفعت
 
 class LibraryPage extends StatefulWidget {
-  const LibraryPage({super.key});
+  const LibraryPage({super.key, this.tabSignal});
+
+  /// A home tile asks for a specific tab through this. The page is already
+  /// built inside the shell's IndexedStack, so it has to move, not rebuild.
+  final ValueNotifier<int>? tabSignal;
   @override
   State<LibraryPage> createState() => _LibraryPageState();
 }
 
 class _LibraryPageState extends State<LibraryPage> with SingleTickerProviderStateMixin {
-  late final TabController tc = TabController(length: 3, vsync: this, initialIndex: int.tryParse(Uri.base.queryParameters['li'] ?? '') ?? 0);
+  late final TabController tc = TabController(length: 3, vsync: this, initialIndex: widget.tabSignal?.value ?? int.tryParse(Uri.base.queryParameters['li'] ?? '') ?? 0);
   String q = '';
   final _qCtl = TextEditingController();
   late Future<List<Qari>> future = loadQaris();
@@ -2161,10 +2203,17 @@ class _LibraryPageState extends State<LibraryPage> with SingleTickerProviderStat
       _qCtl.clear();
       setState(() => q = '');
     });
+    widget.tabSignal?.addListener(_onTabSignal);
+  }
+
+  void _onTabSignal() {
+    final i = widget.tabSignal?.value ?? 0;
+    if (i >= 0 && i < tc.length && i != tc.index) tc.animateTo(i);
   }
 
   @override
   void dispose() {
+    widget.tabSignal?.removeListener(_onTabSignal);
     _qCtl.dispose();
     tc.dispose();
     super.dispose();
@@ -2692,7 +2741,7 @@ class _ProfilePageState extends State<ProfilePage> {
                 ]),
               ),
               const SizedBox(height: 18),
-              Center(child: Text((t('سكون') + ' · ' + t('الإصدار') + ' 1.0.75'), style: TextStyle(fontSize: 10, color: p.dim))),
+              Center(child: Text((t('سكون') + ' · ' + t('الإصدار') + ' 1.0.76'), style: TextStyle(fontSize: 10, color: p.dim))),
             ]),
           ),
         ),
@@ -3026,7 +3075,7 @@ class _SettingsPageState extends State<SettingsPage> {
         title: Text(t('عن التطبيق')),
         content: SingleChildScrollView(
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text((t('سكون') + ' · ' + t('الإصدار') + ' 1.0.75'), style: TextStyle(fontSize: 12.5, color: p.text)),
+            Text((t('سكون') + ' · ' + t('الإصدار') + ' 1.0.76'), style: TextStyle(fontSize: 12.5, color: p.text)),
             const SizedBox(height: 10),
             Text(t('التلاوات من mp3quran.net، والأذان من ويكيميديا كومنز وأرشيف الإنترنت، والابتهالات من أرشيف الإنترنت:'), style: TextStyle(fontSize: 11.5, color: p.text2)),
             const SizedBox(height: 8),
@@ -3108,7 +3157,7 @@ class _SettingsPageState extends State<SettingsPage> {
                     ListTile(
                       leading: Icon(Icons.info_outline_rounded, color: p.icon),
                       title: Text(t('عن التطبيق'), style: TextStyle(color: p.text, fontWeight: FontWeight.w700)),
-                      subtitle: Text((t('الإصدار') + ' 1.0.75'), style: TextStyle(color: p.text2, fontSize: 11.5)),
+                      subtitle: Text((t('الإصدار') + ' 1.0.76'), style: TextStyle(color: p.text2, fontSize: 11.5)),
                       trailing: Icon(Icons.chevron_left_rounded, color: p.text2),
                       onTap: about,
                     ),
