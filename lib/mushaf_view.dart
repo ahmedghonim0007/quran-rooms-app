@@ -820,6 +820,7 @@ class _MushafPainter extends CustomPainter {
     this.highlight,
     this.marks = const <String, int>{},
     this.range = const <String>[],
+    this.rangeEnds = const <String>{},
     this.playAt,
     this.accent = const Color(0xFF3F8F6B),
   }) : super(repaint: playAt);
@@ -837,6 +838,14 @@ class _MushafPainter extends CustomPainter {
   /// The range he armed for playback, as '3:176' refs: a rule is drawn under
   /// its ayahs and a ring on the two ends.
   final List<String> range;
+
+  /// The two refs that carry the ring: the ayah the range starts at and the one
+  /// it ends at, on whichever page they fall. Without it a page would ring the
+  /// ends of its own slice, which puts a ring on the first and last ayah of
+  /// every page the range touches - circles on ayahs that are not the ends he
+  /// picked. Empty means the range is a single page's worth, where its own two
+  /// ends are the answer.
+  final Set<String> rangeEnds;
 
   /// How far into the ayah being recited the voice has got, 0 to 1. The page
   /// listens to this alone, so walking the line never rebuilds the reader.
@@ -1175,7 +1184,9 @@ class _MushafPainter extends CustomPainter {
         }
         if (run != null) _rule(canvas, rule, run, y);
       }
-      final ends = {range.first, range.last};
+      final ends = rangeEnds.isNotEmpty
+          ? rangeEnds
+          : {range.first, range.last};
       final ring = Paint()
         ..style = PaintingStyle.stroke
         ..strokeWidth = 2.0
@@ -1281,6 +1292,7 @@ class _MushafPainter extends CustomPainter {
       old.playAt != playAt ||
       old.accent != accent ||
       !listEquals(old.range, range) ||
+      !setEquals(old.rangeEnds, rangeEnds) ||
       !mapEquals(old.marks, marks);
 }
 
@@ -1409,6 +1421,7 @@ class MushafSheet extends StatelessWidget {
     this.highlight,
     this.marks = const <String, int>{},
     this.range = const <String>[],
+    this.rangeEnds = const <String>{},
     this.playAt,
     this.onAyahLongPress,
   });
@@ -1424,6 +1437,10 @@ class MushafSheet extends StatelessWidget {
 
   /// The range armed for playback, drawn as a rule with a ring on each end.
   final List<String> range;
+
+  /// The refs that carry the ring: the two ends of the range itself, which stay
+  /// the same whichever page they are drawn on.
+  final Set<String> rangeEnds;
 
   /// How far the voice has walked into [highlight].
   final ValueListenable<double>? playAt;
@@ -1649,6 +1666,7 @@ class MushafSheet extends StatelessWidget {
                               highlight: highlight,
                               marks: marks,
                               range: range,
+                              rangeEnds: rangeEnds,
                               playAt: playAt,
                               accent: p.accent,
                             ),
@@ -2405,6 +2423,14 @@ class _MushafTabState extends State<MushafTab> {
     ];
   }
 
+  /// The two refs the range starts and ends at, so a range that runs over a
+  /// page break rings its own two ends and not the ends of each page's slice.
+  Set<String> _rangeEnds() {
+    final m = _rangeMark;
+    if (m == null) return const <String>{};
+    return {'${m.surah}:${m.from}', '${m.surah}:${m.to}'};
+  }
+
   /// A long press on an ayah opens its sheet. If he tapped «من آية ... إلى
   /// آية ...» the sheet closes and the next long press on the page is the end
   /// of the range, so he picks both ends on the mushaf itself.
@@ -2678,6 +2704,7 @@ class _MushafTabState extends State<MushafTab> {
                           highlight: sounding,
                           marks: _marksOn(i + 1),
                           range: _rangeRefs(i + 1),
+                          rangeEnds: _rangeEnds(),
                           playAt: _voice,
                           onAyahLongPress: _openAyah,
                         ),
