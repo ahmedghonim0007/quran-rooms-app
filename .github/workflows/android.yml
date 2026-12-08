@@ -94,18 +94,14 @@ jobs:
       - name: rename
         run: |
           ls -l build/app/outputs/flutter-apk/ /tmp/app-universal.apk /tmp/app-arm64only.apk
-          cp /tmp/app-universal.apk "quran-rooms-${{ steps.ver.outputs.v }}-arm64.apk"
-          cp /tmp/app-universal.apk quran-rooms-arm64.apk
-          cp /tmp/app-arm64only.apk "quran-rooms-${{ steps.ver.outputs.v }}-arm64-only.apk"
-          cp /tmp/app-arm64only.apk quran-rooms-arm64-only.apk
+          cp /tmp/app-universal.apk "quran-rooms-${{ steps.ver.outputs.v }}-universal.apk"
+          cp /tmp/app-arm64only.apk "quran-rooms-${{ steps.ver.outputs.v }}-arm64-small.apk"
       - uses: actions/upload-artifact@v4
         with:
           name: quran-rooms-${{ steps.ver.outputs.v }}-arm64
           path: |
-            quran-rooms-${{ steps.ver.outputs.v }}-arm64.apk
-            quran-rooms-arm64.apk
-            quran-rooms-${{ steps.ver.outputs.v }}-arm64-only.apk
-            quran-rooms-arm64-only.apk
+            quran-rooms-${{ steps.ver.outputs.v }}-universal.apk
+            quran-rooms-${{ steps.ver.outputs.v }}-arm64-small.apk
       # Publishing is deliberate: a push builds and stops. The release is only
       # updated when someone runs this workflow by hand from the Actions tab
       # (workflow_dispatch), so no commit can put a build in front of users on
@@ -116,10 +112,10 @@ jobs:
         with:
           tag_name: v${{ steps.ver.outputs.v }}
           name: سكون ${{ steps.ver.outputs.v }}
+          # One file per release, and it is the small arm64-only build: the
+          # release page must never ask him to choose. The universal build stays
+          # in the run's artifacts and is only published when asked for.
           files: |
-            quran-rooms-${{ steps.ver.outputs.v }}-arm64.apk
-            quran-rooms-arm64.apk
-            quran-rooms-${{ steps.ver.outputs.v }}-arm64-only.apk
-            quran-rooms-arm64-only.apk
+            quran-rooms-${{ steps.ver.outputs.v }}-arm64-small.apk
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
