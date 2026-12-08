@@ -1,6 +1,9 @@
 name: android
 on:
   push:
+    paths-ignore:
+      - 'download-site/**'
+      - 'download-worker/**'
     branches: [ main ]
   workflow_dispatch:
 jobs:

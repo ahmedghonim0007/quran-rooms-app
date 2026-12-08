@@ -405,28 +405,35 @@ class MushafLayout {
       '${slots ?? -1}';
 
   /// Warms both neighbours of [page] once, after the current frame.
+  ///
+  /// Each neighbour is measured at the geometry it will be drawn at, worked out
+  /// from its own lines, not at this page's: the surah band, the basmala row and
+  /// the free leading slots differ from page to page, so warming a neighbour at
+  /// the current page's numbers produced a cache entry the neighbour never asked
+  /// for and the turn measured it again under the finger.
   static void warmAfterFrame(
     int page,
-    double width,
-    double height, {
-    int? slots,
+    double boxWidth,
+    double boxHeight, {
+    QuranText? quran,
     Color? wordColour,
   }) {
-    // Keyed by the whole geometry, not just the page: the first warm can run
-    // before the page's box has settled, and keying by page alone meant that
-    // early attempt blocked every later one, so the neighbour was never warmed
-    // at the size it is actually drawn at.
-    final warmKey = _key(page, width, height, slots);
+    if (quran == null) return;
+    final warmKey = _key(page, boxWidth, boxHeight, null);
     if (_warmScheduled.contains(warmKey)) return;
     _warmScheduled.add(warmKey);
     WidgetsBinding.instance.addPostFrameCallback((_) {
       for (final p in [page + 1, page - 1]) {
         if (p < 1 || p > 611) continue;
-        final k = _key(p, width, height, slots);
         // Idle work: it must never land inside a frame that is being drawn.
         SchedulerBinding.instance.scheduleTask(() {
+          final g = MushafSheet.geomFor(p, boxWidth, boxHeight, quran);
+          if (!g.ready) return;
+          final k = _key(p, boxWidth, g.textH, g.slots);
           warmed++;
-          if (!_pageCache.containsKey(k)) warm(p, width, height, slots: slots);
+          if (!_pageCache.containsKey(k)) {
+            fromLines(p, boxWidth, g.textH, slots: g.slots);
+          }
           // The neighbour's shaped words too, so the turn that arrives there
           // paints from the cache instead of shaping inside the gesture.
           final l = _pageCache[k];
@@ -473,31 +480,24 @@ class MushafLayout {
     return made;
   }
 
-  static MushafLayout _fromLines(
-    int page,
-    double width,
-    double height, {
-    int? slots,
-  }) {
+  /// The type size a page sets its lines at, worked out without building or
+  /// shaping a single word. The two opening pages need the size before the page
+  /// is measured, to give the basmala a row of its own; asking for it on its
+  /// own keeps that from costing a whole extra measure of the page, which is a
+  /// measure under the reader's finger every time a turn lands on them.
+  static final Map<String, double> _sizes = <String, double>{};
+
+  static double sizeFor(int page, double width, double height, {int? slots}) {
+    final key = _key(page, width, height, slots);
+    final hit = _sizes[key];
+    if (hit != null) return hit;
     final margin = width * 0.030;
     final w = width - 2 * margin;
     final src = MushafLines.lines(page);
-    final nos = MushafLines.slotNumbers(page);
     final slotCount = slots ?? (src.isEmpty ? MushafLayout.slots : src.length);
     const ref = 10.0;
-    const gapF = kWordGap, rosF = 1.45;
+    const rosF = 1.45;
     const gapFloor = 0.04;
-    var widest = 0.0;
-    for (final line in src) {
-      var sum = 0.0;
-      for (var i = 0; i < line.length; i++) {
-        sum += MushafLines._isNumber(line[i][1])
-            ? ref * rosF
-            : MushafLayout.wordWidth(line[i][1], ref);
-        if (i > 0) sum += ref * gapF;
-      }
-      if (sum > widest) widest = sum;
-    }
     // The width a line needs once its gaps are closed to the floor the
     // justifier may use: a page that still fits at that width does not have to
     // step below the standard size, it just sets its lines a little tighter.
@@ -522,19 +522,33 @@ class MushafLayout {
     // One size for the whole mushaf, as the print sets it. A page steps below
     // it only when its widest line cannot be fitted at that size even with its
     // word gaps closed to the floor the justifier may use.
-    // The size a page sets its lines at: the widest printed line of the page
-    // fills the measure at this size, so no line has to be stretched to reach
-    // it. A page of short printed lines (the opening pages) therefore gets
-    // large script rather than small script with holes between the words,
-    // which is what a mushaf looks like. The line height is still the ceiling.
     final uniform = w * kUniformSize;
     final floorFit = fitFloor < byHeight ? fitFloor : byHeight;
     final grown = floorFit < byHeight ? floorFit : byHeight;
-    // Only the two opening pages are set this way. Every other page keeps the
-    // size it had, so nothing else in the mushaf moves.
     final opening = page <= 2;
     final size =
         (opening ? grown * 0.96 : (grown < uniform ? grown : uniform)) * 0.998;
+    if (_sizes.length > 128) _sizes.clear();
+    _sizes[key] = size;
+    return size;
+  }
+
+  static MushafLayout _fromLines(
+    int page,
+    double width,
+    double height, {
+    int? slots,
+  }) {
+    final margin = width * 0.030;
+    final w = width - 2 * margin;
+    final src = MushafLines.lines(page);
+    final nos = MushafLines.slotNumbers(page);
+    final slotCount = slots ?? (src.isEmpty ? MushafLayout.slots : src.length);
+    const gapF = kWordGap, rosF = 1.45;
+    final size = sizeFor(page, width, height, slots: slots);
+    final lineH = height / (slotCount <= 0 ? 1 : slotCount);
+    // Only the two opening pages are set to their own measure.
+    final opening = page <= 2;
     final gap = size * gapF;
     final rosette = size * rosF;
     final built = <_Line>[];
@@ -1357,6 +1371,32 @@ class _FramePainter extends CustomPainter {
 
 /// One page of the mushaf: the strip, the surah band and basmala when a surah
 /// opens here, then the text block.
+/// The numbers a page is set with: the room the surah band takes, the frame,
+/// the basmala row, and the geometry the text is measured at.
+///
+/// Pulled out of the build so a neighbour can be measured at its OWN geometry
+/// while the reader is still on the page before it. Every one of these numbers
+/// depends on the page (does it open a surah, how many printed lines does it
+/// carry, which slot does its first line sit in), so a neighbour warmed at this
+/// page's numbers was never the geometry the neighbour asked for.
+class _PageGeom {
+  const _PageGeom({
+    required this.bandRow,
+    required this.frame,
+    required this.labelH,
+    required this.basmalaH,
+    required this.textH,
+    required this.slots,
+    required this.showBand,
+    required this.showBasmala,
+    required this.ready,
+  });
+
+  final double bandRow, frame, labelH, basmalaH, textH;
+  final int slots;
+  final bool showBand, showBasmala, ready;
+}
+
 class MushafSheet extends StatelessWidget {
   /// How many times a page widget has been built. Read by the turn test, so a
   /// page turn can be shown to build nothing once the gesture has ended.
@@ -1391,6 +1431,82 @@ class MushafSheet extends StatelessWidget {
   /// A long press on a word hands back the ayah it belongs to.
   final void Function(String ref)? onAyahLongPress;
 
+  /// Works out how [page] is set in a box of this size. Used by the build and,
+  /// while the reader is idle, to measure the neighbours at the geometry they
+  /// will actually be drawn at.
+  static _PageGeom geomFor(
+    int page,
+    double boxWidth,
+    double boxHeight,
+    QuranText quran,
+  ) {
+    const padTop = 2.0;
+    const padBottom = 2.0;
+    const labelH = 6.0;
+    final ayahs = quran.page(page);
+    final surah = ayahs.isEmpty ? 1 : ayahs.first.surah;
+    final starts = ayahs.isNotEmpty && ayahs.first.number == 1;
+    // The surah's name is a header above the page frame, not part of the
+    // fifteen printed lines: the print gives the basmala a whole line of its
+    // own and the name lives in the margin above it.
+    final bandRow = starts ? 34.0 : 0.0;
+    final h = math.max(1.0, boxHeight - padTop - padBottom - bandRow);
+    final frame = math.max(1.0, h - labelH);
+    final n = MushafLines.ready ? MushafLines.lineCount(page) : 0;
+    if (n == 0) {
+      return _PageGeom(
+        bandRow: bandRow,
+        frame: frame,
+        labelH: labelH,
+        basmalaH: 0,
+        textH: 0,
+        slots: 1,
+        showBand: starts,
+        showBasmala: false,
+        ready: false,
+      );
+    }
+    // The print sets fifteen lines on every page and puts the surah band and
+    // the basmala inside those fifteen, not on top of them. So the page's pitch
+    // is the frame over fifteen whatever the page carries, and the slots above
+    // the page's first stored line are kept for the band.
+    final slotCount = page <= 2 ? math.max(1, n) : MushafLayout.slots;
+    final pitch = frame / slotCount;
+    final leadSlots = page <= 2
+        ? 0
+        : math.min(
+            slotCount - 1,
+            math.max(0, MushafLines.firstSlot(page) - 1),
+          );
+    final lead = leadSlots * pitch;
+    final first = MushafLines.firstWord(page);
+    final basmalaInLines = first.startsWith('بِسْمِ') || first.startsWith('بسم');
+    final showBasmala = starts && surah != 9 && surah != 1 && !basmalaInLines;
+    final openingBasmala = showBasmala && page <= 2;
+    final slots = math.max(1, slotCount - leadSlots);
+    var basmalaH = showBasmala ? lead : 0.0;
+    var textH = math.max(1.0, frame - lead);
+    // On the opening page the basmala gets a row of its own, sized from the
+    // page's own type. The size is worked out on its own, without measuring
+    // the page, so this costs no extra measure.
+    if (openingBasmala) {
+      final size = MushafLayout.sizeFor(page, boxWidth, textH, slots: slots);
+      basmalaH = size * 1.45;
+      textH = math.max(1.0, frame - basmalaH);
+    }
+    return _PageGeom(
+      bandRow: bandRow,
+      frame: frame,
+      labelH: labelH,
+      basmalaH: basmalaH,
+      textH: textH,
+      slots: slots,
+      showBand: starts,
+      showBasmala: showBasmala,
+      ready: true,
+    );
+  }
+
   @override
   Widget build(BuildContext context) => ValueListenableBuilder<int>(
     valueListenable: MushafLines.tick,
@@ -1419,12 +1535,11 @@ class MushafSheet extends StatelessWidget {
           Expanded(
             child: LayoutBuilder(
               builder: (context, box) {
+                final g = geomFor(page, box.maxWidth, box.maxHeight, quran);
                 const padTop = 2.0;
                 const padBottom = 2.0;
-                // The surah's name is a header above the page frame, not part of
-                // the fifteen printed lines: the print gives the basmala a whole
-                // line of its own and the name lives in the margin above it.
-                final bandRow = starts ? 34.0 : 0.0;
+                final bandRow = g.bandRow;
+                final labelH = g.labelH;
                 final h = math.max(
                   1.0,
                   box.maxHeight - padTop - padBottom - bandRow,
@@ -1443,8 +1558,7 @@ class MushafSheet extends StatelessWidget {
                     ),
                   ),
                 );
-                final n = MushafLines.ready ? MushafLines.lineCount(page) : 0;
-                if (n == 0) {
+                if (!g.ready) {
                   // The printed line data is not in memory yet. Show the page's
                   // frame with no words rather than a page reflowed to the screen
                   // width: he knows where every line of the print ends, and a
@@ -1452,71 +1566,25 @@ class MushafSheet extends StatelessWidget {
                   // redraws this the moment the data lands.
                   return framed(const SizedBox.shrink());
                 }
-                final first = MushafLines.firstWord(page);
-                final basmalaInLines =
-                    first.startsWith('بِسْمِ') || first.startsWith('بسم');
-                final showBand = starts;
-                final showBasmala =
-                    starts && surah != 9 && surah != 1 && !basmalaInLines;
-                // The print sets fifteen lines on every page and puts the surah
-                // band and the basmala inside those fifteen, not on top of them. So
-                // the page's pitch is the frame over fifteen whatever the page
-                // carries, and the slots above the page's first stored line are
-                // kept for the band. A page whose data is short no longer hands its
-                // remaining lines more height than a full page's lines get.
-                const labelH = 6.0;
-                final frame = math.max(1.0, h - labelH);
-                final slotCount = page <= 2
-                    ? math.max(1, n)
-                    : MushafLayout.slots;
-                final pitch = frame / slotCount;
-                final leadSlots = page <= 2
-                    ? 0
-                    : math.min(
-                        slotCount - 1,
-                        math.max(0, MushafLines.firstSlot(page) - 1),
-                      );
-                final lead = leadSlots * pitch;
-                // The basmala is set at the page's own size in the printed line
-                // the data leaves free for it, never squeezed into a fraction of
-                // a slot: the print gives it the same leading as any other line.
-                // The opening page keeps its first printed slots free for the
-                // basmala, so it is given a row of its own here instead of a
-                // zero-height slot, which is why page two used to open straight
-                // on «الم» with nothing above it.
-                final openingBasmala = showBasmala && page <= 2;
-                var basmalaH = showBasmala ? lead : 0.0;
-                var textH = math.max(1.0, frame - lead);
-                var layout = MushafLayout.fromLines(
+                final showBand = g.showBand;
+                final showBasmala = g.showBasmala;
+                final basmalaH = g.basmalaH;
+                final textH = g.textH;
+                final layout = MushafLayout.fromLines(
                   page,
                   box.maxWidth,
                   textH,
-                  slots: math.max(1, slotCount - leadSlots),
+                  slots: g.slots,
                 );
-                // On the opening page the basmala gets a row of its own, sized
-                // from the page's own type, and the text is measured again for
-                // the height left under it. Two measures, both cached, and only
-                // on those two pages.
-                if (openingBasmala) {
-                  // One printed line's worth, so the basmala sits on the
-                  // ayah text as tightly as it does in the print.
-                  basmalaH = layout.size * 1.45;
-                  textH = math.max(1.0, frame - basmalaH);
-                  layout = MushafLayout.fromLines(
-                    page,
-                    box.maxWidth,
-                    textH,
-                    slots: math.max(1, slotCount - leadSlots),
-                  );
-                }
                 // The neighbours are measured after this frame, while the
                 // reader is still looking at this page, so the next turn is a
-                // paint rather than a measure.
+                // paint rather than a measure. Each neighbour at its own
+                // geometry, worked out from its own lines.
                 MushafLayout.warmAfterFrame(
                   page,
                   box.maxWidth,
-                  textH,
-                  slots: math.max(1, slotCount - leadSlots),
+                  box.maxHeight,
+                  quran: quran,
                   wordColour: p.text,
                 );
                 // The print fills the sheet. On the two opening pages the block
@@ -1549,7 +1617,7 @@ class MushafSheet extends StatelessWidget {
                     children: [
                       // A hair of margin so the bar starts just under the frame's own
                       // rule; the bar itself fills the rest of the header area.
-                      const SizedBox(height: labelH),
+                      SizedBox(height: labelH),
                       if (showBasmala)
                         SizedBox(
                           height: basmalaH,
