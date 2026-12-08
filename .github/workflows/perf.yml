@@ -34,4 +34,6 @@ jobs:
           disable-animations: true
           script: |
             adb wait-for-device
-            flutter drive --driver=test_driver/integration_test.dart --target=integration_test/turn_test.dart --profile -d emulator-5554
+            # the emulator image is x86_64; without this the profile apk ships arm libs only
+            # and adb refuses to install it (INSTALL_FAILED_NO_MATCHING_ABIS)
+            flutter drive --driver=test_driver/integration_test.dart --target=integration_test/turn_test.dart --profile --target-platform android-x64 -d emulator-5554
