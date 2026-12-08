@@ -296,10 +296,14 @@ class MushafLayout {
     required this.top,
     required this.width,
     required this.margin,
+    this.opening = false,
   });
 
   final List<_Line> lines;
   final double size, gap, rosette, lineH, top, width, margin;
+
+  /// True for the two opening pages, which are set to their own measure.
+  final bool opening;
 
   MushafLayout copyWith({double? top}) => MushafLayout(
     lines: lines,
@@ -479,9 +483,18 @@ class MushafLayout {
     // One size for the whole mushaf, as the print sets it. A page steps below
     // it only when its widest line cannot be fitted at that size even with its
     // word gaps closed to the floor the justifier may use.
+    // The size a page sets its lines at: the widest printed line of the page
+    // fills the measure at this size, so no line has to be stretched to reach
+    // it. A page of short printed lines (the opening pages) therefore gets
+    // large script rather than small script with holes between the words,
+    // which is what a mushaf looks like. The line height is still the ceiling.
     final uniform = w * kUniformSize;
     final floorFit = fitFloor < byHeight ? fitFloor : byHeight;
-    final size = (uniform < floorFit ? uniform : floorFit) * 0.998;
+    final grown = floorFit < byHeight ? floorFit : byHeight;
+    // Only the two opening pages are set this way. Every other page keeps the
+    // size it had, so nothing else in the mushaf moves.
+    final opening = page <= 2;
+    final size = (opening ? grown : (grown < uniform ? grown : uniform)) * 0.998;
     final gap = size * gapF;
     final rosette = size * rosF;
     final built = <_Line>[];
@@ -517,18 +530,25 @@ class MushafLayout {
       final slot = nos.isEmpty ? lineIdx : nos[lineIdx] - firstSlot;
       built.add(_Line(toks, painters, naturalOf(toks), slot));
     }
-    // Every slot is the same height and the grid fills the page top to bottom:
-    // no centred block, no void underneath.
+    // The printed page has fifteen lines and the grid fills it top to bottom.
+    // A page that carries fewer lines than that (the opening pages) does not
+    // get those few lines pulled apart down the sheet: the leading stays what
+    // the type needs and the block is centred in the frame, which is how the
+    // print sets them.
+    final tightH = size * 2.0;
+    final usedH = opening && lineH > tightH ? tightH : lineH;
+    final blockH = usedH * slotCount;
     const top = 0.0;
     return MushafLayout(
       lines: built,
       size: size,
       gap: gap,
       rosette: rosette,
-      lineH: lineH,
+      lineH: usedH,
       top: top,
       width: w,
       margin: margin,
+      opening: opening,
     );
   }
 
@@ -711,15 +731,18 @@ extension MushafBoxes on MushafLayout {
     for (final line in lines) {
       final y = top + line.slot * lineH + lineH / 2;
       final gaps = line.toks.length - 1;
-      // The line is set at its own spacing and scaled as a whole to fill the
-      // measure, so no hole opens between words.
-      final scale = line.natural > 0 ? width / line.natural : 1.0;
+      // On the two opening pages a line is set at its own spacing and centred:
+      // stretching it to the measure was what put daylight between the words.
+      // Every other page keeps the fill it had.
+      final s0 = line.natural > 0 ? width / line.natural : 1.0;
+      final scale = opening ? (s0 > 1.035 ? 1.035 : s0) : s0;
+      final shift = opening ? (width - line.natural * scale) / 2 : 0.0;
       var x = 0.0;
       for (final t in line.toks) {
         final w = t.isWord ? MushafLayout.wordWidth(t.word, size) : rosette;
         final hh = t.isWord ? size * 1.30 : rosette * 0.85;
-        final left = margin + width - (x + w) * scale;
-        final right = margin + width - x * scale;
+        final left = margin + width - shift - (x + w) * scale;
+        final right = margin + width - shift - x * scale;
         out.add(_TokBox(
           t.ref,
           Rect.fromLTRB(left, y - hh / 2, right, y + hh / 2),
@@ -979,9 +1002,11 @@ class _MushafPainter extends CustomPainter {
       // scaling the line as a whole. Distributing the slack between the words
       // instead opened holes as wide as the words themselves, which read as
       // loose fragments rather than a line of Quran.
-      final scale = line.natural > 0 ? L.width / line.natural : 1.0;
+      final s0 = line.natural > 0 ? L.width / line.natural : 1.0;
+      final scale = L.opening ? (s0 > 1.035 ? 1.035 : s0) : s0;
+      final shift = L.opening ? (L.width - line.natural * scale) / 2 : 0.0;
       canvas.save();
-      canvas.translate(L.margin + L.width, 0);
+      canvas.translate(L.margin + L.width - shift, 0);
       canvas.scale(scale, 1.0);
       const extra = 0.0;
       var x = 0.0;
@@ -1418,8 +1443,18 @@ class MushafSheet extends StatelessWidget {
                 // The basmala is set at the page's own size in the printed line
                 // the data leaves free for it, never squeezed into a fraction of
                 // a slot: the print gives it the same leading as any other line.
-                final basmalaH = showBasmala ? lead : 0.0;
-                final textH = math.max(1.0, frame - lead);
+                // The opening page keeps its first printed slots free for the
+                // basmala, so it is given a row of its own here instead of a
+                // zero-height slot, which is why page two used to open straight
+                // on «الم» with nothing above it.
+                final openingBasmala = showBasmala && page <= 2;
+                final basmalaH = showBasmala
+                    ? (openingBasmala ? frame * 0.12 : lead)
+                    : 0.0;
+                final textH = math.max(
+                  1.0,
+                  frame - (openingBasmala ? basmalaH : lead),
+                );
                 final layout = MushafLayout.fromLines(
                   page,
                   box.maxWidth,
@@ -1440,7 +1475,7 @@ class MushafSheet extends StatelessWidget {
                     if (showBand)
                       SizedBox(
                         height: bandRow,
-                        child: Center(child: bandFor(bandRow - 6)),
+                        child: Center(child: bandFor(bandRow - 4)),
                       ),
                     Expanded(
                       child: framed(
@@ -1507,46 +1542,50 @@ class _Band extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final p = context.p;
+    // The name is set in the page's own Quranic face at the largest size the
+    // slot takes without clipping its marks: the band is a header on a mushaf,
+    // and at the old size it read as thin grey hairline text rather than a
+    // title. No letter spacing and no synthetic weight: the strokes come from
+    // the font, not from stretching it.
     final gold = p.icon;
-    final fs = math.max(9.0, (height - 12) / 1.6);
+    final fs = math.min(24.0, math.max(13.0, (height - 10) / 1.35));
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 4),
       child: Container(
         decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(9),
-          border: Border.all(color: gold.withValues(alpha: .85), width: 1.2),
+          borderRadius: BorderRadius.circular(10),
+          color: gold.withValues(alpha: .05),
+          border: Border.all(color: gold, width: 1.6),
         ),
-        padding: const EdgeInsets.all(5),
+        padding: const EdgeInsets.all(2),
         child: Container(
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(7),
-            border: Border.all(color: gold.withValues(alpha: .28)),
+            border: Border.all(color: gold.withValues(alpha: .55), width: 1.0),
           ),
           child: Row(
             children: [
-              const SizedBox(width: 6),
+              const SizedBox(width: 9),
               _diamond(gold),
               Expanded(
                 child: Center(
-                  // The name carries harakat above its letters. A line height of
-                  // 1.0 cut their tops against the band's frame line, so the name
-                  // now has the height its marks need and sits centred in it.
                   child: Text(
                     'سُورَةُ $name',
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     textDirection: TextDirection.rtl,
                     style: TextStyle(
-                      fontFamily: 'AmiriQuran',
+                      fontFamily: kMushafFont,
                       fontSize: fs,
                       color: gold,
-                      height: 1.6,
+                      height: 1.35,
+                      letterSpacing: 0,
                     ),
                   ),
                 ),
               ),
               _diamond(gold),
-              const SizedBox(width: 6),
+              const SizedBox(width: 9),
             ],
           ),
         ),
@@ -1557,9 +1596,9 @@ class _Band extends StatelessWidget {
   Widget _diamond(Color c) => Transform.rotate(
     angle: math.pi / 4,
     child: Container(
-      width: 8,
-      height: 8,
-      decoration: BoxDecoration(border: Border.all(color: c, width: 1.2)),
+      width: 10,
+      height: 10,
+      decoration: BoxDecoration(border: Border.all(color: c, width: 1.6)),
     ),
   );
 }
@@ -2278,6 +2317,28 @@ class _MushafTabState extends State<MushafTab> {
                   tooltip: t('خروج من المصحف'),
                   visualDensity: VisualDensity.compact,
                 ),
+                // The surah name sits beside the arrow it belongs to, on the
+                // right in Arabic. It used to be the last child of the row,
+                // which in a right-to-left row put it at the far left, away
+                // from the arrow and past the juz label.
+                Expanded(
+                  child: Padding(
+                    padding: const EdgeInsetsDirectional.only(start: 2, end: 10),
+                    child: Text(
+                      kSurahsVowelled[q.surahOfPage(page) - 1],
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      textAlign: TextAlign.start,
+                      textDirection: TextDirection.rtl,
+                      style: TextStyle(
+                        fontSize: 17,
+                        fontWeight: FontWeight.w700,
+                        letterSpacing: 0,
+                        color: p.icon,
+                      ),
+                    ),
+                  ),
+                ),
                 IconButton(
                   onPressed: () => _scaf.currentState?.openDrawer(),
                   icon: Icon(Icons.menu_rounded, color: p.icon),
@@ -2296,24 +2357,13 @@ class _MushafTabState extends State<MushafTab> {
                   tooltip: t('الآيات المحفوظة'),
                   visualDensity: VisualDensity.compact,
                 ),
-                Text(
-                  isArabic
-                      ? 'الجزء ${arDigits(kPageJuz[page - 1])}'
-                      : 'Juz ${kPageJuz[page - 1]}',
-                  style: TextStyle(
-                    fontSize: 15,
-                    fontWeight: FontWeight.w700,
-                    color: p.icon,
-                  ),
-                ),
-                const Spacer(),
-                // Four icon buttons and two labels are tight on a 393-wide
-                // phone; the surah name gives way rather than the row.
-                Flexible(
+                Padding(
+                  padding: const EdgeInsetsDirectional.only(start: 4, end: 2),
                   child: Text(
-                    kSurahsVowelled[q.surahOfPage(page) - 1],
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
+                    isArabic
+                        ? 'الجزء ${arDigits(kPageJuz[page - 1])}'
+                        : 'Juz ${kPageJuz[page - 1]}',
+                    textDirection: isArabic ? TextDirection.rtl : TextDirection.ltr,
                     style: TextStyle(
                       fontSize: 15,
                       fontWeight: FontWeight.w700,
@@ -2337,6 +2387,12 @@ class _MushafTabState extends State<MushafTab> {
                     builder: (_, sounding, __) {
                       return PageView.builder(
                         controller: pc,
+                        // Build and lay out the neighbouring page while the
+                        // reader is still on this one, so a turn is a paint
+                        // rather than a measure of a page that has never been
+                        // built. Combined with the measure-once cache this is
+                        // what makes the turn feel light on a weak phone.
+                        allowImplicitScrolling: true,
                         itemCount: kPageCount,
                         onPageChanged: (i) {
                           setState(() => page = i + 1);
