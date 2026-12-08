@@ -633,7 +633,7 @@ class _MushafPainter extends CustomPainter {
     canvas.drawCircle(Offset(cx, cy), r * 0.48, thin);
     // The number sits in the middle of the ring, upright and small enough to
     // leave air around it: one digit gets more of the ring than two.
-    final fs = r * (n < 10 ? 0.85 : 0.70);
+    final fs = r * (n < 10 ? 1.14 : (n < 100 ? 0.82 : 0.62));
     final num = TextPainter(
       text: TextSpan(
           text: arDigits(n),
@@ -643,8 +643,21 @@ class _MushafPainter extends CustomPainter {
     )..layout();
     // Centre on the digits themselves, not on the font's line box: Arabic
     // fonts carry more ascent than descent, which pushed them low in the ring.
+    // Ink extents of the digits in the bundled font, in em above and below the
+    // baseline, measured off a calibration render: the number is centred on its
+    // ink, not on the font's line box, or it sits low in the ring.
+    const asc = [0.31, 0.54, 0.53, 0.54, 0.54, 0.41, 0.54, 0.54, 0.54, 0.53];
+    const desc = [-0.11, 0.10, 0.10, 0.10, 0.10, -0.02, 0.10, 0.10, 0.10, 0.10];
+    var a = 0.0, d = 0.0;
+    for (final ch in arDigits(n).runes) {
+      final v = ch - 0x0660;
+      if (v < 0 || v > 9) continue;
+      if (asc[v] > a) a = asc[v];
+      if (desc[v] > d) d = desc[v];
+    }
     final base = num.computeDistanceToActualBaseline(TextBaseline.alphabetic);
-    num.paint(canvas, Offset(cx - num.width / 2, cy + fs * 0.35 - base));
+    final baseline = cy + (a - d) / 2 * fs;
+    num.paint(canvas, Offset(cx - num.width / 2, baseline - base));
   }
 
   @override
@@ -791,20 +804,20 @@ class MushafSheet extends StatelessWidget {
             // The juz and the surah name sit inside the frame, on its top band,
             // so the frame itself starts flush under the app header and nothing
             // is left outside it.
-            const labelH = 15.0;
+            const labelH = 26.0;
             final textH = math.max(1.0, h - bandH - basmalaH - labelH);
             final layout = MushafLayout.fromLines(page, box.maxWidth, textH, slots: n);
             return framed(Column(children: [
               SizedBox(
                 height: labelH,
                 child: Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 8),
+                  padding: const EdgeInsets.symmetric(horizontal: 15),
                   child: Row(children: [
                     Text(isArabic ? 'الجزء ${arDigits(juz)}' : 'Juz $juz',
-                        style: TextStyle(fontSize: 12, height: 1.0, fontWeight: FontWeight.w600, color: p.icon)),
+                        style: TextStyle(fontSize: 17, height: 1.3, fontWeight: FontWeight.w600, color: p.icon)),
                     const Spacer(),
                     Text(kSurahs[surah - 1],
-                        style: TextStyle(fontSize: 12, height: 1.0, fontWeight: FontWeight.w600, color: p.icon)),
+                        style: TextStyle(fontSize: 17, height: 1.3, fontWeight: FontWeight.w600, color: p.icon)),
                   ]),
                 ),
               ),
