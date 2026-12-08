@@ -315,8 +315,11 @@ class MushafLayout {
     }
     final fitSize = widest > 0 ? w * ref / widest : ref;
     final lineH = height / (slotCount <= 0 ? 1 : slotCount);
-    // The type cannot outgrow the line height it has to sit in.
-    final byHeight = lineH / 1.12;
+    // The type cannot outgrow the line height it has to sit in. The divisor is
+    // the measured ink height of a fully vowelled line as a multiple of the
+    // type size (AmiriQuran, marks above and descenders below), so no glyph and
+    // no diacritic can reach the line above or below it.
+    final byHeight = lineH / 1.90;
     final size = (fitSize < byHeight ? fitSize : byHeight) * 0.998;
     final gap = size * gapF;
     final rosette = size * rosF;
@@ -1109,34 +1112,7 @@ class _MushafTabState extends State<MushafTab> {
       context: context,
       backgroundColor: p.surface,
       shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(22))),
-      builder: (ctx) {
-        final c = ctx.p;
-        return SafeArea(
-          child: Column(children: [
-            Padding(
-              padding: const EdgeInsets.fromLTRB(18, 16, 18, 8),
-              child: Row(children: [
-                Text(t('القرآن'), style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: c.text)),
-                const Spacer(),
-                Text(arDigits(114), style: TextStyle(fontSize: 12, color: c.dim)),
-              ]),
-            ),
-            Expanded(
-              child: ListView.builder(
-                itemCount: 114,
-                itemBuilder: (_, i) {
-                  return ListTile(
-                    dense: true,
-                    title: Text('سُورَةُ ${kSurahsVowelled[i]}', textDirection: TextDirection.rtl, style: TextStyle(fontSize: 14, color: c.text)),
-                    trailing: Text(arDigits(kSurahPage[i]), style: TextStyle(fontSize: 12, color: c.dim)),
-                    onTap: () => Navigator.pop(ctx, kSurahPage[i]),
-                  );
-                },
-              ),
-            ),
-          ]),
-        );
-      },
+      builder: (ctx) => const _SurahSheet(),
     );
     if (chosen != null) _goTo(chosen);
   }
@@ -1241,6 +1217,78 @@ class _MushafTabState extends State<MushafTab> {
         },
       ),
     ]);
+  }
+}
+
+/// Strips diacritics and unifies letter shapes so a query typed without
+/// tashkeel still matches the vowelled surah list.
+String arSearchNorm(String s) {
+  var x = s.replaceAll(RegExp('[\u064B-\u065F\u0670\u06D6-\u06ED\u0640]'), '');
+  x = x.replaceAll('أ', 'ا').replaceAll('إ', 'ا').replaceAll('آ', 'ا').replaceAll('ٱ', 'ا');
+  x = x.replaceAll('ى', 'ي').replaceAll('ة', 'ه').replaceAll('ؤ', 'و').replaceAll('ئ', 'ي');
+  return x;
+}
+
+class _SurahSheet extends StatefulWidget {
+  const _SurahSheet();
+  @override
+  State<_SurahSheet> createState() => _SurahSheetState();
+}
+
+class _SurahSheetState extends State<_SurahSheet> {
+  String q = '';
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.p;
+    final nq = arSearchNorm(q.trim());
+    final idx = <int>[
+      for (var i = 0; i < 114; i++)
+        if (nq.isEmpty || arSearchNorm(kSurahsVowelled[i]).contains(nq)) i
+    ];
+    return SafeArea(
+      child: Column(children: [
+        Padding(
+          padding: const EdgeInsets.fromLTRB(16, 14, 16, 6),
+          child: TextField(
+            onChanged: (v) => setState(() => q = v),
+            style: TextStyle(color: c.text, fontSize: 12.5),
+            textDirection: TextDirection.rtl,
+            decoration: InputDecoration(
+              prefixIcon: Icon(Icons.search_rounded, color: c.icon, size: 18),
+              filled: true,
+              fillColor: c.line(.05),
+              contentPadding: const EdgeInsets.symmetric(vertical: 12),
+              border: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: BorderSide(color: c.line(.11))),
+              enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: BorderSide(color: c.line(.11))),
+              focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: BorderSide(color: c.tint(.55))),
+            ),
+          ),
+        ),
+        Padding(
+          padding: const EdgeInsets.fromLTRB(18, 2, 18, 4),
+          child: Row(children: [
+            Text(arDigits(idx.length), style: TextStyle(fontSize: 12, color: c.dim)),
+            const Spacer(),
+            Text(arDigits(114), style: TextStyle(fontSize: 12, color: c.dim)),
+          ]),
+        ),
+        Expanded(
+          child: ListView.builder(
+            itemCount: idx.length,
+            itemBuilder: (_, k) {
+              final i = idx[k];
+              return ListTile(
+                dense: true,
+                title: Text(kSurahsVowelled[i], textDirection: TextDirection.rtl, style: TextStyle(fontSize: 14, color: c.text)),
+                trailing: Text(arDigits(kSurahPage[i]), style: TextStyle(fontSize: 12, color: c.dim)),
+                onTap: () => Navigator.pop(context, kSurahPage[i]),
+              );
+            },
+          ),
+        ),
+      ]),
+    );
   }
 }
 

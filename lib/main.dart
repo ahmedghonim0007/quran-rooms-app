@@ -12,6 +12,7 @@ import 'package:flutter/services.dart';
 import 'package:google_sign_in/google_sign_in.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:package_info_plus/package_info_plus.dart';
 
 import 'api.dart';
 import 'countries.dart';
@@ -2400,7 +2401,7 @@ class _TrackListPageState extends State<TrackListPage> {
   @override
   Widget build(BuildContext context) {
     final p = context.p;
-    final list = q.isEmpty ? widget.tracks : widget.tracks.where((x) => _norm(x.title).contains(_norm(q))).toList();
+    final list = q.isEmpty ? widget.tracks : widget.tracks.where((x) => _norm('${x.title} ${x.alias ?? ''}').contains(_norm(q))).toList();
     return Scaffold(
       bottomNavigationBar: const SafeArea(child: MiniPlayer()),
       body: Backdrop(
@@ -3219,6 +3220,10 @@ class SettingsPage extends StatefulWidget {
 class _SettingsPageState extends State<SettingsPage> {
   static const Color _exit = Color(0xFFE2726A);
 
+  /// The version the phone actually installed, read from the APK itself.
+  static Future<PackageInfo>? _pkg;
+  Future<PackageInfo> get _version => _pkg ??= PackageInfo.fromPlatform();
+
   Future<void> _signOut() async {
     await prefs?.remove('g_email');
     await prefs?.remove('g_build');
@@ -3361,7 +3366,14 @@ class _SettingsPageState extends State<SettingsPage> {
                     ListTile(
                       leading: Icon(Icons.info_outline_rounded, color: p.icon),
                       title: Text(t('عن التطبيق'), style: TextStyle(color: p.text, fontWeight: FontWeight.w700)),
-                      subtitle: Text((t('الإصدار') + ' 1.0.82'), style: TextStyle(color: p.text2, fontSize: 11.5)),
+                      subtitle: FutureBuilder<PackageInfo>(
+                        future: _version,
+                        builder: (c, s) {
+                          final d = s.data;
+                          final v = d == null ? '' : '${d.version} (${d.buildNumber})';
+                          return Text('${t('الإصدار')} $v', style: TextStyle(color: p.text2, fontSize: 11.5));
+                        },
+                      ),
                       trailing: Icon(Icons.chevron_left_rounded, color: p.text2),
                       onTap: about,
                     ),
