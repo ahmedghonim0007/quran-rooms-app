@@ -636,17 +636,17 @@ extension MushafBoxes on MushafLayout {
     for (final line in lines) {
       final y = top + line.slot * lineH + lineH / 2;
       final gaps = line.toks.length - 1;
-      final need = gaps > 0 ? (width - line.natural) / gaps : 0.0;
-      // Every line is squared to the full measure, the way the print sets it:
-      // the slack goes into the gaps so both margins are flush. No kashida and
-      // no letter stretching, only the space between words.
-      final extra = gaps > 0 ? need : 0.0;
-      var x = margin + width;
+      // The line is set at its own spacing and scaled as a whole to fill the
+      // measure, so no hole opens between words.
+      final scale = line.natural > 0 ? width / line.natural : 1.0;
+      var x = 0.0;
       for (final t in line.toks) {
         final w = t.isWord ? MushafLayout.wordWidth(t.word, size) : rosette;
         final hh = t.isWord ? size * 1.30 : rosette * 0.85;
-        out.add(_TokBox(t.ref, Rect.fromLTRB(x - w, y - hh / 2, x, y + hh / 2)));
-        x -= w + gap + extra;
+        final left = margin + width - (x + w) * scale;
+        final right = margin + width - x * scale;
+        out.add(_TokBox(t.ref, Rect.fromLTRB(left, y - hh / 2, right, y + hh / 2)));
+        x += w + gap;
       }
     }
     return out;
@@ -883,13 +883,16 @@ class _MushafPainter extends CustomPainter {
       final gaps = line.toks.length - 1;
       // Stretch the gaps to square a line up, but never so far that the
       // words stop reading as one line of a mushaf.
-      final need = gaps > 0 ? (L.width - line.natural) / gaps : 0.0;
-      // Every line is squared to the full measure, the way the print sets it.
-      // The slack goes into the gaps between words, so the line starts at the
-      // right margin and ends flush at the left. No kashida, no letter
-      // stretching: the words themselves are never altered.
-      final extra = gaps > 0 ? need : 0.0;
-      var x = L.margin + L.width;
+      // The print sets a line at its own spacing and fills the measure by
+      // scaling the line as a whole. Distributing the slack between the words
+      // instead opened holes as wide as the words themselves, which read as
+      // loose fragments rather than a line of Quran.
+      final scale = line.natural > 0 ? L.width / line.natural : 1.0;
+      canvas.save();
+      canvas.translate(L.margin + L.width, 0);
+      canvas.scale(scale, 1.0);
+      const extra = 0.0;
+      var x = 0.0;
       for (var k = 0; k < line.toks.length; k++) {
         final t = line.toks[k];
         if (t.isWord) {
@@ -938,6 +941,7 @@ class _MushafPainter extends CustomPainter {
           x -= L.rosette + L.gap + extra;
         }
       }
+      canvas.restore();
     }
   }
 
@@ -1471,11 +1475,13 @@ class _ReaderBar extends StatelessWidget {
                   child: InkWell(
                     onTap: onPick,
                     borderRadius: BorderRadius.circular(14),
-                    child: Padding(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 8,
-                        vertical: 6,
-                      ),
+                    // The whole label is the target, the full height of the
+                    // pill: a tap anywhere on the reciter's name opens the
+                    // picker, with the chevron left as the visual cue.
+                    child: Container(
+                      height: 56,
+                      alignment: Alignment.center,
+                      padding: const EdgeInsets.symmetric(horizontal: 8),
                       child: Row(
                         children: [
                           Icon(
