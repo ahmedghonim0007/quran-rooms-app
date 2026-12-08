@@ -43,6 +43,14 @@ android {
             storePassword = "quranrooms2026"
             keyAlias = "quranrooms"
             keyPassword = "quranrooms2026"
+            // Sign with every scheme the platform understands. v2 alone is
+            // enough for modern Android, but an installer that only reads the
+            // old JAR signature reports the package as invalid instead of
+            // telling you it cannot verify it. The extra signature costs a few
+            // kilobytes and removes that whole class of refusal.
+            enableV1Signing = true
+            enableV2Signing = true
+            enableV3Signing = true
         }
     }
 
