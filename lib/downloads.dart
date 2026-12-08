@@ -134,6 +134,9 @@ class Dl {
 
   DlJob? job(String id) => _jobs[id];
 
+  /// The job taking one file of a set on its own, if one is running.
+  DlJob? oneJob(String id, int i) => _jobs['$id#$i'];
+
   void cancel(String id) {
     final j = _jobs[id];
     if (j == null) return;
@@ -141,13 +144,31 @@ class Dl {
     tick.value++;
   }
 
+  void cancelOne(String id, int i) {
+    final j = _jobs['$id#$i'];
+    if (j == null) return;
+    j.cancelled = true;
+    tick.value++;
+  }
+
   /// Downloads every item of [items] that is not on the device yet.
-  Future<void> start(String id, List<DlItem> items) async {
-    if (_jobs.containsKey(id) || items.isEmpty) return;
+  Future<void> start(String id, List<DlItem> items) => _run(id, items, null);
+
+  /// Takes one file of a set on its own: a single surah, a single adhan, a
+  /// single ibtihal. It lands in the set's own folder under the set's own
+  /// name, so a later bulk download finds it, skips it, and counts it as
+  /// progress, and the player finds it through the same local path.
+  Future<void> startOne(String id, int index, List<DlItem> items, {int? total}) =>
+      _run(id, items, index, total: total);
+
+  Future<void> _run(String id, List<DlItem> items, int? only, {int? total}) async {
+    if (items.isEmpty) return;
+    final key = only == null ? id : '$id#$only';
+    if (_jobs.containsKey(key)) return;
     await prime();
-    final j = DlJob(items.length);
-    _jobs[id] = j;
-    _total[id] = items.length;
+    _total[id] = total ?? items.length;
+    final j = DlJob(only == null ? items.length : 1);
+    _jobs[key] = j;
     tick.value++;
     final dir = Directory('${await root()}/$id');
     if (!await dir.exists()) await dir.create(recursive: true);
@@ -155,7 +176,9 @@ class Dl {
     var bytes = _bytes[id] ?? 0;
     final client = http.Client();
     try {
-      for (var i = 0; i < items.length; i++) {
+      final from = only ?? 0;
+      final to = only == null ? items.length : only + 1;
+      for (var i = from; i < to; i++) {
         if (j.cancelled) break;
         final f = File('${dir.path}/${_name(id, i)}');
         if (await f.exists() && await f.length() > 1024) {
@@ -210,9 +233,22 @@ class Dl {
       client.close();
       _bytes[id] = bytes;
       if (!j.cancelled) await _save();
-      _jobs.remove(id);
+      _jobs.remove(key);
       tick.value++;
     }
+  }
+
+  /// Drops one file of a set, leaving the rest of it on the device.
+  Future<void> removeOne(String id, int i) async {
+    cancelOne(id, i);
+    await prime();
+    try {
+      final f = File('${await root()}/$id/${_name(id, i)}');
+      if (await f.exists()) await f.delete();
+    } catch (_) {}
+    _have[id]?.remove(i);
+    await _save();
+    tick.value++;
   }
 
   /// Removes every downloaded file of one set.

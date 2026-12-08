@@ -72,6 +72,36 @@ class QuranText {
     return out;
   }
 
+  /// Where each ayah is set: built once from the page table, then reused.
+  Map<String, int>? _where;
+
+  Map<String, int> get _index {
+    final w = _where;
+    if (w != null) return w;
+    final m = <String, int>{};
+    for (var pg = 1; pg <= kPageCount; pg++) {
+      final r = kPageRanges[pg - 1];
+      for (var i = 0; i + 2 < r.length; i += 3) {
+        for (var a = r[i + 1]; a <= r[i + 2]; a++) {
+          m['${r[i]}:$a'] = pg;
+        }
+      }
+    }
+    return _where = m;
+  }
+
+  /// The page [number] of [surah] is set on.
+  int pageOf(int surah, int number) => _index['$surah:$number'] ?? kSurahPage[surah - 1];
+
+  /// How many ayahs [surah] has.
+  int ayahCount(int surah) {
+    var n = 0;
+    while (ayah(surah, n + 1).isNotEmpty) {
+      n++;
+    }
+    return n;
+  }
+
   /// The surahs that begin on [page], in order.
   List<int> surahsStartingOn(int page) {
     final out = <int>[];

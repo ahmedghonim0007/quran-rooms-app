@@ -1458,36 +1458,59 @@ class _ShellState extends State<Shell> {
   Widget build(BuildContext context) {
     final p = context.p;
     final pages = [
-      HomePage(go: (i) => setState(() => tab = i)),
-      const MushafTab(),
+      HomePage(go: (i) => _select(i)),
+      MushafTab(onExit: () => _select(0)),
       ReelsPage(active: tab == 2, refreshSignal: _reelsBump),
       const ProfilePage(),
     ];
-    return Scaffold(
+    // Back out of any tab lands on the app's home instead of closing it, and
+    // out of the mushaf that is the same move the exit arrow makes.
+    return PopScope(
+      canPop: tab == 0,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop && tab != 0) _select(0);
+      },
+      child: Scaffold(
       body: Material(color: Colors.transparent, child: SafeArea(bottom: false, child: IndexedStack(index: tab, children: pages))),
       // The mushaf page runs to the bottom edge of the screen and the bar sits
       // over it, so only the reading tab extends its body under the bar.
       extendBody: tab == 1,
-      bottomNavigationBar: ValueListenableBuilder<bool>(
-        valueListenable: reelsImmersive,
-        builder: (_, hidden, __) => hidden
-            ? const SizedBox.shrink()
-            : Column(mainAxisSize: MainAxisSize.min, children: [
+      bottomNavigationBar: AnimatedBuilder(
+        animation: Listenable.merge([reelsImmersive, mushafImmersive]),
+        builder: (_, __) {
+          if (reelsImmersive.value) return const SizedBox.shrink();
+          // Reading mode: the bar slides off the page so no ayah sits under it.
+          final hidden = tab == 1 && mushafImmersive.value;
+          return AnimatedSlide(
+            offset: hidden ? const Offset(0, 1) : Offset.zero,
+            duration: const Duration(milliseconds: 220),
+            curve: Curves.easeOutCubic,
+            child: IgnorePointer(
+              ignoring: hidden,
+              child: Column(mainAxisSize: MainAxisSize.min, children: [
         const MiniPlayer(),
         AppNavBar(
           p: p,
           tab: tab,
-          onTap: (i) {
-            if (i == 2 && tab == 2) {
-              _reelsBump.value++;
-              return;
-            }
-            setState(() => tab = i);
-          },
+          onTap: _select,
         ),
       ]),
+            ),
+          );
+        },
+      ),
       ),
     );
+  }
+
+  void _select(int i) {
+    if (i == 2 && tab == 2) {
+      _reelsBump.value++;
+      return;
+    }
+    // Entering the mushaf starts bare: no bar over the page until he taps.
+    if (i == 1) mushafImmersive.value = true;
+    setState(() => tab = i);
   }
 
 }
@@ -2459,6 +2482,13 @@ class _TrackListPageState extends State<TrackListPage> {
                               ),
                               const SizedBox(width: 12),
                               Expanded(child: Text(tr.title, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w700, color: p.text))),
+                              DlRowButton(
+                                id: dlId,
+                                index: widget.tracks.indexOf(tr),
+                                items: [for (final x in widget.tracks) DlItem(x.url, x.title)],
+                                total: widget.tracks.length,
+                              ),
+                              const SizedBox(width: 4),
                               Text('${i + 1}', style: TextStyle(fontSize: 11, color: p.dim)),
                             ]),
                           ),
@@ -2619,6 +2649,16 @@ class _QariPageState extends State<QariPage> {
                           ),
                           const SizedBox(width: 12),
                           Expanded(child: Text(tt('سورة ${kSurahs[n - 1]}', 'Surah ${kSurahs[n - 1]}'), style: TextStyle(color: p.text, fontSize: 14))),
+                          DlRowButton(
+                            id: 'm${m.id}',
+                            index: i,
+                            items: [
+                              for (final s in m.surahs)
+                                DlItem(m.url(s), tt('سورة ${kSurahs[s - 1]}', 'Surah ${kSurahs[s - 1]}'))
+                            ],
+                            total: m.surahs.length,
+                          ),
+                          const SizedBox(width: 4),
                           Icon(Icons.play_arrow_rounded, color: p.icon),
                         ]),
                       ),
@@ -2691,6 +2731,68 @@ class DlButton extends StatelessWidget {
               done ? Icons.download_done_rounded : Icons.download_rounded,
               size: side - 3,
               color: done ? p.icon : p.dim,
+            ),
+          ),
+        );
+      },
+    );
+  }
+}
+
+/// The download control of one row: a single surah, one adhan, one ibtihal.
+/// Tapping takes just that file; once it is on the device, tapping again takes
+/// it off. It shares the set's own folder and file name with the bulk download,
+/// so the two never disagree about what is already here, and the player picks
+/// the file up through the same local path.
+class DlRowButton extends StatelessWidget {
+  const DlRowButton({super.key, required this.id, required this.index, required this.items, this.total});
+
+  final String id;
+  final int index;
+  final List<DlItem> items;
+  final int? total;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = context.p;
+    return AnimatedBuilder(
+      animation: Dl.i.tick,
+      builder: (_, __) {
+        final job = Dl.i.oneJob(id, index);
+        if (job != null) {
+          return InkWell(
+            onTap: () => Dl.i.cancelOne(id, index),
+            customBorder: const CircleBorder(),
+            child: SizedBox(
+              width: 34,
+              height: 34,
+              child: Stack(alignment: Alignment.center, children: [
+                SizedBox(
+                  width: 26,
+                  height: 26,
+                  child: CircularProgressIndicator(
+                    value: job.progress,
+                    strokeWidth: 2.2,
+                    color: p.icon,
+                    backgroundColor: p.line(.12),
+                  ),
+                ),
+                Icon(Icons.close_rounded, size: 12, color: p.icon),
+              ]),
+            ),
+          );
+        }
+        final has = Dl.i.has(id, index);
+        return InkWell(
+          onTap: () => has ? Dl.i.removeOne(id, index) : Dl.i.startOne(id, index, items, total: total),
+          customBorder: const CircleBorder(),
+          child: SizedBox(
+            width: 34,
+            height: 34,
+            child: Icon(
+              has ? Icons.download_done_rounded : Icons.download_rounded,
+              size: 20,
+              color: has ? p.icon : p.dim,
             ),
           ),
         );

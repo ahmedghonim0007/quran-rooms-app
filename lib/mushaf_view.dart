@@ -1,81 +1,75 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:math' as math;
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-import 'api.dart';
+import 'ayah_audio.dart';
+import 'ayah_marks.dart';
+import 'ayah_reciters.dart';
 import 'data.dart';
-import 'downloads.dart';
 import 'i18n.dart';
 import 'main.dart' as app;
 import 'mushaf_pages.dart';
 import 'quran_text.dart';
 import 'theme.dart';
 
+/// True while the reading page owns the whole screen: the app's nav bar and
+/// the reciter bar are off the page, so no ayah ever sits under a bar. A tap
+/// on the page brings them back for a few seconds.
+final ValueNotifier<bool> mushafImmersive = ValueNotifier<bool>(false);
+
 /// One word or one ayah rosette of the page being set.
 class _Tok {
-  const _Tok.w(this.word) : ayah = 0;
-  const _Tok.r(this.ayah) : word = '';
+  const _Tok.w(this.word, this.ref) : ayah = 0;
+  const _Tok.r(this.ayah, this.ref) : word = '';
   final String word;
   final int ayah;
+
+  /// The ayah this token belongs to, as the mushaf writes it: '3:176'.
+  final String ref;
+
   bool get isWord => ayah == 0;
 }
 
+/// Where one token sits on the sheet. Built from the same geometry the painter
+/// draws with, so a tap can be turned into the ayah under it and a highlight
+/// can be laid exactly over the words it belongs to.
+class _TokBox {
+  const _TokBox(this.ref, this.rect);
+  final String ref;
+  final Rect rect;
+}
+
 class _Line {
-  _Line(this.toks, this.painters, this.natural);
+  _Line(this.toks, this.painters, this.natural, [this.slot = 0]);
   final List<_Tok> toks;
   final List<TextPainter> painters;
   final double natural;
+
+  /// Which of the print's fifteen lines this one sits on, counted from the top
+  /// of the page. A page whose stored data is missing a line keeps that slot
+  /// empty instead of letting every line below it ride up into it.
+  final int slot;
 }
 
-/// Kashida: a printed page fills a short line by lengthening the joins inside
-/// its words, not by opening the gaps between them. One tatweel goes in at a
-/// join the script allows, next to the word's own marks.
-///
-/// The guard: a tatweel is never put immediately before a word's last letter.
-/// Inserted there, the shaper hands that letter a different form - the ي+ن
-/// join of «بَيْنَ» came out with the deep final bowl - so the last letter is
-/// left exactly as stored and the slack is taken at a join further in.
-class _Kashida {
-  /// Letters that do not join to the letter after them.
-  static const Set<int> _nonJoining = {
-    0x0621, 0x0622, 0x0623, 0x0624, 0x0625, 0x0626, 0x0627, 0x0629,
-    0x062F, 0x0630, 0x0631, 0x0632, 0x0648, 0x0649,
-  };
+/// The face the reading page is set in: KFGQPC Uthmanic Hafs, bundled whole
+/// and unmodified, which is the digitization of the Madani print the reference
+/// page comes from. One constant so a different face is one line to change.
+const String kMushafFont = 'AmiriQuran';
 
-  static bool _isMark(int c) =>
-      (c >= 0x0610 && c <= 0x061A) ||
-      (c >= 0x064B && c <= 0x065F) ||
-      c == 0x0670 ||
-      (c >= 0x06D6 && c <= 0x06ED) ||
-      (c >= 0x08D3 && c <= 0x08FF);
+/// The one type size the mushaf is set in, as a fraction of the text width:
+/// 18.5 dp at the 358 dp of text width a 393 dp phone gives. The print sets
+/// every page at one size, so a page takes this unless its widest line cannot
+/// be fitted at it even with the word gaps closed to their floor.
+const double kUniformSize = 0.05166;
 
-  /// The word with one more tatweel, or null when it cannot take another.
-  /// The join chosen is the last one that still leaves a letter after it, so
-  /// the word's final letter keeps its stored form.
-  static String? grow(String w) {
-    final runes = w.runes.toList();
-    final letters = <int>[];
-    for (var i = 0; i < runes.length; i++) {
-      if (!_isMark(runes[i])) letters.add(i);
-    }
-    if (letters.length < 3) return null;
-    // Every join that keeps a letter after it and that the script lets stretch.
-    final joins = <int>[];
-    for (var k = 1; k <= letters.length - 3; k++) {
-      if (_nonJoining.contains(runes[letters[k]])) continue;
-      joins.add(letters[k + 1]);
-    }
-    if (joins.isEmpty) return null;
-    // Spread the tatweels over the word's joins instead of piling them all on
-    // one, which is what a long rule across a single join looks like.
-    final taken = runes.where((c) => c == 0x0640).length;
-    final at = joins[taken % joins.length];
-    return String.fromCharCodes(<int>[...runes.sublist(0, at), 0x0640, ...runes.sublist(at)]);
-  }
-}
+/// The gap between two words, in ems of the type size. Measured off the
+/// reference page, which runs about 0.22 em where our old setting ran 0.10.
+const double kWordGap = 0.22;
 
 /// A page set as fixed justified lines, the way a printed mushaf sets it.
 /// The printed Madani line breaks, page by page: every word knows the line it
@@ -83,6 +77,11 @@ class _Kashida {
 /// algorithm here but drawn the way the mushaf prints it.
 class MushafLines {
   static Map<int, List<List<List<String>>>>? _data;
+
+  /// The printed line number of each stored line, page by page: which of the
+  /// fifteen slots of the page the line belongs in.
+  static Map<int, List<int>>? _slotNos;
+
   /// The measured constant behind the standard page size: the densest line of
   /// the mushaf as a fraction of the text width. It does not depend on the
   /// width, so one measurement serves every screen and a rotation or a
@@ -96,32 +95,41 @@ class MushafLines {
     final raw = await rootBundle.loadString('assets/quran/lines.json');
     final m = jsonDecode(raw) as Map<String, dynamic>;
     final out = <int, List<List<List<String>>>>{};
+    final slots = <int, List<int>>{};
     m.forEach((page, lines) {
-      final ls = <List<List<String>>>[];
+      final byNo = <int, List<List<String>>>{};
       (lines as Map<String, dynamic>).forEach((lineNo, words) {
         final ws = <List<String>>[];
         for (final w in (words as List)) {
           ws.add([(w as List)[0].toString(), w[1].toString()]);
         }
-        ls.add(ws);
+        byNo[int.parse(lineNo)] = ws;
       });
-      out[int.parse(page)] = ls;
+      final keys = byNo.keys.toList()..sort();
+      out[int.parse(page)] = [for (final k in keys) byNo[k]!];
+      slots[int.parse(page)] = keys;
     });
     _data = out;
+    _slotNos = slots;
   }
 
   /// One type size for every page: the largest that still fits the longest line
   /// of the whole mushaf, measured once. No page grows or shrinks its type.
   static List<double> _needs(
-      Iterable<List<List<List<String>>>> pages, double width, double gapFactor,
-      double rosetteFactor) {
+    Iterable<List<List<List<String>>>> pages,
+    double width,
+    double gapFactor,
+    double rosetteFactor,
+  ) {
     const ref = 10.0;
     final need = <double>[];
     for (final pg in pages) {
       for (final line in pg) {
         var sum = 0.0;
         for (var i = 0; i < line.length; i++) {
-          sum += _isNumber(line[i][1]) ? ref * rosetteFactor : MushafLayout.wordWidth(line[i][1], ref);
+          sum += _isNumber(line[i][1])
+              ? ref * rosetteFactor
+              : MushafLayout.wordWidth(line[i][1], ref);
           if (i > 0) sum += ref * gapFactor;
         }
         if (sum > 0) need.add(width / sum * ref);
@@ -139,7 +147,9 @@ class MushafLines {
       for (final line in pg) {
         var sum = 0.0;
         for (var i = 0; i < line.length; i++) {
-          sum += _isNumber(line[i][1]) ? ref * rosetteFactor : MushafLayout.wordWidth(line[i][1], ref);
+          sum += _isNumber(line[i][1])
+              ? ref * rosetteFactor
+              : MushafLayout.wordWidth(line[i][1], ref);
           if (i > 0) sum += ref * gapFactor;
         }
         if (sum > 0) {
@@ -167,7 +177,9 @@ class MushafLines {
         for (final line in pg) {
           var sum = 0.0;
           for (var i = 0; i < line.length; i++) {
-            sum += _isNumber(line[i][1]) ? ref * rosetteFactor : MushafLayout.wordWidth(line[i][1], ref);
+            sum += _isNumber(line[i][1])
+                ? ref * rosetteFactor
+                : MushafLayout.wordWidth(line[i][1], ref);
             if (i > 0) sum += ref * gapFactor;
           }
           if (sum > 0) {
@@ -190,8 +202,20 @@ class MushafLines {
 
   static int lineCount(int page) => _data?[page]?.length ?? 0;
 
+  /// The printed line number of each stored line of the page, in order.
+  static List<int> slotNumbers(int page) => _slotNos?[page] ?? const <int>[];
+
+  /// The printed line the page's data starts on. The print sets fifteen lines
+  /// on every page, so a page whose data starts at line 2 or 3 is missing its
+  /// surah band and basmala lines, and those slots are kept at the top.
+  static int firstSlot(int page) {
+    final s = _slotNos?[page];
+    return (s == null || s.isEmpty) ? 1 : s.first;
+  }
+
   /// The page's printed lines, each a list of [ayahRef, word].
-  static List<List<List<String>>> lines(int page) => _data?[page] ?? const <List<List<String>>>[];
+  static List<List<List<String>>> lines(int page) =>
+      _data?[page] ?? const <List<List<String>>>[];
 
   /// Arabic-Indic digits only. The printed page writes the ayah number as a
   /// word of its own, and that word is the ornament, not glyphs in the text.
@@ -219,8 +243,13 @@ class MushafLines {
     return src.first.first[1];
   }
 
-  static double sizeForPage(int page, double width, double gapFactor, double rosetteFactor,
-      [double? height]) {
+  static double sizeForPage(
+    int page,
+    double width,
+    double gapFactor,
+    double rosetteFactor, [
+    double? height,
+  ]) {
     final std = standard(width, gapFactor, rosetteFactor);
     final src = _data?[page];
     if (src == null || src.isEmpty) return std;
@@ -252,15 +281,15 @@ class MushafLayout {
   final double size, gap, rosette, lineH, top, width, margin;
 
   MushafLayout copyWith({double? top}) => MushafLayout(
-        lines: lines,
-        size: size,
-        gap: gap,
-        rosette: rosette,
-        lineH: lineH,
-        top: top ?? this.top,
-        width: width,
-        margin: margin,
-      );
+    lines: lines,
+    size: size,
+    gap: gap,
+    rosette: rosette,
+    lineH: lineH,
+    top: top ?? this.top,
+    width: width,
+    margin: margin,
+  );
 
   static const int slots = 15;
 
@@ -281,10 +310,16 @@ class MushafLayout {
     return v;
   }
 
-  static TextPainter _painter(String w, double size, Color color) => TextPainter(
+  static TextPainter _painter(String w, double size, Color color) =>
+      TextPainter(
         text: TextSpan(
           text: w,
-          style: TextStyle(fontFamily: 'AmiriQuran', fontSize: size, height: 1.0, color: color),
+          style: TextStyle(
+            fontFamily: kMushafFont,
+            fontSize: size,
+            height: 1.0,
+            color: color,
+          ),
         ),
         textDirection: TextDirection.rtl,
         textScaler: TextScaler.noScaling,
@@ -292,7 +327,8 @@ class MushafLayout {
       )..layout();
 
   static MushafLayout of(List<Ayah> ayahs, double width, double height) {
-    final key = '${ayahs.isEmpty ? 0 : ayahs.first.surah}:${ayahs.isEmpty ? 0 : ayahs.first.number}|'
+    final key =
+        '${ayahs.isEmpty ? 0 : ayahs.first.surah}:${ayahs.isEmpty ? 0 : ayahs.first.number}|'
         '${ayahs.isEmpty ? 0 : ayahs.last.number}|${width.round()}|${height.round()}';
     final hit = _cache[key];
     if (hit != null) return hit;
@@ -310,110 +346,92 @@ class MushafLayout {
   /// hair of stretching, which is what keeps word spacing tight; a page of few
   /// lines therefore gets big script, and the leading is only what the larger
   /// type needs to fill the page.
-  static MushafLayout fromLines(int page, double width, double height, {int? slots}) {
+  static MushafLayout fromLines(
+    int page,
+    double width,
+    double height, {
+    int? slots,
+  }) {
     final margin = width * 0.030;
     final w = width - 2 * margin;
     final src = MushafLines.lines(page);
+    final nos = MushafLines.slotNumbers(page);
     final slotCount = slots ?? (src.isEmpty ? MushafLayout.slots : src.length);
     const ref = 10.0;
-    const gapF = 0.10, rosF = 1.30;
+    const gapF = kWordGap, rosF = 1.45;
+    const gapFloor = 0.04;
     var widest = 0.0;
     for (final line in src) {
       var sum = 0.0;
       for (var i = 0; i < line.length; i++) {
-        sum += MushafLines._isNumber(line[i][1]) ? ref * rosF : MushafLayout.wordWidth(line[i][1], ref);
+        sum += MushafLines._isNumber(line[i][1])
+            ? ref * rosF
+            : MushafLayout.wordWidth(line[i][1], ref);
         if (i > 0) sum += ref * gapF;
       }
       if (sum > widest) widest = sum;
     }
-    final fitSize = widest > 0 ? w * ref / widest : ref;
+    // The width a line needs once its gaps are closed to the floor the
+    // justifier may use: a page that still fits at that width does not have to
+    // step below the standard size, it just sets its lines a little tighter.
+    var widestFloor = 0.0;
+    for (final line in src) {
+      var sum = 0.0;
+      for (var i = 0; i < line.length; i++) {
+        sum += MushafLines._isNumber(line[i][1])
+            ? ref * rosF
+            : MushafLayout.wordWidth(line[i][1], ref);
+        if (i > 0) sum += ref * gapFloor;
+      }
+      if (sum > widestFloor) widestFloor = sum;
+    }
+    final fitFloor = widestFloor > 0 ? w * ref / widestFloor : ref;
     final lineH = height / (slotCount <= 0 ? 1 : slotCount);
     // The type cannot outgrow the line height it has to sit in. The divisor is
     // the measured ink height of a fully vowelled line as a multiple of the
-    // type size (AmiriQuran, marks above and descenders below), so no glyph and
-    // no diacritic can reach the line above or below it.
-    final byHeight = lineH / 1.90;
-    final size = (fitSize < byHeight ? fitSize : byHeight) * 0.998;
+    // type size (KFGQPC Uthmanic Hafs, marks above and descenders below), so no
+    // glyph and no diacritic can reach the line above or below it.
+    final byHeight = lineH / 1.65;
+    // One size for the whole mushaf, as the print sets it. A page steps below
+    // it only when its widest line cannot be fitted at that size even with its
+    // word gaps closed to the floor the justifier may use.
+    final uniform = w * kUniformSize;
+    final floorFit = fitFloor < byHeight ? fitFloor : byHeight;
+    final size = (uniform < floorFit ? uniform : floorFit) * 0.998;
     final gap = size * gapF;
     final rosette = size * rosF;
     final built = <_Line>[];
-    for (final line in src) {
+    final firstSlot = nos.isEmpty ? 1 : nos.first;
+    for (var lineIdx = 0; lineIdx < src.length; lineIdx++) {
+      final line = src[lineIdx];
       final toks = <_Tok>[];
       for (final t in line) {
         final n = MushafLines._numberValue(t[1]);
         if (n > 0) {
-          toks.add(_Tok.r(n));
+          toks.add(_Tok.r(n, t[0]));
         } else {
-          toks.add(_Tok.w(attachMarks(t[1])));
+          toks.add(_Tok.w(attachMarks(t[1]), t[0]));
         }
       }
       double naturalOf(List<_Tok> ts) {
         var sum = 0.0;
         for (var i = 0; i < ts.length; i++) {
-          sum += ts[i].isWord ? MushafLayout.wordWidth(ts[i].word, size) : rosette;
+          sum += ts[i].isWord
+              ? MushafLayout.wordWidth(ts[i].word, size)
+              : rosette;
           if (i > 0) sum += gap;
         }
         return sum;
       }
 
-      // No tatweel is ever inserted inside a word: the stored letters reach the
-      // shaper untouched, and the slack a line needs is carried by the gaps
-      // between words, which the painter stretches. A stretch inside a word
-      // changes which form the shaper picks for the letters either side of it,
-      // so a ن after a stretched join came out as the deep final bowl.
-      // Fill the line the way the printed page does: lengthen the joins inside
-      // the words first, and leave only a sliver for the gaps between them.
-      // The tatweel never goes in front of a word's last letter (see
-      // [_Kashida]), so no letter changes shape, and no mark is touched.
-      var natural = naturalOf(toks);
-      if (natural >= w * 0.55) {
-        final sliver = size * 0.10;
-        final words = <int>[
-          for (var i = 0; i < toks.length; i++)
-            if (toks[i].isWord) i
-        ];
-        final grown = <int, double>{};
-        final gaps = toks.length - 1;
-        // A word takes at most one em of stretch in the first pass: a longer
-        // run reads as a drawn-out word, not as a line of the mushaf. A line
-        // that is still short after every word has taken its em gets a second
-        // pass with a little more room, so the gaps are never left to carry a
-        // visible amount of the line.
-        for (final cap in const [1.00, 2.00]) {
-          final maxPer = size * cap;
-          for (var round = 0; round < 40; round++) {
-            if (w - natural <= sliver) break;
-            var grew = false;
-            for (final i in words) {
-              if (w - natural <= sliver) break;
-              final spent = grown[i] ?? 0.0;
-              if (spent >= maxPer) continue;
-              final longer = _Kashida.grow(toks[i].word);
-              if (longer == null) continue;
-              final add = MushafLayout.wordWidth(longer, size) -
-                  MushafLayout.wordWidth(toks[i].word, size);
-              if (add <= 0) continue;
-              // Never overshoot: a line that grows past the frame would have
-              // its gaps squeezed shut, so the words would touch.
-              if (w - natural - add < 0) continue;
-              toks[i] = _Tok.w(longer);
-              natural += add;
-              grown[i] = spent + add;
-              grew = true;
-            }
-            if (!grew) break;
-          }
-          final left = w - natural;
-          if (gaps <= 0 || left / gaps <= size * 0.20) break;
-        }
-      }
       final painters = <TextPainter>[
         for (final t in toks)
           t.isWord
               ? _painter(t.word, size, const Color(0xFF000000))
-              : TextPainter(text: const TextSpan(text: ''))
+              : TextPainter(text: const TextSpan(text: '')),
       ];
-      built.add(_Line(toks, painters, naturalOf(toks)));
+      final slot = nos.isEmpty ? lineIdx : nos[lineIdx] - firstSlot;
+      built.add(_Line(toks, painters, naturalOf(toks), slot));
     }
     // Every slot is the same height and the grid fills the page top to bottom:
     // no centred block, no void underneath.
@@ -440,9 +458,9 @@ class MushafLayout {
     for (final a in ayahs) {
       final g = <_Tok>[];
       for (final word in a.text.split(RegExp(r'\s+'))) {
-        if (word.isNotEmpty) g.add(_Tok.w(word));
+        if (word.isNotEmpty) g.add(_Tok.w(word, '${a.surah}:${a.number}'));
       }
-      g.add(_Tok.r(a.number));
+      g.add(_Tok.r(a.number, '${a.surah}:${a.number}'));
       ayahToks.add(g);
     }
     // The type grows until the page either runs out of its fifteen lines or the
@@ -486,7 +504,9 @@ class MushafLayout {
       }
     }
     // Never leave a word or two alone on the last line.
-    while (lines.length > 1 && lines.last.length < 3 && lines[lines.length - 2].length > 3) {
+    while (lines.length > 1 &&
+        lines.last.length < 3 &&
+        lines[lines.length - 2].length > 3) {
       lines.last.insert(0, lines[lines.length - 2].removeLast());
     }
     final built = <_Line>[];
@@ -511,7 +531,9 @@ class MushafLayout {
     // so the block never sits shoved down against the bottom edge.
     final top = height * 0.035;
     final usable = height * (1 - 0.035 - 0.075);
-    final lineH = usable / (built.isNotEmpty && built.length < slots ? built.length : slots);
+    final lineH =
+        usable /
+        (built.isNotEmpty && built.length < slots ? built.length : slots);
     return MushafLayout(
       lines: built,
       size: size,
@@ -526,7 +548,13 @@ class MushafLayout {
 
   /// Breaks the page into lines by whole ayahs: an ayah moves to the next line
   /// rather than being split, unless it is longer than a line by itself.
-  static List<List<_Tok>> _breakAyahs(List<List<_Tok>> ayahs, double width, double size, double gap, double rosette) {
+  static List<List<_Tok>> _breakAyahs(
+    List<List<_Tok>> ayahs,
+    double width,
+    double size,
+    double gap,
+    double rosette,
+  ) {
     final out = <List<_Tok>>[];
     var cur = <_Tok>[];
     var curW = 0.0;
@@ -558,7 +586,13 @@ class MushafLayout {
     return out;
   }
 
-  static List<List<_Tok>> _break(List<_Tok> toks, double width, double size, double gap, double rosette) {
+  static List<List<_Tok>> _break(
+    List<_Tok> toks,
+    double width,
+    double size,
+    double gap,
+    double rosette,
+  ) {
     final lines = <List<_Tok>>[];
     var cur = <_Tok>[];
     var curW = 0.0;
@@ -579,11 +613,51 @@ class MushafLayout {
   }
 }
 
+/// The token boxes of the sheet, in the painter's own geometry.
+extension MushafBoxes on MushafLayout {
+  List<_TokBox> get boxes {
+    final out = <_TokBox>[];
+    for (final line in lines) {
+      final y = top + line.slot * lineH + lineH / 2;
+      final gaps = line.toks.length - 1;
+      final need = gaps > 0 ? (width - line.natural) / gaps : 0.0;
+      final centred = gaps > 0 && need > size * 0.55;
+      final extra = gaps > 0 && !centred
+          ? need.clamp(-size * (kWordGap - 0.04), size * 0.55)
+          : 0.0;
+      var x = centred
+          ? margin + width - (width - line.natural) / 2
+          : margin + width;
+      for (final t in line.toks) {
+        final w = t.isWord ? MushafLayout.wordWidth(t.word, size) : rosette;
+        final hh = t.isWord ? size * 1.30 : rosette * 0.85;
+        out.add(_TokBox(t.ref, Rect.fromLTRB(x - w, y - hh / 2, x, y + hh / 2)));
+        x -= w + gap + extra;
+      }
+    }
+    return out;
+  }
+}
+
 class _MushafPainter extends CustomPainter {
-  _MushafPainter({required this.layout, required this.text, required this.orn, required this.paper});
+  _MushafPainter({
+    required this.layout,
+    required this.text,
+    required this.orn,
+    required this.paper,
+    this.highlight,
+    this.marks = const <String, int>{},
+  });
 
   final MushafLayout layout;
   final Color text, orn, paper;
+
+  /// The ayah to lay a translucent marker over, as '3:176'. It is drawn under
+  /// the letters, so the text stays fully legible through it.
+  final String? highlight;
+
+  /// Saved ayahs and the colour each was marked with, as ARGB.
+  final Map<String, int> marks;
 
   /// One painter per word, built once with the palette's colour, so turning a
   /// page never re-shapes the text.
@@ -595,19 +669,20 @@ class _MushafPainter extends CustomPainter {
               ? (TextPainter(
                   text: TextSpan(
                     text: t.word,
-                    style: TextStyle(fontFamily: 'AmiriQuran', fontSize: layout.size, height: 1.0, color: text),
+                    style: TextStyle(
+                      fontFamily: kMushafFont,
+                      fontSize: layout.size,
+                      height: 1.0,
+                      color: text,
+                    ),
                   ),
                   textDirection: TextDirection.rtl,
                   textScaler: TextScaler.noScaling,
                   maxLines: 1,
                 )..layout())
-              : TextPainter(text: const TextSpan(text: ''))
-      ]
+              : TextPainter(text: const TextSpan(text: '')),
+      ],
   ];
-
-
-
-
 
   /// The printed Madani page carries five marks on this word - the two dots of
   /// the ق, the fatha and the two tanween marks - and no small low meem, though
@@ -617,6 +692,23 @@ class _MushafPainter extends CustomPainter {
   /// deliberately a named exception rather than a rule about the character.
   static const Set<String> _meemOmitted = {'قَرْحٌۭ'};
 
+  /// Words that carry the small low meem (U+06ED). The font anchors that mark
+  /// low and slightly to the side of its cluster, which on the page reads as a
+  /// stray mark floating under the line. So the mark is stripped from the run
+  /// and drawn by us, centred under the ink of the cluster it belongs to and
+  /// lifted to the gap the print uses. The advance is unchanged: U+06ED has no
+  /// width, so nothing on the page moves.
+  static const String kLowMeem = '\u06ed';
+
+  /// How far below the baseline the meem's own top sits, in ems.
+  static const double kMeemGap = -0.26;
+
+  /// The mark's own offset from the centre of its letter, in ems, and the size
+  /// it is drawn at: the print's mark is a little larger than the font's and
+  /// sits a hair to the right of the letter's centre.
+  static const double kMeemShift = 0.14;
+  static const double kMeemScale = 1.15;
+
   /// The same word without its small low meem, painted in place of the whole
   /// word. The advance still comes from the whole-word painter, so nothing on
   /// the page moves: only the mark's ink is missing.
@@ -625,7 +717,12 @@ class _MushafPainter extends CustomPainter {
       k: TextPainter(
         text: TextSpan(
           text: k.substring(0, k.length - 1),
-          style: TextStyle(fontFamily: 'AmiriQuran', fontSize: layout.size, height: 1.0, color: text),
+          style: TextStyle(
+            fontFamily: kMushafFont,
+            fontSize: layout.size,
+            height: 1.0,
+            color: text,
+          ),
         ),
         textDirection: TextDirection.rtl,
         textScaler: TextScaler.noScaling,
@@ -633,13 +730,142 @@ class _MushafPainter extends CustomPainter {
       )..layout(),
   };
 
+  /// The word without the low meem, and the index of the letter the mark hangs
+  /// under, so the mark can be centred on that letter's own box.
+  late final Map<String, (TextPainter, int)> _meem = {
+    for (final t in <String>{
+      for (final line in layout.lines)
+        for (final k in line.toks)
+          if (k.isWord && k.word.contains(kLowMeem)) k.word,
+    })
+      t: () {
+        final i = t.indexOf(kLowMeem);
+        final base = i <= 0 ? 0 : i - 1;
+        final stripped = t.replaceAll(kLowMeem, '');
+        final tp = TextPainter(
+          text: TextSpan(
+            text: stripped,
+            style: TextStyle(
+              fontFamily: kMushafFont,
+              fontSize: layout.size,
+              height: 1.0,
+              color: text,
+            ),
+          ),
+          textDirection: TextDirection.rtl,
+          textScaler: TextScaler.noScaling,
+          maxLines: 1,
+        )..layout();
+        return (tp, base.clamp(0, stripped.isEmpty ? 0 : stripped.length - 1));
+      }(),
+  };
+
+  /// The mark itself, set small and painted where we put it.
+  late final TextPainter _meemGlyph = TextPainter(
+    text: TextSpan(
+      text: kLowMeem,
+      style: TextStyle(
+        fontFamily: kMushafFont,
+        fontSize: layout.size * kMeemScale,
+        height: 1.0,
+        color: text,
+      ),
+    ),
+    textDirection: TextDirection.rtl,
+    textScaler: TextScaler.noScaling,
+    maxLines: 1,
+  )..layout();
+
   @override
   void paint(Canvas canvas, Size size) {
     final L = layout;
     final fill = Paint()..style = PaintingStyle.fill;
+    // A saved ayah keeps a thin marker under its words, in its own colour,
+    // low enough that it never crosses a letter.
+    if (marks.isNotEmpty) {
+      // A saved ayah keeps his own colour on the page: a wash over the ayah and
+      // a crisp line under it, so the colour is visible on the mushaf itself and
+      // not only in the saved list. Two saved ayahs on one page keep their own
+      // colours, because each is drawn from its own entry.
+      final byRef = <String, Map<int, Rect>>{};
+      for (final b in L.boxes) {
+        if (!marks.containsKey(b.ref)) continue;
+        final k = (b.rect.center.dy / L.lineH).round();
+        final lines = byRef.putIfAbsent(b.ref, () => <int, Rect>{});
+        final r = lines[k];
+        lines[k] = r == null ? b.rect : r.expandToInclude(b.rect);
+      }
+      final darkPaper = paper.computeLuminance() < 0.45;
+      for (final e in byRef.entries) {
+        final col = Color(marks[e.key]!);
+        for (final r in e.value.values) {
+          final band = Rect.fromLTRB(
+            r.left - L.size * 0.07,
+            r.top - L.size * 0.03,
+            r.right + L.size * 0.07,
+            r.bottom + L.size * 0.06,
+          );
+          canvas.drawRRect(
+            RRect.fromRectAndRadius(band, Radius.circular(L.size * 0.12)),
+            Paint()
+              ..style = PaintingStyle.fill
+              ..color = col.withValues(alpha: darkPaper ? .26 : .32),
+          );
+          canvas.drawRRect(
+            RRect.fromRectAndRadius(
+              Rect.fromLTRB(
+                band.left,
+                band.bottom - L.size * 0.045,
+                band.right,
+                band.bottom,
+              ),
+              Radius.circular(L.size * 0.03),
+            ),
+            Paint()
+              ..style = PaintingStyle.fill
+              ..color = col.withValues(alpha: .90),
+          );
+        }
+      }
+    }
+    final hi = highlight;
+    if (hi != null) {
+      // A highlighter, not a selection: warm amber at low alpha, drawn under
+      // the letters. Dark paper needs less of it to read warm rather than
+      // grey; light paper takes a little more so it reads as ink on the page.
+      final warm = const Color(0xFFE8B23C);
+      final marker = Paint()
+        ..style = PaintingStyle.fill
+        ..color = warm.withValues(
+          alpha: paper.computeLuminance() < 0.45 ? .26 : .34,
+        );
+      // One continuous band per line the ayah runs on, the way a highlighter
+      // crosses a line, instead of a block behind each word.
+      final byLine = <int, Rect>{};
+      for (final b in L.boxes) {
+        if (b.ref != hi) continue;
+        final k = (b.rect.center.dy / L.lineH).round();
+        final r = byLine[k];
+        byLine[k] = r == null ? b.rect : r.expandToInclude(b.rect);
+      }
+      for (final r in byLine.values) {
+        canvas.drawRRect(
+          RRect.fromRectAndRadius(
+            Rect.fromLTRB(
+              r.left - L.size * 0.07,
+              r.top - L.size * 0.03,
+              r.right + L.size * 0.07,
+              r.bottom + L.size * 0.06,
+            ),
+            Radius.circular(L.size * 0.12),
+          ),
+          marker,
+        );
+      }
+    }
     for (var i = 0; i < L.lines.length; i++) {
       final line = L.lines[i];
-      final y = L.top + i * L.lineH + L.lineH / 2;
+      final y = L.top + line.slot * L.lineH + L.lineH / 2;
       final gaps = line.toks.length - 1;
       // Stretch the gaps to square a line up, but never so far that the
       // words stop reading as one line of a mushaf.
@@ -649,8 +875,12 @@ class _MushafPainter extends CustomPainter {
       // One cap for every line on every page: a line that would need more than
       // this much gap is centred, never torn to the margins.
       final centred = gaps > 0 && need > L.size * 0.55;
-      final extra =
-          gaps > 0 && !centred ? need.clamp(-L.size * 0.12, L.size * 0.55) : 0.0;
+      // The justifier closes gaps as well as opening them: a line that is a
+      // shade too wide is set by tightening its word gaps, never by shrinking
+      // the page's type. The floor keeps the words from touching.
+      final extra = gaps > 0 && !centred
+          ? need.clamp(-L.size * (kWordGap - 0.04), L.size * 0.55)
+          : 0.0;
       var x = centred
           ? L.margin + L.width - (L.width - line.natural) / 2
           : L.margin + L.width;
@@ -659,14 +889,46 @@ class _MushafPainter extends CustomPainter {
         if (t.isWord) {
           final tp = _tps[i][k];
           final omit = _omitted[t.word];
-          if (omit == null) {
+          final low = _meem[t.word];
+          if (low != null) {
+            final (stripped, base) = low;
+            final dx = x - stripped.width;
+            final dy = y - stripped.height / 2;
+            stripped.paint(canvas, Offset(dx, dy));
+            // Centre on the cluster's own box, not on the word, and lift the
+            // mark to the gap the print keeps between it and the letters.
+            var cx = dx + stripped.width / 2;
+            final boxes = stripped.getBoxesForSelection(
+              TextSelection(baseOffset: base, extentOffset: base + 1),
+            );
+            if (boxes.isNotEmpty) {
+              final b = boxes.first;
+              cx = dx + (b.left + b.right) / 2 + L.size * kMeemShift;
+            }
+            final baseline = dy + stripped.computeDistanceToActualBaseline(TextBaseline.alphabetic);
+            final my = baseline + L.size * kMeemGap;
+            _meemGlyph.paint(
+              canvas,
+              Offset(
+                cx - _meemGlyph.width / 2,
+                my - _meemGlyph.computeDistanceToActualBaseline(TextBaseline.alphabetic),
+              ),
+            );
+          } else if (omit == null) {
             tp.paint(canvas, Offset(x - tp.width, y - tp.height / 2));
           } else {
             omit.paint(canvas, Offset(x - omit.width, y - omit.height / 2));
           }
           x -= tp.width + L.gap + extra;
         } else {
-          _rosette(canvas, x - L.rosette / 2, y, L.rosette * _ornamentScale / 2, t.ayah, fill);
+          _rosette(
+            canvas,
+            x - L.rosette / 2,
+            y,
+            L.rosette * _ornamentScale / 2,
+            t.ayah,
+            fill,
+          );
           x -= L.rosette + L.gap + extra;
         }
       }
@@ -677,37 +939,54 @@ class _MushafPainter extends CustomPainter {
   /// it, so it keeps air between itself and the words either side, the way the
   /// printed page does. The slot is untouched: type size, line count and fill
   /// do not move.
-  static const double _ornamentScale = 0.80;
+  static const double _ornamentScale = 0.95;
 
   /// The ayah mark: eight petals round a ring, the number in the middle.
-  void _rosette(Canvas canvas, double cx, double cy, double r, int n, Paint fill) {
+  void _rosette(
+    Canvas canvas,
+    double cx,
+    double cy,
+    double r,
+    int n,
+    Paint fill,
+  ) {
     // Knock out the line behind the mark first, then draw the petals round it,
     // then the ring and the number: eight lobes, so it reads as an ornament at
     // the end of an ayah rather than a box in the text.
-    canvas.drawCircle(Offset(cx, cy), r * 0.70, Paint()..color = paper);
-    final petal = Paint()..color = Color.alphaBlend(orn.withValues(alpha: .50), paper);
+    canvas.drawCircle(Offset(cx, cy), r * 0.80, Paint()..color = paper);
+    final petal = Paint()
+      ..color = Color.alphaBlend(orn.withValues(alpha: .50), paper);
     for (var i = 0; i < 8; i++) {
       final a = i * math.pi / 4 + math.pi / 8;
-      canvas.drawCircle(Offset(cx + r * 0.72 * math.cos(a), cy + r * 0.72 * math.sin(a)), r * 0.24, petal);
+      canvas.drawCircle(
+        Offset(cx + r * 0.82 * math.cos(a), cy + r * 0.82 * math.sin(a)),
+        r * 0.26,
+        petal,
+      );
     }
-    canvas.drawCircle(Offset(cx, cy), r * 0.66, Paint()..color = paper);
+    // The field the number sits on: as wide as the ring will allow, so the
+    // digits are set on clean paper and read at arm's length.
+    canvas.drawCircle(Offset(cx, cy), r * 0.78, Paint()..color = paper);
     final stroke = Paint()
       ..style = PaintingStyle.stroke
-      ..strokeWidth = math.max(1.0, r * 0.09)
+      ..strokeWidth = math.max(1.0, r * 0.10)
       ..color = orn;
-    canvas.drawCircle(Offset(cx, cy), r * 0.66, stroke);
-    final thin = Paint()
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 0.8
-      ..color = orn.withValues(alpha: .45);
-    canvas.drawCircle(Offset(cx, cy), r * 0.48, thin);
+    canvas.drawCircle(Offset(cx, cy), r * 0.78, stroke);
     // The number sits in the middle of the ring, upright and small enough to
     // leave air around it: one digit gets more of the ring than two.
-    final fs = r * (n < 10 ? 1.14 : (n < 100 ? 0.82 : 0.62));
+    // The digits have to be readable at arm's length: they are set as large
+    // as the ring's inner circle holds without touching it.
+    final fs = r * (n < 10 ? 1.34 : (n < 100 ? 1.10 : 0.88));
     final num = TextPainter(
       text: TextSpan(
-          text: arDigits(n),
-          style: TextStyle(fontFamily: 'AmiriQuran', fontSize: fs, height: 1.0, color: orn)),
+        text: arDigits(n),
+        style: TextStyle(
+          fontFamily: 'AmiriQuran',
+          fontSize: fs,
+          height: 1.0,
+          color: orn,
+        ),
+      ),
       textDirection: TextDirection.rtl,
       textScaler: TextScaler.noScaling,
     )..layout();
@@ -732,7 +1011,12 @@ class _MushafPainter extends CustomPainter {
 
   @override
   bool shouldRepaint(covariant _MushafPainter old) =>
-      old.layout != layout || old.text != text || old.orn != orn || old.paper != paper;
+      old.layout != layout ||
+      old.text != text ||
+      old.orn != orn ||
+      old.paper != paper ||
+      old.highlight != highlight ||
+      !mapEquals(old.marks, marks);
 }
 
 /// The ornamental frame of a printed mushaf page: an outer rule, an inner
@@ -823,10 +1107,26 @@ class _FramePainter extends CustomPainter {
 /// One page of the mushaf: the strip, the surah band and basmala when a surah
 /// opens here, then the text block.
 class MushafSheet extends StatelessWidget {
-  const MushafSheet({super.key, required this.page, required this.quran});
+  const MushafSheet({
+    super.key,
+    required this.page,
+    required this.quran,
+    this.highlight,
+    this.marks = const <String, int>{},
+    this.onAyahLongPress,
+  });
 
   final int page;
   final QuranText quran;
+
+  /// The ayah being recited, as '3:176', drawn as a marker under the words.
+  final String? highlight;
+
+  /// Saved ayahs and their colours.
+  final Map<String, int> marks;
+
+  /// A long press on a word hands back the ayah it belongs to.
+  final void Function(String ref)? onAyahLongPress;
 
   @override
   Widget build(BuildContext context) {
@@ -834,65 +1134,136 @@ class MushafSheet extends StatelessWidget {
     final ayahs = quran.page(page);
     final surah = ayahs.isEmpty ? 1 : ayahs.first.surah;
     final starts = ayahs.isNotEmpty && ayahs.first.number == 1;
-    final band = starts ? _Band(name: kSurahsVowelled[surah - 1]) : const SizedBox.shrink();
+    final band = starts
+        ? _Band(name: kSurahsVowelled[surah - 1])
+        : const SizedBox.shrink();
     final basmala = _BasmalaBand(text: quran.basmala);
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 6),
-      child: Column(children: [
-        Expanded(
-          child: LayoutBuilder(builder: (context, box) {
-            const padTop = 2.0;
-            const padBottom = 2.0;
-            final h = math.max(1.0, box.maxHeight - padTop - padBottom);
-            Widget framed(Widget child) => Padding(
-                  padding: const EdgeInsets.only(top: padTop, bottom: padBottom),
+      child: Column(
+        children: [
+          Expanded(
+            child: LayoutBuilder(
+              builder: (context, box) {
+                const padTop = 2.0;
+                const padBottom = 2.0;
+                final h = math.max(1.0, box.maxHeight - padTop - padBottom);
+                Widget framed(Widget child) => Padding(
+                  padding: const EdgeInsets.only(
+                    top: padTop,
+                    bottom: padBottom,
+                  ),
                   child: CustomPaint(
                     foregroundPainter: _FramePainter(orn: p.icon),
-                    child: SizedBox(width: box.maxWidth, height: h, child: child),
+                    child: SizedBox(
+                      width: box.maxWidth,
+                      height: h,
+                      child: child,
+                    ),
                   ),
                 );
-            final n = MushafLines.ready ? MushafLines.lineCount(page) : 0;
-            if (n == 0) {
-              // Before the printed line data is in memory there is nothing to
-              // place on a grid; this path only bridges that moment.
-              final layout = MushafLayout.of(ayahs, box.maxWidth, h);
-              return framed(CustomPaint(
-                painter: _MushafPainter(layout: layout.copyWith(top: 0), text: p.text, orn: p.icon, paper: p.bg),
-                size: Size(box.maxWidth, h),
-              ));
-            }
-            final first = MushafLines.firstWord(page);
-            final basmalaInLines = first.startsWith('بِسْمِ') || first.startsWith('بسم');
-            final showBand = starts;
-            final showBasmala = starts && surah != 9 && surah != 1 && !basmalaInLines;
-            // The surah band and the basmala are page furniture, not text
-            // lines: they keep their own height and the printed lines share
-            // everything that is left, so no slot is ever left empty.
-            final bandH = showBand ? 62.0 : 0.0;
-            final basmalaH = showBasmala ? 32.0 : 0.0;
-            // The juz and the surah name sit inside the frame, on its top band,
-            // so the frame itself starts flush under the app header and nothing
-            // is left outside it.
-            const labelH = 6.0;
-            final textH = math.max(1.0, h - bandH - basmalaH - labelH);
-            final layout = MushafLayout.fromLines(page, box.maxWidth, textH, slots: n);
-            return framed(Column(children: [
-              // A hair of margin so the bar starts just under the frame's own
-              // rule; the bar itself fills the rest of the header area.
-              const SizedBox(height: labelH),
-              if (showBand) SizedBox(height: bandH, child: Center(child: band)),
-              if (showBasmala) SizedBox(height: basmalaH, child: Center(child: basmala)),
-              SizedBox(
-                height: textH,
-                child: CustomPaint(
-                  painter: _MushafPainter(layout: layout, text: p.text, orn: p.icon, paper: p.bg),
-                  size: Size(box.maxWidth, textH),
-                ),
-              ),
-            ]));
-          }),
-        ),
-      ]),
+                final n = MushafLines.ready ? MushafLines.lineCount(page) : 0;
+                if (n == 0) {
+                  // Before the printed line data is in memory there is nothing to
+                  // place on a grid; this path only bridges that moment.
+                  final layout = MushafLayout.of(ayahs, box.maxWidth, h);
+                  return framed(
+                    CustomPaint(
+                      painter: _MushafPainter(
+                        layout: layout.copyWith(top: 0),
+                        text: p.text,
+                        orn: p.icon,
+                        paper: p.bg,
+                        highlight: highlight,
+                        marks: marks,
+                      ),
+                      size: Size(box.maxWidth, h),
+                    ),
+                  );
+                }
+                final first = MushafLines.firstWord(page);
+                final basmalaInLines =
+                    first.startsWith('بِسْمِ') || first.startsWith('بسم');
+                final showBand = starts;
+                final showBasmala =
+                    starts && surah != 9 && surah != 1 && !basmalaInLines;
+                // The print sets fifteen lines on every page and puts the surah
+                // band and the basmala inside those fifteen, not on top of them. So
+                // the page's pitch is the frame over fifteen whatever the page
+                // carries, and the slots above the page's first stored line are
+                // kept for the band. A page whose data is short no longer hands its
+                // remaining lines more height than a full page's lines get.
+                const labelH = 6.0;
+                final frame = math.max(1.0, h - labelH);
+                final slotCount = page <= 2
+                    ? math.max(1, n)
+                    : MushafLayout.slots;
+                final pitch = frame / slotCount;
+                final leadSlots = page <= 2
+                    ? 0
+                    : math.min(
+                        slotCount - 1,
+                        math.max(0, MushafLines.firstSlot(page) - 1),
+                      );
+                final lead = leadSlots * pitch;
+                final bandH = showBand
+                    ? (showBasmala ? lead * 0.62 : lead)
+                    : lead;
+                final basmalaH = math.max(0.0, lead - bandH);
+                final textH = math.max(1.0, frame - lead);
+                final layout = MushafLayout.fromLines(
+                  page,
+                  box.maxWidth,
+                  textH,
+                  slots: math.max(1, slotCount - leadSlots),
+                );
+                return framed(
+                  Column(
+                    children: [
+                      // A hair of margin so the bar starts just under the frame's own
+                      // rule; the bar itself fills the rest of the header area.
+                      const SizedBox(height: labelH),
+                      if (showBand)
+                        SizedBox(
+                          height: bandH,
+                          child: Center(child: band),
+                        ),
+                      if (showBasmala)
+                        SizedBox(
+                          height: basmalaH,
+                          child: Center(child: basmala),
+                        ),
+                      SizedBox(
+                        height: textH,
+                        child: GestureDetector(
+                          behavior: HitTestBehavior.opaque,
+                          onLongPressStart: onAyahLongPress == null
+                              ? null
+                              : (d) {
+                                  final ref = refAt(layout, d.localPosition);
+                                  if (ref != null) onAyahLongPress!(ref);
+                                },
+                          child: CustomPaint(
+                            painter: _MushafPainter(
+                              layout: layout,
+                              text: p.text,
+                              orn: p.icon,
+                              paper: p.bg,
+                              highlight: highlight,
+                              marks: marks,
+                            ),
+                            size: Size(box.maxWidth, textH),
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                );
+              },
+            ),
+          ),
+        ],
+      ),
     );
   }
 }
@@ -919,38 +1290,49 @@ class _Band extends StatelessWidget {
             borderRadius: BorderRadius.circular(7),
             border: Border.all(color: gold.withValues(alpha: .28)),
           ),
-          child: Row(children: [
-            const SizedBox(width: 6),
-            _diamond(gold),
-            Expanded(
-              child: Center(
-                // AmiriQuran carries its ink low in the line box, so centring
-                // the box alone leaves the name sitting under the bar's middle.
-                // The name is lifted by this much to centre its ink instead.
-                child: Transform.translate(
-                  offset: const Offset(0, -8),
-                  child: Text(
-                    'سُورَةُ $name',
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    textDirection: TextDirection.rtl,
-                    style: TextStyle(fontFamily: 'AmiriQuran', fontSize: 28, color: gold, height: 1.0),
+          child: Row(
+            children: [
+              const SizedBox(width: 6),
+              _diamond(gold),
+              Expanded(
+                child: Center(
+                  // AmiriQuran carries its ink low in the line box, so centring
+                  // the box alone leaves the name sitting under the bar's middle.
+                  // The name is lifted by this much to centre its ink instead.
+                  child: Transform.translate(
+                    offset: const Offset(0, -8),
+                    child: Text(
+                      'سُورَةُ $name',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      textDirection: TextDirection.rtl,
+                      style: TextStyle(
+                        fontFamily: 'AmiriQuran',
+                        fontSize: 28,
+                        color: gold,
+                        height: 1.0,
+                      ),
+                    ),
                   ),
                 ),
               ),
-            ),
-            _diamond(gold),
-            const SizedBox(width: 6),
-          ]),
+              _diamond(gold),
+              const SizedBox(width: 6),
+            ],
+          ),
         ),
       ),
     );
   }
 
   Widget _diamond(Color c) => Transform.rotate(
-        angle: math.pi / 4,
-        child: Container(width: 8, height: 8, decoration: BoxDecoration(border: Border.all(color: c, width: 1.2))),
-      );
+    angle: math.pi / 4,
+    child: Container(
+      width: 8,
+      height: 8,
+      decoration: BoxDecoration(border: Border.all(color: c, width: 1.2)),
+    ),
+  );
 }
 
 /// The basmala set wide, ruled out to both margins.
@@ -961,109 +1343,203 @@ class _BasmalaBand extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final p = context.p;
-    final words = text.split(RegExp(r'\s+')).where((w) => w.isNotEmpty).toList();
-    final style = TextStyle(fontFamily: 'AmiriQuran', fontSize: 20, color: p.text, height: 1.0);
+    final words = text
+        .split(RegExp(r'\s+'))
+        .where((w) => w.isNotEmpty)
+        .toList();
+    final style = TextStyle(
+      fontFamily: kMushafFont,
+      fontSize: 20,
+      color: p.text,
+      height: 1.0,
+    );
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 14),
-      child: Row(children: [
-        _rule(p),
-        for (var i = 0; i < words.length; i++) ...[
-          if (i > 0) const SizedBox(width: 14),
-          Text(words[i], textDirection: TextDirection.rtl, style: style),
+      child: Row(
+        children: [
+          _rule(p),
+          for (var i = 0; i < words.length; i++) ...[
+            if (i > 0) const SizedBox(width: 14),
+            Text(words[i], textDirection: TextDirection.rtl, style: style),
+          ],
+          _rule(p),
         ],
-        _rule(p),
-      ]),
+      ),
     );
   }
 
   Widget _rule(Pal p) => Expanded(
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 10),
-          child: Row(children: [
-            Expanded(child: Container(height: 1.4, color: p.icon.withValues(alpha: .55))),
-          ]),
-        ),
-      );
+    child: Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 10),
+      child: Row(
+        children: [
+          Expanded(
+            child: Container(height: 1.4, color: p.icon.withValues(alpha: .55)),
+          ),
+        ],
+      ),
+    ),
+  );
 }
 
 /// The reader's bar: what is playing, play, and the next surah.
 class _ReaderBar extends StatelessWidget {
-  const _ReaderBar({required this.name, required this.onPlay, required this.onSkip, required this.playing, required this.onPick});
+  const _ReaderBar({
+    required this.name,
+    required this.edition,
+    required this.onPlay,
+    required this.onSkip,
+    required this.playing,
+    required this.onPick,
+  });
 
   final String name;
+
+  /// The edition, on its own line so a long name is never cut mid-word.
+  final String edition;
   final VoidCallback onPlay, onSkip, onPick;
   final bool playing;
 
   @override
   Widget build(BuildContext context) {
     final p = context.p;
+    // A compact bar that hugs the reading page, not a full-width panel: the
+    // reader is here to read, and the control only has to be reachable and
+    // small. It sits centred above the app's nav bar.
     return Padding(
-      padding: const EdgeInsets.fromLTRB(14, 8, 14, 6),
-      child: Container(
-        height: 56,
-        decoration: BoxDecoration(
-          color: p.surface,
-          borderRadius: BorderRadius.circular(20),
-          border: Border.all(color: p.tint(.35)),
-        ),
-        child: Row(children: [
-          InkWell(
-            onTap: onPlay,
-            customBorder: const CircleBorder(),
-            child: Container(
-              width: 44,
-              height: 44,
-              margin: const EdgeInsetsDirectional.only(start: 6),
-              decoration: BoxDecoration(shape: BoxShape.circle, color: p.accent),
-              child: Icon(playing ? Icons.pause_rounded : Icons.play_arrow_rounded, color: p.onAccent, size: 26),
+      padding: const EdgeInsets.fromLTRB(14, 8, 14, 8),
+      child: Center(
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 300),
+          child: Container(
+            height: 52,
+            decoration: BoxDecoration(
+              color: p.surface,
+              borderRadius: BorderRadius.circular(26),
+              border: Border.all(color: p.tint(.35)),
+              boxShadow: [
+                BoxShadow(
+                  color: const Color(0x66000000),
+                  blurRadius: 12,
+                  offset: const Offset(0, 3),
+                ),
+              ],
             ),
-          ),
-          const SizedBox(width: 4),
-          Expanded(
-            child: InkWell(
-              onTap: onPick,
-              borderRadius: BorderRadius.circular(14),
-              child: Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
-                child: Row(children: [
-                  Icon(Icons.keyboard_arrow_down_rounded, size: 18, color: p.dim),
-                  const SizedBox(width: 4),
-                  Expanded(
-                    child: Transform.translate(
-                      offset: const Offset(0, -7.5),
-                      child: Text(name, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: p.text)),
+            child: Row(
+              children: [
+                InkWell(
+                  onTap: onPlay,
+                  customBorder: const CircleBorder(),
+                  child: Container(
+                    width: 44,
+                    height: 44,
+                    margin: const EdgeInsetsDirectional.only(start: 6),
+                    decoration: BoxDecoration(
+                      shape: BoxShape.circle,
+                      color: p.accent,
+                    ),
+                    child: Icon(
+                      playing ? Icons.pause_rounded : Icons.play_arrow_rounded,
+                      color: p.onAccent,
+                      size: 26,
                     ),
                   ),
-                ]),
-              ),
+                ),
+                const SizedBox(width: 4),
+                Expanded(
+                  child: InkWell(
+                    onTap: onPick,
+                    borderRadius: BorderRadius.circular(14),
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 8,
+                        vertical: 6,
+                      ),
+                      child: Row(
+                        children: [
+                          Icon(
+                            Icons.keyboard_arrow_down_rounded,
+                            size: 18,
+                            color: p.dim,
+                          ),
+                          const SizedBox(width: 4),
+                          // One face for the whole label, on one baseline: the
+                          // UI font has no hamza-on-yeh, so «قارئ» was drawn from
+                          // a fallback and sat on a different baseline from
+                          // «اختر» beside it.
+                          Expanded(
+                            child: Column(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Text(
+                                  name,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  textAlign: TextAlign.center,
+                                  style: TextStyle(
+                                    fontFamily: kMushafFont,
+                                    fontSize: 14,
+                                    height: 1.0,
+                                    color: p.text,
+                                  ),
+                                ),
+                                const SizedBox(height: 1),
+                                Text(
+                                  edition,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  textAlign: TextAlign.center,
+                                  style: TextStyle(
+                                    fontSize: 9.5,
+                                    height: 1.0,
+                                    color: p.dim,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
+                _skip(p),
+                const SizedBox(width: 2),
+              ],
             ),
           ),
-          _skip(p),
-          const SizedBox(width: 2),
-        ]),
+        ),
       ),
     );
   }
 
   Widget _skip(Pal p) => InkWell(
-        onTap: onSkip,
-        customBorder: const CircleBorder(),
-        child: SizedBox(
-          width: 44,
-          height: 44,
-          child: Icon(Icons.skip_next_rounded, color: p.icon, size: 24),
-        ),
-      );
+    onTap: onSkip,
+    customBorder: const CircleBorder(),
+    child: SizedBox(
+      width: 44,
+      height: 44,
+      child: Icon(Icons.skip_next_rounded, color: p.icon, size: 24),
+    ),
+  );
 }
-
 
 /// The index of the mushaf: every juz with its eight quarters, by page. Tapping
 /// a page jumps there.
-class _PageIndex extends StatelessWidget {
+class _PageIndex extends StatefulWidget {
   const _PageIndex({required this.current, required this.onPick});
 
   final int current;
   final ValueChanged<int> onPick;
+
+  @override
+  State<_PageIndex> createState() => _PageIndexState();
+}
+
+class _PageIndexState extends State<_PageIndex> {
+  /// The juz whose quarters are open. Nothing is open by default: the list he
+  /// opens is the thirty ajza and nothing else.
+  int? open;
 
   /// Pages of each juz, in order.
   static final List<List<int>> _pages = () {
@@ -1071,18 +1547,17 @@ class _PageIndex extends StatelessWidget {
     for (var j = 1; j <= 30; j++) {
       out.add([
         for (var pg = 1; pg <= kPageCount; pg++)
-          if (kPageJuz[pg - 1] == j) pg
+          if (kPageJuz[pg - 1] == j) pg,
       ]);
     }
     return out;
   }();
 
-  /// The page each of a juz's eight quarters starts on: the juz's pages cut in
-  /// eight equal parts.
+  /// The page each of a juz's eight quarters starts on.
   static List<int> _quarters(List<int> pages) => [
-        for (var k = 0; k < 8; k++)
-          pages[((k * pages.length) / 8).round().clamp(0, pages.length - 1)]
-      ];
+    for (var k = 0; k < 8; k++)
+      pages[((k * pages.length) / 8).round().clamp(0, pages.length - 1)],
+  ];
 
   @override
   Widget build(BuildContext context) {
@@ -1090,71 +1565,143 @@ class _PageIndex extends StatelessWidget {
     return Drawer(
       backgroundColor: p.surface,
       child: SafeArea(
-        child: Column(children: [
-          Padding(
-            padding: const EdgeInsets.fromLTRB(16, 14, 16, 4),
-            child: Row(children: [
-              Text(isArabic ? 'الفهرس' : 'Index', style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: p.icon)),
-              const Spacer(),
-              Text(isArabic ? 'صفحة ${arDigits(current)}' : 'Page $current', style: TextStyle(fontSize: 11.5, color: p.dim)),
-            ]),
-          ),
-          Expanded(
-            child: ListView.builder(
-              padding: const EdgeInsets.fromLTRB(12, 2, 12, 18),
-              itemCount: _pages.length,
-              itemBuilder: (_, i) {
-                final juz = i + 1;
-                final pages = _pages[i];
-                if (pages.isEmpty) return const SizedBox.shrink();
-                final qs = _quarters(pages);
-                final here = kPageJuz[current - 1] == juz;
-                var at = 0;
-                for (var k = 0; k < qs.length; k++) {
-                  if (current >= qs[k]) at = k;
-                }
-                return Padding(
-                  padding: const EdgeInsets.only(bottom: 10),
-                  child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-                    Padding(
-                      padding: const EdgeInsets.fromLTRB(4, 6, 4, 5),
-                      child: Row(children: [
-                        Text(isArabic ? 'الجزء ${arDigits(juz)}' : 'Juz $juz',
-                            style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: here ? p.icon : p.text2)),
-                      ]),
+        child: Column(
+          children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 14, 16, 4),
+              child: Row(
+                children: [
+                  Text(
+                    isArabic ? 'الفهرس' : 'Index',
+                    style: TextStyle(
+                      fontSize: 15,
+                      fontWeight: FontWeight.w700,
+                      color: p.icon,
                     ),
-                    Wrap(spacing: 4, runSpacing: 5, children: [
-                      for (var k = 0; k < qs.length; k++)
+                  ),
+                  const Spacer(),
+                  Text(
+                    isArabic ? 'صفحة ${arDigits(widget.current)}' : 'Page ${widget.current}',
+                    style: TextStyle(fontSize: 11.5, color: p.dim),
+                  ),
+                ],
+              ),
+            ),
+            Expanded(
+              child: ListView.builder(
+                padding: const EdgeInsets.fromLTRB(12, 6, 12, 18),
+                itemCount: _pages.length,
+                itemBuilder: (_, i) {
+                  final juz = i + 1;
+                  final pages = _pages[i];
+                  if (pages.isEmpty) return const SizedBox.shrink();
+                  final here = kPageJuz[widget.current - 1] == juz;
+                  final shown = open == juz;
+                  return Padding(
+                    padding: const EdgeInsets.only(bottom: 6),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
                         InkWell(
-                          onTap: () => onPick(qs[k]),
-                          borderRadius: BorderRadius.circular(9),
+                          onTap: () => widget.onPick(pages.first),
+                          borderRadius: BorderRadius.circular(14),
                           child: Container(
-                            width: 30,
-                            height: 27,
-                            alignment: Alignment.center,
+                            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
                             decoration: BoxDecoration(
-                              borderRadius: BorderRadius.circular(9),
-                              color: here && k == at ? p.tint(.22) : p.line(.05),
-                              border: Border.all(color: here && k == at ? p.tint(.6) : p.line(.12)),
+                              borderRadius: BorderRadius.circular(14),
+                              color: here ? p.tint(.14) : p.line(.05),
+                              border: Border.all(color: here ? p.tint(.55) : p.line(.10)),
                             ),
-                            child: Text(arDigits(qs[k]), style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: here && k == at ? p.icon : p.text2)),
+                            child: Row(
+                              children: [
+                                Text(
+                                  isArabic ? 'الجزء ${arDigits(juz)}' : 'Juz $juz',
+                                  style: TextStyle(
+                                    fontSize: 13,
+                                    fontWeight: FontWeight.w700,
+                                    color: here ? p.icon : p.text,
+                                  ),
+                                ),
+                                const SizedBox(width: 8),
+                                Text(
+                                  isArabic ? 'صفحة ${arDigits(pages.first)}' : 'page ${pages.first}',
+                                  style: TextStyle(fontSize: 11, color: p.dim),
+                                ),
+                                const Spacer(),
+                                InkWell(
+                                  onTap: () => setState(() => open = shown ? null : juz),
+                                  borderRadius: BorderRadius.circular(10),
+                                  child: Padding(
+                                    padding: const EdgeInsets.all(4),
+                                    child: Icon(
+                                      shown ? Icons.expand_less_rounded : Icons.expand_more_rounded,
+                                      size: 18,
+                                      color: p.dim,
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            ),
                           ),
                         ),
-                    ]),
-                  ]),
-                );
-              },
+                        if (shown)
+                          Padding(
+                            padding: const EdgeInsets.fromLTRB(6, 8, 6, 2),
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  isArabic ? 'أرباع الجزء' : 'quarters of the juz',
+                                  style: TextStyle(fontSize: 9.5, color: p.dim),
+                                ),
+                                const SizedBox(height: 5),
+                                Wrap(
+                                  spacing: 5,
+                                  runSpacing: 5,
+                                  children: [
+                                    for (var k = 0; k < 8; k++)
+                                      InkWell(
+                                        onTap: () => widget.onPick(_quarters(pages)[k]),
+                                        borderRadius: BorderRadius.circular(9),
+                                        child: Container(
+                                          width: 34,
+                                          height: 28,
+                                          alignment: Alignment.center,
+                                          decoration: BoxDecoration(
+                                            borderRadius: BorderRadius.circular(9),
+                                            color: p.line(.05),
+                                            border: Border.all(color: p.line(.12)),
+                                          ),
+                                          child: Text(
+                                            arDigits(_quarters(pages)[k]),
+                                            style: TextStyle(fontSize: 10.5, color: p.text2),
+                                          ),
+                                        ),
+                                      ),
+                                  ],
+                                ),
+                              ],
+                            ),
+                          ),
+                      ],
+                    ),
+                  );
+                },
+              ),
             ),
-          ),
-        ]),
+          ],
+        ),
       ),
     );
   }
 }
 
-/// The reading tab: the mushaf, one page at a time, with a reciter to listen to.
 class MushafTab extends StatefulWidget {
-  const MushafTab({super.key});
+  const MushafTab({super.key, this.onExit});
+
+  /// Leaves the reading page for the app's Quran home. The shell supplies it;
+  /// on its own the tab falls back to popping the route it was pushed on.
+  final VoidCallback? onExit;
 
   @override
   State<MushafTab> createState() => _MushafTabState();
@@ -1164,17 +1711,66 @@ class _MushafTabState extends State<MushafTab> {
   final GlobalKey<ScaffoldState> _scaf = GlobalKey<ScaffoldState>();
   QuranText? quran;
   int page = 1;
-  Qari? qari;
-  List<Qari> qaris = const [];
+  /// The per-ayah edition the reading page plays. The picker offers nothing
+  /// that cannot be served one ayah at a time, so this never turns into a
+  /// different voice behind his back.
+  AyahReciter reciter = kAyahReciters.first;
   PageController? pc;
   bool loading = true;
+
   /// The reciter bar takes no room on the page: a tap shows it, another hides it.
-  bool showBar = false;
+  Timer? _hide;
+  static const Duration _hideAfter = Duration(seconds: 4);
+
+  /// Reading starts with the chrome off the page; a tap brings it back for a
+  /// few seconds and then it goes again on its own.
+  void _showChrome() {
+    _hide?.cancel();
+    mushafImmersive.value = false;
+    _hide = Timer(_hideAfter, _hideChrome);
+  }
+
+  void _hideChrome() {
+    _hide?.cancel();
+    _hide = null;
+    mushafImmersive.value = true;
+  }
+
+  void _toggleChrome() {
+    if (mushafImmersive.value) {
+      _showChrome();
+    } else {
+      _hideChrome();
+    }
+  }
+
+  /// Out of the mushaf: back to the Quran section home, never just a page
+  /// left half scrolled under a hidden bar.
+  void _exit() {
+    _hide?.cancel();
+    _hide = null;
+    mushafImmersive.value = false;
+    final out = widget.onExit;
+    if (out != null) {
+      out();
+    } else {
+      Navigator.of(context).maybePop();
+    }
+  }
 
   @override
   void initState() {
     super.initState();
-    MushafLines.ensure().then((_) { if (mounted) setState(() {}); });
+    // After the frame: the shell listens to this notifier and is building the
+    // page in the same pass, so it cannot be flipped mid-build.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) mushafImmersive.value = true;
+    });
+    MushafLines.ensure().then((_) {
+      if (mounted) setState(() {});
+    });
+    AyahMarks.i.tick.addListener(_onMarks);
+    AyahMarks.i.load();
     _boot();
   }
 
@@ -1182,21 +1778,16 @@ class _MushafTabState extends State<MushafTab> {
     final q = await QuranText.load();
     final p = await SharedPreferences.getInstance();
     final saved = p.getInt('ms_page') ?? 1;
-    final qid = p.getInt('ms_qari');
-    List<Qari> list = const [];
-    try {
-      list = await loadQaris();
-    } catch (_) {}
-    Qari? picked;
-    for (final r in list) {
-      if (r.id == qid) picked = r;
+    final folder = p.getString('ms_ayah_edition');
+    var picked = kAyahReciters.first;
+    for (final r in kAyahReciters) {
+      if (r.folder == folder) picked = r;
     }
     if (!mounted) return;
     setState(() {
       quran = q;
       page = saved.clamp(1, kPageCount);
-      qaris = list;
-      qari = picked ?? (list.isEmpty ? null : list.first);
+      reciter = picked;
       pc = PageController(initialPage: page - 1);
       loading = false;
     });
@@ -1204,8 +1795,79 @@ class _MushafTabState extends State<MushafTab> {
 
   @override
   void dispose() {
+    _hide?.cancel();
+    AyahMarks.i.tick.removeListener(_onMarks);
+    mushafImmersive.value = false;
     pc?.dispose();
     super.dispose();
+  }
+
+  void _onMarks() {
+    if (mounted) setState(() {});
+  }
+
+  /// The saved ayahs that fall on one page, as the painter wants them: one
+  /// colour per ayah reference.
+  Map<String, int> _marksOn(int p) {
+    final q = quran;
+    if (q == null) return const <String, int>{};
+    final out = <String, int>{};
+    for (final a in q.page(p)) {
+      final m = AyahMarks.i.of(a.surah, a.number);
+      if (m != null) out['${a.surah}:${a.number}'] = m.colour;
+    }
+    return out;
+  }
+
+  /// The ayah a range starts at, while he is picking the end on the page.
+  ({int surah, int ayah})? _rangeStart;
+
+  /// A long press on an ayah opens its sheet. If he tapped «من آية ... إلى
+  /// آية ...» the sheet closes and the next long press on the page is the end
+  /// of the range, so he picks both ends on the mushaf itself.
+  Future<void> _openAyah(String ref) async {
+    final q = quran;
+    if (q == null) return;
+    final parts = ref.split(':');
+    final s = int.tryParse(parts[0]) ?? 1;
+    final a = int.tryParse(parts[1]) ?? 1;
+
+    final start = _rangeStart;
+    if (start != null && start.surah == s) {
+      setState(() => _rangeStart = null);
+      await _showAyah(s, a, from0: start.ayah, to0: a);
+      return;
+    }
+
+    final res = await _showAyah(s, a);
+    if (res == -1 && mounted) {
+      setState(() => _rangeStart = (surah: s, ayah: a));
+    }
+  }
+
+  Future<int?> _showAyah(int s, int a, {int? from0, int? to0}) async {
+    final q = quran;
+    if (q == null) return null;
+    _hide?.cancel();
+    final res = await showModalBottomSheet<int>(
+      context: context,
+      backgroundColor: context.p.surface,
+      isScrollControlled: true,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(22)),
+      ),
+      builder: (_) => _AyahSheet(
+        surah: s,
+        ayah: a,
+        page: q.pageOf(s, a),
+        quran: q,
+        reciter: reciter,
+        from0: from0,
+        to0: to0,
+      ),
+    );
+    if (mounted) _showChrome();
+    return res;
   }
 
   void _goTo(int target) {
@@ -1226,43 +1888,66 @@ class _MushafTabState extends State<MushafTab> {
     final chosen = await showModalBottomSheet<int>(
       context: context,
       backgroundColor: p.surface,
-      shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(22))),
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(22)),
+      ),
       builder: (ctx) => const _SurahSheet(),
     );
     if (chosen != null) _goTo(chosen);
   }
 
+  /// The saved ayahs, in one list. Picking one takes the page to it, so the
+  /// list is a way back to what he kept, not a dead index.
+  Future<void> _openSaved() async {
+    final q = quran;
+    if (q == null) return;
+    _hide?.cancel();
+    final target = await showModalBottomSheet<int>(
+      context: context,
+      backgroundColor: context.p.surface,
+      isScrollControlled: true,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(22)),
+      ),
+      builder: (_) => _SavedSheet(quran: q),
+    );
+    if (target != null && mounted) _goTo(target);
+    if (mounted) _showChrome();
+  }
+
   Future<void> _pickQari() async {
     final p = context.p;
-    final chosen = await showModalBottomSheet<Qari>(
+    final chosen = await showModalBottomSheet<AyahReciter>(
       context: context,
       backgroundColor: p.surface,
-      shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(22))),
-      builder: (ctx) => _QariSheet(qaris: qaris),
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(22)),
+      ),
+      builder: (ctx) => _AyahQariSheet(selected: reciter),
     );
     if (chosen == null || !mounted) return;
-    setState(() => qari = chosen);
+    setState(() => reciter = chosen);
     final sp = await SharedPreferences.getInstance();
-    await sp.setInt('ms_qari', chosen.id);
+    await sp.setString('ms_ayah_edition', chosen.folder);
   }
 
-  void _play({int? surah}) {
+  /// The bar's play button: the page in the chosen edition, from its first
+  /// ayah. Every ayah is its own file, so what plays is exactly what is on
+  /// the screen, never a surah-level recording that drifts from the page.
+  void _playPage() {
     final q = quran;
-    final r = qari;
-    if (q == null || r == null || r.moshafs.isEmpty) return;
-    final s = surah ?? q.surahOfPage(page);
-    final m = r.moshafs.firstWhere((x) => x.surahs.contains(s), orElse: () => r.moshafs.first);
-    final k = m.surahs.indexOf(s);
-    final local = k < 0 ? null : Dl.i.localPath('m${m.id}', k);
-    final track = Track(local ?? m.url(s), tt('سورة ${kSurahs[s - 1]}', 'Surah ${kSurahs[s - 1]}'), r.name);
-    app.audio.playQueue([track], 0);
+    if (q == null) return;
+    AyahAudio.i.playPageOnward(reciter, page, q);
   }
 
+  /// Skip turns the page and plays what it lands on, so the voice and the page
+  /// never disagree.
   void _skip() {
     final q = quran;
     if (q == null) return;
-    final s = q.surahOfPage(page);
-    _play(surah: s >= 114 ? 1 : s + 1);
+    final next = page >= kPageCount ? 1 : page + 1;
+    _goTo(next);
+    AyahAudio.i.playPageOnward(reciter, next, q);
   }
 
   @override
@@ -1275,78 +1960,190 @@ class _MushafTabState extends State<MushafTab> {
     return Scaffold(
       key: _scaf,
       backgroundColor: Colors.transparent,
-      drawer: _PageIndex(current: page, onPick: (t) {
-        Navigator.of(context).pop();
-        _goTo(t);
-      }),
-      body: Column(children: [
-      Padding(
-        padding: const EdgeInsets.fromLTRB(8, 8, 8, 2),
-        child: Row(children: [
-          IconButton(
-            onPressed: () => _scaf.currentState?.openDrawer(),
-            icon: Icon(Icons.menu_rounded, color: p.icon),
-            tooltip: t('فهرس الأجزاء'),
-            visualDensity: VisualDensity.compact,
-          ),
-          IconButton(
-            onPressed: _pickSurah,
-            icon: Icon(Icons.menu_book_rounded, color: p.icon),
-            tooltip: t('فهرس السور'),
-            visualDensity: VisualDensity.compact,
-          ),
-          Text(isArabic ? 'الجزء ${arDigits(kPageJuz[page - 1])}' : 'Juz ${kPageJuz[page - 1]}',
-              style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: p.icon)),
-          const Spacer(),
-          Text(kSurahsVowelled[q.surahOfPage(page) - 1],
-              style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: p.icon)),
-        ]),
+      drawer: _PageIndex(
+        current: page,
+        onPick: (t) {
+          Navigator.of(context).pop();
+          _goTo(t);
+        },
       ),
-      Expanded(
-        child: Stack(children: [
-          GestureDetector(
-            behavior: HitTestBehavior.opaque,
-            onTap: () => setState(() => showBar = !showBar),
-            child: PageView.builder(
-              controller: pc,
-              itemCount: kPageCount,
-              onPageChanged: (i) {
-                setState(() => page = i + 1);
-                _savePage(i + 1);
-              },
-              itemBuilder: (_, i) => MushafSheet(page: i + 1, quran: q),
-            ),
-          ),
-          if (showBar)
-            Positioned(
-              left: 0,
-              right: 0,
-              bottom: 0,
-              child: AnimatedBuilder(
-                animation: app.audio,
-                builder: (_, __) => _ReaderBar(
-                  name: qari?.name ?? t('اختر قارئ'),
-                  playing: app.audio.playing,
-                  onPlay: () => setState(() {
-                    if (app.audio.playing) {
-                      app.audio.pause();
-                    } else {
-                      final t2 = app.audio.track;
-                      if (t2 != null && app.audio.tracks.length == 1) {
-                        app.audio.play();
-                      } else {
-                        _play();
-                      }
-                    }
-                  }),
-                  onSkip: _skip,
-                  onPick: _pickQari,
+      body: Column(
+        children: [
+          Padding(
+            padding: const EdgeInsets.fromLTRB(8, 8, 8, 2),
+            child: Row(
+              children: [
+                IconButton(
+                  onPressed: _exit,
+                  icon: Icon(Icons.arrow_back_rounded, color: p.icon),
+                  tooltip: t('خروج من المصحف'),
+                  visualDensity: VisualDensity.compact,
                 ),
-              ),
+                IconButton(
+                  onPressed: () => _scaf.currentState?.openDrawer(),
+                  icon: Icon(Icons.menu_rounded, color: p.icon),
+                  tooltip: t('فهرس الأجزاء'),
+                  visualDensity: VisualDensity.compact,
+                ),
+                IconButton(
+                  onPressed: _pickSurah,
+                  icon: Icon(Icons.menu_book_rounded, color: p.icon),
+                  tooltip: t('فهرس السور'),
+                  visualDensity: VisualDensity.compact,
+                ),
+                IconButton(
+                  onPressed: _openSaved,
+                  icon: Icon(Icons.bookmark_rounded, color: p.icon),
+                  tooltip: t('الآيات المحفوظة'),
+                  visualDensity: VisualDensity.compact,
+                ),
+                Text(
+                  isArabic
+                      ? 'الجزء ${arDigits(kPageJuz[page - 1])}'
+                      : 'Juz ${kPageJuz[page - 1]}',
+                  style: TextStyle(
+                    fontSize: 15,
+                    fontWeight: FontWeight.w700,
+                    color: p.icon,
+                  ),
+                ),
+                const Spacer(),
+                Text(
+                  kSurahsVowelled[q.surahOfPage(page) - 1],
+                  style: TextStyle(
+                    fontSize: 15,
+                    fontWeight: FontWeight.w700,
+                    color: p.icon,
+                  ),
+                ),
+              ],
             ),
-        ]),
+          ),
+          Expanded(
+            child: Stack(
+              children: [
+                GestureDetector(
+                  behavior: HitTestBehavior.opaque,
+                  onTap: _toggleChrome,
+                  // The highlight follows the voice: every rebuild of the
+                  // player redraws the page with the ayah that is sounding.
+                  child: AnimatedBuilder(
+                    animation: app.audio,
+                    builder: (_, __) {
+                      final sounding = AyahAudio.refOf(app.audio.track);
+                      return PageView.builder(
+                        controller: pc,
+                        itemCount: kPageCount,
+                        onPageChanged: (i) {
+                          setState(() => page = i + 1);
+                          _savePage(i + 1);
+                        },
+                        itemBuilder: (_, i) => MushafSheet(
+                          page: i + 1,
+                          quran: q,
+                          highlight: sounding,
+                          marks: _marksOn(i + 1),
+                          onAyahLongPress: _openAyah,
+                        ),
+                      );
+                    },
+                  ),
+                ),
+                if (_rangeStart != null)
+                  Positioned(
+                    top: 6,
+                    left: 14,
+                    right: 14,
+                    child: Container(
+                      padding: const EdgeInsets.fromLTRB(12, 8, 8, 8),
+                      decoration: BoxDecoration(
+                        color: p.surface,
+                        borderRadius: BorderRadius.circular(14),
+                        border: Border.all(color: p.tint(.45)),
+                        boxShadow: [
+                          BoxShadow(
+                            color: const Color(0x55000000),
+                            blurRadius: 12,
+                            offset: const Offset(0, 3),
+                          ),
+                        ],
+                      ),
+                      child: Row(
+                        children: [
+                          Icon(
+                            Icons.touch_app_rounded,
+                            size: 18,
+                            color: p.accent,
+                          ),
+                          const SizedBox(width: 8),
+                          Expanded(
+                            child: Text(
+                              t('اضغط مطولًا على آية النهاية'),
+                              style: TextStyle(fontSize: 12, color: p.text),
+                            ),
+                          ),
+                          InkWell(
+                            onTap: () => setState(() => _rangeStart = null),
+                            customBorder: const CircleBorder(),
+                            child: Padding(
+                              padding: const EdgeInsets.all(4),
+                              child: Icon(
+                                Icons.close_rounded,
+                                size: 16,
+                                color: p.dim,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ValueListenableBuilder<bool>(
+                  valueListenable: mushafImmersive,
+                  builder: (_, hidden, __) {
+                    if (hidden) return const SizedBox.shrink();
+                    return Positioned(
+                    left: 0,
+                    right: 0,
+                    // The reading page runs under the app's nav bar; the reciter bar
+                    // must not. The app's Scaffold already reports the nav bar (and
+                    // the phone's own inset) as this body's bottom padding, so
+                    // clearing that padding puts the bar exactly on top of it.
+                    bottom: MediaQuery.paddingOf(context).bottom,
+                    child: Listener(
+                      // Touching the bar keeps it up: the hide timer starts again.
+                      onPointerDown: (_) => _showChrome(),
+                      child: AnimatedBuilder(
+                      animation: app.audio,
+                      builder: (_, __) => _ReaderBar(
+                        name: '${t('القارئ')}: ${reciter.name}',
+                        edition: reciter.edition,
+                        playing: app.audio.playing,
+                        onPlay: () => setState(() {
+                          if (app.audio.playing) {
+                            app.audio.pause();
+                          } else {
+                            final t2 = app.audio.track;
+                            if (t2 != null && app.audio.tracks.length == 1) {
+                              app.audio.play();
+                            } else {
+                              _playPage();
+                            }
+                          }
+                        }),
+                        onSkip: _skip,
+                        onPick: _pickQari,
+                      ),
+                    ),
+                    ),
+                    );
+                  },
+                ),
+              ],
+            ),
+          ),
+        ],
       ),
-      ]),
     );
   }
 }
@@ -1355,8 +2152,16 @@ class _MushafTabState extends State<MushafTab> {
 /// tashkeel still matches the vowelled surah list.
 String arSearchNorm(String s) {
   var x = s.replaceAll(RegExp('[\u064B-\u065F\u0670\u06D6-\u06ED\u0640]'), '');
-  x = x.replaceAll('أ', 'ا').replaceAll('إ', 'ا').replaceAll('آ', 'ا').replaceAll('ٱ', 'ا');
-  x = x.replaceAll('ى', 'ي').replaceAll('ة', 'ه').replaceAll('ؤ', 'و').replaceAll('ئ', 'ي');
+  x = x
+      .replaceAll('أ', 'ا')
+      .replaceAll('إ', 'ا')
+      .replaceAll('آ', 'ا')
+      .replaceAll('ٱ', 'ا');
+  x = x
+      .replaceAll('ى', 'ي')
+      .replaceAll('ة', 'ه')
+      .replaceAll('ؤ', 'و')
+      .replaceAll('ئ', 'ي');
   return x;
 }
 
@@ -1377,6 +2182,28 @@ String attachMarks(String w) {
   return out.toString();
 }
 
+/// The ayah under a point on the sheet: the token whose box holds it, and when
+/// the point falls between words, the nearest token on that line.
+String? refAt(MushafLayout layout, Offset p) {
+  final boxes = layout.boxes;
+  if (boxes.isEmpty) return null;
+  for (final b in boxes) {
+    if (b.rect.contains(p)) return b.ref;
+  }
+  _TokBox? best;
+  var bestScore = double.infinity;
+  for (final b in boxes) {
+    final dy = (b.rect.center.dy - p.dy).abs();
+    final dx = p.dx < b.rect.left ? b.rect.left - p.dx : (p.dx > b.rect.right ? p.dx - b.rect.right : 0.0);
+    final score = dy * 4 + dx;
+    if (score < bestScore) {
+      bestScore = score;
+      best = b;
+    }
+  }
+  return best?.ref;
+}
+
 bool _isMark(String ch) {
   final c = ch.runes.first;
   return (c >= 0x0610 && c <= 0x061A) ||
@@ -1384,6 +2211,694 @@ bool _isMark(String ch) {
       (c >= 0x06D6 && c <= 0x06ED) ||
       c == 0x0670 ||
       (c >= 0x08D3 && c <= 0x08FF);
+}
+
+/// What he can do with one ayah without leaving the page. The scope is spelled
+/// out first (one ayah, the page, the whole surah), then a range built from the
+/// ayahs themselves with a summary before it plays, then repeat, then the
+/// bookmark colours.
+class _AyahSheet extends StatefulWidget {
+  const _AyahSheet({
+    required this.surah,
+    required this.ayah,
+    required this.page,
+    required this.quran,
+    required this.reciter,
+    this.from0,
+    this.to0,
+  });
+
+  final int surah, ayah, page;
+
+  /// A range already picked off the page, shown filled in.
+  final int? from0, to0;
+  final QuranText quran;
+  final AyahReciter reciter;
+
+  @override
+  State<_AyahSheet> createState() => _AyahSheetState();
+}
+
+class _AyahSheetState extends State<_AyahSheet> {
+  late int from = widget.from0 ?? widget.ayah;
+  late int to = widget.to0 ?? widget.ayah;
+  int repeat = 1;
+  bool pageRepeat = false;
+  bool onward = false;
+
+  /// Which of the three scopes is armed: one ayah, the page, the surah.
+  String scope = 'ayah';
+
+  int get _s => widget.surah;
+
+  void _play() {
+    switch (scope) {
+      case 'page':
+        AyahAudio.i.playPageOnward(
+          widget.reciter,
+          widget.page,
+          widget.quran,
+          onward: onward,
+          repeatPage: pageRepeat,
+        );
+      case 'surah':
+        AyahAudio.i.playSurah(widget.reciter, _s, widget.quran);
+      default:
+        AyahAudio.i.playAyah(widget.reciter, _s, widget.ayah, repeat: repeat);
+    }
+  }
+
+  String get _playLabel {
+    if (scope == 'page') return t('تشغيل الصفحة');
+    if (scope == 'surah') return t('تشغيل السورة كاملة');
+    return t('تشغيل الآية');
+  }
+
+  void _playRange() => AyahAudio.i.playRange(widget.reciter, _s, from, to);
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.p;
+    final list = AyahAudio.i.rangeAyahs(widget.quran, widget.page, _s);
+    final mark = AyahMarks.i.of(_s, widget.ayah);
+    return SafeArea(
+      child: Directionality(
+        textDirection: TextDirection.rtl,
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.fromLTRB(16, 4, 16, 6),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Center(
+                child: Container(
+                  width: 40,
+                  height: 4,
+                  decoration: BoxDecoration(
+                    color: c.line(.18),
+                    borderRadius: BorderRadius.circular(2),
+                  ),
+                ),
+              ),
+              const SizedBox(height: 8),
+              Row(
+                children: [
+                  Text(t('الآية'), style: TextStyle(fontSize: 11, color: c.dim)),
+                  const SizedBox(width: 5),
+                  Text(
+                    '${arDigits(_s)}:${arDigits(widget.ayah)}',
+                    style: TextStyle(
+                      fontSize: 15,
+                      fontWeight: FontWeight.w700,
+                      color: c.text,
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 8,
+                      vertical: 2,
+                    ),
+                    decoration: BoxDecoration(
+                      color: c.raised,
+                      borderRadius: BorderRadius.circular(8),
+                      border: Border.all(color: c.line(.09)),
+                    ),
+                    child: Text(
+                      '${t('صفحة')} ${arDigits(widget.page)}',
+                      style: TextStyle(fontSize: 10, color: c.text2),
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 6),
+              Container(
+                padding: const EdgeInsets.fromLTRB(12, 6, 12, 6),
+                decoration: BoxDecoration(
+                  color: c.raised,
+                  borderRadius: BorderRadius.circular(12),
+                  border: Border.all(color: c.line(.07)),
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Text(
+                      widget.quran.ayah(_s, widget.ayah),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      textDirection: TextDirection.rtl,
+                      style: TextStyle(
+                        fontFamily: kMushafFont,
+                        fontSize: 15,
+                        height: 1.5,
+                        color: c.text,
+                      ),
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      '${t('بصوت القارئ')} ${widget.reciter.label}',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(fontSize: 10, color: c.dim),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 10),
+              Row(
+                children: [
+                  Expanded(
+                    child: _scope(
+                      c,
+                      t('آية واحدة'),
+                      scope == 'ayah',
+                      () => setState(() => scope = 'ayah'),
+                    ),
+                  ),
+                  const SizedBox(width: 6),
+                  Expanded(
+                    child: _scope(
+                      c,
+                      t('الصفحة'),
+                      scope == 'page',
+                      () => setState(() => scope = 'page'),
+                    ),
+                  ),
+                  const SizedBox(width: 6),
+                  Expanded(
+                    child: _scope(
+                      c,
+                      t('السورة'),
+                      scope == 'surah',
+                      () => setState(() => scope = 'surah'),
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 6),
+              _btn(c, _playLabel, Icons.play_arrow_rounded, _play, filled: true),
+              if (scope == 'page')
+                _switchRow(
+                  c,
+                  t('متابعة بعد نهاية الصفحة'),
+                  t('تشغيل الصفحة يكمل في الصفحات التالية حتى نهاية السورة'),
+                  onward,
+                  (v) => setState(() => onward = v),
+                ),
+              _divider(c),
+              InkWell(
+                onTap: () => Navigator.pop(context, -1),
+                borderRadius: BorderRadius.circular(12),
+                child: Container(
+                  padding: const EdgeInsets.fromLTRB(12, 8, 12, 8),
+                  decoration: BoxDecoration(
+                    color: c.raised,
+                    borderRadius: BorderRadius.circular(12),
+                    border: Border.all(color: c.line(.12)),
+                  ),
+                  child: Row(
+                    children: [
+                      Icon(Icons.swipe_rounded, size: 17, color: c.icon),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              t('من آية ... إلى آية ...'),
+                              style: TextStyle(
+                                fontSize: 12.5,
+                                fontWeight: FontWeight.w700,
+                                color: c.text,
+                              ),
+                            ),
+                            const SizedBox(height: 1),
+                            Text(
+                              t('تبدأ من هذه الآية، ثم تضغط مطولًا على آية النهاية في الصفحة'),
+                              style: TextStyle(
+                                fontSize: 9.5,
+                                height: 1.3,
+                                color: c.dim,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                      Icon(Icons.chevron_left_rounded, size: 18, color: c.dim),
+                    ],
+                  ),
+                ),
+              ),
+              const SizedBox(height: 6),
+              Row(
+                children: [
+                  Expanded(child: _label(c, t('أو اختر من القائمة'))),
+                  InkWell(
+                    onTap: _playRange,
+                    borderRadius: BorderRadius.circular(8),
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 10,
+                        vertical: 4,
+                      ),
+                      decoration: BoxDecoration(
+                        color: c.raised,
+                        borderRadius: BorderRadius.circular(8),
+                        border: Border.all(color: c.line(.12)),
+                      ),
+                      child: Row(
+                        children: [
+                          Icon(
+                            Icons.queue_music_rounded,
+                            size: 15,
+                            color: c.icon,
+                          ),
+                          const SizedBox(width: 4),
+                          Text(
+                            t('تشغيل المقطع'),
+                            style: TextStyle(fontSize: 10.5, color: c.text),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+              _pickRow(c, t('من'), list, from, (v) => setState(() {
+                from = v;
+                if (to < from) to = v;
+              })),
+              const SizedBox(height: 6),
+              _pickRow(c, t('إلى'), list, to, (v) => setState(() {
+                to = v;
+                if (from > to) from = v;
+              })),
+              const SizedBox(height: 8),
+              _summary(c),
+              _divider(c),
+              _label(c, t('التكرار')),
+              Row(
+                children: [
+                  for (final n in const <int>[1, 2, 3, 5, 10])
+                    Padding(
+                      padding: const EdgeInsetsDirectional.only(end: 6),
+                      child: _chip(c, arDigits(n), repeat == n, () {
+                        setState(() => repeat = n);
+                      }),
+                    ),
+                  const Spacer(),
+                  _toggle(c, pageRepeat, (v) => setState(() {
+                    pageRepeat = v;
+                    if (v) repeat = 1;
+                  })),
+                  const SizedBox(width: 6),
+                  Text(
+                    t('تكرار الصفحة'),
+                    style: TextStyle(fontSize: 11.5, color: c.text),
+                  ),
+                ],
+              ),
+              _divider(c),
+              Row(
+                children: [
+                  Text(
+                    t('علامة الحفظ'),
+                    style: TextStyle(
+                      fontSize: 11.5,
+                      fontWeight: FontWeight.w700,
+                      color: c.dim,
+                    ),
+                  ),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: Wrap(
+                      spacing: 6,
+                      runSpacing: 6,
+                      children: [
+                        for (var i = 0; i < kAyahColours.length; i++)
+                          InkWell(
+                            onTap: () => AyahMarks.i.save(_s, widget.ayah, i),
+                            customBorder: const CircleBorder(),
+                            child: Container(
+                              width: 22,
+                              height: 22,
+                              decoration: BoxDecoration(
+                                color: Color(kAyahColours[i]),
+                                shape: BoxShape.circle,
+                                border: Border.all(
+                                  color: mark?.colour == i
+                                      ? c.text
+                                      : c.line(.14),
+                                  width: mark?.colour == i ? 2 : 1,
+                                ),
+                              ),
+                              child: mark?.colour == i
+                                  ? const Icon(
+                                      Icons.check_rounded,
+                                      size: 14,
+                                      color: Color(0xFF161616),
+                                    )
+                                  : null,
+                            ),
+                          ),
+                      ],
+                    ),
+                  ),
+                  if (mark != null)
+                    TextButton(
+                      onPressed: () => AyahMarks.i.remove(_s, widget.ayah),
+                      child: Text(
+                        t('إزالة'),
+                        style: TextStyle(fontSize: 11, color: c.dim),
+                      ),
+                    ),
+                ],
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _divider(Pal c) => Padding(
+    padding: const EdgeInsets.symmetric(vertical: 5),
+    child: Container(height: 1, color: c.line(.07)),
+  );
+
+  Widget _label(Pal c, String text) => Padding(
+    padding: const EdgeInsets.only(bottom: 5),
+    child: Text(
+      text,
+      style: TextStyle(
+        fontSize: 11.5,
+        fontWeight: FontWeight.w700,
+        color: c.dim,
+      ),
+    ),
+  );
+
+  Widget _scope(Pal c, String label, bool on, VoidCallback tap) => InkWell(
+    onTap: tap,
+    borderRadius: BorderRadius.circular(10),
+    child: Container(
+      height: 32,
+      alignment: Alignment.center,
+      decoration: BoxDecoration(
+        color: on ? c.accent : c.raised,
+        borderRadius: BorderRadius.circular(10),
+        border: Border.all(color: on ? c.accent : c.line(.11)),
+      ),
+      child: Text(
+        label,
+        style: TextStyle(
+          fontSize: 12,
+          fontWeight: FontWeight.w700,
+          color: on ? c.onAccent : c.text,
+        ),
+      ),
+    ),
+  );
+
+  Widget _btn(
+    Pal c,
+    String label,
+    IconData icon,
+    VoidCallback tap, {
+    bool filled = false,
+  }) => InkWell(
+    onTap: tap,
+    borderRadius: BorderRadius.circular(12),
+    child: Container(
+      height: 40,
+      alignment: Alignment.center,
+      decoration: BoxDecoration(
+        color: filled ? c.accent : c.raised,
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: filled ? c.accent : c.line(.12)),
+      ),
+      child: Row(
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          Icon(icon, size: 19, color: filled ? c.onAccent : c.icon),
+          const SizedBox(width: 6),
+          Text(
+            label,
+            style: TextStyle(
+              fontSize: 13,
+              fontWeight: FontWeight.w700,
+              color: filled ? c.onAccent : c.text,
+            ),
+          ),
+        ],
+      ),
+    ),
+  );
+
+  /// One row of the range picker: the ayahs themselves, text and number, so he
+  /// picks the ayah he recognises instead of a number he has to trust.
+  Widget _pickRow(
+    Pal c,
+    String label,
+    List<int> list,
+    int sel,
+    ValueChanged<int> onPick,
+  ) => Row(
+    children: [
+      SizedBox(
+        width: 24,
+        child: Text(label, style: TextStyle(fontSize: 11, color: c.dim)),
+      ),
+      Expanded(
+        child: SizedBox(
+          height: 58,
+          child: ListView.separated(
+            scrollDirection: Axis.horizontal,
+            itemCount: list.length,
+            separatorBuilder: (_, __) => const SizedBox(width: 6),
+            itemBuilder: (_, i) {
+              final n = list[i];
+              return _ayahCard(c, n, n == sel, () => onPick(n));
+            },
+          ),
+        ),
+      ),
+    ],
+  );
+
+  Widget _ayahCard(Pal c, int n, bool on, VoidCallback tap) => InkWell(
+    onTap: tap,
+    borderRadius: BorderRadius.circular(10),
+    child: Container(
+      width: 128,
+      padding: const EdgeInsets.fromLTRB(8, 5, 8, 5),
+      decoration: BoxDecoration(
+        color: on ? c.tint(.16) : c.raised,
+        borderRadius: BorderRadius.circular(10),
+        border: Border.all(color: on ? c.accent : c.line(.10)),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Text(
+                arDigits(n),
+                style: TextStyle(
+                  fontSize: 10,
+                  fontWeight: FontWeight.w700,
+                  color: on ? c.text : c.dim,
+                ),
+              ),
+              const Spacer(),
+              Text(
+                '${t('صفحة')} ${arDigits(widget.quran.pageOf(_s, n))}',
+                style: TextStyle(fontSize: 8.5, color: c.dim),
+              ),
+            ],
+          ),
+          const SizedBox(height: 2),
+          Expanded(
+            child: Text(
+              widget.quran.ayah(_s, n),
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
+              textDirection: TextDirection.rtl,
+              style: TextStyle(
+                fontFamily: kMushafFont,
+                fontSize: 12,
+                height: 1.3,
+                color: c.text2,
+              ),
+            ),
+          ),
+        ],
+      ),
+    ),
+  );
+
+  /// What he is about to hear, before he hears it: both ends with their text,
+  /// their number, their page, and whether they share a page.
+  Widget _summary(Pal c) {
+    final pf = widget.quran.pageOf(_s, from);
+    final pt = widget.quran.pageOf(_s, to);
+    final same = pf == pt;
+    return Container(
+      padding: const EdgeInsets.fromLTRB(10, 7, 10, 7),
+      decoration: BoxDecoration(
+        color: c.raised,
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: c.line(.08)),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          _sumRow(c, t('من'), from, pf),
+          const SizedBox(height: 4),
+          _sumRow(c, t('إلى'), to, pt),
+          const SizedBox(height: 5),
+          Row(
+            children: [
+              Icon(
+                same
+                    ? Icons.crop_portrait_rounded
+                    : Icons.compare_arrows_rounded,
+                size: 13,
+                color: c.dim,
+              ),
+              const SizedBox(width: 5),
+              Text(
+                same
+                    ? t('الآيتان على صفحة واحدة')
+                    : t('الآيتان على صفحتين مختلفتين'),
+                style: TextStyle(fontSize: 10, color: c.dim),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _sumRow(Pal c, String label, int n, int page) => Row(
+    children: [
+      Text(label, style: TextStyle(fontSize: 10, color: c.dim)),
+      const SizedBox(width: 5),
+      Text(
+        '${arDigits(_s)}:${arDigits(n)}',
+        style: TextStyle(
+          fontSize: 11.5,
+          fontWeight: FontWeight.w700,
+          color: c.text,
+        ),
+      ),
+      const SizedBox(width: 5),
+      Text(
+        '${t('صفحة')} ${arDigits(page)}',
+        style: TextStyle(fontSize: 9, color: c.dim),
+      ),
+      const SizedBox(width: 8),
+      Expanded(
+        child: Text(
+          widget.quran.ayah(_s, n),
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+          textDirection: TextDirection.rtl,
+          style: TextStyle(
+            fontFamily: kMushafFont,
+            fontSize: 13,
+            height: 1.3,
+            color: c.text2,
+          ),
+        ),
+      ),
+    ],
+  );
+
+  Widget _chip(Pal c, String text, bool on, VoidCallback tap) => InkWell(
+    onTap: tap,
+    borderRadius: BorderRadius.circular(9),
+    child: Container(
+      height: 30,
+      constraints: const BoxConstraints(minWidth: 34),
+      padding: const EdgeInsets.symmetric(horizontal: 9),
+      decoration: BoxDecoration(
+        color: on ? c.accent : c.raised,
+        borderRadius: BorderRadius.circular(9),
+        border: Border.all(color: on ? c.accent : c.line(.10)),
+      ),
+      child: Center(
+        widthFactor: 1,
+        child: Text(
+          text,
+          style: TextStyle(
+            fontSize: 12,
+            fontWeight: FontWeight.w700,
+            color: on ? c.onAccent : c.text,
+          ),
+        ),
+      ),
+    ),
+  );
+
+  Widget _toggle(Pal c, bool v, ValueChanged<bool> on) => InkWell(
+    onTap: () => on(!v),
+    borderRadius: BorderRadius.circular(12),
+    child: AnimatedContainer(
+      duration: const Duration(milliseconds: 150),
+      width: 38,
+      height: 22,
+      decoration: BoxDecoration(
+        color: v ? c.accent : c.line(.14),
+        borderRadius: BorderRadius.circular(11),
+      ),
+      child: AnimatedAlign(
+        duration: const Duration(milliseconds: 150),
+        alignment: v ? Alignment.centerLeft : Alignment.centerRight,
+        child: Container(
+          width: 16,
+          height: 16,
+          margin: const EdgeInsets.symmetric(horizontal: 3),
+          decoration: BoxDecoration(
+            color: v ? c.onAccent : c.text2,
+            shape: BoxShape.circle,
+          ),
+        ),
+      ),
+    ),
+  );
+
+  Widget _switchRow(
+    Pal c,
+    String title,
+    String sub,
+    bool v,
+    ValueChanged<bool> on,
+  ) => InkWell(
+    onTap: () => on(!v),
+    borderRadius: BorderRadius.circular(10),
+    child: Padding(
+      padding: const EdgeInsets.symmetric(vertical: 4, horizontal: 2),
+      child: Row(
+        children: [
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(title, style: TextStyle(fontSize: 12, color: c.text)),
+                const SizedBox(height: 1),
+                Text(
+                  sub,
+                  style: TextStyle(fontSize: 9, height: 1.3, color: c.dim),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(width: 10),
+          _toggle(c, v, on),
+        ],
+      ),
+    ),
+  );
 }
 
 class _SurahSheet extends StatefulWidget {
@@ -1395,102 +2910,480 @@ class _SurahSheet extends StatefulWidget {
 class _SurahSheetState extends State<_SurahSheet> {
   String q = '';
 
+  /// The surah whose ayahs are open, if any. Tapping a surah opens its ayahs;
+  /// tapping an ayah goes straight to that ayah's page.
+  int? open;
+
   @override
   Widget build(BuildContext context) {
     final c = context.p;
+    final quran = QuranText.instance;
+    if (open != null && quran != null) return _ayahs(context, c, quran, open!);
     final nq = arSearchNorm(q.trim());
     final idx = <int>[
       for (var i = 0; i < 114; i++)
-        if (nq.isEmpty || arSearchNorm(kSurahsVowelled[i]).contains(nq)) i
+        if (nq.isEmpty || arSearchNorm(kSurahsVowelled[i]).contains(nq)) i,
     ];
     return SafeArea(
       child: Directionality(
         textDirection: TextDirection.rtl,
-        child: Column(children: [
-        Padding(
-          padding: const EdgeInsets.fromLTRB(16, 14, 16, 6),
-          child: TextField(
-            onChanged: (v) => setState(() => q = v),
-            style: TextStyle(color: c.text, fontSize: 12.5),
-            textDirection: TextDirection.rtl,
-            decoration: InputDecoration(
-              prefixIcon: Icon(Icons.search_rounded, color: c.icon, size: 18),
-              filled: true,
-              fillColor: c.line(.05),
-              contentPadding: const EdgeInsets.symmetric(vertical: 12),
-              border: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: BorderSide(color: c.line(.11))),
-              enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: BorderSide(color: c.line(.11))),
-              focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: BorderSide(color: c.tint(.55))),
+        child: Column(
+          children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 14, 16, 6),
+              child: TextField(
+                onChanged: (v) => setState(() => q = v),
+                style: TextStyle(color: c.text, fontSize: 12.5),
+                textDirection: TextDirection.rtl,
+                decoration: InputDecoration(
+                  hintText: t('ابحث عن سورة'),
+                  hintStyle: TextStyle(color: c.dim),
+                  prefixIcon: Icon(
+                    Icons.search_rounded,
+                    color: c.icon,
+                    size: 18,
+                  ),
+                  filled: true,
+                  fillColor: c.line(.05),
+                  contentPadding: const EdgeInsets.symmetric(vertical: 12),
+                  border: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(14),
+                    borderSide: BorderSide(color: c.line(.11)),
+                  ),
+                  enabledBorder: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(14),
+                    borderSide: BorderSide(color: c.line(.11)),
+                  ),
+                  focusedBorder: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(14),
+                    borderSide: BorderSide(color: c.tint(.55)),
+                  ),
+                ),
+              ),
             ),
-          ),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(20, 0, 20, 4),
+              child: Row(
+                children: [
+                  Text(
+                    t('افتح سورة لعرض آياتها'),
+                    style: TextStyle(fontSize: 10.5, color: c.dim),
+                  ),
+                ],
+              ),
+            ),
+            Expanded(
+              child: ListView.builder(
+                itemCount: idx.length,
+                itemBuilder: (_, k) {
+                  final i = idx[k];
+                  return ListTile(
+                    dense: true,
+                    title: Text(
+                      kSurahsVowelled[i],
+                      textDirection: TextDirection.rtl,
+                      style: TextStyle(fontSize: 14, color: c.text),
+                    ),
+                    trailing: Row(mainAxisSize: MainAxisSize.min, children: [
+                      Text(
+                        arDigits(kSurahPage[i]),
+                        style: TextStyle(fontSize: 12, color: c.dim),
+                      ),
+                      const SizedBox(width: 6),
+                      Icon(Icons.chevron_left_rounded, size: 16, color: c.dim),
+                    ]),
+                    onTap: () => setState(() => open = i + 1),
+                  );
+                },
+              ),
+            ),
+          ],
         ),
-        Expanded(
-          child: ListView.builder(
-            itemCount: idx.length,
-            itemBuilder: (_, k) {
-              final i = idx[k];
-              return ListTile(
-                dense: true,
-                title: Text(kSurahsVowelled[i], textDirection: TextDirection.rtl, style: TextStyle(fontSize: 14, color: c.text)),
-                trailing: Text(arDigits(kSurahPage[i]), style: TextStyle(fontSize: 12, color: c.dim)),
-                onTap: () => Navigator.pop(context, kSurahPage[i]),
-              );
-            },
-          ),
+      ),
+    );
+  }
+
+  /// The ayahs of one surah: number, the ayah itself, and the page it is set
+  /// on. Tapping a row closes the sheet on that page.
+  Widget _ayahs(BuildContext context, Pal c, QuranText quran, int surah) {
+    final n = quran.ayahCount(surah);
+    return SafeArea(
+      child: Directionality(
+        textDirection: TextDirection.rtl,
+        child: Column(
+          children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(8, 10, 12, 2),
+              child: Row(
+                children: [
+                  IconButton(
+                    onPressed: () => setState(() => open = null),
+                    icon: Icon(Icons.arrow_forward_rounded, color: c.icon, size: 20),
+                    tooltip: t('رجوع'),
+                    visualDensity: VisualDensity.compact,
+                  ),
+                  Expanded(
+                    child: Text(
+                      kSurahsVowelled[surah - 1],
+                      style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: c.text),
+                    ),
+                  ),
+                  Text(
+                    '${arDigits(n)} ${t('آية')}',
+                    style: TextStyle(fontSize: 11, color: c.dim),
+                  ),
+                ],
+              ),
+            ),
+            Expanded(
+              child: ListView.builder(
+                padding: const EdgeInsets.fromLTRB(10, 2, 10, 14),
+                itemCount: n,
+                itemBuilder: (_, k) {
+                  final a = k + 1;
+                  final pg = quran.pageOf(surah, a);
+                  return InkWell(
+                    onTap: () => Navigator.pop(context, pg),
+                    borderRadius: BorderRadius.circular(12),
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 7),
+                      child: Row(
+                        children: [
+                          Container(
+                            width: 26,
+                            height: 26,
+                            alignment: Alignment.center,
+                            decoration: BoxDecoration(
+                              shape: BoxShape.circle,
+                              color: c.tint(.14),
+                              border: Border.all(color: c.tint(.3)),
+                            ),
+                            child: Text(
+                              arDigits(a),
+                              style: TextStyle(fontSize: 10, color: c.icon, fontWeight: FontWeight.w700),
+                            ),
+                          ),
+                          const SizedBox(width: 10),
+                          Expanded(
+                            child: Text(
+                              quran.ayah(surah, a),
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              textDirection: TextDirection.rtl,
+                              style: TextStyle(fontSize: 13.5, height: 1.5, color: c.text, fontFamily: kMushafFont),
+                            ),
+                          ),
+                          const SizedBox(width: 8),
+                          Text(arDigits(pg), style: TextStyle(fontSize: 10.5, color: c.dim)),
+                        ],
+                      ),
+                    ),
+                  );
+                },
+              ),
+            ),
+          ],
         ),
-      ]),
       ),
     );
   }
 }
 
-class _QariSheet extends StatefulWidget {
-  const _QariSheet({required this.qaris});
-  final List<Qari> qaris;
+/// The ayahs he saved, newest list first, each in the colour he marked it
+/// with. One tap takes the page to it.
+class _SavedSheet extends StatelessWidget {
+  const _SavedSheet({required this.quran});
 
-  @override
-  State<_QariSheet> createState() => _QariSheetState();
-}
-
-class _QariSheetState extends State<_QariSheet> {
-  String q = '';
+  final QuranText quran;
 
   @override
   Widget build(BuildContext context) {
     final c = context.p;
-    final list = widget.qaris.where((r) => q.isEmpty || r.name.contains(q)).toList();
     return SafeArea(
-      child: Column(children: [
-        Padding(
-          padding: const EdgeInsets.fromLTRB(16, 14, 16, 6),
-          child: TextField(
-            onChanged: (v) => setState(() => q = v.trim()),
-            style: TextStyle(color: c.text, fontSize: 12.5),
-            decoration: InputDecoration(
-              hintText: t('ابحث عن قارئ'),
-              hintStyle: TextStyle(color: c.dim),
-              prefixIcon: Icon(Icons.search_rounded, color: c.icon, size: 18),
-              filled: true,
-              fillColor: c.line(.05),
-              contentPadding: const EdgeInsets.symmetric(vertical: 12),
-              border: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: BorderSide(color: c.line(.11))),
-              enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: BorderSide(color: c.line(.11))),
-              focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: BorderSide(color: c.tint(.55))),
-            ),
-          ),
+      child: Directionality(
+        textDirection: TextDirection.rtl,
+        child: AnimatedBuilder(
+          animation: AyahMarks.i.tick,
+          builder: (_, __) {
+            final marks = AyahMarks.i.all;
+            return ConstrainedBox(
+              constraints: BoxConstraints(
+                maxHeight: MediaQuery.of(context).size.height * 0.7,
+              ),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(18, 14, 18, 8),
+                    child: Row(
+                      children: [
+                        Text(
+                          t('الآيات المحفوظة'),
+                          style: TextStyle(
+                            fontSize: 14,
+                            fontWeight: FontWeight.w700,
+                            color: c.text,
+                          ),
+                        ),
+                        const Spacer(),
+                        Text(
+                          arDigits(marks.length),
+                          style: TextStyle(fontSize: 12, color: c.dim),
+                        ),
+                      ],
+                    ),
+                  ),
+                  if (marks.isEmpty)
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(18, 10, 18, 26),
+                      child: Column(
+                        children: [
+                          Icon(
+                            Icons.bookmark_border_rounded,
+                            size: 30,
+                            color: c.dim,
+                          ),
+                          const SizedBox(height: 8),
+                          Text(
+                            t('لا آيات محفوظة بعد'),
+                            style: TextStyle(fontSize: 12.5, color: c.text2),
+                          ),
+                          const SizedBox(height: 4),
+                          Text(
+                            t('اضغط مطولًا على آية لحفظها بلون'),
+                            textAlign: TextAlign.center,
+                            style: TextStyle(fontSize: 10.5, color: c.dim),
+                          ),
+                        ],
+                      ),
+                    )
+                  else
+                    Flexible(
+                      child: ListView.separated(
+                        shrinkWrap: true,
+                        itemCount: marks.length,
+                        separatorBuilder: (_, __) =>
+                            Divider(height: 1, color: c.line(.06)),
+                        itemBuilder: (_, i) {
+                          final m = marks[i];
+                          final page = quran.pageOf(m.surah, m.ayah);
+                          return InkWell(
+                            onTap: () => Navigator.pop(context, page),
+                            child: Padding(
+                              padding: const EdgeInsets.fromLTRB(18, 8, 12, 8),
+                              child: Row(
+                                children: [
+                                  Container(
+                                    width: 9,
+                                    height: 9,
+                                    decoration: BoxDecoration(
+                                      color: Color(kAyahColours[m.colour]),
+                                      shape: BoxShape.circle,
+                                    ),
+                                  ),
+                                  const SizedBox(width: 10),
+                                  Expanded(
+                                    child: Column(
+                                      crossAxisAlignment:
+                                          CrossAxisAlignment.start,
+                                      children: [
+                                        Text(
+                                          '${kSurahsVowelled[m.surah - 1]} · ${arDigits(m.ayah)}',
+                                          style: TextStyle(
+                                            fontSize: 12,
+                                            fontWeight: FontWeight.w700,
+                                            color: c.text,
+                                          ),
+                                        ),
+                                        Text(
+                                          quran.ayah(m.surah, m.ayah),
+                                          maxLines: 1,
+                                          overflow: TextOverflow.ellipsis,
+                                          style: TextStyle(
+                                            fontFamily: kMushafFont,
+                                            fontSize: 15,
+                                            height: 1.5,
+                                            color: c.text2,
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                  ),
+                                  const SizedBox(width: 8),
+                                  Text(
+                                    '${t('صفحة')} ${arDigits(page)}',
+                                    style: TextStyle(
+                                      fontSize: 10.5,
+                                      color: c.dim,
+                                    ),
+                                  ),
+                                  IconButton(
+                                    onPressed: () =>
+                                        AyahMarks.i.remove(m.surah, m.ayah),
+                                    icon: Icon(
+                                      Icons.close_rounded,
+                                      size: 16,
+                                      color: c.dim,
+                                    ),
+                                    visualDensity: VisualDensity.compact,
+                                  ),
+                                ],
+                              ),
+                            ),
+                          );
+                        },
+                      ),
+                    ),
+                ],
+              ),
+            );
+          },
         ),
-        Expanded(
-          child: ListView.builder(
-            itemCount: list.length,
-            itemBuilder: (_, i) => ListTile(
-              dense: true,
-              title: Text(list[i].name, style: TextStyle(fontSize: 13.5, color: c.text)),
-              trailing: Text(arDigits(list[i].moshafs.length), style: TextStyle(fontSize: 11, color: c.dim)),
-              onTap: () => Navigator.pop(context, list[i]),
-            ),
-          ),
-        ),
-      ]),
+      ),
     );
   }
+}
+
+/// The mushaf's reciter picker: only editions that can be served one ayah at a
+/// time. A reciter appears once, with his editions as chips beside his name, so
+/// nothing in this list can turn into a different voice than the one he picked.
+class _AyahQariSheet extends StatefulWidget {
+  const _AyahQariSheet({required this.selected});
+
+  final AyahReciter selected;
+
+  @override
+  State<_AyahQariSheet> createState() => _AyahQariSheetState();
+}
+
+class _AyahQariSheetState extends State<_AyahQariSheet> {
+  String q = '';
+
+  /// One row per reciter, in the order the verified list carries them.
+  List<MapEntry<String, List<AyahReciter>>> get _rows {
+    final grouped = <String, List<AyahReciter>>{};
+    for (final r in kAyahReciters) {
+      grouped.putIfAbsent(r.name, () => <AyahReciter>[]).add(r);
+    }
+    final rows = grouped.entries.toList();
+    if (q.isEmpty) return rows;
+    return rows.where((e) => e.key.contains(q)).toList();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.p;
+    final rows = _rows;
+    return SafeArea(
+      child: Column(
+        children: [
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 14, 16, 6),
+            child: TextField(
+              onChanged: (v) => setState(() => q = v.trim()),
+              style: TextStyle(color: c.text, fontSize: 12.5),
+              decoration: InputDecoration(
+                hintText: t('ابحث عن قارئ'),
+                hintStyle: TextStyle(color: c.dim),
+                prefixIcon: Icon(Icons.search_rounded, color: c.icon, size: 18),
+                filled: true,
+                fillColor: c.line(.05),
+                contentPadding: const EdgeInsets.symmetric(vertical: 12),
+                border: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(14),
+                  borderSide: BorderSide(color: c.line(.11)),
+                ),
+                enabledBorder: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(14),
+                  borderSide: BorderSide(color: c.line(.11)),
+                ),
+                focusedBorder: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(14),
+                  borderSide: BorderSide(color: c.tint(.55)),
+                ),
+              ),
+            ),
+          ),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(20, 0, 20, 6),
+            child: Row(
+              children: [
+                Text(
+                  t('كل قارئ هنا يُقرأ آية آية'),
+                  style: TextStyle(fontSize: 11.5, color: c.dim),
+                ),
+                const Spacer(),
+                Text(
+                  '${arDigits(kAyahReciters.length)} ${t('رواية')}',
+                  style: TextStyle(
+                    fontSize: 12.5,
+                    fontWeight: FontWeight.w700,
+                    color: c.text2,
+                  ),
+                ),
+              ],
+            ),
+          ),
+          Expanded(
+            child: ListView.separated(
+              itemCount: rows.length,
+              separatorBuilder: (_, __) =>
+                  Divider(height: 1, color: c.line(.06)),
+              itemBuilder: (_, i) {
+                final e = rows[i];
+                return Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 7, 16, 7),
+                  child: Row(
+                    children: [
+                      Expanded(
+                        child: Text(
+                          e.key,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(fontSize: 13.5, color: c.text),
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      Wrap(
+                        spacing: 6,
+                        children: [
+                          for (final r in e.value)
+                            _edition(c, r, r.folder == widget.selected.folder),
+                        ],
+                      ),
+                    ],
+                  ),
+                );
+              },
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _edition(Pal c, AyahReciter r, bool on) => InkWell(
+    onTap: () => Navigator.pop(context, r),
+    borderRadius: BorderRadius.circular(9),
+    child: Container(
+      height: 30,
+      padding: const EdgeInsets.symmetric(horizontal: 10),
+      decoration: BoxDecoration(
+        color: on ? c.accent : c.raised,
+        borderRadius: BorderRadius.circular(9),
+        border: Border.all(color: on ? c.accent : c.line(.10)),
+      ),
+      child: Center(
+        widthFactor: 1,
+        child: Text(
+          r.edition,
+          style: TextStyle(
+            fontSize: 11.5,
+            fontWeight: FontWeight.w700,
+            color: on ? c.onAccent : c.text,
+          ),
+        ),
+      ),
+    ),
+  );
 }
