@@ -405,7 +405,11 @@ class _ReelsPageState extends State<ReelsPage> {
     _prefetching = true;
     () async {
       try {
-        for (var k = _index + 1; k <= _index + 3; k++) {
+        // One clip ahead, never while the one on screen is still fetching: a
+        // clip is up to sixteen megabytes, and warming three of them at once
+        // took the bandwidth the playing clip needed, which is what made it
+        // stop, spin and start again in the middle.
+        for (var k = _index + 1; k <= _index + 1; k++) {
           if (!mounted) return;
           if (k < 0 || k >= _queue.length) continue;
           final r = _queue[k];
