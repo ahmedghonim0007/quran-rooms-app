@@ -903,20 +903,21 @@ class _ReelView extends StatelessWidget {
             child: _ReelProgress(controller: c),
           ),
         if (immersive)
+          // The exit sits clear of the status bar and the notch: the old one was
+          // pinned 10px from the top edge, which on a phone put it under the
+          // clock and made it look like there was no way out of the mode.
           Positioned(
-            left: 12,
-            top: 10,
-            child: SafeArea(
-              child: GestureDetector(
-                onTap: onExitImmersive,
-                behavior: HitTestBehavior.opaque,
-                child: Container(
-                  width: 40,
-                  height: 40,
-                  alignment: Alignment.center,
-                  decoration: BoxDecoration(color: Colors.black.withValues(alpha: .38), shape: BoxShape.circle),
-                  child: const Icon(Icons.close_rounded, size: 24, color: Colors.white),
-                ),
+            right: 12,
+            top: MediaQuery.of(context).padding.top + 12,
+            child: GestureDetector(
+              onTap: onExitImmersive,
+              behavior: HitTestBehavior.opaque,
+              child: Container(
+                width: 46,
+                height: 46,
+                alignment: Alignment.center,
+                decoration: BoxDecoration(color: Colors.black.withValues(alpha: .55), shape: BoxShape.circle),
+                child: const Icon(Icons.close_rounded, size: 26, color: Colors.white),
               ),
             ),
           ),
