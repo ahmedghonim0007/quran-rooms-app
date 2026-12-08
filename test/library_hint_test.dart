@@ -68,4 +68,13 @@ void main() {
     await tester.pump(const Duration(milliseconds: 100));
     expect(find.text('ابحث في تلاوات محمود خليل الحصري'), findsOneWidget);
   });
+
+  testWidgets('the debug ribbon is off on the app root', (tester) async {
+    gLang = 'ar';
+    await tester.binding.setSurfaceSize(const Size(380, 700));
+    await tester.pumpWidget(const App());
+    await tester.pump(const Duration(milliseconds: 200));
+    final app = tester.widget<MaterialApp>(find.byType(MaterialApp));
+    expect(app.debugShowCheckedModeBanner, isFalse);
+  });
 }
