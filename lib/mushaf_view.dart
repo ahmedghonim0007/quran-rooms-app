@@ -1419,19 +1419,30 @@ class MushafSheet extends StatelessWidget {
                 // zero-height slot, which is why page two used to open straight
                 // on «الم» with nothing above it.
                 final openingBasmala = showBasmala && page <= 2;
-                final basmalaH = showBasmala
-                    ? (openingBasmala ? frame * 0.12 : lead)
-                    : 0.0;
-                final textH = math.max(
-                  1.0,
-                  frame - (openingBasmala ? basmalaH : lead),
-                );
-                final layout = MushafLayout.fromLines(
+                var basmalaH = showBasmala ? lead : 0.0;
+                var textH = math.max(1.0, frame - lead);
+                var layout = MushafLayout.fromLines(
                   page,
                   box.maxWidth,
                   textH,
                   slots: math.max(1, slotCount - leadSlots),
                 );
+                // On the opening page the basmala gets a row of its own, sized
+                // from the page's own type, and the text is measured again for
+                // the height left under it. Two measures, both cached, and only
+                // on those two pages.
+                if (openingBasmala) {
+                  // One printed line's worth, so the basmala sits on the
+                  // ayah text as tightly as it does in the print.
+                  basmalaH = layout.size * 1.45;
+                  textH = math.max(1.0, frame - basmalaH);
+                  layout = MushafLayout.fromLines(
+                    page,
+                    box.maxWidth,
+                    textH,
+                    slots: math.max(1, slotCount - leadSlots),
+                  );
+                }
                 // The neighbours are measured after this frame, while the
                 // reader is still looking at this page, so the next turn is a
                 // paint rather than a measure.
@@ -1460,9 +1471,9 @@ class MushafSheet extends StatelessWidget {
                           height: basmalaH,
                           child: Center(
                             child: page <= 2
-                                ? _BasmalaBand(
+                                ? _OpeningBasmala(
                                     text: quran.basmala,
-                                    fontSize: math.max(14.0, basmalaH * 0.5),
+                                    fontSize: layout.size,
                                   )
                                 : basmala,
                           ),
@@ -1526,7 +1537,11 @@ class _Band extends StatelessWidget {
     // title. No letter spacing and no synthetic weight: the strokes come from
     // the font, not from stretching it.
     final gold = p.icon;
-    final fs = math.min(21.0, math.max(12.0, (height - 16) / 1.45));
+    // Small enough that its marks clear both rules, then lifted so the ink is
+    // centred in the slot rather than sitting on the lower rule: the type's
+    // marks hang above the letters and the line box is shorter than the ink.
+    final fs = math.min(21.0, math.max(11.0, (height - 18) / 1.55));
+    final lift = -height * 0.10;
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 4),
       child: Container(
@@ -1547,7 +1562,9 @@ class _Band extends StatelessWidget {
               _diamond(gold),
               Expanded(
                 child: Center(
-                  child: Text(
+                  child: Transform.translate(
+                    offset: Offset(0, lift),
+                    child: Text(
                     'سُورَةُ $name',
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
@@ -1558,6 +1575,7 @@ class _Band extends StatelessWidget {
                       color: gold,
                       height: 1.35,
                       letterSpacing: 0,
+                    ),
                     ),
                   ),
                 ),
@@ -1583,9 +1601,8 @@ class _Band extends StatelessWidget {
 
 /// The basmala set wide, ruled out to both margins.
 class _BasmalaBand extends StatelessWidget {
-  const _BasmalaBand({required this.text, this.fontSize = 20});
+  const _BasmalaBand({required this.text});
   final String text;
-  final double fontSize;
 
   @override
   Widget build(BuildContext context) {
@@ -1596,29 +1613,117 @@ class _BasmalaBand extends StatelessWidget {
         .toList();
     final style = TextStyle(
       fontFamily: kMushafFont,
-      fontSize: fontSize,
+      fontSize: 20,
       color: p.text,
       height: 1.0,
     );
-    // The basmala stands on its own line as the print sets it: centred, with
-    // nothing drawn beside it. The rules that used to run out to both margins
-    // crossed the letters at mid height and read as a defect.
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 14),
-      child: FittedBox(
-        fit: BoxFit.scaleDown,
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            for (var i = 0; i < words.length; i++) ...[
-              if (i > 0) const SizedBox(width: 12),
-              Text(words[i], textDirection: TextDirection.rtl, style: style),
-            ],
+      child: Row(
+        children: [
+          _rule(p),
+          for (var i = 0; i < words.length; i++) ...[
+            if (i > 0) const SizedBox(width: 14),
+            Text(words[i], textDirection: TextDirection.rtl, style: style),
           ],
+          _rule(p),
+        ],
+      ),
+    );
+  }
+
+  Widget _rule(Pal p) => Expanded(
+    child: Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 10),
+      child: Row(
+        children: [
+          Expanded(
+            child: Container(height: 1.4, color: p.icon.withValues(alpha: .55)),
+          ),
+        ],
+      ),
+    ),
+  );
+}
+
+/// The opening page's basmala: the print sets it as one centred line, 0.414 of
+/// the measure, on the page's own type size. At its natural width the run read
+/// far wider than the ayah text under it, so it is fitted to that share the way
+/// every printed line is fitted to the measure.
+class _OpeningBasmala extends StatelessWidget {
+  const _OpeningBasmala({required this.text, required this.fontSize, this.fraction = 0.414});
+  final String text;
+  final double fontSize;
+  final double fraction;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = context.p;
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 10),
+      child: LayoutBuilder(
+        builder: (context, box) => CustomPaint(
+          size: Size(box.maxWidth, box.maxHeight),
+          painter: _BasmalaRun(
+            text: text,
+            size: fontSize,
+            color: p.text,
+            fraction: fraction,
+          ),
         ),
       ),
     );
   }
+}
+
+class _BasmalaRun extends CustomPainter {
+  _BasmalaRun({
+    required this.text,
+    required this.size,
+    required this.color,
+    required this.fraction,
+  });
+
+  final String text;
+  final double size;
+  final Color color;
+  final double fraction;
+
+  @override
+  void paint(Canvas canvas, Size box) {
+    if (box.width <= 0 || box.height <= 0) return;
+    final tp = TextPainter(
+      text: TextSpan(
+        text: text,
+        style: TextStyle(
+          fontFamily: kMushafFont,
+          fontSize: size,
+          height: 1.0,
+          color: color,
+        ),
+      ),
+      textDirection: TextDirection.rtl,
+      textScaler: TextScaler.noScaling,
+      maxLines: 1,
+    )..layout();
+    if (tp.width <= 0) return;
+    final target = box.width * fraction;
+    final fit = tp.width > target ? target / tp.width : 1.0;
+    final w = tp.width * fit;
+    final asc = tp.computeDistanceToActualBaseline(TextBaseline.alphabetic);
+    // Set on a baseline low in its row, so the marks above the letters stay
+    // clear of the page frame's inner rule instead of crossing it.
+    final top = box.height * 0.80 - asc;
+    canvas.save();
+    canvas.translate((box.width - w) / 2, top);
+    canvas.scale(fit, 1.0);
+    tp.paint(canvas, Offset.zero);
+    canvas.restore();
+  }
+
+  @override
+  bool shouldRepaint(_BasmalaRun o) =>
+      o.text != text || o.size != size || o.color != color || o.fraction != fraction;
 }
 
 /// The reader's bar: what is playing, play, and the next surah.
