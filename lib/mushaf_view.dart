@@ -1586,7 +1586,7 @@ class MushafSheet extends StatelessWidget {
                   box.maxHeight - padTop - padBottom - bandRow,
                 );
                 Widget framed(Widget child) => Padding(
-                  padding: const EdgeInsets.only(
+                  padding: EdgeInsets.only(
                     top: padTop,
                     bottom: padBottom,
                   ),
