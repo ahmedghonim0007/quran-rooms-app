@@ -48,7 +48,7 @@ String get userName => (prefs?.getString('name') ?? '').trim();
 
 /// The build this app is. A session signed in on an older build is dropped,
 /// so updating the app always lands on the sign-in page.
-const int kBuildCode = 2079;
+const int kBuildCode = 2080;
 // Web application OAuth client of project sakin-app-517017. Android's Google
 // sign-in (google_sign_in 7.x / Credential Manager) requires it as serverClientId.
 const String kWebClientId = '329144194054-n1v52j43ho4mvn19tjdb0u2sef9g44ov.apps.googleusercontent.com';
@@ -2325,8 +2325,6 @@ class _PeoplePageState extends State<_PeoplePage> {
                 onTap: () {
                   Navigator.push(context, MaterialPageRoute(builder: (_) => QariPage(qari: r)));
                 },
-                onLongPress: () => showDownloadSheet(context, r),
-                trailing: DlButton(qari: r),
               );
             },
           );
@@ -2402,7 +2400,18 @@ class _TrackListPageState extends State<TrackListPage> {
       bottomNavigationBar: const SafeArea(child: MiniPlayer()),
       body: Backdrop(
         child: Column(children: [
-          TopBar(title: widget.title, sub: '${list.length} ${widget.unit}', back: true),
+          TopBar(
+            title: widget.title,
+            sub: '${list.length} ${widget.unit}',
+            back: true,
+            action: DlButton(
+              id: 't${widget.title.hashCode}',
+              items: [for (final x in widget.tracks) DlItem(x.url, x.title)],
+              title: widget.title,
+              sub: widget.sub,
+              big: true,
+            ),
+          ),
           if (widget.searchable)
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 16),
@@ -2548,7 +2557,13 @@ class _QariPageState extends State<QariPage> {
               title: widget.qari.name,
               sub: m.name,
               back: true,
-              action: DlButton(qari: widget.qari, moshaf: m, big: true),
+              action: DlButton(
+                id: 'm${m.id}',
+                items: [for (final s in m.surahs) DlItem(m.url(s), tt('سورة ${kSurahs[s - 1]}', 'Surah ${kSurahs[s - 1]}'))],
+                title: widget.qari.name,
+                sub: m.name,
+                big: true,
+              ),
             ),
             if (widget.qari.moshafs.length > 1)
               SizedBox(
@@ -2588,8 +2603,9 @@ class _QariPageState extends State<QariPage> {
                     child: InkWell(
                       onTap: () {
                         final tracks = [
-                          for (final s in surahs)
-                            Track(Dl.i.path(m.id, s) ?? m.url(s), tt('سورة ${kSurahs[s - 1]}', 'Surah ${kSurahs[s - 1]}'), widget.qari.name)
+                          for (var k = 0; k < surahs.length; k++)
+                            Track(Dl.i.localPath('m${m.id}', k) ?? m.url(surahs[k]),
+                                tt('سورة ${kSurahs[surahs[k] - 1]}', 'Surah ${kSurahs[surahs[k] - 1]}'), widget.qari.name)
                         ];
                         audio.playQueue(tracks, i);
                       },
@@ -2623,34 +2639,33 @@ class _QariPageState extends State<QariPage> {
 }
 
 // ---------------- offline downloads ----------------
-/// The download control on a reciter: an arrow while there is nothing on the
-/// device, a ring with the percentage while it downloads, a tick once the whole
-/// moshaf is there.
+/// The download control of one set: an arrow while nothing is on the device, a
+/// ring with the real percentage while it runs, a tick only when every file of
+/// the set is on the phone and opens as audio.
 class DlButton extends StatelessWidget {
-  const DlButton({super.key, required this.qari, this.moshaf, this.big = false});
+  const DlButton({super.key, required this.id, required this.items, required this.title, this.sub = '', this.big = false});
 
-  final Qari qari;
-  final Moshaf? moshaf;
+  final String id;
+  final List<DlItem> items;
+  final String title, sub;
   final bool big;
 
   @override
   Widget build(BuildContext context) {
     final p = context.p;
-    final m = moshaf ?? (qari.moshafs.isEmpty ? null : qari.moshafs.first);
-    if (m == null) return const SizedBox.shrink();
     final side = big ? 36.0 : 28.0;
     return AnimatedBuilder(
       animation: Dl.i.tick,
       builder: (_, __) {
-        final job = Dl.i.job(m.id);
-        final done = Dl.i.done(m.id);
+        final job = Dl.i.job(id);
+        final done = Dl.i.complete(id);
         if (job != null) {
           return InkWell(
-            onTap: () => Dl.i.cancel(m.id),
+            onTap: () => showDownloadSheet(context, id: id, items: items, title: title, sub: sub),
             customBorder: const CircleBorder(),
             child: SizedBox(
-              width: side + 10,
-              height: side + 10,
+              width: side + 12,
+              height: side + 12,
               child: Stack(alignment: Alignment.center, children: [
                 SizedBox(
                   width: side,
@@ -2668,12 +2683,14 @@ class DlButton extends StatelessWidget {
           );
         }
         return InkWell(
-          onTap: () => done ? showDownloadSheet(context, qari, moshaf: m) : Dl.i.start(m),
-          onLongPress: () => showDownloadSheet(context, qari, moshaf: m),
+          onTap: () => done || Dl.i.count(id) > 0
+              ? showDownloadSheet(context, id: id, items: items, title: title, sub: sub)
+              : Dl.i.start(id, items),
+          onLongPress: () => showDownloadSheet(context, id: id, items: items, title: title, sub: sub),
           customBorder: const CircleBorder(),
           child: SizedBox(
-            width: side + 10,
-            height: side + 10,
+            width: side + 12,
+            height: side + 12,
             child: Icon(
               done ? Icons.download_done_rounded : Icons.download_rounded,
               size: side - 3,
@@ -2686,16 +2703,17 @@ class DlButton extends StatelessWidget {
   }
 }
 
-/// What can be done with a reciter's audio on this device: play it, take it, or
+/// What can be done with a set on this device: play it, take it, finish it, or
 /// let it go.
-Future<void> showDownloadSheet(BuildContext context, Qari qari, {Moshaf? moshaf}) async {
-  final m = moshaf ?? (qari.moshafs.isEmpty ? null : qari.moshafs.first);
-  if (m == null) return;
+Future<void> showDownloadSheet(BuildContext context,
+    {required String id, required List<DlItem> items, required String title, String sub = '', int playFrom = 0}) async {
   final p = context.p;
-  await Dl.i.ensureLoaded();
-  final done = Dl.i.done(m.id);
-  final bytes = Dl.i.bytes(m.id);
-  final job = Dl.i.job(m.id);
+  await Dl.i.prime();
+  if (!context.mounted) return;
+  final done = Dl.i.complete(id);
+  final have = Dl.i.count(id);
+  final bytes = Dl.i.bytes(id);
+  final job = Dl.i.job(id);
   if (!context.mounted) return;
   await showModalBottomSheet<void>(
     context: context,
@@ -2710,10 +2728,14 @@ Future<void> showDownloadSheet(BuildContext context, Qari qari, {Moshaf? moshaf}
             child: Row(children: [
               Expanded(
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  Text(qari.name, style: TextStyle(fontSize: 15, fontWeight: FontWeight.w800, color: c.text)),
+                  Text(title, style: TextStyle(fontSize: 15, fontWeight: FontWeight.w800, color: c.text)),
                   const SizedBox(height: 2),
                   Text(
-                    done && bytes > 0 ? '${m.name} · ${sizeLabel(bytes)}' : m.name,
+                    [
+                      if (sub.isNotEmpty) sub,
+                      if (have > 0) '$have/${items.length}',
+                      if (bytes > 0) sizeLabel(bytes),
+                    ].join(' · '),
                     style: TextStyle(fontSize: 11.5, color: c.text2),
                   ),
                 ]),
@@ -2721,47 +2743,54 @@ Future<void> showDownloadSheet(BuildContext context, Qari qari, {Moshaf? moshaf}
               if (done) Icon(Icons.download_done_rounded, color: c.icon, size: 20),
             ]),
           ),
-          if (done)
-            ListTile(
-              leading: Icon(Icons.play_circle_outline_rounded, color: c.icon),
-              title: Text(t('تشغيل الصوت'), style: TextStyle(color: c.text, fontWeight: FontWeight.w700)),
-              onTap: () {
-                Navigator.pop(ctx);
-                final s = m.surahs.first;
-                audio.playQueue([
-                  Track(Dl.i.path(m.id, s) ?? m.url(s), tt('سورة ${kSurahs[s - 1]}', 'Surah ${kSurahs[s - 1]}'), qari.name)
-                ], 0);
-              },
-            ),
           if (job != null)
             ListTile(
               leading: Icon(Icons.close_rounded, color: c.text2),
               title: Text(t('إلغاء'), style: TextStyle(color: c.text)),
-              subtitle: Text('${(job.progress * 100).round()}% · ${sizeLabel(job.bytes)}', style: TextStyle(color: c.text2, fontSize: 11)),
+              subtitle: Text(
+                '${(job.progress * 100).round()}% · ${sizeLabel(job.bytes)}'
+                '${job.left == null ? '' : ' · ${leftLabel(job.left!)}'}',
+                style: TextStyle(color: c.text2, fontSize: 11),
+              ),
               onTap: () {
-                Dl.i.cancel(m.id);
+                Dl.i.cancel(id);
                 Navigator.pop(ctx);
               },
             )
-          else if (done)
-            ListTile(
-              leading: Icon(Icons.delete_outline_rounded, color: c.text2),
-              title: Text(t('حذف التنزيل'), style: TextStyle(color: c.text)),
-              onTap: () {
-                Dl.i.remove(m.id);
-                Navigator.pop(ctx);
-              },
-            )
-          else
-            ListTile(
-              leading: Icon(Icons.download_rounded, color: c.icon),
-              title: Text(t('تنزيل'), style: TextStyle(color: c.text, fontWeight: FontWeight.w700)),
-              subtitle: Text(tt('${m.surahs.length} سورة على الجهاز', '${m.surahs.length} surahs on this device'), style: TextStyle(color: c.text2, fontSize: 11)),
-              onTap: () {
-                Dl.i.start(m);
-                Navigator.pop(ctx);
-              },
-            ),
+          else ...[
+            if (have > 0)
+              ListTile(
+                leading: Icon(Icons.play_circle_outline_rounded, color: c.icon),
+                title: Text(t('تشغيل الصوت'), style: TextStyle(color: c.text, fontWeight: FontWeight.w700)),
+                subtitle: Text(tt('بيشتغل من غير نت', 'Plays without a connection'), style: TextStyle(color: c.text2, fontSize: 11)),
+                onTap: () {
+                  Navigator.pop(ctx);
+                  final i = items.isEmpty ? 0 : playFrom.clamp(0, items.length - 1);
+                  final url = Dl.i.localPath(id, i);
+                  if (url == null) return;
+                  audio.playQueue([Track(url, items[i].name, title)], 0);
+                },
+              ),
+            if (!done)
+              ListTile(
+                leading: Icon(Icons.download_rounded, color: c.icon),
+                title: Text(have > 0 ? tt('كمّل التنزيل', 'Finish the download') : t('تنزيل'), style: TextStyle(color: c.text, fontWeight: FontWeight.w700)),
+                subtitle: Text(tt('${items.length} ملف على الجهاز', '${items.length} files on this device'), style: TextStyle(color: c.text2, fontSize: 11)),
+                onTap: () {
+                  Dl.i.start(id, items);
+                  Navigator.pop(ctx);
+                },
+              ),
+            if (have > 0)
+              ListTile(
+                leading: Icon(Icons.delete_outline_rounded, color: c.text2),
+                title: Text(t('حذف التنزيل'), style: TextStyle(color: c.text)),
+                onTap: () {
+                  Dl.i.remove(id);
+                  Navigator.pop(ctx);
+                },
+              ),
+          ],
           ListTile(
             leading: Icon(Icons.arrow_back_rounded, color: c.text2),
             title: Text(t('إلغاء'), style: TextStyle(color: c.text2)),
@@ -2911,7 +2940,7 @@ class _ProfilePageState extends State<ProfilePage> {
                 ]),
               ),
               const SizedBox(height: 18),
-              Center(child: Text((t('سكون') + ' · ' + t('الإصدار') + ' 1.0.79'), style: TextStyle(fontSize: 10, color: p.dim))),
+              Center(child: Text((t('سكون') + ' · ' + t('الإصدار') + ' 1.0.80'), style: TextStyle(fontSize: 10, color: p.dim))),
             ]),
           ),
         ),
@@ -3245,7 +3274,7 @@ class _SettingsPageState extends State<SettingsPage> {
         title: Text(t('عن التطبيق')),
         content: SingleChildScrollView(
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text((t('سكون') + ' · ' + t('الإصدار') + ' 1.0.79'), style: TextStyle(fontSize: 12.5, color: p.text)),
+            Text((t('سكون') + ' · ' + t('الإصدار') + ' 1.0.80'), style: TextStyle(fontSize: 12.5, color: p.text)),
             const SizedBox(height: 10),
             Text(t('التلاوات من mp3quran.net، والأذان من ويكيميديا كومنز وأرشيف الإنترنت، والابتهالات من أرشيف الإنترنت:'), style: TextStyle(fontSize: 11.5, color: p.text2)),
             const SizedBox(height: 8),
@@ -3327,7 +3356,7 @@ class _SettingsPageState extends State<SettingsPage> {
                     ListTile(
                       leading: Icon(Icons.info_outline_rounded, color: p.icon),
                       title: Text(t('عن التطبيق'), style: TextStyle(color: p.text, fontWeight: FontWeight.w700)),
-                      subtitle: Text((t('الإصدار') + ' 1.0.79'), style: TextStyle(color: p.text2, fontSize: 11.5)),
+                      subtitle: Text((t('الإصدار') + ' 1.0.80'), style: TextStyle(color: p.text2, fontSize: 11.5)),
                       trailing: Icon(Icons.chevron_left_rounded, color: p.text2),
                       onTap: about,
                     ),

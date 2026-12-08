@@ -7,35 +7,40 @@ import 'package:http/http.dart' as http;
 import 'package:path_provider/path_provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-import 'api.dart';
+/// One file of a set: a surah of a moshaf, or one track of a munshed.
+class DlItem {
+  const DlItem(this.url, this.name);
+  final String url;
+  final String name;
+}
 
-/// A running download of one moshaf.
+/// A running download of one set.
 class DlJob {
   DlJob(this.total);
 
   final int total;
   int done = 0;
+  int failed = 0;
   int bytes = 0;
   bool cancelled = false;
   String? error;
   final DateTime started = DateTime.now();
 
-  double get progress => total == 0 ? 0 : done / total;
+  double get progress => total == 0 ? 0 : (done + failed) / total;
 
-  /// Rough time left, from the speed so far. Null until there is enough of a
-  /// sample to say anything honest.
+  /// Rough time left, from the speed so far. Null until there is a sample.
   Duration? get left {
     final ms = DateTime.now().difference(started).inMilliseconds;
-    if (done < 2 || ms < 1500 || bytes <= 0) return null;
+    if (done < 1 || ms < 2000 || bytes <= 0) return null;
     final perByte = ms / bytes;
     final avg = bytes / done;
-    return Duration(milliseconds: (perByte * avg * (total - done)).round());
+    return Duration(milliseconds: (perByte * avg * (total - done - failed)).round());
   }
 }
 
-/// Offline audio for the recitations: one folder per moshaf, one file per
-/// surah, all inside the app's own storage so nothing shows up in the user's
-/// music library and uninstalling takes it away.
+/// Offline audio: one folder per set inside the app's own storage, one file per
+/// surah or track. A set counts as downloaded only when every file of it is on
+/// the device and opens as audio.
 class Dl {
   Dl._();
 
@@ -44,12 +49,32 @@ class Dl {
   /// Bumped whenever a job moves, so rows showing progress can rebuild.
   final ValueNotifier<int> tick = ValueNotifier<int>(0);
 
-  final Map<int, DlJob> _jobs = {};
-  final Map<int, Set<int>> _have = {};
-  final Map<int, int> _bytes = {};
+  final Map<String, DlJob> _jobs = {};
+  final Map<String, Set<int>> _have = {};
+  final Map<String, int> _bytes = {};
+  final Map<String, int> _total = {};
+
+  /// Where the files go. Left null on the phone, where it is the app's own
+  /// support folder; a test can point it somewhere writable.
+  String? rootOverride;
+
+  String? _root;
   Future<void>? _loading;
 
-  static const String _key = 'dl_mushafs';
+  static const String _key = 'dl_sets';
+
+  Future<String> root() async {
+    final r = _root;
+    if (r != null) return r;
+    if (rootOverride != null) return _root = rootOverride!;
+    final d = await getApplicationSupportDirectory();
+    return _root = '${d.path}/quran_audio';
+  }
+
+  Future<void> prime() async {
+    await ensureLoaded();
+    await root();
+  }
 
   Future<void> ensureLoaded() => _loading ??= _load();
 
@@ -61,12 +86,12 @@ class Dl {
       final m = jsonDecode(raw);
       if (m is! Map) return;
       m.forEach((k, v) {
-        final id = int.tryParse('$k');
-        if (id == null || v is! Map) return;
+        if (v is! Map) return;
         final list = (v['s'] as List?)?.whereType<num>().map((e) => e.toInt()).toSet() ?? <int>{};
         if (list.isEmpty) return;
-        _have[id] = list;
-        _bytes[id] = (v['b'] as num?)?.toInt() ?? 0;
+        _have['$k'] = list;
+        _bytes['$k'] = (v['b'] as num?)?.toInt() ?? 0;
+        _total['$k'] = (v['n'] as num?)?.toInt() ?? list.length;
       });
     } catch (_) {}
   }
@@ -77,124 +102,130 @@ class Dl {
       final m = <String, dynamic>{};
       _have.forEach((id, set) {
         if (set.isEmpty) return;
-        m['$id'] = {'s': set.toList(), 'b': _bytes[id] ?? 0};
+        m[id] = {'s': set.toList(), 'b': _bytes[id] ?? 0, 'n': _total[id] ?? set.length};
       });
       await p.setString(_key, jsonEncode(m));
     } catch (_) {}
   }
 
-  Future<Directory> _dir(int moshafId) async {
-    final root = await getApplicationSupportDirectory();
-    return Directory('${root.path}/quran_audio/$moshafId');
+  String _name(String id, int i) => i.toString().padLeft(3, '0') + '.mp3';
+
+  /// The file of item [i], when it is on the device.
+  String? localPath(String id, int i) {
+    final r = _root;
+    if (r == null) return null;
+    if (!(_have[id]?.contains(i) ?? false)) return null;
+    return '$r/$id/${_name(id, i)}';
   }
 
-  bool done(int moshafId) => (_have[moshafId]?.isNotEmpty ?? false);
+  bool has(String id, int i) => _have[id]?.contains(i) ?? false;
 
-  bool has(int moshafId, int surah) => _have[moshafId]?.contains(surah) ?? false;
-
-  int bytes(int moshafId) => _bytes[moshafId] ?? 0;
-
-  /// The file for one surah, when it is on the device.
-  String? path(int moshafId, int surah) => has(moshafId, surah) ? '${_pathOf(moshafId, surah)}' : null;
-
-  String _pathOf(int moshafId, int surah) {
-    // Filled in by [ensureLoaded] through [_root]; kept synchronous for the
-    // player, which asks for a file the moment a row is tapped.
-    final base = _rootPath;
-    if (base == null) return '';
-    return '$base/quran_audio/$moshafId/${surah.toString().padLeft(3, '0')}.mp3';
+  /// True only when every item of the set is on the device.
+  bool complete(String id) {
+    final n = _total[id];
+    final got = _have[id]?.length ?? 0;
+    if (n == null || n == 0) return false;
+    return got >= n;
   }
 
-  String? _rootPath;
+  int bytes(String id) => _bytes[id] ?? 0;
 
-  Future<void> prime() async {
-    await ensureLoaded();
-    if (_rootPath == null) {
-      final d = await getApplicationSupportDirectory();
-      _rootPath = d.path;
-    }
-  }
+  int count(String id) => _have[id]?.length ?? 0;
 
-  DlJob? job(int moshafId) => _jobs[moshafId];
+  DlJob? job(String id) => _jobs[id];
 
-  /// Downloads every surah of [m] that is not on the device yet.
-  Future<void> start(Moshaf m) async {
-    if (_jobs.containsKey(m.id)) return;
-    await prime();
-    final j = DlJob(m.surahs.length);
-    _jobs[m.id] = j;
-    tick.value++;
-    final dir = await _dir(m.id);
-    if (!await dir.exists()) await dir.create(recursive: true);
-    final set = _have[m.id] ??= <int>{};
-    var bytes = _bytes[m.id] ?? 0;
-    final client = http.Client();
-    try {
-      for (final s in m.surahs) {
-        if (j.cancelled) break;
-        final f = File(_pathOf(m.id, s));
-        if (await f.exists()) {
-          set.add(s);
-          j.done++;
-          bytes += await f.length();
-          tick.value++;
-          continue;
-        }
-        try {
-          final req = http.Request('GET', Uri.parse(m.url(s)));
-          final res = await client.send(req).timeout(const Duration(seconds: 30));
-          if (res.statusCode != 200) throw StateError('${res.statusCode}');
-          final tmp = File('${f.path}.part');
-          final sink = tmp.openWrite();
-          var got = 0;
-          await for (final chunk in res.stream) {
-            if (j.cancelled) break;
-            sink.add(chunk);
-            got += chunk.length;
-            j.bytes += chunk.length;
-            tick.value++;
-          }
-          await sink.flush();
-          await sink.close();
-          if (j.cancelled) {
-            await tmp.delete();
-            break;
-          }
-          await tmp.rename(f.path);
-          set.add(s);
-          j.done++;
-          bytes += got;
-        } catch (_) {
-          j.error = 'net';
-        }
-        tick.value++;
-      }
-    } finally {
-      client.close();
-      _bytes[m.id] = bytes;
-      if (!j.cancelled) await _save();
-      _jobs.remove(m.id);
-      tick.value++;
-    }
-  }
-
-  void cancel(int moshafId) {
-    final j = _jobs[moshafId];
+  void cancel(String id) {
+    final j = _jobs[id];
     if (j == null) return;
     j.cancelled = true;
     tick.value++;
   }
 
-  /// Removes every downloaded file of one moshaf.
-  Future<void> remove(int moshafId) async {
-    cancel(moshafId);
+  /// Downloads every item of [items] that is not on the device yet.
+  Future<void> start(String id, List<DlItem> items) async {
+    if (_jobs.containsKey(id) || items.isEmpty) return;
+    await prime();
+    final j = DlJob(items.length);
+    _jobs[id] = j;
+    _total[id] = items.length;
+    tick.value++;
+    final dir = Directory('${await root()}/$id');
+    if (!await dir.exists()) await dir.create(recursive: true);
+    final have = _have[id] ??= <int>{};
+    var bytes = _bytes[id] ?? 0;
+    final client = http.Client();
+    try {
+      for (var i = 0; i < items.length; i++) {
+        if (j.cancelled) break;
+        final f = File('${dir.path}/${_name(id, i)}');
+        if (await f.exists() && await f.length() > 1024) {
+          have.add(i);
+          j.done++;
+          bytes += await f.length();
+          tick.value++;
+          continue;
+        }
+        var ok = false;
+        for (var attempt = 0; attempt < 2 && !ok; attempt++) {
+          try {
+            final res = await client
+                .send(http.Request('GET', Uri.parse(items[i].url)))
+                .timeout(const Duration(seconds: 30));
+            if (res.statusCode != 200) throw StateError('http ${res.statusCode}');
+            final tmp = File('${f.path}.part');
+            final sink = tmp.openWrite();
+            var got = 0;
+            await for (final chunk in res.stream) {
+              if (j.cancelled) break;
+              sink.add(chunk);
+              got += chunk.length;
+              j.bytes += chunk.length;
+              tick.value++;
+            }
+            await sink.flush();
+            await sink.close();
+            if (j.cancelled) {
+              if (await tmp.exists()) await tmp.delete();
+              break;
+            }
+            // a file that came back empty or as an error page is not audio
+            if (got < 4096) {
+              if (await tmp.exists()) await tmp.delete();
+              throw StateError('short');
+            }
+            await tmp.rename(f.path);
+            have.add(i);
+            j.done++;
+            bytes += got;
+            ok = true;
+          } catch (e) {
+            j.error = '$e';
+            if (attempt == 1) j.failed++;
+            await Future<void>.delayed(const Duration(milliseconds: 400));
+          }
+          tick.value++;
+        }
+      }
+    } finally {
+      client.close();
+      _bytes[id] = bytes;
+      if (!j.cancelled) await _save();
+      _jobs.remove(id);
+      tick.value++;
+    }
+  }
+
+  /// Removes every downloaded file of one set.
+  Future<void> remove(String id) async {
+    cancel(id);
     await prime();
     try {
-      final d = await _dir(moshafId);
+      final d = Directory('${await root()}/$id');
       if (await d.exists()) await d.delete(recursive: true);
     } catch (_) {}
-    _have.remove(moshafId);
-    _bytes.remove(moshafId);
+    _have.remove(id);
+    _bytes.remove(id);
+    _total.remove(id);
     await _save();
     tick.value++;
   }

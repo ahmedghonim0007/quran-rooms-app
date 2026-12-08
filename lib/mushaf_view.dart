@@ -604,7 +604,8 @@ class _MushafTabState extends State<MushafTab> {
     if (q == null || r == null || r.moshafs.isEmpty) return;
     final s = surah ?? q.surahOfPage(page);
     final m = r.moshafs.firstWhere((x) => x.surahs.contains(s), orElse: () => r.moshafs.first);
-    final local = Dl.i.path(m.id, s);
+    final k = m.surahs.indexOf(s);
+    final local = k < 0 ? null : Dl.i.localPath('m${m.id}', k);
     final track = Track(local ?? m.url(s), tt('سورة ${kSurahs[s - 1]}', 'Surah ${kSurahs[s - 1]}'), r.name);
     app.audio.playQueue([track], 0);
   }
