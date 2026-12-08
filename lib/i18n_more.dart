@@ -5,6 +5,8 @@
 /// language can be added in one file without touching any screen.
 const Map<String, Map<String, String>> kMore = <String, Map<String, String>>{
   'tr': <String, String>{
+    'Fullscreen': 'Tam ekran',
+    'Auto-scroll': 'Otomatik kaydırma',
     'Download': 'İndir',
     'Delete download': 'İndirmeyi sil',
     'Quran audio': 'Kur\'an Ses',
@@ -160,6 +162,8 @@ const Map<String, Map<String, String>> kMore = <String, Map<String, String>>{
     'Your account and data are permanently deleted after 30 days.\n\nIf you sign in again during that time, you\'ll be offered the option to restore your account.\n\nAfter 30 days there\'s no going back, and your data can\'t be recovered.': 'Hesabınız ve verileriniz 30 gün sonra kalıcı olarak silinir.\n\nBu süre içinde tekrar giriş yaparsanız hesabınızı geri yükleme seçeneği sunulur.\n\n30 gün sonra geri dönüş yok ve verileriniz kurtarılamaz.',
   },
   'tyv': <String, String>{
+    'Fullscreen': 'Полный экран',
+    'Auto-scroll': 'Автопрокрутка',
     'Download': 'Скачать',
     'Delete download': 'Удалить загрузку',
     'Quran audio': 'Коръән Аудио',
@@ -306,6 +310,8 @@ const Map<String, Map<String, String>> kMore = <String, Map<String, String>>{
     'Your account and data are permanently deleted after 30 days.\n\nIf you sign in again during that time, you\'ll be offered the option to restore your account.\n\nAfter 30 days there\'s no going back, and your data can\'t be recovered.': 'Аккаунтыгыз болгаш мәгълүматларыгыз 30 көннән соң бөтенләй бетерелә.\\\\n\\\\nӘгәр бу вакыт эчендә яңадан керсәгез, аккаунтны торгызу тәкъдим ителәчәк.\\\\n\\\\n30 көннән соң кире юл чок, мәгълүматларны торгызып булмый.',
   },
   'sah': <String, String>{
+    'Fullscreen': 'Полный экран',
+    'Auto-scroll': 'Автопрокрутка',
     'Download': 'Хачай',
     'Delete download': 'Хачайы устуруу',
     'Quran audio': 'Коръән Аудио',
@@ -452,6 +458,8 @@ const Map<String, Map<String, String>> kMore = <String, Map<String, String>>{
     'Your account and data are permanently deleted after 30 days.\n\nIf you sign in again during that time, you\'ll be offered the option to restore your account.\n\nAfter 30 days there\'s no going back, and your data can\'t be recovered.': 'Аккаунтыгыз уонна мәгълүматларыгыз 30 көннән соң бөтенләй бетерелә.\\\\n\\\\nӘгәр бу вакыт эчендә яңадан керсәгез, аккаунтны торгызу тәкъдим ителәчәк.\\\\n\\\\n30 көннән соң кире юл суох, мәгълүматларны торгызып булмый.',
   },
   'lbe': <String, String>{
+    'Fullscreen': 'Полный экран',
+    'Auto-scroll': 'Автопрокрутка',
     'Download': 'Скачать',
     'Delete download': 'Удалить загрузку',
     'Quran audio': 'Къуръан Аудио',
@@ -598,6 +606,8 @@ const Map<String, Map<String, String>> kMore = <String, Map<String, String>>{
     'Your account and data are permanently deleted after 30 days.\n\nIf you sign in again during that time, you\'ll be offered the option to restore your account.\n\nAfter 30 days there\'s no going back, and your data can\'t be recovered.': 'Аккаунтугъуз ва маълуматларыгъыз 30 гюнден сонъ бутонлей тюшюрюле.\\\\n\\\\nБу вахыт ичинде янгыдан гирсенъиз, аккаунтну къайтарыв теклиф этиле.\\\\n\\\\n30 гюнден сонъ къайтарыв ёл ёкъ, маълуматлар къайтарылмай.',
   },
   'nog': <String, String>{
+    'Fullscreen': 'Полный экран',
+    'Auto-scroll': 'Автопрокрутка',
     'Download': 'Скачать',
     'Delete download': 'Удалить загрузку',
     'Quran audio': 'Къуръан Аудио',
@@ -744,6 +754,8 @@ const Map<String, Map<String, String>> kMore = <String, Map<String, String>>{
     'Your account and data are permanently deleted after 30 days.\n\nIf you sign in again during that time, you\'ll be offered the option to restore your account.\n\nAfter 30 days there\'s no going back, and your data can\'t be recovered.': 'Аккаунтугъуз ва маълуматларыгъыз 30 гюнден сонъ бутонлей тюшюрюле.\\\\n\\\\nБу вахыт ичинде янгыдан гирсенъиз, аккаунтну кайтарув теклиф этиле.\\\\n\\\\n30 гюнден сонъ кайтарув ёл ёкъ, маълуматлар къайтарылмай.',
   },
   'krc': <String, String>{
+    'Fullscreen': 'Полный экран',
+    'Auto-scroll': 'Автопрокрутка',
     'Download': 'Скачать',
     'Delete download': 'Удалить загрузку',
     'Quran audio': 'Къур’ан Аудио',
@@ -890,6 +902,8 @@ const Map<String, Map<String, String>> kMore = <String, Map<String, String>>{
     'Your account and data are permanently deleted after 30 days.\n\nIf you sign in again during that time, you\'ll be offered the option to restore your account.\n\nAfter 30 days there\'s no going back, and your data can\'t be recovered.': 'Аккаунтугъуз эм белгилеригиз 30 кюнден сора тюзетилир.\\n\\nБу болджалда джангыдан кирсениз, аккаунтугъузну ызына къайтарыргъа онг барды.\\n\\n30 кюнден сора ызына къайтарыргъа джол джокъду, белгилеригизни ызына къайтарыргъа онг джокъду.',
   },
   'kbd': <String, String>{
+    'Fullscreen': 'Полный экран',
+    'Auto-scroll': 'Автопрокрутка',
     'Download': 'Скачать',
     'Delete download': 'Удалить загрузку',
     'Quran audio': 'КъурӀан Аудио',
@@ -1036,6 +1050,8 @@ const Map<String, Map<String, String>> kMore = <String, Map<String, String>>{
     'Your account and data are permanently deleted after 30 days.\n\nIf you sign in again during that time, you\'ll be offered the option to restore your account.\n\nAfter 30 days there\'s no going back, and your data can\'t be recovered.': 'Уи аккаунтыррэ уи дамыгъэхэррэ махуэ 30-кӀэ иужькӀэ зэгъэзэхуащ.\\n\\nМы зэманым кӀуэри кӀэуэ зэхыхьэмэ, уи аккаунтыр къэгъэзэжыныр хуэщӀащ.\\n\\nМахуэ 30-кӀэ иужькӀэ къэгъэзэжыныр щыӀэкъым, уи дамыгъэхэр къэгъэзэжыныр хуэмыщӀыжыр.',
   },
   'gag': <String, String>{
+    'Fullscreen': 'Tam ekran',
+    'Auto-scroll': 'Avtomatik kaydırma',
     'Download': 'İndir',
     'Delete download': 'İndirmeyi sil',
     'Quran audio': 'Kur’an Ses',
@@ -1182,6 +1198,8 @@ const Map<String, Map<String, String>> kMore = <String, Map<String, String>>{
     'Your account and data are permanently deleted after 30 days.\n\nIf you sign in again during that time, you\'ll be offered the option to restore your account.\n\nAfter 30 days there\'s no going back, and your data can\'t be recovered.': 'Hesabınız hem belirtileriniz 30 gündän sora düzenir.\\n\\nBu süredä yenidän girärsäniz, hesabınızı geri almaa imek var.\\n\\n30 gündän sora geri almaa yol yok, belirtilerinizi geri almaa imek yok.',
   },
   'crh': <String, String>{
+    'Fullscreen': 'Tam ekran',
+    'Auto-scroll': 'Avtomatik kaydırma',
     'Download': 'İndir',
     'Delete download': 'İndirmeni sil',
     'Quran audio': 'Къур’ан Ses',
@@ -1328,6 +1346,8 @@ const Map<String, Map<String, String>> kMore = <String, Map<String, String>>{
     'Your account and data are permanently deleted after 30 days.\n\nIf you sign in again during that time, you\'ll be offered the option to restore your account.\n\nAfter 30 days there\'s no going back, and your data can\'t be recovered.': 'Эсабынъыз ве бельгилеринъиз 30 куньден сонъ тертипке кетирилир.\\n\\nБу муддетте янъыдан кирсенъиз, эсабынъызны кери къайтарув темин этиле.\\n\\n30 куньден сонъ кери къайтарув ёлу ёкъ, бельгилеринъизни кери къайтарып оламайсыз.',
   },
   'myv': <String, String>{
+    'Fullscreen': 'Полный экран',
+    'Auto-scroll': 'Автопрокрутка',
     'Download': 'Скачать',
     'Delete download': 'Удалить загрузку',
     'Quran audio': 'Куръан Аудио',
@@ -1474,6 +1494,8 @@ const Map<String, Map<String, String>> kMore = <String, Map<String, String>>{
     'Your account and data are permanently deleted after 30 days.\n\nIf you sign in again during that time, you\'ll be offered the option to restore your account.\n\nAfter 30 days there\'s no going back, and your data can\'t be recovered.': 'Тонь аккаунтот ды тешкстнэ 30 читэде мейле весе нардовить.\\n\\nТе шкасто одов соват, аккаунтонть мекев велявтомась евтави.\\n\\n30 читэде мейле мекев велявтомань ки арась, тешкстнэнь мекев велявтомс а мери.',
   },
   'mhr': <String, String>{
+    'Fullscreen': 'Полный экран',
+    'Auto-scroll': 'Автопрокрутка',
     'Download': 'Скачать',
     'Delete download': 'Удалить загрузку',
     'Quran audio': 'Куръан Аудио',
@@ -1620,6 +1642,8 @@ const Map<String, Map<String, String>> kMore = <String, Map<String, String>>{
     'Your account and data are permanently deleted after 30 days.\n\nIf you sign in again during that time, you\'ll be offered the option to restore your account.\n\nAfter 30 days there\'s no going back, and your data can\'t be recovered.': 'Тидын аккаунт да данный-влак 30 кечыште йӧршын лукталтыт.\\n\\nТиде жапыште угыч пуртет гын, аккаунтым пӧртылташ темлалтеш.\\n\\n30 кечыште пӧртылташ корно уке, данный-влакым пӧртылташ ок лий.',
   },
   'udm': <String, String>{
+    'Fullscreen': 'Полный экран',
+    'Auto-scroll': 'Автопрокрутка',
     'Download': 'Скачать',
     'Delete download': 'Удалить загрузку',
     'Quran audio': 'Куръан Аудио',
@@ -1766,6 +1790,8 @@ const Map<String, Map<String, String>> kMore = <String, Map<String, String>>{
     'Your account and data are permanently deleted after 30 days.\n\nIf you sign in again during that time, you\'ll be offered the option to restore your account.\n\nAfter 30 days there\'s no going back, and your data can\'t be recovered.': 'Тӥляд аккаунт но данныйёс 30 нунал бере йыртэм быдэстсько.\\n\\nТа дырӧ выльысь пыре ке, аккаунтэз берен кутскыны тӥлядлы ӧтиськоз.\\n\\n30 нунал бере берен кутон сюрес ӧвӧл, данныйёсты берен кутскыны уг луы.',
   },
   'kv': <String, String>{
+    'Fullscreen': 'Полный экран',
+    'Auto-scroll': 'Автопрокрутка',
     'Download': 'Скачать',
     'Delete download': 'Удалить загрузку',
     'Quran audio': 'Куръан Аудио',
@@ -1912,6 +1938,8 @@ const Map<String, Map<String, String>> kMore = <String, Map<String, String>>{
     'Your account and data are permanently deleted after 30 days.\n\nIf you sign in again during that time, you\'ll be offered the option to restore your account.\n\nAfter 30 days there\'s no going back, and your data can\'t be recovered.': 'Тіян аккаунт да даннӧйяс 30 лун мысти дзикӧдз чужъяласны.\\n\\nТайӧ кадӧ выльысь пырас кӧ, аккаунт бӧр бергӧдны тӧдчӧдас.\\n\\n30 лун мысти бӧр бергӧдны туй абу, даннӧйясӧс оз позь бӧр бергӧдны.',
   },
   'ab': <String, String>{
+    'Fullscreen': 'Полный экран',
+    'Auto-scroll': 'Автопрокрутка',
     'Download': 'Скачать',
     'Delete download': 'Удалить загрузку',
     'Quran audio': 'АҞәырҭан Аудио',
@@ -2058,6 +2086,8 @@ const Map<String, Map<String, String>> kMore = <String, Map<String, String>>{
     'Your account and data are permanently deleted after 30 days.\n\nIf you sign in again during that time, you\'ll be offered the option to restore your account.\n\nAfter 30 days there\'s no going back, and your data can\'t be recovered.': 'Шәакаунт уа шәдыррақәа 30 амш анаҩс иныхуеит.\\n\\nАри аамҭа аҟны даҩаҟәыҭҵааны шәыҭааизар, акаунт аҿыхра шәаԥхьаӡоит.\\n\\n30 амш анаҩс аиҭаҩра амҩа ыҟам, адыррақәа аҿыхра ауам.',
   },
   'os': <String, String>{
+    'Fullscreen': 'Полный экран',
+    'Auto-scroll': 'Автопрокрутка',
     'Download': 'Скачать',
     'Delete download': 'Удалить загрузку',
     'Quran audio': 'Къуран Аудио',
@@ -2204,6 +2234,8 @@ const Map<String, Map<String, String>> kMore = <String, Map<String, String>>{
     'Your account and data are permanently deleted after 30 days.\n\nIf you sign in again during that time, you\'ll be offered the option to restore your account.\n\nAfter 30 days there\'s no going back, and your data can\'t be recovered.': 'Дæ аккаунт æмæ дæ бæрæггæнæнтæ 30 боны фæстæ фыццаг æнæмæнг аппгонд æрцæуынц.\\n\\nАцы рæстæджы ногæй бацыдай, уæд дæ аккаунт фæстæмæ æрбайсын бафæнда.\\n\\n30 боны фæстæ фæстæмæ фæндаг нæй, бæрæггæнæнтæ фæстæмæ æрбайсын нæй.',
   },
   'lez': <String, String>{
+    'Fullscreen': 'Полный экран',
+    'Auto-scroll': 'Автопрокрутка',
     'Download': 'Скачать',
     'Delete download': 'Удалить загрузку',
     'Quran audio': 'Къуръан Аудио',
@@ -2350,6 +2382,8 @@ const Map<String, Map<String, String>> kMore = <String, Map<String, String>>{
     'Your account and data are permanently deleted after 30 days.\n\nIf you sign in again during that time, you\'ll be offered the option to restore your account.\n\nAfter 30 days there\'s no going back, and your data can\'t be recovered.': 'Куь аккаунт ва малуматар 30 югъдалай кьулухъ кутӀун жеда.\\n\\nИ вахтунда мад гьахьайитӀа, аккаунт гуьнгуьна ийиз тӀалабда.\\n\\n30 югъдалай кьулухъ элкъвена рехъ авач, малуматар гуьнгуьна ийиз жедач.',
   },
   'kum': <String, String>{
+    'Fullscreen': 'Полный экран',
+    'Auto-scroll': 'Автопрокрутка',
     'Download': 'Скачать',
     'Delete download': 'Удалить загрузку',
     'Quran audio': 'Къуръан Аудио',
@@ -2496,6 +2530,8 @@ const Map<String, Map<String, String>> kMore = <String, Map<String, String>>{
     'Your account and data are permanently deleted after 30 days.\n\nIf you sign in again during that time, you\'ll be offered the option to restore your account.\n\nAfter 30 days there\'s no going back, and your data can\'t be recovered.': 'Аккаунтугъуз ва маълуматларыгъыз 30 гюнден сонъ бутонлей тюшюрюле.\\n\\nБу вахыт ичинде янгыдан гирсенъиз, аккаунтну къайтарыв теклиф этиле.\\n\\n30 гюнден сонъ къайтарыв ёл ёкъ, маълуматлар къайтарылмай.',
   },
   'av': <String, String>{
+    'Fullscreen': 'Полный экран',
+    'Auto-scroll': 'Автопрокрутка',
     'Download': 'Скачать',
     'Delete download': 'Удалить загрузку',
     'Quran audio': 'Къуръан Аудио',
@@ -2642,6 +2678,8 @@ const Map<String, Map<String, String>> kMore = <String, Map<String, String>>{
     'Your account and data are permanently deleted after 30 days.\n\nIf you sign in again during that time, you\'ll be offered the option to restore your account.\n\nAfter 30 days there\'s no going back, and your data can\'t be recovered.': 'Дуца аккаунтги баяналги 30 къоялдаса хадуб тӀаса бацӀцӀияла.\\n\\nГьаб заманалда цӀидасан жужани, аккаунт тухӀизе тӀадегӀанабила.\\n\\n30 къоялдаса хадуб нахъе нух гьечӀо, баянал тухӀизариларо.',
   },
   'ce': <String, String>{
+    'Fullscreen': 'Полный экран',
+    'Auto-scroll': 'Автопрокрутка',
     'Download': 'Скачать',
     'Delete download': 'Удалить загрузку',
     'Quran audio': 'Къуръан Аудио',
@@ -2788,6 +2826,8 @@ const Map<String, Map<String, String>> kMore = <String, Map<String, String>>{
     'Your account and data are permanently deleted after 30 days.\n\nIf you sign in again during that time, you\'ll be offered the option to restore your account.\n\nAfter 30 days there\'s no going back, and your data can\'t be recovered.': 'Хьан аккаунт а, хаамаш а 30 де даьлча тӀаьххьара дӀаяьккхина.\\n\\nХӀокху хенахь юха чуволлахь, аккаунт меттахӀотто кховдор хир ду.\\n\\n30 де даьлча юха некъ бац, хаамаш меттахӀотто ца таро.',
   },
   'ba': <String, String>{
+    'Fullscreen': 'Тулы экран',
+    'Auto-scroll': 'Автоматик шылдырыу',
     'Download': 'Скачать итеү',
     'Delete download': 'Скачать итеүҙе юйыу',
     'Quran audio': 'Ҡөрьән Аудио',
@@ -2934,6 +2974,8 @@ const Map<String, Map<String, String>> kMore = <String, Map<String, String>>{
     'Your account and data are permanently deleted after 30 days.\n\nIf you sign in again during that time, you\'ll be offered the option to restore your account.\n\nAfter 30 days there\'s no going back, and your data can\'t be recovered.': 'Иҫәп яҙмағыҙ һәм мәғлүмәттәрегеҙ 30 көндән һуң бөтөнләй юйыла.\\n\\nӘгәр был ваҡыт эсендә яңынан инһәгеҙ, иҫәп яҙмаһын тергеҙеү тәҡдим ителәсәк.\\n\\n30 көндән һуң кире юл юҡ, мәғлүмәттәрҙе тергеҙеп булмай.',
   },
   'tt': <String, String>{
+    'Fullscreen': 'Тулы экран',
+    'Auto-scroll': 'Автоматик төшерү',
     'Download': 'Йөкләү',
     'Delete download': 'Йөкләүне бетерү',
     'Quran audio': 'Коръән Аудио',
@@ -3080,6 +3122,8 @@ const Map<String, Map<String, String>> kMore = <String, Map<String, String>>{
     'Your account and data are permanently deleted after 30 days.\n\nIf you sign in again during that time, you\'ll be offered the option to restore your account.\n\nAfter 30 days there\'s no going back, and your data can\'t be recovered.': 'Аккаунтыгыз һәм мәгълүматларыгыз 30 көннән соң бөтенләй бетерелә.\\n\\nӘгәр бу вакыт эчендә яңадан керсәгез, аккаунтны торгызу тәкъдим ителәчәк.\\n\\n30 көннән соң кире юл юк, мәгълүматларны торгызып булмый.',
   },
   'ti': <String, String>{
+    'Fullscreen': 'ምሉእ ስክሪን',
+    'Auto-scroll': 'ቀጻሊ ምንቅስቓስ',
     'Download': 'ኣውርድ',
     'Delete download': 'ኣጥፍእ ምውራድ',
     'Quran audio': 'ቁርኣን ድምጺ',
@@ -3226,6 +3270,8 @@ const Map<String, Map<String, String>> kMore = <String, Map<String, String>>{
     'Your account and data are permanently deleted after 30 days.\n\nIf you sign in again during that time, you\'ll be offered the option to restore your account.\n\nAfter 30 days there\'s no going back, and your data can\'t be recovered.': 'ሕሳባኻን ሓበሬታኻን ድሕሪ 30 መዓልታት ብምሉኡ ይጠፍኡ።\\n\\nኣብዚ ግዜ እዚ ደጊምካ እንተኣቲኻ፡ ሕሳብ ንምምላስ ኣጋጣሚ ይወሃበካ።\\n\\nድሕሪ 30 መዓልታት መመለሲ መንገዲ የለን፡ ሓበሬታ እውን ክምለስ ኣይክእልን።',
   },
   'xh': <String, String>{
+    'Fullscreen': 'Isikrini esipheleleyo',
+    'Auto-scroll': 'Ukuskrola okuzenzekelayo',
     'Download': 'Khuphela',
     'Delete download': 'Cima ukukhuphela',
     'Quran audio': 'IKoran Isandi',
@@ -3372,6 +3418,8 @@ const Map<String, Map<String, String>> kMore = <String, Map<String, String>>{
     'Your account and data are permanently deleted after 30 days.\n\nIf you sign in again during that time, you\'ll be offered the option to restore your account.\n\nAfter 30 days there\'s no going back, and your data can\'t be recovered.': 'I-akhawunti yakho neenkcukacha zakho zicinywa ngokupheleleyo emva kweentsuku ezingama-30.\\n\\nUkuba ungena kwakhona ngeli xesha, uza kunikwa ithuba lokubuyisela i-akhawunti.\\n\\nEmva kweentsuku ezingama-30 akukho ndlela yokubuya, kwaye iinkcukacha azinakubuyiselwa.',
   },
   'bm': <String, String>{
+    'Fullscreen': 'Ekaran fɛɛ',
+    'Auto-scroll': 'Jigin ni jɛgɛn',
     'Download': 'Jigin',
     'Delete download': 'Bɔ jiginni',
     'Quran audio': 'Alikuran Audio',
@@ -3518,6 +3566,8 @@ const Map<String, Map<String, String>> kMore = <String, Map<String, String>>{
     'Your account and data are permanently deleted after 30 days.\n\nIf you sign in again during that time, you\'ll be offered the option to restore your account.\n\nAfter 30 days there\'s no going back, and your data can\'t be recovered.': 'I ka kont ni kunnafoniw bɛ bɔ fo 30 don kɔnɔ.\\n\\nNi i donina kokura nin waati kɔnɔ, a bɛ na i ka kont segin.\\n\\n30 don kɔfɛ, segin sira tɛ yen, kunnafoniw tɛ se ka segin.',
   },
   'ff': <String, String>{
+    'Fullscreen': 'Ecran timmuɗo',
+    'Auto-scroll': 'Roƴƴere jaajnde',
     'Download': 'Aawto',
     'Delete download': 'Momtu aawtol',
     'Quran audio': 'Alqur’aana Audio',
@@ -3664,6 +3714,8 @@ const Map<String, Map<String, String>> kMore = <String, Map<String, String>>{
     'Your account and data are permanently deleted after 30 days.\n\nIf you sign in again during that time, you\'ll be offered the option to restore your account.\n\nAfter 30 days there\'s no going back, and your data can\'t be recovered.': 'Konte maa e humpito maa ina momtee haa abada caggal balɗe 30.\\n\\nSo a naatii kadi e ndee sahaa, a rokketee ruttinde konte maa.\\n\\nCaggal balɗe 30 alaa laawol ruttorde, humpito ngo waawaa ruttineede.',
   },
   'wo': <String, String>{
+    'Fullscreen': 'Ecran bu wépp',
+    'Auto-scroll': 'Wàllu bopp',
     'Download': 'Wàllu ci tool',
     'Delete download': 'Far tool bi',
     'Quran audio': 'Alxuraan Audio',
@@ -3810,6 +3862,8 @@ const Map<String, Map<String, String>> kMore = <String, Map<String, String>>{
     'Your account and data are permanently deleted after 30 days.\n\nIf you sign in again during that time, you\'ll be offered the option to restore your account.\n\nAfter 30 days there\'s no going back, and your data can\'t be recovered.': 'Sa kont ak sa xibaar dafay far ci 30 fan.\\n\\nSu fekkee ne ubbi nga dung ci bërn bii, dañuy la jox dellu sa kont.\\n\\nGinnaaw 30 fan amul dellu, te xibaar yi duñu mën a dellusi.',
   },
   'mt': <String, String>{
+    'Fullscreen': 'Skrin sħiħ',
+    'Auto-scroll': 'Skroll awtomatiku',
     'Download': 'Niżżel',
     'Delete download': 'Ħassar it-tniżżil',
     'Quran audio': 'Quran Awdjo',
@@ -3956,6 +4010,8 @@ const Map<String, Map<String, String>> kMore = <String, Map<String, String>>{
     'Your account and data are permanently deleted after 30 days.\n\nIf you sign in again during that time, you\'ll be offered the option to restore your account.\n\nAfter 30 days there\'s no going back, and your data can\'t be recovered.': 'Il-kont u d-dettalji tiegħek jitħassru għal kollox wara 30 jum.\\n\\nJekk terġa tidħol f dan il-perjodu, tiġi offruta l-istabbiliment mill-ġdid tal-kont.\\n\\nWara 30 jum ma hemmx triq lura, u d-dettalji ma jistgħux jiġu stabbiliti mill-ġdid.',
   },
   'mg': <String, String>{
+    'Fullscreen': 'Efeno feno',
+    'Auto-scroll': 'Fikisana ho azy',
     'Download': 'Télécharger',
     'Delete download': 'Hamafa ny téléchargement',
     'Quran audio': 'Koran Feo',
@@ -4102,6 +4158,8 @@ const Map<String, Map<String, String>> kMore = <String, Map<String, String>>{
     'Your account and data are permanently deleted after 30 days.\n\nIf you sign in again during that time, you\'ll be offered the option to restore your account.\n\nAfter 30 days there\'s no going back, and your data can\'t be recovered.': 'Hofafana tanteraka afaka 30 andro ny kaontinao sy ny mombamomba anao.\\n\\nRaha miditra indray ianao ao anatin io fe-potoana io dia hatolotra anao ny hamerina ny kaonty.\\n\\nAorian ny 30 andro dia tsy misy fiverenana intsony ary tsy azo averina ny mombamomba.',
   },
   'tk': <String, String>{
+    'Fullscreen': 'Doly ekran',
+    'Auto-scroll': 'Awtomatik süýşürmek',
     'Download': 'Ýükle',
     'Delete download': 'Ýüklemäni poz',
     'Quran audio': 'Kuran Ses',
@@ -4248,6 +4306,8 @@ const Map<String, Map<String, String>> kMore = <String, Map<String, String>>{
     'Your account and data are permanently deleted after 30 days.\n\nIf you sign in again during that time, you\'ll be offered the option to restore your account.\n\nAfter 30 days there\'s no going back, and your data can\'t be recovered.': 'Hasabyňyz we maglumatlaryňyz 30 günden soň doly pozulýar.\\n\\nŞu möhletde gaýtadan girseňiz, hasaby dikeltmek teklip ediler.\\n\\n30 günden soň yzyna gaýtarmak ýok we maglumatlary dikeldip bolmaýar.',
   },
   'tg': <String, String>{
+    'Fullscreen': 'Тамоми экран',
+    'Auto-scroll': 'Ҳаракати худкор',
     'Download': 'Боргирӣ',
     'Delete download': 'Боргириро нест кунед',
     'Quran audio': 'Қуръон Овоз',
@@ -4394,6 +4454,8 @@ const Map<String, Map<String, String>> kMore = <String, Map<String, String>>{
     'Your account and data are permanently deleted after 30 days.\n\nIf you sign in again during that time, you\'ll be offered the option to restore your account.\n\nAfter 30 days there\'s no going back, and your data can\'t be recovered.': 'Ҳисоб ва маълумоти шумо баъди 30 рӯз пурра нест мешаванд.\\n\\nАгар дар ин муддат боз ворид шавед, ба шумо барқарор кардани ҳисоб пешниҳод мешавад.\\n\\nБаъди 30 рӯз бозгашт нест ва маълумотро барқарор кардан мумкин нест.',
   },
   'mn': <String, String>{
+    'Fullscreen': 'Бүт дэлгэц',
+    'Auto-scroll': 'Автомат гүйлгэх',
     'Download': 'Татах',
     'Delete download': 'Таталтыг устгах',
     'Quran audio': 'Коран Аудио',
@@ -4540,6 +4602,8 @@ const Map<String, Map<String, String>> kMore = <String, Map<String, String>>{
     'Your account and data are permanently deleted after 30 days.\n\nIf you sign in again during that time, you\'ll be offered the option to restore your account.\n\nAfter 30 days there\'s no going back, and your data can\'t be recovered.': 'Таны бүртгэл болон мэдээлэл 30 хоногийн дараа бүрмөсөн устана.\\n\\nЭнэ хугацаанд дахин нэвтэрвэл бүртгэлээ сэргээх санал гарна.\\n\\n30 хоногийн дараа буцах зам байхгүй, мэдээллийг сэргээх боломжгүй.',
   },
   'be': <String, String>{
+    'Fullscreen': 'Поўны экран',
+    'Auto-scroll': 'Аўтапрагортка',
     'Download': 'Спампаваць',
     'Delete download': 'Выдаліць спампоўку',
     'Quran audio': 'Каран Аўдыё',
@@ -4686,6 +4750,8 @@ const Map<String, Map<String, String>> kMore = <String, Map<String, String>>{
     'Your account and data are permanently deleted after 30 days.\n\nIf you sign in again during that time, you\'ll be offered the option to restore your account.\n\nAfter 30 days there\'s no going back, and your data can\'t be recovered.': 'Ваш уліковы запіс і даныя выдаляюцца назаўсёды праз 30 дзён.\\n\\nКалі вы ўвойдзеце зноў за гэты час, вам прапануюць аднавіць уліковы запіс.\\n\\nПраз 30 дзён вяртання няма, і даныя аднавіць немагчыма.',
   },
   'no': <String, String>{
+    'Fullscreen': 'Fullskjerm',
+    'Auto-scroll': 'Automatisk rulling',
     'Download': 'Last ned',
     'Delete download': 'Slett nedlasting',
     'Quran audio': 'Koranen Lyd',
@@ -4832,6 +4898,8 @@ const Map<String, Map<String, String>> kMore = <String, Map<String, String>>{
     'Your account and data are permanently deleted after 30 days.\n\nIf you sign in again during that time, you\'ll be offered the option to restore your account.\n\nAfter 30 days there\'s no going back, and your data can\'t be recovered.': 'Kontoen og dataene dine slettes permanent etter 30 dager.\\n\\nLogger du inn igjen i den perioden, får du tilbud om å gjenopprette kontoen.\\n\\nEtter 30 dager er det ingen vei tilbake, og dataene kan ikke gjenopprettes.',
   },
   'da': <String, String>{
+    'Fullscreen': 'Fuld skærm',
+    'Auto-scroll': 'Automatisk rulning',
     'Download': 'Hent',
     'Delete download': 'Slet download',
     'Quran audio': 'Koranen Lyd',
@@ -4978,6 +5046,8 @@ const Map<String, Map<String, String>> kMore = <String, Map<String, String>>{
     'Your account and data are permanently deleted after 30 days.\n\nIf you sign in again during that time, you\'ll be offered the option to restore your account.\n\nAfter 30 days there\'s no going back, and your data can\'t be recovered.': 'Din konto og dine data slettes permanent efter 30 dage.\\n\\nHvis du logger ind igen i den periode, får du tilbudt at gendanne kontoen.\\n\\nEfter 30 dage er der ingen vej tilbage, og data kan ikke gendannes.',
   },
   'fi': <String, String>{
+    'Fullscreen': 'Koko näyttö',
+    'Auto-scroll': 'Automaattinen vieritys',
     'Download': 'Lataa',
     'Delete download': 'Poista lataus',
     'Quran audio': 'Koraani Ääni',
@@ -5124,6 +5194,8 @@ const Map<String, Map<String, String>> kMore = <String, Map<String, String>>{
     'Your account and data are permanently deleted after 30 days.\n\nIf you sign in again during that time, you\'ll be offered the option to restore your account.\n\nAfter 30 days there\'s no going back, and your data can\'t be recovered.': 'Tilisi ja tietosi poistetaan pysyvästi 30 päivän kuluttua.\\n\\nJos kirjaudut uudelleen tänä aikana, sinulle tarjotaan tilin palautusta.\\n\\n30 päivän jälkeen paluuta ei ole, eikä tietoja voi palauttaa.',
   },
   'et': <String, String>{
+    'Fullscreen': 'Täisekraan',
+    'Auto-scroll': 'Automaatne kerimine',
     'Download': 'Laadi alla',
     'Delete download': 'Kustuta allalaadimine',
     'Quran audio': 'Koraan Heli',
@@ -5270,6 +5342,8 @@ const Map<String, Map<String, String>> kMore = <String, Map<String, String>>{
     'Your account and data are permanently deleted after 30 days.\n\nIf you sign in again during that time, you\'ll be offered the option to restore your account.\n\nAfter 30 days there\'s no going back, and your data can\'t be recovered.': 'Teie konto ja andmed kustutatakse jäädavalt 30 päeva pärast.\\n\\nKui logite selle aja jooksul uuesti sisse, pakutakse teile konto taastamist.\\n\\n30 päeva pärast tagasiteed pole ja andmeid ei saa taastada.',
   },
   'lv': <String, String>{
+    'Fullscreen': 'Pilnekrāns',
+    'Auto-scroll': 'Automātiska ritināšana',
     'Download': 'Lejupielādēt',
     'Delete download': 'Dzēst lejupielādi',
     'Quran audio': 'Korāns Audio',
@@ -5416,6 +5490,8 @@ const Map<String, Map<String, String>> kMore = <String, Map<String, String>>{
     'Your account and data are permanently deleted after 30 days.\n\nIf you sign in again during that time, you\'ll be offered the option to restore your account.\n\nAfter 30 days there\'s no going back, and your data can\'t be recovered.': 'Jūsu konts un dati tiek neatgriezeniski dzēsti pēc 30 dienām.\\n\\nJa šajā laikā pierakstīsities vēlreiz, jums tiks piedāvāta iespēja atjaunot kontu.\\n\\nPēc 30 dienām atgriešanās nav iespējama, un datus nevar atjaunot.',
   },
   'lt': <String, String>{
+    'Fullscreen': 'Visas ekranas',
+    'Auto-scroll': 'Automatinis slinkimas',
     'Download': 'Atsisiųsti',
     'Delete download': 'Ištrinti atsisiuntimą',
     'Quran audio': 'Koranas Garsas',
@@ -5562,6 +5638,8 @@ const Map<String, Map<String, String>> kMore = <String, Map<String, String>>{
     'Your account and data are permanently deleted after 30 days.\n\nIf you sign in again during that time, you\'ll be offered the option to restore your account.\n\nAfter 30 days there\'s no going back, and your data can\'t be recovered.': 'Jūsų paskyra ir duomenys visam laikui ištrinami po 30 dienų.\\n\\nJei per tą laiką vėl prisijungsite, jums bus pasiūlyta atkurti paskyrą.\\n\\nPo 30 dienų sugrįžti nebegalima, o duomenų atkurti neįmanoma.',
   },
   'sl': <String, String>{
+    'Fullscreen': 'Celoten zaslon',
+    'Auto-scroll': 'Samodejno drsenje',
     'Download': 'Prenesi',
     'Delete download': 'Izbriši prenos',
     'Quran audio': 'Koran Zvok',
@@ -5708,6 +5786,8 @@ const Map<String, Map<String, String>> kMore = <String, Map<String, String>>{
     'Your account and data are permanently deleted after 30 days.\n\nIf you sign in again during that time, you\'ll be offered the option to restore your account.\n\nAfter 30 days there\'s no going back, and your data can\'t be recovered.': 'Vaš račun in podatki se trajno izbrišejo po 30 dneh.\\n\\nČe se v tem času znova prijavite, vam bomo ponudili možnost obnovitve računa.\\n\\nPo 30 dneh vrnitve ni in podatkov ni mogoče obnoviti.',
   },
   'bg': <String, String>{
+    'Fullscreen': 'Цял екран',
+    'Auto-scroll': 'Автоматично превъртане',
     'Download': 'Изтегли',
     'Delete download': 'Изтрий изтеглянето',
     'Quran audio': 'Коран Аудио',
@@ -5854,6 +5934,8 @@ const Map<String, Map<String, String>> kMore = <String, Map<String, String>>{
     'Your account and data are permanently deleted after 30 days.\n\nIf you sign in again during that time, you\'ll be offered the option to restore your account.\n\nAfter 30 days there\'s no going back, and your data can\'t be recovered.': 'Профилът и данните ви се изтриват окончателно след 30 дни.\\n\\nАко влезете отново през това време, ще ви бъде предложена възможност да възстановите профила.\\n\\nСлед 30 дни няма връщане назад и данните не могат да бъдат възстановени.',
   },
   'mk': <String, String>{
+    'Fullscreen': 'Цел екран',
+    'Auto-scroll': 'Автоматско лизгање',
     'Download': 'Преземи',
     'Delete download': 'Избриши преземање',
     'Quran audio': 'Куран Аудио',
@@ -6000,6 +6082,8 @@ const Map<String, Map<String, String>> kMore = <String, Map<String, String>>{
     'Your account and data are permanently deleted after 30 days.\n\nIf you sign in again during that time, you\'ll be offered the option to restore your account.\n\nAfter 30 days there\'s no going back, and your data can\'t be recovered.': 'Вашата сметка и податоци трајно се бришат по 30 дена.\\n\\nАко во меѓувреме се пријавите повторно, ќе ви биде понудена можност да ја вратите сметката.\\n\\nПо 30 дена нема враќање и податоците не можат да се вратат.',
   },
   'bs': <String, String>{
+    'Fullscreen': 'Cijeli ekran',
+    'Auto-scroll': 'Automatsko pomicanje',
     'Download': 'Preuzmi',
     'Delete download': 'Izbriši preuzimanje',
     'Quran audio': 'Kuran Audio',
@@ -6146,6 +6230,8 @@ const Map<String, Map<String, String>> kMore = <String, Map<String, String>>{
     'Your account and data are permanently deleted after 30 days.\n\nIf you sign in again during that time, you\'ll be offered the option to restore your account.\n\nAfter 30 days there\'s no going back, and your data can\'t be recovered.': 'Vaš račun i podaci trajno se brišu nakon 30 dana.\\n\\nAko se u međuvremenu ponovo prijavite, bit će vam ponuđena mogućnost vraćanja računa.\\n\\nNakon 30 dana nema povratka i podaci se ne mogu vratiti.',
   },
   'hr': <String, String>{
+    'Fullscreen': 'Cijeli zaslon',
+    'Auto-scroll': 'Automatsko pomicanje',
     'Download': 'Preuzmi',
     'Delete download': 'Izbriši preuzimanje',
     'Quran audio': 'Kuran Audio',
@@ -6292,6 +6378,8 @@ const Map<String, Map<String, String>> kMore = <String, Map<String, String>>{
     'Your account and data are permanently deleted after 30 days.\n\nIf you sign in again during that time, you\'ll be offered the option to restore your account.\n\nAfter 30 days there\'s no going back, and your data can\'t be recovered.': 'Vaš račun i podaci trajno se brišu nakon 30 dana.\\n\\nAko se u međuvremenu ponovno prijavite, bit će vam ponuđena mogućnost vraćanja računa.\\n\\nNakon 30 dana nema povratka i podaci se ne mogu vratiti.',
   },
   'sr': <String, String>{
+    'Fullscreen': 'Цео екран',
+    'Auto-scroll': 'Аутоматско померање',
     'Download': 'Преузми',
     'Delete download': 'Обриши преузимање',
     'Quran audio': 'Куран Аудио',
@@ -6438,6 +6526,8 @@ const Map<String, Map<String, String>> kMore = <String, Map<String, String>>{
     'Your account and data are permanently deleted after 30 days.\n\nIf you sign in again during that time, you\'ll be offered the option to restore your account.\n\nAfter 30 days there\'s no going back, and your data can\'t be recovered.': 'Ваш налог и подаци се трајно бришу после 30 дана.\\n\\nАко се у међувремену поново пријавите, биће вам понуђена могућност да вратите налог.\\n\\nПосле 30 дана нема повратка и подаци се не могу вратити.',
   },
   'sq': <String, String>{
+    'Fullscreen': 'Ekran i plotë',
+    'Auto-scroll': 'Rrëshqitje automatike',
     'Download': 'Shkarko',
     'Delete download': 'Fshi shkarkimin',
     'Quran audio': 'Kurani Audio',
@@ -6584,6 +6674,8 @@ const Map<String, Map<String, String>> kMore = <String, Map<String, String>>{
     'Your account and data are permanently deleted after 30 days.\n\nIf you sign in again during that time, you\'ll be offered the option to restore your account.\n\nAfter 30 days there\'s no going back, and your data can\'t be recovered.': 'Llogaria dhe të dhënat tuaja fshihen përgjithmonë pas 30 ditësh.\\n\\nNëse hyni përsëri gjatë kësaj kohe, do t\'ju ofrohet mundësia të riktheni llogarinë.\\n\\nPas 30 ditësh nuk ka kthim, dhe të dhënat nuk mund të rikuperohen.',
   },
   'hy': <String, String>{
+    'Fullscreen': 'Լրիվ էկրան',
+    'Auto-scroll': 'Ավտոմատ ոլորում',
     'Download': 'Ներբեռնել',
     'Delete download': 'Ջնջել ներբեռնումը',
     'Quran audio': 'Ղուրան Աուդիո',
@@ -6730,6 +6822,8 @@ const Map<String, Map<String, String>> kMore = <String, Map<String, String>>{
     'Your account and data are permanently deleted after 30 days.\n\nIf you sign in again during that time, you\'ll be offered the option to restore your account.\n\nAfter 30 days there\'s no going back, and your data can\'t be recovered.': 'Ձեր հաշիվը և տվյալները ընդմիշտ կջնջվեն 30 օր հետո։\\n\\nԵթե այդ ընթացքում կրկին մուտք գործեք, ձեզ կառաջարկեն վերականգնել հաշիվը։\\n\\n30 օր հետո հետդարձ չկա, և տվյալները հնարավոր չէ վերականգնել։',
   },
   'ka': <String, String>{
+    'Fullscreen': 'სრული ეკრანი',
+    'Auto-scroll': 'ავტომატური გადახვევა',
     'Download': 'ჩამოტვირთვა',
     'Delete download': 'ჩამოტვირთვის წაშლა',
     'Quran audio': 'ყურანი აუდიო',
@@ -6876,6 +6970,8 @@ const Map<String, Map<String, String>> kMore = <String, Map<String, String>>{
     'Your account and data are permanently deleted after 30 days.\n\nIf you sign in again during that time, you\'ll be offered the option to restore your account.\n\nAfter 30 days there\'s no going back, and your data can\'t be recovered.': 'თქვენი ანგარიში და მონაცემები სამუდამოდ წაიშლება 30 დღის შემდეგ.\\n\\nთუ ამ ხნის განმავლობაში კვლავ შეხვალთ, შემოგთავაზებენ ანგარიშის აღდგენის შესაძლებლობას.\\n\\n30 დღის შემდეგ დაბრუნება შეუძლებელია და მონაცემები ვერ აღდგება.',
   },
   'ky': <String, String>{
+    'Fullscreen': 'Толук экран',
+    'Auto-scroll': 'Автоматтык жылдыруу',
     'Download': 'Жүктөө',
     'Delete download': 'Жүктөөнү жок кылуу',
     'Quran audio': 'Куран Аудио',
@@ -7022,6 +7118,8 @@ const Map<String, Map<String, String>> kMore = <String, Map<String, String>>{
     'Your account and data are permanently deleted after 30 days.\n\nIf you sign in again during that time, you\'ll be offered the option to restore your account.\n\nAfter 30 days there\'s no going back, and your data can\'t be recovered.': 'Аккаунтуңуз жана маалыматыңыз 30 күндөн кийин биротоло жок кылынат.\\n\\nОшол убакытта кайра кирсеңиз, аккаунтту калыбына келтирүү мүмкүнчүлүгү сунулат.\\n\\n30 күндөн кийин кайтаруу мүмкүн эмес, маалыматыңыз калыбына келтирилбейт.',
   },
   'kk': <String, String>{
+    'Fullscreen': 'Толық экран',
+    'Auto-scroll': 'Автоматты жылжыту',
     'Download': 'Жүктеу',
     'Delete download': 'Жүктемені жою',
     'Quran audio': 'Құран Аудио',
@@ -7168,6 +7266,8 @@ const Map<String, Map<String, String>> kMore = <String, Map<String, String>>{
     'Your account and data are permanently deleted after 30 days.\n\nIf you sign in again during that time, you\'ll be offered the option to restore your account.\n\nAfter 30 days there\'s no going back, and your data can\'t be recovered.': 'Аккаунтыңыз бен деректеріңіз 30 күннен кейін біржола жойылады.\\n\\nОсы уақыт ішінде қайта кірсеңіз, аккаунтты қалпына келтіру мүмкіндігі ұсынылады.\\n\\n30 күннен кейін қайтару мүмкін емес, деректеріңіз қалпына келтірілмейді.',
   },
   'zu': <String, String>{
+    'Fullscreen': 'Isikrini esigcwele',
+    'Auto-scroll': 'Ukuskrola okuzenzakalelayo',
     'Download': 'Landa',
     'Delete download': 'Susa ukulanda',
     'Quran audio': 'iQuran Umsindo',
@@ -7314,6 +7414,8 @@ const Map<String, Map<String, String>> kMore = <String, Map<String, String>>{
     'Your account and data are permanently deleted after 30 days.\n\nIf you sign in again during that time, you\'ll be offered the option to restore your account.\n\nAfter 30 days there\'s no going back, and your data can\'t be recovered.': 'I-akhawunti yakho nedatha kususwa unomphela ngemva kwezinsuku ezingama-30.\n\nUma ungena futhi ngaleso sikhathi, uzokunikezwa ithuba lokubuyisela i-akhawunti yakho.\n\nNgemva kwezinsuku ezingama-30 akukho ukubuyela emuva, futhi idatha yakho ayikwazi ukubuyiswa.',
   },
   'ig': <String, String>{
+    'Fullscreen': 'Ihuenyo zuru oke',
+    'Auto-scroll': 'Akpaka akpaka',
     'Download': 'Budata',
     'Delete download': 'Hichapụ nbudata',
     'Quran audio': 'Kor\'an Ụda',
@@ -7460,6 +7562,8 @@ const Map<String, Map<String, String>> kMore = <String, Map<String, String>>{
     'Your account and data are permanently deleted after 30 days.\n\nIf you sign in again during that time, you\'ll be offered the option to restore your account.\n\nAfter 30 days there\'s no going back, and your data can\'t be recovered.': 'A ga-ehichapụ akaụntụ na data gị kpamkpam mgbe ụbọchị 30 gachara.\n\nỌ bụrụ na i banye ọzọ n\'oge ahụ, a ga-enye gị ohere iweghachi akaụntụ gị.\n\nMgbe ụbọchị 30 gasịrị, ọ dịghị nlọghachi, a pụghịkwa iweghachite data gị.',
   },
   'yo': <String, String>{
+    'Fullscreen': 'Ìbòjú kíkún',
+    'Auto-scroll': 'Yíyí aládàá',
     'Download': 'Gba sílẹ̀',
     'Delete download': 'Pa ìgbasílẹ̀ rẹ́',
     'Quran audio': 'Kùránì Ohun',
@@ -7606,6 +7710,8 @@ const Map<String, Map<String, String>> kMore = <String, Map<String, String>>{
     'Your account and data are permanently deleted after 30 days.\n\nIf you sign in again during that time, you\'ll be offered the option to restore your account.\n\nAfter 30 days there\'s no going back, and your data can\'t be recovered.': 'Akọọlẹ àti dátà rẹ yóò parẹ́ pátápátá lẹ́yìn ọjọ́ 30.\n\nBí o bá tún wọlé lákòókò yẹn, a máa fún ọ ní àǹfààní láti mú akọọlẹ pada.\n\nLẹ́yìn ọjọ́ 30 kò sí ìpadà, dátà rẹ kò sì lè gbà padà.',
   },
   'am': <String, String>{
+    'Fullscreen': 'ሙሉ ማያ',
+    'Auto-scroll': 'ራስ-ሰር ሸብለል',
     'Download': 'አውርድ',
     'Delete download': 'ውርዱን አጥፋ',
     'Quran audio': 'ቁርአን ድምጽ',
@@ -7752,6 +7858,8 @@ const Map<String, Map<String, String>> kMore = <String, Map<String, String>>{
     'Your account and data are permanently deleted after 30 days.\n\nIf you sign in again during that time, you\'ll be offered the option to restore your account.\n\nAfter 30 days there\'s no going back, and your data can\'t be recovered.': 'መለያዎና መረጃዎ ከ30 ቀናት በኋላ ለዘላለም ይሰረዛሉ።\n\nበዚህ ጊዜ ውስጥ እንደገና ከገቡ መለያዎን መመለስ የሚችሉበት አማራጭ ይሰጥዎታል።\n\nከ30 ቀናት በኋላ መመለሻ የለም፤ መረጃዎም እንደገና አይገኝም።',
   },
   'si': <String, String>{
+    'Fullscreen': 'සම්පූර්ණ තිරය',
+    'Auto-scroll': 'ස්වයං ස්ක්‍රෝල්',
     'Download': 'බාගන්න',
     'Delete download': 'බාගැනීම මකන්න',
     'Quran audio': 'කුර්ආනය ශ්‍රව්‍ය',
@@ -7898,6 +8006,8 @@ const Map<String, Map<String, String>> kMore = <String, Map<String, String>>{
     'Your account and data are permanently deleted after 30 days.\n\nIf you sign in again during that time, you\'ll be offered the option to restore your account.\n\nAfter 30 days there\'s no going back, and your data can\'t be recovered.': 'ඔබගේ ගිණුම සහ දත්ත දින 30කින් සදහටම මකා දැමේ.\n\nඑම කාලය තුළ නැවත පිවිසෙන්නේ නම් ගිණුම ප්‍රතිසාධනය කිරීමේ විකල්පය ලැබේ.\n\nදින 30කින් පසු ආපසු ඒමට මඟක් නැත, දත්ත ද නැවත ලබාගත නොහැක.',
   },
   'ne': <String, String>{
+    'Fullscreen': 'पूरा स्क्रिन',
+    'Auto-scroll': 'स्वतः स्क्रोल',
     'Download': 'डाउनलोड',
     'Delete download': 'डाउनलोड हटाउनुहोस्',
     'Quran audio': 'कुरान अडियो',
@@ -8044,6 +8154,8 @@ const Map<String, Map<String, String>> kMore = <String, Map<String, String>>{
     'Your account and data are permanently deleted after 30 days.\n\nIf you sign in again during that time, you\'ll be offered the option to restore your account.\n\nAfter 30 days there\'s no going back, and your data can\'t be recovered.': 'तपाईंको खाता र डेटा 30 दिनपछि सधैंका लागि मेटिन्छ।\n\nत्यो अवधिभित्र फेरि साइन इन गर्नुभयो भने खाता पुनर्स्थापना गर्ने विकल्प पाउनुहुनेछ।\n\n30 दिनपछि फर्कने बाटो छैन, र डेटा फेरि पाइँदैन।',
   },
   'my': <String, String>{
+    'Fullscreen': 'မျက်နှာပြင်အပြည့်',
+    'Auto-scroll': 'အလိုအလျောက် လှိမ့်',
     'Download': 'ဒေါင်းလုဒ်',
     'Delete download': 'ဒေါင်းလုဒ်ကို ဖျက်ပါ',
     'Quran audio': 'ကုရ်အာန် အသံ',
@@ -8190,6 +8302,8 @@ const Map<String, Map<String, String>> kMore = <String, Map<String, String>>{
     'Your account and data are permanently deleted after 30 days.\n\nIf you sign in again during that time, you\'ll be offered the option to restore your account.\n\nAfter 30 days there\'s no going back, and your data can\'t be recovered.': 'သင့်အကောင့်နှင့် ဒေတာကို ရက် 30 ကြာလျှင် အပြီးအပိုင် ဖျက်သည်။\n\nထိုကာလအတွင်း ထပ်ဝင်ရောက်ပါက အကောင့် ပြန်လည်ရယူရန် ရွေးချယ်ခွင့် ရမည်။\n\nရက် 30 ကျော်လျှင် ပြန်လာရန် မရှိတော့ပါ၊ ဒေတာကိုလည်း ပြန်မရနိုင်ပါ။',
   },
   'or': <String, String>{
+    'Fullscreen': 'ପୂର୍ଣ୍ଣ ସ୍କ୍ରିନ',
+    'Auto-scroll': 'ସ୍ୱୟଂ ସ୍କ୍ରୋଲ',
     'Download': 'ଡାଉନଲୋଡ୍',
     'Delete download': 'ଡାଉନଲୋଡ୍ ବିଲୋପ କରନ୍ତୁ',
     'Quran audio': 'କୁରଆନ ଅଡିଓ',
@@ -8336,6 +8450,8 @@ const Map<String, Map<String, String>> kMore = <String, Map<String, String>>{
     'Your account and data are permanently deleted after 30 days.\n\nIf you sign in again during that time, you\'ll be offered the option to restore your account.\n\nAfter 30 days there\'s no going back, and your data can\'t be recovered.': 'ଆପଣଙ୍କ ଖାତା ଓ ଡାଟା 30 ଦିନ ପରେ ସ୍ଥାୟୀ ଭାବେ ଡିଲିଟ ହୁଏ।\n\nସେହି ସମୟ ମଧ୍ୟରେ ପୁଣି ସାଇନ ଇନ କଲେ ଖାତା ପୁନଃସ୍ଥାପନ କରିବାର ସୁଯୋଗ ମିଳିବ।\n\n30 ଦିନ ପରେ ଫେରିବାର ବାଟ ନାହିଁ, ଓ ଡାଟା ପୁଣି ମିଳିବ ନାହିଁ।',
   },
   'ml': <String, String>{
+    'Fullscreen': 'പൂർണ സ്ക്രീൻ',
+    'Auto-scroll': 'യാന്ത്രിക സ്ക്രോൾ',
     'Download': 'ഡൗൺലോഡ്',
     'Delete download': 'ഡൗൺലോഡ് നീക്കം ചെയ്യുക',
     'Quran audio': 'ഖുർആൻ ഓഡിയോ',
@@ -8482,6 +8598,8 @@ const Map<String, Map<String, String>> kMore = <String, Map<String, String>>{
     'Your account and data are permanently deleted after 30 days.\n\nIf you sign in again during that time, you\'ll be offered the option to restore your account.\n\nAfter 30 days there\'s no going back, and your data can\'t be recovered.': 'നിങ്ങളുടെ അക്കൗണ്ടും ഡാറ്റയും 30 ദിവസത്തിന് ശേഷം സ്ഥിരമായി ഇല്ലാതാകും.\n\nആ കാലയളവിൽ വീണ്ടും സൈൻ ഇൻ ചെയ്താൽ അക്കൗണ്ട് പുനഃസ്ഥാപിക്കാനുള്ള ഓപ്ഷൻ ലഭിക്കും.\n\n30 ദിവസത്തിന് ശേഷം തിരിച്ചുവരാനുള്ള വഴിയില്ല, ഡാറ്റ വീണ്ടെടുക്കാനും ആവില്ല.',
   },
   'pa': <String, String>{
+    'Fullscreen': 'ਪੂਰੀ ਸਕਰੀਨ',
+    'Auto-scroll': 'ਆਟੋ ਸਕ੍ਰੋਲ',
     'Download': 'ਡਾਊਨਲੋਡ',
     'Delete download': 'ਡਾਊਨਲੋਡ ਹਟਾਓ',
     'Quran audio': 'ਕ਼ੁਰਆਨ ਆਡੀਓ',
@@ -8628,6 +8746,8 @@ const Map<String, Map<String, String>> kMore = <String, Map<String, String>>{
     'Your account and data are permanently deleted after 30 days.\n\nIf you sign in again during that time, you\'ll be offered the option to restore your account.\n\nAfter 30 days there\'s no going back, and your data can\'t be recovered.': 'ਤੁਹਾਡਾ ਖਾਤਾ ਅਤੇ ਡੇਟਾ 30 ਦਿਨਾਂ ਬਾਅਦ ਪੱਕੇ ਤੌਰ ਤੇ ਮਿਟ ਜਾਂਦੇ ਹਨ।\n\nਜੇ ਉਸ ਸਮੇਂ ਦੌਰਾਨ ਦੁਬਾਰਾ ਸਾਈਨ ਇਨ ਕਰੋ ਤਾਂ ਖਾਤਾ ਬਹਾਲ ਕਰਨ ਦਾ ਵਿਕਲਪ ਮਿਲੇਗਾ।\n\n30 ਦਿਨਾਂ ਬਾਅਦ ਵਾਪਸ ਆਉਣ ਦਾ ਕੋਈ ਰਾਹ ਨਹੀਂ, ਅਤੇ ਡੇਟਾ ਮੁੜ ਨਹੀਂ ਮਿਲ ਸਕਦਾ।',
   },
   'gu': <String, String>{
+    'Fullscreen': 'પૂરી સ્ક્રીન',
+    'Auto-scroll': 'સ્વયં સ્ક્રોલ',
     'Download': 'ડાઉનલોડ',
     'Delete download': 'ડાઉનલોડ કાઢી નાખો',
     'Quran audio': 'કુરાન ઓડિયો',
@@ -8774,6 +8894,8 @@ const Map<String, Map<String, String>> kMore = <String, Map<String, String>>{
     'Your account and data are permanently deleted after 30 days.\n\nIf you sign in again during that time, you\'ll be offered the option to restore your account.\n\nAfter 30 days there\'s no going back, and your data can\'t be recovered.': 'તમારું ખાતું અને ડેટા 30 દિવસ પછી કાયમ માટે ડિલીટ થાય છે.\n\nજો એ સમયમાં ફરી સાઇન ઇન કરો તો ખાતું પાછું લાવવાનો વિકલ્પ મળશે.\n\n30 દિવસ પછી પાછા ફરવાનો રસ્તો નથી, અને ડેટા પાછો મળી શકતો નથી.',
   },
   'kn': <String, String>{
+    'Fullscreen': 'ಪೂರ್ಣ ಪರದೆ',
+    'Auto-scroll': 'ಸ್ವಯಂ ಸ್ಕ್ರಾಲ್',
     'Download': 'ಡೌನ್‌ಲೋಡ್',
     'Delete download': 'ಡೌನ್‌ಲೋಡ್ ಅಳಿಸಿ',
     'Quran audio': 'ಖುರಾನ್ ಆಡಿಯೊ',
@@ -8920,6 +9042,8 @@ const Map<String, Map<String, String>> kMore = <String, Map<String, String>>{
     'Your account and data are permanently deleted after 30 days.\n\nIf you sign in again during that time, you\'ll be offered the option to restore your account.\n\nAfter 30 days there\'s no going back, and your data can\'t be recovered.': 'ನಿಮ್ಮ ಖಾತೆ ಮತ್ತು ಡೇಟಾ 30 ದಿನಗಳ ನಂತರ ಶಾಶ್ವತವಾಗಿ ಅಳಿಸಲಾಗುತ್ತದೆ.\n\nಆ ಅವಧಿಯಲ್ಲಿ ಮತ್ತೆ ಸೈನ್ ಇನ್ ಮಾಡಿದರೆ, ಖಾತೆ ಮರುಸ್ಥಾಪಿಸುವ ಆಯ್ಕೆ ಸಿಗುತ್ತದೆ.\n\n30 ದಿನಗಳ ನಂತರ ಹಿಂತಿರುಗುವ ದಾರಿ ಇಲ್ಲ, ಮತ್ತು ಡೇಟಾ ಮರಳಿ ಪಡೆಯಲಾಗದು.',
   },
   'ur': <String, String>{
+    'Fullscreen': 'پوری اسکرین',
+    'Auto-scroll': 'خودکار اسکرول',
     'Download': 'ڈاؤن لوڈ',
     'Delete download': 'ڈاؤن لوڈ حذف کریں',
     'Quran audio': 'قرآن آڈیو',
@@ -9066,6 +9190,8 @@ const Map<String, Map<String, String>> kMore = <String, Map<String, String>>{
     'Your account and data are permanently deleted after 30 days.\n\nIf you sign in again during that time, you\'ll be offered the option to restore your account.\n\nAfter 30 days there\'s no going back, and your data can\'t be recovered.': 'آپ کا اکاؤنٹ اور ڈیٹا 30 دن بعد مستقل طور پر حذف ہو جاتا ہے۔\n\nاگر آپ اس عرصے میں دوبارہ سائن ان کریں تو آپ کو اپنا اکاؤنٹ بحال کرنے کا اختیار دیا جائے گا۔\n\n30 دن کے بعد واپسی نہیں ہوگی اور آپ کا ڈیٹا بحال نہیں کیا جا سکے گا۔',
   },
   'id': <String, String>{
+    'Fullscreen': 'Layar penuh',
+    'Auto-scroll': 'Gulir otomatis',
     'Download': 'Unduh',
     'Delete download': 'Hapus unduhan',
     'Quran audio': 'Quran Audio',
@@ -9214,6 +9340,8 @@ const Map<String, Map<String, String>> kMore = <String, Map<String, String>>{
     'Your account and data are permanently deleted after 30 days.\n\nIf you sign in again during that time, you\'ll be offered the option to restore your account.\n\nAfter 30 days there\'s no going back, and your data can\'t be recovered.': 'Akun dan data Anda dihapus permanen setelah 30 hari.\n\nJika Anda masuk lagi selama masa itu, Anda akan ditawari pilihan untuk memulihkan akun.\n\nSetelah 30 hari tidak ada jalan kembali, dan data Anda tidak bisa dipulihkan.',
   },
   'fr': <String, String>{
+    'Fullscreen': 'Plein écran',
+    'Auto-scroll': 'Défilement auto',
     'Download': 'Télécharger',
     'Delete download': 'Supprimer le téléchargement',
     'Quran audio': 'Coran Audio',
@@ -9362,6 +9490,8 @@ const Map<String, Map<String, String>> kMore = <String, Map<String, String>>{
     'Your account and data are permanently deleted after 30 days.\n\nIf you sign in again during that time, you\'ll be offered the option to restore your account.\n\nAfter 30 days there\'s no going back, and your data can\'t be recovered.': 'Votre compte et vos données sont définitivement supprimés après 30 jours.\n\nSi vous vous reconnectez pendant cette période, l\'option de restaurer votre compte vous sera proposée.\n\nAprès 30 jours, il n\'y a pas de retour possible et vos données ne peuvent pas être récupérées.',
   },
   'de': <String, String>{
+    'Fullscreen': 'Vollbild',
+    'Auto-scroll': 'Automatisch weiter',
     'Download': 'Herunterladen',
     'Delete download': 'Download löschen',
     'Quran audio': 'Koran Audio',
@@ -9506,6 +9636,8 @@ const Map<String, Map<String, String>> kMore = <String, Map<String, String>>{
     'Search for a language…': 'Sprache suchen…',
   },
   'bn': <String, String>{
+    'Fullscreen': 'ফুলস্ক্রিন',
+    'Auto-scroll': 'স্বয়ংক্রিয় স্ক্রল',
     'Download': 'ডাউনলোড',
     'Delete download': 'ডাউনলোড মুছুন',
     'Quran audio': 'কুরআন অডিও',
@@ -9650,6 +9782,8 @@ const Map<String, Map<String, String>> kMore = <String, Map<String, String>>{
     'Search for a language…': 'ভাষা খুঁজুন…',
   },
   'ru': <String, String>{
+    'Fullscreen': 'Полный экран',
+    'Auto-scroll': 'Автопрокрутка',
     'Download': 'Скачать',
     'Delete download': 'Удалить загрузку',
     'Quran audio': 'Коран Аудио',
@@ -9794,6 +9928,8 @@ const Map<String, Map<String, String>> kMore = <String, Map<String, String>>{
     'Search for a language…': 'Поиск языка…',
   },
   'es': <String, String>{
+    'Fullscreen': 'Pantalla completa',
+    'Auto-scroll': 'Desplazamiento automático',
     'Download': 'Descargar',
     'Delete download': 'Eliminar descarga',
     'Quran audio': 'Corán Audio',
@@ -9938,6 +10074,8 @@ const Map<String, Map<String, String>> kMore = <String, Map<String, String>>{
     'Search for a language…': 'Buscar un idioma…',
   },
   'fa': <String, String>{
+    'Fullscreen': 'تمام‌صفحه',
+    'Auto-scroll': 'پیمایش خودکار',
     'Download': 'دانلود',
     'Delete download': 'حذف دانلود',
     'Quran audio': 'قرآن صوتی',
@@ -10082,6 +10220,8 @@ const Map<String, Map<String, String>> kMore = <String, Map<String, String>>{
     'Search for a language…': 'جستجوی زبان…',
   },
   'ms': <String, String>{
+    'Fullscreen': 'Skrin penuh',
+    'Auto-scroll': 'Tatal automatik',
     'Download': 'Muat turun',
     'Delete download': 'Padam muat turun',
     'Quran audio': 'Quran Audio',
@@ -10226,6 +10366,8 @@ const Map<String, Map<String, String>> kMore = <String, Map<String, String>>{
     'Search for a language…': 'Cari bahasa…',
   },
   'sw': <String, String>{
+    'Fullscreen': 'Skrini nzima',
+    'Auto-scroll': 'Skrola kiotomatiki',
     'Download': 'Pakua',
     'Delete download': 'Futa upakuaji',
     'Quran audio': 'Qurani Sauti',
@@ -10370,6 +10512,8 @@ const Map<String, Map<String, String>> kMore = <String, Map<String, String>>{
     'Search for a language…': 'Tafuta lugha…',
   },
   'ha': <String, String>{
+    'Fullscreen': 'Cikakken allo',
+    'Auto-scroll': 'Gungurawa ta atomatik',
     'Download': 'Zazzage',
     'Delete download': 'Share zazzagewar',
     'Quran audio': 'Alƙur\'ani Sauti',
@@ -10514,6 +10658,8 @@ const Map<String, Map<String, String>> kMore = <String, Map<String, String>>{
     'Search for a language…': 'Nemo harshe…',
   },
   'pt': <String, String>{
+    'Fullscreen': 'Tela cheia',
+    'Auto-scroll': 'Rolagem automática',
     'Download': 'Baixar',
     'Delete download': 'Excluir download',
     'Quran audio': 'Alcorão Áudio',
@@ -10658,6 +10804,8 @@ const Map<String, Map<String, String>> kMore = <String, Map<String, String>>{
     'Search for a language…': 'Procurar um idioma…',
   },
   'zh': <String, String>{
+    'Fullscreen': '全屏',
+    'Auto-scroll': '自动滚动',
     'Download': '下载',
     'Delete download': '删除下载',
     'Quran audio': '古兰经 音频',
@@ -10802,6 +10950,8 @@ const Map<String, Map<String, String>> kMore = <String, Map<String, String>>{
     'Search for a language…': '搜索语言…',
   },
   'hi': <String, String>{
+    'Fullscreen': 'पूर्ण स्क्रीन',
+    'Auto-scroll': 'स्वतः स्क्रॉल',
     'Download': 'डाउनलोड',
     'Delete download': 'डाउनलोड हटाएं',
     'Quran audio': 'क़ुरआन ऑडियो',
@@ -10946,6 +11096,8 @@ const Map<String, Map<String, String>> kMore = <String, Map<String, String>>{
     'Search for a language…': 'भाषा खोजें…',
   },
   'az': <String, String>{
+    'Fullscreen': 'Tam ekran',
+    'Auto-scroll': 'Avtomatik sürüşdürmə',
     'Download': 'Yüklə',
     'Delete download': 'Yükləməni sil',
     'Quran audio': 'Quran Səs',
@@ -11090,6 +11242,8 @@ const Map<String, Map<String, String>> kMore = <String, Map<String, String>>{
     'Search for a language…': 'Dil axtarın…',
   },
   'uz': <String, String>{
+    'Fullscreen': 'Toʻliq ekran',
+    'Auto-scroll': 'Avtomatik aylantirish',
     'Download': 'Yuklab olish',
     'Delete download': 'Yuklab olishni oʻchirish',
     'Quran audio': 'Qur\'on Audio',
@@ -11234,6 +11388,8 @@ const Map<String, Map<String, String>> kMore = <String, Map<String, String>>{
     'Search for a language…': 'Til qidirish…',
   },
   'so': <String, String>{
+    'Fullscreen': 'Shaashad buuxda',
+    'Auto-scroll': 'Isku rogid toos ah',
     'Download': 'Soo deji',
     'Delete download': 'Tirtir soo dejinta',
     'Quran audio': 'Qur\'aan Cod',
@@ -11378,6 +11534,8 @@ const Map<String, Map<String, String>> kMore = <String, Map<String, String>>{
     'Search for a language…': 'Raadi luqad…',
   },
   'ps': <String, String>{
+    'Fullscreen': 'بشپړه پرده',
+    'Auto-scroll': 'اتوماتیک سکرول',
     'Download': 'ډاونلوډ',
     'Delete download': 'ډاونلوډ حذف کړئ',
     'Quran audio': 'قرآن غږیز',
@@ -11522,6 +11680,8 @@ const Map<String, Map<String, String>> kMore = <String, Map<String, String>>{
     'Search for a language…': 'ژبه ولټوئ…',
   },
   'ckb': <String, String>{
+    'Fullscreen': 'پڕ بە شاشە',
+    'Auto-scroll': 'خۆکار خلیسکان',
     'Download': 'داگرتن',
     'Delete download': 'سڕینەوەی داگرتن',
     'Quran audio': 'قورئان دەنگ',
@@ -11666,6 +11826,8 @@ const Map<String, Map<String, String>> kMore = <String, Map<String, String>>{
     'Search for a language…': 'زمان بگەڕێ…',
   },
   'sd': <String, String>{
+    'Fullscreen': 'پوري اسڪرين',
+    'Auto-scroll': 'خودڪار اسڪرول',
     'Download': 'ڊائون لوڊ',
     'Delete download': 'ڊائون لوڊ ڊاهيو',
     'Quran audio': 'قرآن آڊيو',
@@ -11810,6 +11972,8 @@ const Map<String, Map<String, String>> kMore = <String, Map<String, String>>{
     'Search for a language…': 'ٻولي ڳوليو…',
   },
   'ug': <String, String>{
+    'Fullscreen': 'تولۇق ئېكران',
+    'Auto-scroll': 'ئاپتوماتىك سىيرىش',
     'Download': 'چۈشۈرۈش',
     'Delete download': 'چۈشۈرۈشنى ئۆچۈرۈش',
     'Quran audio': 'قۇرئان ئاۋاز',
@@ -11954,6 +12118,8 @@ const Map<String, Map<String, String>> kMore = <String, Map<String, String>>{
     'Search for a language…': 'تىل ئىزدەڭ…',
   },
   'it': <String, String>{
+    'Fullscreen': 'Schermo intero',
+    'Auto-scroll': 'Scorrimento automatico',
     'Download': 'Scarica',
     'Delete download': 'Elimina download',
     'Quran audio': 'Corano Audio',
@@ -12100,6 +12266,8 @@ const Map<String, Map<String, String>> kMore = <String, Map<String, String>>{
     'Your account and data are permanently deleted after 30 days.\n\nIf you sign in again during that time, you\'ll be offered the option to restore your account.\n\nAfter 30 days there\'s no going back, and your data can\'t be recovered.': 'Il tuo account e i tuoi dati vengono eliminati definitivamente dopo 30 giorni.\n\nSe accedi di nuovo in quel periodo, ti verrà offerta l\'opzione di ripristinare l\'account.\n\nDopo 30 giorni non si torna indietro e i tuoi dati non possono essere recuperati.',
   },
   'nl': <String, String>{
+    'Fullscreen': 'Volledig scherm',
+    'Auto-scroll': 'Automatisch scrollen',
     'Download': 'Downloaden',
     'Delete download': 'Download verwijderen',
     'Quran audio': 'Koran Audio',
@@ -12246,6 +12414,8 @@ const Map<String, Map<String, String>> kMore = <String, Map<String, String>>{
     'Your account and data are permanently deleted after 30 days.\n\nIf you sign in again during that time, you\'ll be offered the option to restore your account.\n\nAfter 30 days there\'s no going back, and your data can\'t be recovered.': 'Je account en gegevens worden na 30 dagen definitief verwijderd.\n\nAls je in die periode opnieuw inlogt, krijg je de optie om je account te herstellen.\n\nNa 30 dagen is er geen weg terug en kunnen je gegevens niet worden hersteld.',
   },
   'sv': <String, String>{
+    'Fullscreen': 'Helskärm',
+    'Auto-scroll': 'Automatisk bläddring',
     'Download': 'Ladda ner',
     'Delete download': 'Ta bort nedladdning',
     'Quran audio': 'Koranen Ljud',
@@ -12392,6 +12562,8 @@ const Map<String, Map<String, String>> kMore = <String, Map<String, String>>{
     'Your account and data are permanently deleted after 30 days.\n\nIf you sign in again during that time, you\'ll be offered the option to restore your account.\n\nAfter 30 days there\'s no going back, and your data can\'t be recovered.': 'Ditt konto och dina uppgifter raderas permanent efter 30 dagar.\n\nOm du loggar in igen under den tiden får du möjlighet att återställa kontot.\n\nEfter 30 dagar finns ingen väg tillbaka och dina uppgifter kan inte återställas.',
   },
   'pl': <String, String>{
+    'Fullscreen': 'Pełny ekran',
+    'Auto-scroll': 'Automatyczne przewijanie',
     'Download': 'Pobierz',
     'Delete download': 'Usuń pobieranie',
     'Quran audio': 'Koran Audio',
@@ -12538,6 +12710,8 @@ const Map<String, Map<String, String>> kMore = <String, Map<String, String>>{
     'Your account and data are permanently deleted after 30 days.\n\nIf you sign in again during that time, you\'ll be offered the option to restore your account.\n\nAfter 30 days there\'s no going back, and your data can\'t be recovered.': 'Twoje konto i dane zostaną trwale usunięte po 30 dniach.\n\nJeśli zalogujesz się ponownie w tym czasie, otrzymasz możliwość przywrócenia konta.\n\nPo 30 dniach nie ma odwrotu, a twoich danych nie można odzyskać.',
   },
   'cs': <String, String>{
+    'Fullscreen': 'Celá obrazovka',
+    'Auto-scroll': 'Automatické posouvání',
     'Download': 'Stáhnout',
     'Delete download': 'Smazat stažení',
     'Quran audio': 'Korán Zvuk',
@@ -12684,6 +12858,8 @@ const Map<String, Map<String, String>> kMore = <String, Map<String, String>>{
     'Your account and data are permanently deleted after 30 days.\n\nIf you sign in again during that time, you\'ll be offered the option to restore your account.\n\nAfter 30 days there\'s no going back, and your data can\'t be recovered.': 'Tvůj účet a data budou trvale smazány po 30 dnech.\n\nPokud se během té doby znovu přihlásíš, nabídneme ti obnovení účtu.\n\nPo 30 dnech není cesty zpět a tvá data nelze obnovit.',
   },
   'sk': <String, String>{
+    'Fullscreen': 'Celá obrazovka',
+    'Auto-scroll': 'Automatické posúvanie',
     'Download': 'Stiahnuť',
     'Delete download': 'Odstrániť stiahnutie',
     'Quran audio': 'Korán Zvuk',
@@ -12830,6 +13006,8 @@ const Map<String, Map<String, String>> kMore = <String, Map<String, String>>{
     'Your account and data are permanently deleted after 30 days.\n\nIf you sign in again during that time, you\'ll be offered the option to restore your account.\n\nAfter 30 days there\'s no going back, and your data can\'t be recovered.': 'Tvoj účet a údaje budú trvalo zmazané po 30 dňoch.\n\nAk sa počas toho obdobia znova prihlásiš, ponúkneme ti obnovenie účtu.\n\nPo 30 dňoch niet cesty späť a tvoje údaje sa nedajú obnoviť.',
   },
   'hu': <String, String>{
+    'Fullscreen': 'Teljes képernyő',
+    'Auto-scroll': 'Automatikus görgetés',
     'Download': 'Letöltés',
     'Delete download': 'Letöltés törlése',
     'Quran audio': 'Korán Hang',
@@ -12976,6 +13154,8 @@ const Map<String, Map<String, String>> kMore = <String, Map<String, String>>{
     'Your account and data are permanently deleted after 30 days.\n\nIf you sign in again during that time, you\'ll be offered the option to restore your account.\n\nAfter 30 days there\'s no going back, and your data can\'t be recovered.': 'A fiókod és az adataid 30 nap után véglegesen törlődnek.\n\nHa ez idő alatt újra bejelentkezel, felajánljuk a fiók visszaállítását.\n\n30 nap után nincs visszaút, és az adataid nem állíthatók vissza.',
   },
   'ro': <String, String>{
+    'Fullscreen': 'Ecran complet',
+    'Auto-scroll': 'Derulare automată',
     'Download': 'Descarcă',
     'Delete download': 'Șterge descărcarea',
     'Quran audio': 'Coran Audio',
@@ -13122,6 +13302,8 @@ const Map<String, Map<String, String>> kMore = <String, Map<String, String>>{
     'Your account and data are permanently deleted after 30 days.\n\nIf you sign in again during that time, you\'ll be offered the option to restore your account.\n\nAfter 30 days there\'s no going back, and your data can\'t be recovered.': 'Contul și datele tale sunt șterse definitiv după 30 de zile.\n\nDacă te autentifici din nou în acest interval, ți se va oferi opțiunea de a restabili contul.\n\nDupă 30 de zile nu mai există cale de întoarcere, iar datele tale nu pot fi recuperate.',
   },
   'el': <String, String>{
+    'Fullscreen': 'Πλήρης οθόνη',
+    'Auto-scroll': 'Αυτόματη κύλιση',
     'Download': 'Λήψη',
     'Delete download': 'Διαγραφή λήψης',
     'Quran audio': 'Κοράνι Ήχος',
@@ -13268,6 +13450,8 @@ const Map<String, Map<String, String>> kMore = <String, Map<String, String>>{
     'Your account and data are permanently deleted after 30 days.\n\nIf you sign in again during that time, you\'ll be offered the option to restore your account.\n\nAfter 30 days there\'s no going back, and your data can\'t be recovered.': 'Ο λογαριασμός και τα δεδομένα σου διαγράφονται οριστικά μετά από 30 ημέρες.\n\nΑν συνδεθείς ξανά σε αυτό το διάστημα, θα σου προσφερθεί η επιλογή επαναφοράς του λογαριασμού.\n\nΜετά από 30 ημέρες δεν υπάρχει επιστροφή και τα δεδομένα σου δεν ανακτώνται.',
   },
   'uk': <String, String>{
+    'Fullscreen': 'Повний екран',
+    'Auto-scroll': 'Автопрокручування',
     'Download': 'Завантажити',
     'Delete download': 'Видалити завантаження',
     'Quran audio': 'Коран Аудіо',
@@ -13414,6 +13598,8 @@ const Map<String, Map<String, String>> kMore = <String, Map<String, String>>{
     'Your account and data are permanently deleted after 30 days.\n\nIf you sign in again during that time, you\'ll be offered the option to restore your account.\n\nAfter 30 days there\'s no going back, and your data can\'t be recovered.': 'Твій акаунт і дані остаточно видаляються через 30 днів.\n\nЯкщо увійдеш знову протягом цього часу, тобі запропонують відновити акаунт.\n\nПісля 30 днів шляху назад немає, і твої дані не відновити.',
   },
   'ta': <String, String>{
+    'Fullscreen': 'முழுத்திரை',
+    'Auto-scroll': 'தானியங்கி உருளல்',
     'Download': 'பதிவிறக்கு',
     'Delete download': 'பதிவிறக்கத்தை நீக்கு',
     'Quran audio': 'குர்ஆன் ஒலி',
@@ -13560,6 +13746,8 @@ const Map<String, Map<String, String>> kMore = <String, Map<String, String>>{
     'Your account and data are permanently deleted after 30 days.\n\nIf you sign in again during that time, you\'ll be offered the option to restore your account.\n\nAfter 30 days there\'s no going back, and your data can\'t be recovered.': 'உங்கள் கணக்கும் தரவும் 30 நாட்களுக்குப் பிறகு நிரந்தரமாக நீக்கப்படும்.\n\nஇந்தக் காலத்தில் மீண்டும் உள்நுழைந்தால், கணக்கை மீட்டெடுக்கும் வாய்ப்பு வழங்கப்படும்.\n\n30 நாட்களுக்குப் பிறகு திரும்ப வழி இல்லை, உங்கள் தரவை மீட்டெடுக்க முடியாது.',
   },
   'te': <String, String>{
+    'Fullscreen': 'పూర్తి స్క్రీన్',
+    'Auto-scroll': 'స్వయంచాలక స్క్రోల్',
     'Download': 'డౌన్‌లోడ్',
     'Delete download': 'డౌన్‌లోడ్‌ను తొలగించు',
     'Quran audio': 'ఖురాన్ ఆడియో',
@@ -13706,6 +13894,8 @@ const Map<String, Map<String, String>> kMore = <String, Map<String, String>>{
     'Your account and data are permanently deleted after 30 days.\n\nIf you sign in again during that time, you\'ll be offered the option to restore your account.\n\nAfter 30 days there\'s no going back, and your data can\'t be recovered.': 'మీ ఖాతా, డేటా 30 రోజుల తర్వాత శాశ్వతంగా తొలగించబడతాయి.\n\nఈ కాలంలో మళ్లీ సైన్ ఇన్ చేస్తే, ఖాతా పునరుద్ధరణ ఎంపిక ఇవ్వబడుతుంది.\n\n30 రోజుల తర్వాత తిరోగమనం లేదు, మీ డేటా పునరుద్ధరించలేము.',
   },
   'mr': <String, String>{
+    'Fullscreen': 'पूर्ण स्क्रीन',
+    'Auto-scroll': 'स्वयंचलित स्क्रोल',
     'Download': 'डाउनलोड',
     'Delete download': 'डाउनलोड हटवा',
     'Quran audio': 'कुरआन ऑडिओ',
@@ -13852,6 +14042,8 @@ const Map<String, Map<String, String>> kMore = <String, Map<String, String>>{
     'Your account and data are permanently deleted after 30 days.\n\nIf you sign in again during that time, you\'ll be offered the option to restore your account.\n\nAfter 30 days there\'s no going back, and your data can\'t be recovered.': 'तुमचे खाते आणि माहिती 30 दिवसांनंतर कायमची हटवली जाईल.\n\nया काळात पुन्हा साइन इन केल्यास खाते पुनर्संचयित करण्याचा पर्याय दिला जाईल.\n\n30 दिवसांनंतर परत जाण्याचा मार्ग नाही आणि तुमची माहिती पुनर्प्राप्त करता येत नाही.',
   },
   'vi': <String, String>{
+    'Fullscreen': 'Toàn màn hình',
+    'Auto-scroll': 'Tự động cuộn',
     'Download': 'Tải xuống',
     'Delete download': 'Xóa bản tải xuống',
     'Quran audio': 'Quran Âm thanh',
@@ -13998,6 +14190,8 @@ const Map<String, Map<String, String>> kMore = <String, Map<String, String>>{
     'Your account and data are permanently deleted after 30 days.\n\nIf you sign in again during that time, you\'ll be offered the option to restore your account.\n\nAfter 30 days there\'s no going back, and your data can\'t be recovered.': 'Tài khoản và dữ liệu của bạn sẽ bị xóa vĩnh viễn sau 30 ngày.\n\nNếu bạn đăng nhập lại trong thời gian đó, bạn sẽ được lựa chọn khôi phục tài khoản.\n\nSau 30 ngày không thể quay lại, và dữ liệu của bạn không thể phục hồi.',
   },
   'ja': <String, String>{
+    'Fullscreen': '全画面',
+    'Auto-scroll': '自動スクロール',
     'Download': 'ダウンロード',
     'Delete download': 'ダウンロードを削除',
     'Quran audio': 'クルアーン オーディオ',
@@ -14144,6 +14338,8 @@ const Map<String, Map<String, String>> kMore = <String, Map<String, String>>{
     'Your account and data are permanently deleted after 30 days.\n\nIf you sign in again during that time, you\'ll be offered the option to restore your account.\n\nAfter 30 days there\'s no going back, and your data can\'t be recovered.': 'アカウントとデータは 30 日後に完全に削除されます。\n\nその間に再度サインインすると、アカウントを復元する選択肢が表示されます。\n\n30 日を過ぎると元に戻せず、データは復元できません。',
   },
   'ko': <String, String>{
+    'Fullscreen': '전체 화면',
+    'Auto-scroll': '자동 스크롤',
     'Download': '다운로드',
     'Delete download': '다운로드 삭제',
     'Quran audio': '꾸란 오디오',
@@ -14290,6 +14486,8 @@ const Map<String, Map<String, String>> kMore = <String, Map<String, String>>{
     'Your account and data are permanently deleted after 30 days.\n\nIf you sign in again during that time, you\'ll be offered the option to restore your account.\n\nAfter 30 days there\'s no going back, and your data can\'t be recovered.': '계정과 데이터는 30일 후 영구 삭제됩니다.\n\n그 기간에 다시 로그인하면 계정을 복구할 수 있는 선택지가 나옵니다.\n\n30일이 지나면 되돌릴 수 없고 데이터도 복구할 수 없습니다.',
   },
   'th': <String, String>{
+    'Fullscreen': 'เต็มหน้าจอ',
+    'Auto-scroll': 'เลื่อนอัตโนมัติ',
     'Download': 'ดาวน์โหลด',
     'Delete download': 'ลบไฟล์ดาวน์โหลด',
     'Quran audio': 'อัลกุรอาน เสียง',

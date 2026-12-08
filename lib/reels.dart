@@ -75,7 +75,42 @@ class ReelsPage extends StatefulWidget {
   State<ReelsPage> createState() => _ReelsPageState();
 }
 
+/// True while the reels are zoomed to the whole screen: the shell hides its
+/// bottom bar and the reel hides its own controls until the X is tapped.
+final ValueNotifier<bool> reelsImmersive = ValueNotifier<bool>(false);
+
 class _ReelsPageState extends State<ReelsPage> {
+  bool _immersive = false;
+  bool _autoNext = false;
+  bool _advancing = false;
+
+  void _setImmersive(bool v) {
+    setState(() => _immersive = v);
+    reelsImmersive.value = v;
+  }
+
+  /// The clip reached its end: move on by itself when التمرير التلقائي is on.
+  void _autoTick() {
+    if (!_autoNext || _advancing) return;
+    final c = _vc;
+    if (c == null || !c.value.isInitialized) return;
+    final d = c.value.duration;
+    if (d == Duration.zero) return;
+    if (c.value.position < d - const Duration(milliseconds: 220)) return;
+    final next = _index + 1;
+    if (next >= _queue.length) {
+      _extend();
+      return;
+    }
+    _advancing = true;
+    if (_pc.hasClients) {
+      _pc.animateToPage(next, duration: const Duration(milliseconds: 320), curve: Curves.easeOut);
+    } else {
+      _open(next);
+    }
+    Future<void>.delayed(const Duration(milliseconds: 700), () => _advancing = false);
+  }
+
   final _pc = PageController();
   final _rnd = Random();
   VideoPlayerController? _vc;
@@ -219,6 +254,8 @@ class _ReelsPageState extends State<ReelsPage> {
 
   @override
   void dispose() {
+    reelsImmersive.value = false;
+    _vc?.removeListener(_autoTick);
     widget.refreshSignal?.removeListener(_onRefreshSignal);
     for (final c in _ready.values) {
       c.dispose();
@@ -413,7 +450,9 @@ class _ReelsPageState extends State<ReelsPage> {
     _skipped = 0;
     final old = _vc;
     if (!identical(old, c)) {
+      old?.removeListener(_autoTick);
       _vc = c;
+      c.addListener(_autoTick);
       if (old != null) {
         try {
           await old.pause();
@@ -626,6 +665,33 @@ class _ReelsPageState extends State<ReelsPage> {
           Container(width: 38, height: 4, decoration: BoxDecoration(color: Colors.white24, borderRadius: BorderRadius.circular(2))),
           const SizedBox(height: 12),
           ListTile(
+            leading: Icon(_immersive ? Icons.fullscreen_exit_rounded : Icons.fullscreen_rounded, color: Colors.white),
+            title: Text(t('تكبير الشاشة'), style: TextStyle(color: Colors.white, fontSize: 14, fontWeight: FontWeight.w700)),
+            onTap: () {
+              Navigator.pop(b);
+              _setImmersive(!_immersive);
+            },
+          ),
+          ListTile(
+            leading: Icon(_autoNext ? Icons.playlist_play_rounded : Icons.playlist_add_rounded, color: Colors.white),
+            title: Text(t('التمرير التلقائي'), style: TextStyle(color: Colors.white, fontSize: 14, fontWeight: FontWeight.w700)),
+            trailing: Switch(
+              value: _autoNext,
+              activeThumbColor: const Color(0xFFD8B26A),
+              onChanged: (v) {
+                setState(() => _autoNext = v);
+                SharedPreferences.getInstance().then((p) => p.setBool('reels_auto', v)).catchError((_) => false);
+                Navigator.pop(b);
+              },
+            ),
+            onTap: () {
+              final v = !_autoNext;
+              setState(() => _autoNext = v);
+              SharedPreferences.getInstance().then((p) => p.setBool('reels_auto', v)).catchError((_) => false);
+              Navigator.pop(b);
+            },
+          ),
+          ListTile(
             leading: const Icon(Icons.ios_share_rounded, color: Colors.white),
             title: Text(t('مشاركة'), style: TextStyle(color: Colors.white, fontSize: 14, fontWeight: FontWeight.w700)),
             onTap: () {
@@ -737,7 +803,7 @@ class _ReelsPageState extends State<ReelsPage> {
 }
 
 class _ReelView extends StatelessWidget {
-  const _ReelView({required this.reel, required this.controller, required this.muted, required this.onTap, required this.onMute, required this.onLongPress, required this.onRefresh, required this.onShare, required this.onLike, required this.onDoubleTap, required this.onSave, required this.liked, required this.saved, required this.flashHeart, required this.stalled});
+  const _ReelView({required this.reel, required this.controller, required this.muted, required this.onTap, required this.onMute, required this.onLongPress, required this.onRefresh, required this.onShare, required this.onLike, required this.onDoubleTap, required this.onSave, required this.liked, required this.saved, required this.flashHeart, required this.stalled, this.immersive = false, this.onExitImmersive});
   final Reel reel;
   final VideoPlayerController? controller;
   final bool muted;
@@ -746,6 +812,8 @@ class _ReelView extends StatelessWidget {
   final bool saved;
   final bool flashHeart;
   final bool stalled;
+  final bool immersive;
+  final VoidCallback? onExitImmersive;
 
   @override
   Widget build(BuildContext context) {
@@ -796,7 +864,7 @@ class _ReelView extends StatelessWidget {
               child: const Icon(Icons.play_arrow_rounded, size: 36, color: Colors.white),
             ),
           ),
-        if (ready)
+        if (ready && !immersive)
           Positioned(
             left: 10,
             bottom: 64,
@@ -816,12 +884,30 @@ class _ReelView extends StatelessWidget {
               ],
             ),
           ),
-        if (ready)
+        if (ready && !immersive)
           Positioned(
             left: 6,
             right: 6,
             bottom: 4,
             child: _ReelProgress(controller: c),
+          ),
+        if (immersive)
+          Positioned(
+            left: 12,
+            top: 10,
+            child: SafeArea(
+              child: GestureDetector(
+                onTap: onExitImmersive,
+                behavior: HitTestBehavior.opaque,
+                child: Container(
+                  width: 40,
+                  height: 40,
+                  alignment: Alignment.center,
+                  decoration: BoxDecoration(color: Colors.black.withValues(alpha: .38), shape: BoxShape.circle),
+                  child: const Icon(Icons.close_rounded, size: 24, color: Colors.white),
+                ),
+              ),
+            ),
           ),
       ]),
     );

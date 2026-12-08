@@ -48,7 +48,7 @@ String get userName => (prefs?.getString('name') ?? '').trim();
 
 /// The build this app is. A session signed in on an older build is dropped,
 /// so updating the app always lands on the sign-in page.
-const int kBuildCode = 2078;
+const int kBuildCode = 2079;
 // Web application OAuth client of project sakin-app-517017. Android's Google
 // sign-in (google_sign_in 7.x / Credential Manager) requires it as serverClientId.
 const String kWebClientId = '329144194054-n1v52j43ho4mvn19tjdb0u2sef9g44ov.apps.googleusercontent.com';
@@ -1459,7 +1459,11 @@ class _ShellState extends State<Shell> {
     ];
     return Scaffold(
       body: Material(color: Colors.transparent, child: SafeArea(bottom: false, child: IndexedStack(index: tab, children: pages))),
-      bottomNavigationBar: Column(mainAxisSize: MainAxisSize.min, children: [
+      bottomNavigationBar: ValueListenableBuilder<bool>(
+        valueListenable: reelsImmersive,
+        builder: (_, hidden, __) => hidden
+            ? const SizedBox.shrink()
+            : Column(mainAxisSize: MainAxisSize.min, children: [
         const MiniPlayer(),
         Container(
           decoration: BoxDecoration(
@@ -1470,7 +1474,7 @@ class _ShellState extends State<Shell> {
           child: SafeArea(
             top: false,
             child: SizedBox(
-              height: 66,
+              height: 54,
               child: Row(children: [
                 _navItem(p, 0, Icons.home_rounded, t('الرئيسية')),
                 _navItem(p, 1, Icons.menu_book_rounded, t('القرآن')),
@@ -1481,6 +1485,7 @@ class _ShellState extends State<Shell> {
           ),
         ),
       ]),
+      ),
     );
   }
 
@@ -1494,9 +1499,9 @@ class _ShellState extends State<Shell> {
             setState(() => tab = i);
           },
           child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
-            Icon(icon, size: 21, color: i == tab ? p.icon : p.dim),
-            const SizedBox(height: 4),
-            Text(label, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 10, color: i == tab ? p.icon : p.dim, fontWeight: i == tab ? FontWeight.w800 : FontWeight.w500)),
+            Icon(icon, size: 18, color: i == tab ? p.icon : p.dim),
+            const SizedBox(height: 2),
+            Text(label, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 9, color: i == tab ? p.icon : p.dim, fontWeight: i == tab ? FontWeight.w800 : FontWeight.w500)),
           ]),
         ),
       );
@@ -2906,7 +2911,7 @@ class _ProfilePageState extends State<ProfilePage> {
                 ]),
               ),
               const SizedBox(height: 18),
-              Center(child: Text((t('سكون') + ' · ' + t('الإصدار') + ' 1.0.78'), style: TextStyle(fontSize: 10, color: p.dim))),
+              Center(child: Text((t('سكون') + ' · ' + t('الإصدار') + ' 1.0.79'), style: TextStyle(fontSize: 10, color: p.dim))),
             ]),
           ),
         ),
@@ -3240,7 +3245,7 @@ class _SettingsPageState extends State<SettingsPage> {
         title: Text(t('عن التطبيق')),
         content: SingleChildScrollView(
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text((t('سكون') + ' · ' + t('الإصدار') + ' 1.0.78'), style: TextStyle(fontSize: 12.5, color: p.text)),
+            Text((t('سكون') + ' · ' + t('الإصدار') + ' 1.0.79'), style: TextStyle(fontSize: 12.5, color: p.text)),
             const SizedBox(height: 10),
             Text(t('التلاوات من mp3quran.net، والأذان من ويكيميديا كومنز وأرشيف الإنترنت، والابتهالات من أرشيف الإنترنت:'), style: TextStyle(fontSize: 11.5, color: p.text2)),
             const SizedBox(height: 8),
@@ -3322,7 +3327,7 @@ class _SettingsPageState extends State<SettingsPage> {
                     ListTile(
                       leading: Icon(Icons.info_outline_rounded, color: p.icon),
                       title: Text(t('عن التطبيق'), style: TextStyle(color: p.text, fontWeight: FontWeight.w700)),
-                      subtitle: Text((t('الإصدار') + ' 1.0.78'), style: TextStyle(color: p.text2, fontSize: 11.5)),
+                      subtitle: Text((t('الإصدار') + ' 1.0.79'), style: TextStyle(color: p.text2, fontSize: 11.5)),
                       trailing: Icon(Icons.chevron_left_rounded, color: p.text2),
                       onTap: about,
                     ),

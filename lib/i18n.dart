@@ -118,6 +118,8 @@ const Map<String, String> kEn = <String, String>{
   'ابحث عن قارئ': 'Search for a reciter',
   'القرآن': 'Quran',
   'تنزيل': 'Download',
+  'تكبير الشاشة': 'Fullscreen',
+  'التمرير التلقائي': 'Auto-scroll',
   'حذف التنزيل': 'Delete download',
   'الابتهالات': 'Supplications',
   'الأذان': 'Adhan',
