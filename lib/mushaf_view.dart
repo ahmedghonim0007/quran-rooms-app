@@ -366,7 +366,70 @@ class MushafLayout {
   /// hair of stretching, which is what keeps word spacing tight; a page of few
   /// lines therefore gets big script, and the leading is only what the larger
   /// type needs to fill the page.
+  /// Measuring a page is the expensive part of composing it: every word on it
+  /// is measured against the face before a single pixel is drawn. The result
+  /// only depends on the page and the box it is set in, so it is kept and
+  /// handed back when the same page comes round again, and the two neighbouring
+  /// pages are measured while the reader is idle so a turn does not pay for it
+  /// inside the swipe.
+  static final Map<String, MushafLayout> _pageCache = <String, MushafLayout>{};
+
+  static String _key(int page, double width, double height, int? slots) =>
+      '$page|${width.toStringAsFixed(1)}|${height.toStringAsFixed(1)}|'
+      '${slots ?? -1}';
+
+  /// Warms both neighbours of [page] once, after the current frame.
+  static void warmAfterFrame(
+    int page,
+    double width,
+    double height, {
+    int? slots,
+  }) {
+    if (_warmScheduled.contains(page)) return;
+    _warmScheduled.add(page);
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      for (final p in [page + 1, page - 1]) {
+        if (p < 1 || p > 611) continue;
+        final k = _key(p, width, height, slots);
+        if (_pageCache.containsKey(k)) continue;
+        // Idle work: it must never land inside a frame that is being drawn.
+        SchedulerBinding.instance.scheduleTask(() {
+          warm(p, width, height, slots: slots);
+        }, Priority.idle);
+      }
+    });
+  }
+
+  static final Set<int> _warmScheduled = <int>{};
+
+  /// Builds [page] ahead of the turn, if it is not already measured.
+  static void warm(int page, double width, double height, {int? slots}) {
+    if (page < 1 || page > 611) return;
+    final k = _key(page, width, height, slots);
+    if (_pageCache.containsKey(k)) return;
+    fromLines(page, width, height, slots: slots);
+  }
+
   static MushafLayout fromLines(
+    int page,
+    double width,
+    double height, {
+    int? slots,
+  }) {
+    final k = _key(page, width, height, slots);
+    final hit = _pageCache[k];
+    if (hit != null) return hit;
+    final made = _fromLines(page, width, height, slots: slots);
+    _pageCache[k] = made;
+    // Six pages of slack: the one being read, its two neighbours, and room to
+    // keep the last turn reversible.
+    while (_pageCache.length > 6) {
+      _pageCache.remove(_pageCache.keys.first);
+    }
+    return made;
+  }
+
+  static MushafLayout _fromLines(
     int page,
     double width,
     double height, {
@@ -978,7 +1041,9 @@ class _MushafPainter extends CustomPainter {
   /// ring on its two ends, and the line that walks under the ayah being
   /// recited, word by word, from its first word to its last.
   void _overlay(Canvas canvas) {
-    final at = playAt?.value ?? 0;
+    // Slightly behind the voice, never ahead of it: he reads a line that runs
+    // on before the reciter as wrong, and a hair of lag as natural.
+    final at = ((playAt?.value ?? 0) - 0.015).clamp(0.0, 1.0);
     if (range.isEmpty && (highlight == null || at <= 0)) return;
     final boxes = layout.boxes;
     if (range.isNotEmpty) {
@@ -1355,6 +1420,15 @@ class MushafSheet extends StatelessWidget {
                 final basmalaH = showBasmala ? lead : 0.0;
                 final textH = math.max(1.0, frame - lead);
                 final layout = MushafLayout.fromLines(
+                  page,
+                  box.maxWidth,
+                  textH,
+                  slots: math.max(1, slotCount - leadSlots),
+                );
+                // The neighbours are measured after this frame, while the
+                // reader is still looking at this page, so the next turn is a
+                // paint rather than a measure.
+                MushafLayout.warmAfterFrame(
                   page,
                   box.maxWidth,
                   textH,
