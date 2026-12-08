@@ -36,12 +36,13 @@ class MushafLayout {
     required this.gap,
     required this.rosette,
     required this.lineH,
+    required this.top,
     required this.width,
     required this.margin,
   });
 
   final List<_Line> lines;
-  final double size, gap, rosette, lineH, width, margin;
+  final double size, gap, rosette, lineH, top, width, margin;
 
   static const int slots = 15;
 
@@ -84,30 +85,58 @@ class MushafLayout {
   static MushafLayout _build(List<Ayah> ayahs, double width, double height) {
     final margin = width * 0.038;
     final w = width - 2 * margin;
-    final toks = <_Tok>[];
+    // Every ayah is one unit: it stays whole on a line whenever it fits, so a
+    // reader never meets an ayah cut in the middle and a page never ends on a
+    // stranded fragment of one.
+    final ayahToks = <List<_Tok>>[];
     for (final a in ayahs) {
+      final g = <_Tok>[];
       for (final word in a.text.split(RegExp(r'\s+'))) {
-        if (word.isNotEmpty) toks.add(_Tok.w(word));
+        if (word.isNotEmpty) g.add(_Tok.w(word));
       }
-      toks.add(_Tok.r(a.number));
+      g.add(_Tok.r(a.number));
+      ayahToks.add(g);
     }
-    // The type is set per page so the block fills the frame, the way a printed
-    // mushaf does: grow the size while the page still fits its fifteen lines.
+    // The type grows until the page either runs out of its fifteen lines or the
+    // glyphs stop fitting the height those lines have to cover, so a page of
+    // few ayahs ends up with fewer, taller lines rather than a strip at the top
+    // or three words stretched across the frame.
     var size = w * 0.030;
-    var lines = _break(toks, w, size, size * 0.22, size * 1.5);
-    // Grow the type until the page either runs out of its fifteen lines or the
-    // glyphs no longer fit the height those lines have to cover. A short page
-    // therefore ends up with fewer, taller lines that still fill the frame.
+    var gap = size * 0.22;
+    var rosette = size * 1.5;
+    var lines = _breakAyahs(ayahToks, w, size, gap, rosette);
     for (var s = size; s <= height * 0.5; s += w * 0.0016) {
-      final t = _break(toks, w, s, s * 0.22, s * 1.5);
+      final t = _breakAyahs(ayahToks, w, s, s * 0.22, s * 1.5);
       if (t.isEmpty) continue;
       if (t.length > slots) break;
-      if (s > height / t.length * 0.50) break;
+      if (s > height / t.length * 0.62) break;
       size = s;
+      gap = s * 0.22;
+      rosette = s * 1.5;
       lines = t;
     }
-    final gap = size * 0.22;
-    final rosette = size * 1.5;
+    // الفاتحة and the short surahs are printed one ayah to a line: shrink the
+    // type just enough that the longest ayah still fits a single line.
+    if (ayahToks.length >= 6 && ayahToks.length <= 8) {
+      var fits = size;
+      for (final a in ayahToks) {
+        var aw = 0.0;
+        for (var i = 0; i < a.length; i++) {
+          aw += a[i].isWord ? _wordWidth(a[i].word, size) : rosette;
+          if (i > 0) aw += gap;
+        }
+        if (aw > w) fits = math.min(fits, size * (w / aw) * 0.99);
+      }
+      if (fits >= w * 0.038) {
+        size = fits;
+        gap = size * 0.22;
+        rosette = size * 1.5;
+        lines = <List<_Tok>>[];
+        for (final a in ayahToks) {
+          lines.addAll(_break(a, w, size, gap, rosette));
+        }
+      }
+    }
     // Never leave a word or two alone on the last line.
     while (lines.length > 1 && lines.last.length < 3 && lines[lines.length - 2].length > 3) {
       lines.last.insert(0, lines[lines.length - 2].removeLast());
@@ -130,15 +159,55 @@ class MushafLayout {
       }
       built.add(_Line(line, painters, natural));
     }
+    // Optically balanced: a little air at the top, a little more at the foot,
+    // so the block never sits shoved down against the bottom edge.
+    final top = height * 0.035;
+    final usable = height * (1 - 0.035 - 0.075);
+    final lineH = usable / (built.isNotEmpty && built.length < slots ? built.length : slots);
     return MushafLayout(
       lines: built,
       size: size,
       gap: gap,
       rosette: rosette,
-      lineH: height / (lines.length < slots && lines.isNotEmpty ? lines.length : slots),
+      lineH: lineH,
+      top: top,
       width: w,
       margin: margin,
     );
+  }
+
+  /// Breaks the page into lines by whole ayahs: an ayah moves to the next line
+  /// rather than being split, unless it is longer than a line by itself.
+  static List<List<_Tok>> _breakAyahs(List<List<_Tok>> ayahs, double width, double size, double gap, double rosette) {
+    final out = <List<_Tok>>[];
+    var cur = <_Tok>[];
+    var curW = 0.0;
+    for (final a in ayahs) {
+      var aw = 0.0;
+      for (var i = 0; i < a.length; i++) {
+        aw += a[i].isWord ? _wordWidth(a[i].word, size) : rosette;
+        if (i > 0) aw += gap;
+      }
+      if (cur.isNotEmpty && curW + gap + aw > width) {
+        out.add(cur);
+        cur = <_Tok>[];
+        curW = 0.0;
+      }
+      if (cur.isEmpty) {
+        cur = List<_Tok>.from(a);
+        curW = aw;
+      } else {
+        cur.addAll(a);
+        curW += gap + aw;
+      }
+      if (aw > width) {
+        out.addAll(_break(cur, width, size, gap, rosette));
+        cur = <_Tok>[];
+        curW = 0.0;
+      }
+    }
+    if (cur.isNotEmpty) out.add(cur);
+    return out;
   }
 
   static List<List<_Tok>> _break(List<_Tok> toks, double width, double size, double gap, double rosette) {
@@ -194,9 +263,11 @@ class _MushafPainter extends CustomPainter {
     final fill = Paint()..style = PaintingStyle.fill;
     for (var i = 0; i < L.lines.length; i++) {
       final line = L.lines[i];
-      final y = i * L.lineH + L.lineH / 2;
+      final y = L.top + i * L.lineH + L.lineH / 2;
       final gaps = line.toks.length - 1;
-      final extra = gaps > 0 ? (L.width - line.natural) / gaps : 0.0;
+      // Stretch the gaps to square a line up, but never so far that the
+      // words stop reading as one line of a mushaf.
+      final extra = gaps > 0 ? math.min((L.width - line.natural) / gaps, L.size * 0.30) : 0.0;
       var x = L.margin + L.width;
       for (var k = 0; k < line.toks.length; k++) {
         final t = line.toks[k];
