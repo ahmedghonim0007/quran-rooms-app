@@ -43,28 +43,36 @@ class AyahAudio {
   /// One ayah, repeated [repeat] times back to back, then it stops.
   void playAyah(AyahReciter r, int surah, int ayah, {int repeat = 1}) {
     final t = track(r, surah, ayah);
-    app.audio.playQueue(List<Track>.filled(repeat.clamp(1, 99), t), 0);
+    final n = repeat.clamp(1, 99);
+    if (n == 1) {
+      app.audio.playQueue([t], 0);
+      return;
+    }
+    app.audio.playPlaylist(List<Track>.filled(n, t), 0);
   }
 
   /// From one ayah through another, then it stops.
   void playRange(AyahReciter r, int surah, int from, int to) {
     final a = from <= to ? from : to;
     final b = from <= to ? to : from;
-    app.audio.playQueue([for (var i = a; i <= b; i++) track(r, surah, i)], 0);
+    app.audio.playPlaylist(
+      [for (var i = a; i <= b; i++) track(r, surah, i)],
+      0,
+    );
   }
 
   /// A whole surah, first ayah to last, one file at a time.
   void playSurah(AyahReciter r, int surah, QuranText quran) {
     final n = quran.ayahCount(surah);
     if (n < 1) return;
-    app.audio.playQueue([for (var i = 1; i <= n; i++) track(r, surah, i)], 0);
+    app.audio.playPlaylist([for (var i = 1; i <= n; i++) track(r, surah, i)], 0);
   }
 
   /// The ayahs of a page in reading order, stopping at its last ayah.
   void playPage(AyahReciter r, int page, QuranText quran) {
     final ayahs = quran.page(page);
     if (ayahs.isEmpty) return;
-    app.audio.playQueue(
+    app.audio.playPlaylist(
       [for (final a in ayahs) track(r, a.surah, a.number)],
       0,
     );
@@ -105,7 +113,7 @@ class AyahAudio {
         tracks.addAll(one);
       }
     }
-    app.audio.playQueue(tracks, 0);
+    app.audio.playPlaylist(tracks, 0);
   }
 
   /// Every ayah of [page] and the pages after it up to [extra] pages, for the

@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:math';
 
@@ -39,8 +40,14 @@ class PlayerState2 extends BaseAudioHandler
   bool playing = false;
   bool shuffle = false;
   bool repeatOne = false;
+
+  /// True while the scope in hand was handed to the engine as one playlist.
+  /// The next ayah is then already buffered when the current one ends, so the
+  /// recitation runs on without the stop between ayahs he rejected.
+  bool continuous = false;
   List<int> _seq = const [];
   final Random _rnd = Random();
+  StreamSubscription<int?>? _idxSub;
 
   PlayerState2() {
     _p.playerStateStream.listen((s) {
@@ -48,7 +55,10 @@ class PlayerState2 extends BaseAudioHandler
       loading = s.processingState == ProcessingState.loading ||
           s.processingState == ProcessingState.buffering;
       if (s.processingState == ProcessingState.completed) {
-        if (repeatOne) {
+        if (continuous) {
+          // The playlist itself has ended: there is nothing left to queue.
+          playing = false;
+        } else if (repeatOne) {
           _p.seek(Duration.zero);
           _p.play();
         } else {
@@ -58,12 +68,23 @@ class PlayerState2 extends BaseAudioHandler
       _publish();
       notifyListeners();
     });
-    _p.durationStream.listen((_) => _publish());
-    _p.positionStream.listen((_) => _publish());
+    _p.durationStream.listen((d) {
+      duration = d;
+      _publish();
+    });
+    _p.positionStream.listen((d) {
+      position = d;
+      _publish();
+    });
   }
 
   Stream<Duration> get pos => _p.positionStream;
   Duration? get dur => _p.duration;
+
+  /// Where the voice is right now, and how long this ayah runs. The reading
+  /// page reads both on every rebuild to walk the line under the ayah.
+  Duration position = Duration.zero;
+  Duration? duration;
 
   /// What the notification and the lock screen show while this is playing.
   void _publish() {
@@ -104,6 +125,7 @@ class PlayerState2 extends BaseAudioHandler
   }
 
   Future<void> playQueue(List<Track> q, int index) async {
+    continuous = false;
     tracks = List<Track>.from(q);
     qi = index.clamp(0, tracks.length - 1);
     _rebuildSeq();
@@ -112,6 +134,60 @@ class PlayerState2 extends BaseAudioHandler
   }
 
   Future<void> playOne(Track t) => playQueue([t], 0);
+
+  /// The whole scope as one playlist: one source list, one engine session, so
+  /// the boundary between two ayahs costs no reload and no silence.
+  Future<void> playPlaylist(List<Track> q, int index) async {
+    if (q.isEmpty) return;
+    tracks = List<Track>.from(q);
+    qi = index.clamp(0, tracks.length - 1);
+    _rebuildSeq();
+    queue.add([
+      for (final x in tracks)
+        MediaItem(
+          id: x.url,
+          title: x.title,
+          artist: x.sub.split('·').first.trim(),
+        ),
+    ]);
+    track = tracks[qi];
+    error = null;
+    loading = true;
+    notifyListeners();
+    _publish();
+    final sources = <AudioSource>[
+      for (final t in tracks) _sourceOf(t.url),
+    ];
+    try {
+      await _p.setAudioSources(sources, initialIndex: qi);
+      continuous = true;
+      _idxSub ??= _p.currentIndexStream.listen((i) {
+        if (i == null || i < 0 || i >= tracks.length || i == qi) return;
+        qi = i;
+        track = tracks[qi];
+        _remember(track!);
+        notifyListeners();
+        _publish();
+      });
+      _p.play();
+      _remember(track!);
+    } catch (_) {
+      // A playlist that will not build falls back to the one-at-a-time path,
+      // which retries through the relay.
+      continuous = false;
+      await _load(autoPlay: true);
+    }
+    notifyListeners();
+    _publish();
+  }
+
+  static AudioSource _sourceOf(String url) {
+    if (url.startsWith('/') || url.startsWith('file:')) {
+      final path = url.startsWith('file:') ? Uri.parse(url).toFilePath() : url;
+      return AudioSource.uri(Uri.file(path));
+    }
+    return AudioSource.uri(Uri.parse(url));
+  }
 
   /// The order [next] and [prev] walk: plain, or random when shuffle is on.
   void _rebuildSeq() {

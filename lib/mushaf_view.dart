@@ -39,9 +39,12 @@ class _Tok {
 /// draws with, so a tap can be turned into the ayah under it and a highlight
 /// can be laid exactly over the words it belongs to.
 class _TokBox {
-  const _TokBox(this.ref, this.rect);
+  const _TokBox(this.ref, this.rect, {this.word = true});
   final String ref;
   final Rect rect;
+
+  /// False for an ayah mark, which is where a range end gets its ring.
+  final bool word;
 }
 
 class _Line {
@@ -629,9 +632,16 @@ class MushafLayout {
   }
 }
 
+/// The token boxes of a sheet, computed once per page: the walking line asks
+/// for them on every repaint, and rebuilding them each time was work the page
+/// had already done.
+final Expando<List<_TokBox>> _boxCache = Expando<List<_TokBox>>('mushaf boxes');
+
 /// The token boxes of the sheet, in the painter's own geometry.
 extension MushafBoxes on MushafLayout {
-  List<_TokBox> get boxes {
+  List<_TokBox> get boxes => _boxCache[this] ??= _boxes();
+
+  List<_TokBox> _boxes() {
     final out = <_TokBox>[];
     for (final line in lines) {
       final y = top + line.slot * lineH + lineH / 2;
@@ -645,7 +655,11 @@ extension MushafBoxes on MushafLayout {
         final hh = t.isWord ? size * 1.30 : rosette * 0.85;
         final left = margin + width - (x + w) * scale;
         final right = margin + width - x * scale;
-        out.add(_TokBox(t.ref, Rect.fromLTRB(left, y - hh / 2, right, y + hh / 2)));
+        out.add(_TokBox(
+          t.ref,
+          Rect.fromLTRB(left, y - hh / 2, right, y + hh / 2),
+          word: t.isWord,
+        ));
         x += w + gap;
       }
     }
@@ -661,7 +675,10 @@ class _MushafPainter extends CustomPainter {
     required this.paper,
     this.highlight,
     this.marks = const <String, int>{},
-  });
+    this.range = const <String>[],
+    this.playAt,
+    this.accent = const Color(0xFF3F8F6B),
+  }) : super(repaint: playAt);
 
   final MushafLayout layout;
   final Color text, orn, paper;
@@ -672,6 +689,16 @@ class _MushafPainter extends CustomPainter {
 
   /// Saved ayahs and the colour each was marked with, as ARGB.
   final Map<String, int> marks;
+
+  /// The range he armed for playback, as '3:176' refs: a rule is drawn under
+  /// its ayahs and a ring on the two ends.
+  final List<String> range;
+
+  /// How far into the ayah being recited the voice has got, 0 to 1. The page
+  /// listens to this alone, so walking the line never rebuilds the reader.
+  final ValueListenable<double>? playAt;
+
+  final Color accent;
 
   /// One painter per word, built once with the palette's colour, so turning a
   /// page never re-shapes the text.
@@ -943,6 +970,93 @@ class _MushafPainter extends CustomPainter {
       }
       canvas.restore();
     }
+    _overlay(canvas);
+  }
+
+  /// What sits on top of the letters: the rule under an armed range with a
+  /// ring on its two ends, and the line that walks under the ayah being
+  /// recited, word by word, from its first word to its last.
+  void _overlay(Canvas canvas) {
+    final at = playAt?.value ?? 0;
+    if (range.isEmpty && (highlight == null || at <= 0)) return;
+    final boxes = layout.boxes;
+    if (range.isNotEmpty) {
+      final want = {for (final r in range) r};
+      final rule = Paint()
+        ..color = Color.alphaBlend(accent.withValues(alpha: .55), paper);
+      // The rule follows the range's own words, so a line that only carries
+      // the tail of a range does not get its whole width underlined.
+      final rows = <double, List<Rect>>{};
+      for (final b in boxes) {
+        if (!want.contains(b.ref)) continue;
+        rows.putIfAbsent(b.rect.center.dy, () => <Rect>[]).add(b.rect);
+      }
+      for (final row in rows.entries) {
+        final y = row.key + layout.size * 0.62;
+        Rect? run;
+        for (final r in row.value) {
+          if (run != null && (r.right - run.left).abs() < layout.size * 1.2) {
+            run = Rect.fromLTRB(
+              math.min(run.left, r.left),
+              run.top,
+              math.max(run.right, r.right),
+              run.bottom,
+            );
+          } else {
+            if (run != null) _rule(canvas, rule, run, y);
+            run = r;
+          }
+        }
+        if (run != null) _rule(canvas, rule, run, y);
+      }
+      final ends = {range.first, range.last};
+      final ring = Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 2.0
+        ..color = accent;
+      for (final b in boxes) {
+        if (b.word || !ends.contains(b.ref)) continue;
+        canvas.drawCircle(b.rect.center, b.rect.width / 2 + 2.5, ring);
+      }
+    }
+    final ref = highlight;
+    if (ref == null || at <= 0) return;
+    final mine = [
+      for (final b in boxes)
+        if (b.ref == ref) b.rect,
+    ];
+    if (mine.isEmpty) return;
+    mine.sort((a, b) {
+      final d = a.center.dy.compareTo(b.center.dy);
+      return d != 0 ? d : b.right.compareTo(a.right);
+    });
+    var total = 0.0;
+    for (final r in mine) {
+      total += r.width;
+    }
+    final target = at.clamp(0.0, 1.0) * total;
+    final walk = Paint()
+      ..color = accent
+      ..strokeCap = StrokeCap.round
+      ..strokeWidth = 3.0;
+    var acc = 0.0;
+    for (final r in mine) {
+      if (acc >= target) break;
+      final take = math.min(r.width, target - acc);
+      final y = r.center.dy + layout.size * 0.60;
+      canvas.drawLine(Offset(r.right, y), Offset(r.right - take, y), walk);
+      acc += r.width;
+    }
+  }
+
+  void _rule(Canvas canvas, Paint paint, Rect run, double y) {
+    canvas.drawRRect(
+      RRect.fromRectAndRadius(
+        Rect.fromLTRB(run.left, y, run.right, y + 2.2),
+        const Radius.circular(1.1),
+      ),
+      paint,
+    );
   }
 
   /// The ayah mark is drawn at this share of the slot the layout reserves for
@@ -1026,6 +1140,9 @@ class _MushafPainter extends CustomPainter {
       old.orn != orn ||
       old.paper != paper ||
       old.highlight != highlight ||
+      old.playAt != playAt ||
+      old.accent != accent ||
+      !listEquals(old.range, range) ||
       !mapEquals(old.marks, marks);
 }
 
@@ -1123,6 +1240,8 @@ class MushafSheet extends StatelessWidget {
     required this.quran,
     this.highlight,
     this.marks = const <String, int>{},
+    this.range = const <String>[],
+    this.playAt,
     this.onAyahLongPress,
   });
 
@@ -1134,6 +1253,12 @@ class MushafSheet extends StatelessWidget {
 
   /// Saved ayahs and their colours.
   final Map<String, int> marks;
+
+  /// The range armed for playback, drawn as a rule with a ring on each end.
+  final List<String> range;
+
+  /// How far the voice has walked into [highlight].
+  final ValueListenable<double>? playAt;
 
   /// A long press on a word hands back the ayah it belongs to.
   final void Function(String ref)? onAyahLongPress;
@@ -1271,6 +1396,9 @@ class MushafSheet extends StatelessWidget {
                               paper: p.bg,
                               highlight: highlight,
                               marks: marks,
+                              range: range,
+                              playAt: playAt,
+                              accent: p.accent,
                             ),
                             size: Size(box.maxWidth, textH),
                           ),
@@ -1788,6 +1916,7 @@ class _MushafTabState extends State<MushafTab> {
   @override
   void initState() {
     super.initState();
+    app.audio.addListener(_voiceTick);
     // After the frame: the shell listens to this notifier and is building the
     // page in the same pass, so it cannot be flipped mid-build.
     WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -1822,6 +1951,9 @@ class _MushafTabState extends State<MushafTab> {
 
   @override
   void dispose() {
+    app.audio.removeListener(_voiceTick);
+    _sounding.dispose();
+    _voice.dispose();
     _hide?.cancel();
     AyahMarks.i.tick.removeListener(_onMarks);
     mushafImmersive.value = false;
@@ -1853,6 +1985,40 @@ class _MushafTabState extends State<MushafTab> {
   /// The ayah a range starts at, while he is picking the end on the page.
   ({int surah, int ayah})? _rangeStart;
 
+  /// The range he armed for playback, kept on the page so the two ends carry a
+  /// ring and the ayahs between them sit on a rule.
+  ({int surah, int from, int to})? _rangeMark;
+
+  /// The ayah being recited, so only a change of ayah rebuilds the page.
+  final ValueNotifier<String?> _sounding = ValueNotifier<String?>(null);
+
+  /// How far the voice has walked into that ayah, 0 to 1. The painter listens
+  /// to this one, so the line moves without the reader rebuilding at all.
+  final ValueNotifier<double> _voice = ValueNotifier<double>(0);
+
+  void _voiceTick() {
+    final ref = AyahAudio.refOf(app.audio.track);
+    if (_sounding.value != ref) _sounding.value = ref;
+    final d = app.audio.duration;
+    final at = (d == null || d.inMilliseconds <= 0)
+        ? 0.0
+        : (app.audio.position.inMilliseconds / d.inMilliseconds)
+              .clamp(0.0, 1.0);
+    if ((_voice.value - at).abs() > 0.002) _voice.value = at;
+  }
+
+  /// The refs of the armed range that fall on [page], for the rule and rings.
+  List<String> _rangeRefs(int page) {
+    final m = _rangeMark;
+    final q = quran;
+    if (m == null || q == null) return const <String>[];
+    return [
+      for (final a in q.page(page))
+        if (a.surah == m.surah && a.number >= m.from && a.number <= m.to)
+          '${a.surah}:${a.number}',
+    ];
+  }
+
   /// A long press on an ayah opens its sheet. If he tapped «من آية ... إلى
   /// آية ...» the sheet closes and the next long press on the page is the end
   /// of the range, so he picks both ends on the mushaf itself.
@@ -1865,14 +2031,24 @@ class _MushafTabState extends State<MushafTab> {
 
     final start = _rangeStart;
     if (start != null && start.surah == s) {
-      setState(() => _rangeStart = null);
+      setState(() {
+        _rangeStart = null;
+        _rangeMark = (
+          surah: s,
+          from: math.min(start.ayah, a),
+          to: math.max(start.ayah, a),
+        );
+      });
       await _showAyah(s, a, from0: start.ayah, to0: a);
       return;
     }
 
     final res = await _showAyah(s, a);
     if (res == -1 && mounted) {
-      setState(() => _rangeStart = (surah: s, ayah: a));
+      setState(() {
+        _rangeStart = (surah: s, ayah: a);
+        _rangeMark = null;
+      });
     }
   }
 
@@ -2064,10 +2240,9 @@ class _MushafTabState extends State<MushafTab> {
                   onTap: _toggleChrome,
                   // The highlight follows the voice: every rebuild of the
                   // player redraws the page with the ayah that is sounding.
-                  child: AnimatedBuilder(
-                    animation: app.audio,
-                    builder: (_, __) {
-                      final sounding = AyahAudio.refOf(app.audio.track);
+                  child: ValueListenableBuilder<String?>(
+                    valueListenable: _sounding,
+                    builder: (_, sounding, __) {
                       return PageView.builder(
                         controller: pc,
                         itemCount: kPageCount,
@@ -2080,6 +2255,8 @@ class _MushafTabState extends State<MushafTab> {
                           quran: q,
                           highlight: sounding,
                           marks: _marksOn(i + 1),
+                          range: _rangeRefs(i + 1),
+                          playAt: _voice,
                           onAyahLongPress: _openAyah,
                         ),
                       );
@@ -2120,7 +2297,10 @@ class _MushafTabState extends State<MushafTab> {
                             ),
                           ),
                           InkWell(
-                            onTap: () => setState(() => _rangeStart = null),
+                            onTap: () => setState(() {
+                              _rangeStart = null;
+                              _rangeMark = null;
+                            }),
                             customBorder: const CircleBorder(),
                             child: Padding(
                               padding: const EdgeInsets.all(4),
@@ -2329,6 +2509,9 @@ class _AyahSheetState extends State<_AyahSheet> {
       default:
         AyahAudio.i.playAyah(widget.reciter, _s, widget.ayah, repeat: repeat);
     }
+    // Playback starts and the sheet gets out of the way: the page is where he
+    // wants to watch the recitation.
+    if (mounted) Navigator.pop(context);
   }
 
   String get _playLabel {
@@ -2337,7 +2520,10 @@ class _AyahSheetState extends State<_AyahSheet> {
     return t('تشغيل الآية');
   }
 
-  void _playRange() => AyahAudio.i.playRange(widget.reciter, _s, from, to);
+  void _playRange() {
+    AyahAudio.i.playRange(widget.reciter, _s, from, to);
+    if (mounted) Navigator.pop(context);
+  }
 
   @override
   Widget build(BuildContext context) {
