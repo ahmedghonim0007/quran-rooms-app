@@ -701,7 +701,7 @@ class _MushafPainter extends CustomPainter {
   static const String kLowMeem = '\u06ed';
 
   /// How far below the baseline the meem's own top sits, in ems.
-  static const double kMeemGap = -0.26;
+  static const double kMeemGap = -0.50;
 
   /// The mark's own offset from the centre of its letter, in ems, and the size
   /// it is drawn at: the print's mark is a little larger than the font's and
@@ -1412,7 +1412,7 @@ class _ReaderBar extends StatelessWidget {
         child: ConstrainedBox(
           constraints: const BoxConstraints(maxWidth: 300),
           child: Container(
-            height: 52,
+            height: 56,
             decoration: BoxDecoration(
               color: p.surface,
               borderRadius: BorderRadius.circular(26),
@@ -1478,20 +1478,20 @@ class _ReaderBar extends StatelessWidget {
                                   textAlign: TextAlign.center,
                                   style: TextStyle(
                                     fontFamily: kMushafFont,
-                                    fontSize: 14,
-                                    height: 1.0,
+                                    fontSize: 13.5,
+                                    height: 1.2,
                                     color: p.text,
                                   ),
                                 ),
-                                const SizedBox(height: 1),
+                                const SizedBox(height: 3),
                                 Text(
                                   edition,
                                   maxLines: 1,
                                   overflow: TextOverflow.ellipsis,
                                   textAlign: TextAlign.center,
                                   style: TextStyle(
-                                    fontSize: 9.5,
-                                    height: 1.0,
+                                    fontSize: 9,
+                                    height: 1.2,
                                     color: p.dim,
                                   ),
                                 ),
@@ -1814,7 +1814,11 @@ class _MushafTabState extends State<MushafTab> {
     final out = <String, int>{};
     for (final a in q.page(p)) {
       final m = AyahMarks.i.of(a.surah, a.number);
-      if (m != null) out['${a.surah}:${a.number}'] = m.colour;
+      if (m != null) {
+        // The painter wants a colour, not the index into the list.
+        out['${a.surah}:${a.number}'] =
+            kAyahColours[m.colour % kAyahColours.length];
+      }
     }
     return out;
   }
@@ -2098,6 +2102,32 @@ class _MushafTabState extends State<MushafTab> {
                       ),
                     ),
                   ),
+                ValueListenableBuilder<bool>(
+                  valueListenable: mushafImmersive,
+                  builder: (_, hidden, __) {
+                    if (hidden) return const SizedBox.shrink();
+                    // The bar floats over the page. The paper fades to the page
+                    // colour behind it, so the last ayah line never reads through
+                    // or around the bar; it just goes quiet under it.
+                    return Positioned(
+                      left: 0,
+                      right: 0,
+                      bottom: MediaQuery.paddingOf(context).bottom,
+                      child: IgnorePointer(
+                        child: Container(
+                          height: 86,
+                          decoration: BoxDecoration(
+                            gradient: LinearGradient(
+                              begin: Alignment.bottomCenter,
+                              end: Alignment.topCenter,
+                              colors: [p.bg, p.bg.withValues(alpha: 0)],
+                            ),
+                          ),
+                        ),
+                      ),
+                    );
+                  },
+                ),
                 ValueListenableBuilder<bool>(
                   valueListenable: mushafImmersive,
                   builder: (_, hidden, __) {
@@ -2670,7 +2700,7 @@ class _AyahSheetState extends State<_AyahSheet> {
       ),
       Expanded(
         child: SizedBox(
-          height: 58,
+          height: 72,
           child: ListView.separated(
             scrollDirection: Axis.horizontal,
             itemCount: list.length,
@@ -2725,8 +2755,8 @@ class _AyahSheetState extends State<_AyahSheet> {
               textDirection: TextDirection.rtl,
               style: TextStyle(
                 fontFamily: kMushafFont,
-                fontSize: 12,
-                height: 1.3,
+                fontSize: 11.5,
+                height: 1.5,
                 color: c.text2,
               ),
             ),
