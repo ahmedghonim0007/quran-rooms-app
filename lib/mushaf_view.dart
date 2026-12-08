@@ -798,18 +798,17 @@ class MushafSheet extends StatelessWidget {
             // The surah band and the basmala are page furniture, not text
             // lines: they keep their own height and the printed lines share
             // everything that is left, so no slot is ever left empty.
-            final bandH = showBand ? 42.0 : 0.0;
+            final bandH = showBand ? 62.0 : 0.0;
             final basmalaH = showBasmala ? 32.0 : 0.0;
             // The juz and the surah name sit inside the frame, on its top band,
             // so the frame itself starts flush under the app header and nothing
             // is left outside it.
-            const labelH = 26.0;
+            const labelH = 6.0;
             final textH = math.max(1.0, h - bandH - basmalaH - labelH);
             final layout = MushafLayout.fromLines(page, box.maxWidth, textH, slots: n);
             return framed(Column(children: [
-              // Decorative strip inside the frame: it keeps its height so the
-              // frame and the printed lines do not move, but the juz and the
-              // surah name now live in the app bar above.
+              // A hair of margin so the bar starts just under the frame's own
+              // rule; the bar itself fills the rest of the header area.
               const SizedBox(height: labelH),
               if (showBand) SizedBox(height: bandH, child: Center(child: band)),
               if (showBasmala) SizedBox(height: basmalaH, child: Center(child: basmala)),
@@ -860,7 +859,7 @@ class _Band extends StatelessWidget {
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   textDirection: TextDirection.rtl,
-                  style: TextStyle(fontFamily: 'AmiriQuran', fontSize: 19, color: gold, height: 1.0),
+                  style: TextStyle(fontFamily: 'AmiriQuran', fontSize: 28, color: gold, height: 1.0),
                 ),
               ),
             ),
