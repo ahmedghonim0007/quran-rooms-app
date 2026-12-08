@@ -32,14 +32,8 @@ const String kHttp = 'https://quran-rooms-signal.ahmedghonim0007.workers.dev';
 
 /// Adhan and ibtihal files come through our own endpoint, which fetches them
 /// with a proper User-Agent. Recitation playback is untouched.
-/// Tapping a reciter or a munshid starts their first track right away, so the
-/// bar at the bottom of the screen is already playing without going anywhere.
-void playPerson(List<Track> tracks, {int index = 0, bool proxy = true}) {
-  if (tracks.isEmpty) return;
-  audio.playQueue([
-    for (final x in tracks) Track(proxy ? audioProxy(x.url) : x.url, x.title, x.sub),
-  ], index);
-}
+/// Tapping a reciter or a munshid only opens their list; nothing plays until
+/// he taps a track himself.
 
 String audioProxy(String url) {
   // The endpoint only forwards a fixed list of sources; anything else it
@@ -2157,6 +2151,12 @@ class _LibraryPageState extends State<LibraryPage> with SingleTickerProviderStat
   late Future<List<Qari>> future = loadQaris();
 
   @override
+  void dispose() {
+    tc.dispose();
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) {
     final p = context.p;
     return Backdrop(
@@ -2168,15 +2168,17 @@ class _LibraryPageState extends State<LibraryPage> with SingleTickerProviderStat
         ),
         AnimatedBuilder(
           animation: tc,
-          builder: (_, __) => tc.index == 2
-              ? const SizedBox.shrink()
-              : Padding(
+          builder: (_, __) => Padding(
           padding: const EdgeInsets.symmetric(horizontal: 16),
           child: TextField(
             onChanged: (v) => setState(() => q = v.trim()),
             style: TextStyle(color: p.text, fontSize: 12.5),
             decoration: InputDecoration(
-              hintText: t('ابحث عن قارئ'),
+              hintText: switch (tc.index) {
+                1 => tt('ابحث عن منشد', 'Search for a munshed'),
+                2 => tt('ابحث عن مؤذن', 'Search for a muezzin'),
+                _ => t('ابحث عن قارئ'),
+              },
               hintStyle: TextStyle(color: p.dim),
               prefixIcon: Icon(Icons.search_rounded, color: p.icon, size: 18),
               filled: true,
@@ -2244,7 +2246,6 @@ class _LibraryPageState extends State<LibraryPage> with SingleTickerProviderStat
                         name: it.name,
                         sub: tt('${it.sub} · ${it.tracks.length} تلاوة', '${it.sub} · ${it.tracks.length} recitations'),
                         onTap: () {
-                          playPerson(it.tracks);
                           Navigator.push(context, MaterialPageRoute(builder: (_) => TrackListPage(title: it.name, sub: it.sub, tracks: it.tracks, unit: t('تلاوة'))));
                         },
                       );
@@ -2254,10 +2255,6 @@ class _LibraryPageState extends State<LibraryPage> with SingleTickerProviderStat
                       name: r.name,
                       sub: r.moshafs.length > 1 ? tt('${r.moshafs.length} مصاحف', '${r.moshafs.length} mushafs') : r.moshafs.first.name,
                       onTap: () {
-                        final m0 = r.moshafs.first;
-                        playPerson([
-                          for (final su in m0.surahs) Track(m0.url(su), tt('سورة ${kSurahs[su - 1]}', 'Surah ${kSurahs[su - 1]}'), r.name),
-                        ], proxy: false);
                         Navigator.push(context, MaterialPageRoute(builder: (_) => QariPage(qari: r)));
                       },
                     );
@@ -2276,7 +2273,6 @@ class _LibraryPageState extends State<LibraryPage> with SingleTickerProviderStat
                     name: it.name,
                     sub: tt('${it.sub} · ${it.tracks.length} ابتهال', '${it.sub} · ${it.tracks.length} supplications'),
                     onTap: () {
-                      playPerson(it.tracks);
                       Navigator.push(context, MaterialPageRoute(builder: (_) => TrackListPage(title: it.name, sub: it.sub, tracks: it.tracks)));
                     },
                   );
@@ -2284,7 +2280,7 @@ class _LibraryPageState extends State<LibraryPage> with SingleTickerProviderStat
               );
             }),
             Builder(builder: (context) {
-              final list = List<Muezzin>.from(kMuezzinin);
+              final list = List<Muezzin>.from(kMuezzinin.where((r) => q.isEmpty || r.name.contains(q)));
               int rank(String sub) => sub.contains(t('الحرم المكي')) ? 0 : (sub.contains(t('الحرم المدني')) || sub.contains(t('المسجد النبوي')) ? 1 : 2);
               list.sort((a, b) => rank(a.sub).compareTo(rank(b.sub)));
               return ListView.builder(
@@ -2297,7 +2293,6 @@ class _LibraryPageState extends State<LibraryPage> with SingleTickerProviderStat
                     name: it.name,
                     sub: sub,
                     onTap: () {
-                      playPerson(it.tracks);
                       Navigator.push(context, MaterialPageRoute(builder: (_) => TrackListPage(title: it.name, sub: it.sub, tracks: it.tracks, unit: t('أذان'), searchable: false)));
                     },
                   );
@@ -2348,7 +2343,9 @@ class _TrackListPageState extends State<TrackListPage> {
               onChanged: (v) => setState(() => q = v.trim()),
               style: TextStyle(color: p.text, fontSize: 12.5),
               decoration: InputDecoration(
-                hintText: tt('ابحث في القائمة', 'Search this list'),
+                hintText: widget.unit == t('تلاوة')
+                    ? tt('ابحث في تلاوات ${widget.title}', 'Search in ${widget.title} recitations')
+                    : tt('ابحث في ابتهالات ${widget.title}', 'Search in ${widget.title} ibtihal'),
                 hintStyle: TextStyle(color: p.dim),
                 prefixIcon: Icon(Icons.search_rounded, color: p.icon, size: 18),
                 filled: true,
