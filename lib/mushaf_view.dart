@@ -113,14 +113,20 @@ class MushafLines {
 
 
 
-  static double sizeForPage(int page, double width, double gapFactor, double rosetteFactor) {
+  static double sizeForPage(int page, double width, double gapFactor, double rosetteFactor,
+      [double? height]) {
     final std = standard(width, gapFactor, rosetteFactor);
     final src = _data?[page];
     if (src == null || src.isEmpty) return std;
     final need = _needs([src], width, gapFactor, rosetteFactor);
-    final own = need.isEmpty ? std : need.first * 0.995;
-    final cap = src.length >= MushafLayout.slots ? std : std * 1.6;
-    return own < cap ? own : cap;
+    final byWidth = need.isEmpty ? std : need.first * 0.995;
+    if (height == null) return byWidth;
+    // The height a page can carry at the standard leading ratio: a page of n
+    // lines grows to std * slots / n before its block would overflow the frame.
+    // A short page therefore fills the page, and the width is what stops a page
+    // of long lines from growing.
+    final byHeight = std * MushafLayout.slots / src.length;
+    return byWidth < byHeight ? byWidth : byHeight;
   }
 }
 
@@ -185,7 +191,7 @@ class MushafLayout {
   static MushafLayout fromLines(int page, double width, double height) {
     final margin = width * 0.030;
     final w = width - 2 * margin;
-    final size = MushafLines.sizeForPage(page, w, 0.20, 1.30);
+    final size = MushafLines.sizeForPage(page, w, 0.20, 1.30, height);
     final gap = size * 0.20;
     final rosette = size * 1.30;
     final src = MushafLines._data?[page] ?? const <List<List<String>>>[];
