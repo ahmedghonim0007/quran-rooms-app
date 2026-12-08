@@ -26,12 +26,17 @@ class Reel {
   static Reel? fromJson(Map<String, dynamic> j) {
     final id = (j['id'] ?? '').toString();
     if (id.isEmpty) return null;
-    final src = (j['src'] ?? '').toString();
+    final raw = (j['src'] ?? '').toString();
+    // The catalogue points every clip at /r/<id>, and that path answers 404 on
+    // the worker, so the player waited on a URL that never returns a byte and
+    // the tab sat on a spinner. The clip itself is served at /reels/<id>.mp4.
+    // Keep the catalogue's own URL only when it is a real media path.
+    final broken = raw.isEmpty || RegExp(r'/r/[^/]+$').hasMatch(raw);
     return Reel(
       id: id,
       section: (j['section'] ?? '').toString(),
       title: (j['title'] ?? '').toString(),
-      src: src.isNotEmpty ? src : '$kReelsBase/reels/$id.mp4',
+      src: broken ? '$kReelsBase/reels/$id.mp4' : raw,
     );
   }
 }
@@ -751,7 +756,13 @@ class _ReelsPageState extends State<ReelsPage> {
               setState(() => _loading = true);
               _boot();
             },
-            child: const Icon(Icons.refresh_rounded, color: Colors.white70, size: 34),
+            child: Column(mainAxisSize: MainAxisSize.min, children: [
+              const Icon(Icons.refresh_rounded, color: Colors.white70, size: 34),
+              const SizedBox(height: 10),
+              Text(t('تعذر تجهيز المقطع، جرب تاني'),
+                  textDirection: TextDirection.rtl,
+                  style: const TextStyle(color: Colors.white70, fontSize: 12.5)),
+            ]),
           ),
         ),
       );

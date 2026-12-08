@@ -91,19 +91,30 @@ class MushafLayout {
       }
       toks.add(_Tok.r(a.number));
     }
-    // The size the page is set at: the same everywhere, so a reader never sees
-    // the type jump between pages, and small enough that a long page still fits
-    // the fifteen lines of the block.
-    var size = w * 0.0538;
-    var gap = size * 0.22;
-    var rosette = size * 1.5;
-    var lines = _break(toks, w, size, gap, rosette);
-    while (lines.length > slots && size > w * 0.036) {
-      size -= w * 0.0016;
-      gap = size * 0.22;
-      rosette = size * 1.5;
-      lines = _break(toks, w, size, gap, rosette);
+    // The type is set per page so the block fills the frame, the way a printed
+    // mushaf does: grow the size while the page still fits its fifteen lines.
+    final maxLineH = height / slots;
+    var size = w * 0.030;
+    var lines = _break(toks, w, size, size * 0.22, size * 1.5);
+    for (var s = size; s <= maxLineH * 0.86; s += w * 0.0016) {
+      final t = _break(toks, w, s, s * 0.22, s * 1.5);
+      if (t.length > slots) break;
+      size = s;
+      lines = t;
     }
+    // A short page cannot reach fifteen lines, so let the type grow into the
+    // height its few lines have to cover rather than sitting in a band on top.
+    if (lines.isNotEmpty && lines.length < slots) {
+      final cap = math.min(maxLineH * 0.86 * slots / lines.length, maxLineH * 2.4);
+      for (var s = size; s <= cap; s += w * 0.0016) {
+        final t = _break(toks, w, s, s * 0.22, s * 1.5);
+        if (t.length > lines.length) break;
+        size = s;
+        lines = t;
+      }
+    }
+    final gap = size * 0.22;
+    final rosette = size * 1.5;
     // Never leave a word or two alone on the last line.
     while (lines.length > 1 && lines.last.length < 3 && lines[lines.length - 2].length > 3) {
       lines.last.insert(0, lines[lines.length - 2].removeLast());
@@ -131,7 +142,7 @@ class MushafLayout {
       size: size,
       gap: gap,
       rosette: rosette,
-      lineH: height / slots,
+      lineH: height / (lines.length < slots && lines.isNotEmpty ? lines.length : slots),
       width: w,
       margin: margin,
     );
