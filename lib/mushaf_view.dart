@@ -36,7 +36,11 @@ class _Line {
 /// algorithm here but drawn the way the mushaf prints it.
 class MushafLines {
   static Map<int, List<List<List<String>>>>? _data;
-  static double? _size;
+  /// The measured constant behind the standard page size: the densest line of
+  /// the mushaf as a fraction of the text width. It does not depend on the
+  /// width, so one measurement serves every screen and a rotation or a
+  /// different phone costs nothing.
+  static double? _k;
 
   static bool get ready => _data != null;
 
@@ -82,36 +86,66 @@ class MushafLines {
     return need;
   }
 
-  /// The size a full fifteen-line page gets: the largest that still fits the
-  /// longest line of the whole mushaf, so every full page is set identically.
-  static double standard(double width, double gapFactor, double rosetteFactor) {
-    final hit = _size;
-    if (hit != null) return hit;
-    // The size of a full page is set by the densest full page in the mushaf,
-    // not by the densest page overall: a short page can carry one very long
-    // line, and letting that line shrink all 604 pages would set the whole
-    // book smaller than it needs to be.
-    final full = <double>[];
-    final all = <double>[];
-    _data!.forEach((pg, lines) {
-      final need = _needs([lines], width, gapFactor, rosetteFactor);
-      if (need.isEmpty) return;
-      all.add(need.first);
-      if (lines.length >= MushafLayout.slots) full.add(need.first);
-    });
-    if (all.isEmpty) return _size = 10.0;
-    final pool = full.isEmpty ? all : full;
-    pool.sort();
-    return _size = pool.first * 0.995;
+  static double _measureK(double gapFactor, double rosetteFactor) {
+    const ref = 10.0;
+    var best = double.infinity;
+    for (final pg in _data!.values) {
+      if (pg.length < MushafLayout.slots) continue;
+      for (final line in pg) {
+        var sum = 0.0;
+        for (var i = 0; i < line.length; i++) {
+          sum += MushafLayout.wordWidth(line[i][1], ref);
+          if (i > 0) sum += ref * gapFactor;
+          final nxt = i + 1 < line.length ? line[i + 1][0] : null;
+          if (nxt != line[i][0]) sum += ref * rosetteFactor;
+        }
+        if (sum > 0) {
+          final k = ref / sum;
+          if (k < best) best = k;
+        }
+      }
+    }
+    return best.isFinite ? best : 0.0;
   }
 
-  /// A page's own size: the largest that fits that page's lines, capped at the
-  /// standard full-page size so every fifteen-line page is identical, and at
-  /// 1.6x it so a nearly empty page cannot produce absurd type. Only the short
-  /// pages - الفاتحة, the opening page of a surah - grow, which is what a
-  /// printed mushaf does with its first pages.
+  /// Measures the standard size once, in slices, so frames keep flowing while
+  /// the app starts up. Called at launch: the mushaf tab then reads a number
+  /// that is already there instead of paying for it on first open.
+  static Future<void> warmUp() async {
+    if (_k != null) return;
+    await ensure();
+    if (_k != null) return;
+    const ref = 10.0;
+    const gapFactor = 0.20, rosetteFactor = 1.30;
+    var best = double.infinity;
+    var n = 0;
+    for (final pg in _data!.values) {
+      if (pg.length >= MushafLayout.slots) {
+        for (final line in pg) {
+          var sum = 0.0;
+          for (var i = 0; i < line.length; i++) {
+            sum += MushafLayout.wordWidth(line[i][1], ref);
+            if (i > 0) sum += ref * gapFactor;
+            final nxt = i + 1 < line.length ? line[i + 1][0] : null;
+            if (nxt != line[i][0]) sum += ref * rosetteFactor;
+          }
+          if (sum > 0) {
+            final k = ref / sum;
+            if (k < best) best = k;
+          }
+        }
+      }
+      if (++n % 16 == 0) await Future<void>.delayed(Duration.zero);
+    }
+    _k = best.isFinite ? best : 0.0;
+  }
 
-
+  /// The size a full fifteen-line page gets. Reads the number measured at
+  /// launch; if the tab is opened before that finishes it measures now, once.
+  static double standard(double width, double gapFactor, double rosetteFactor) {
+    final k = _k ??= _measureK(gapFactor, rosetteFactor);
+    return width * k * 0.995;
+  }
 
   static int lineCount(int page) => _data?[page]?.length ?? 0;
 

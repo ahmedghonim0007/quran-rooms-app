@@ -255,6 +255,11 @@ Future<void> main() async {
   } catch (_) {}
   Dl.i.prime();
   runApp(const App());
+  // Measure the mushaf's standard type size once, after the first frame, so
+  // the first open of the mushaf tab does not pay for it.
+  WidgetsBinding.instance.addPostFrameCallback((_) {
+    MushafLines.warmUp();
+  });
 }
 
 class App extends StatelessWidget {
