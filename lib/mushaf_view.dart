@@ -637,13 +637,11 @@ extension MushafBoxes on MushafLayout {
       final y = top + line.slot * lineH + lineH / 2;
       final gaps = line.toks.length - 1;
       final need = gaps > 0 ? (width - line.natural) / gaps : 0.0;
-      final centred = gaps > 0 && need > size * 0.55;
-      final extra = gaps > 0 && !centred
-          ? need.clamp(-size * (kWordGap - 0.04), size * 0.55)
-          : 0.0;
-      var x = centred
-          ? margin + width - (width - line.natural) / 2
-          : margin + width;
+      // Every line is squared to the full measure, the way the print sets it:
+      // the slack goes into the gaps so both margins are flush. No kashida and
+      // no letter stretching, only the space between words.
+      final extra = gaps > 0 ? need : 0.0;
+      var x = margin + width;
       for (final t in line.toks) {
         final w = t.isWord ? MushafLayout.wordWidth(t.word, size) : rosette;
         final hh = t.isWord ? size * 1.30 : rosette * 0.85;
@@ -886,20 +884,12 @@ class _MushafPainter extends CustomPainter {
       // Stretch the gaps to square a line up, but never so far that the
       // words stop reading as one line of a mushaf.
       final need = gaps > 0 ? (L.width - line.natural) / gaps : 0.0;
-      // A line that would need more than this to reach the left margin is a
-      // short closing line: centre it instead of tearing its words apart.
-      // One cap for every line on every page: a line that would need more than
-      // this much gap is centred, never torn to the margins.
-      final centred = gaps > 0 && need > L.size * 0.55;
-      // The justifier closes gaps as well as opening them: a line that is a
-      // shade too wide is set by tightening its word gaps, never by shrinking
-      // the page's type. The floor keeps the words from touching.
-      final extra = gaps > 0 && !centred
-          ? need.clamp(-L.size * (kWordGap - 0.04), L.size * 0.55)
-          : 0.0;
-      var x = centred
-          ? L.margin + L.width - (L.width - line.natural) / 2
-          : L.margin + L.width;
+      // Every line is squared to the full measure, the way the print sets it.
+      // The slack goes into the gaps between words, so the line starts at the
+      // right margin and ends flush at the left. No kashida, no letter
+      // stretching: the words themselves are never altered.
+      final extra = gaps > 0 ? need : 0.0;
+      var x = L.margin + L.width;
       for (var k = 0; k < line.toks.length; k++) {
         final t = line.toks[k];
         if (t.isWord) {
@@ -1158,11 +1148,10 @@ class MushafSheet extends StatelessWidget {
     // The print draws the surah's name in the free slot at the bottom of the
     // page BEFORE the surah starts, and the surah's own page opens on the
     // basmala. So the band belongs to the previous page, not to this one.
-    final nextPage = page < kPageCount ? quran.page(page + 1) : const <Ayah>[];
-    final nextStarts = nextPage.isNotEmpty && nextPage.first.number == 1;
-    final nextSurah = nextStarts ? nextPage.first.surah : 1;
-    Widget bandFor(double h) => nextStarts
-        ? _Band(name: kSurahsVowelled[nextSurah - 1], height: h)
+    // The surah's name sits at the top of its own page, above the basmala, as
+    // he wants it. It is sized to the slot so its marks are never clipped.
+    Widget bandFor(double h) => starts
+        ? _Band(name: kSurahsVowelled[surah - 1], height: h)
         : const SizedBox.shrink();
     final basmala = _BasmalaBand(text: quran.basmala);
     return Padding(
@@ -1223,19 +1212,16 @@ class MushafSheet extends StatelessWidget {
                         math.max(0, MushafLines.firstSlot(page) - 1),
                       );
                 final lead = leadSlots * pitch;
-                final basmalaH = showBasmala ? lead : 0.0;
-                // Slots the page leaves empty at the bottom: the print fills
-                // them with the next surah's name band.
-                final tailSlots = page <= 2
-                    ? 0
-                    : math.max(0, slotCount - MushafLines.lastSlot(page));
-                final tailH = tailSlots * pitch;
-                final textH = math.max(1.0, frame - lead - tailH);
+                final bandH = showBand
+                    ? (showBasmala ? lead * 0.62 : lead)
+                    : 0.0;
+                final basmalaH = math.max(0.0, lead - bandH);
+                final textH = math.max(1.0, frame - lead);
                 final layout = MushafLayout.fromLines(
                   page,
                   box.maxWidth,
                   textH,
-                  slots: math.max(1, slotCount - leadSlots - tailSlots),
+                  slots: math.max(1, slotCount - leadSlots),
                 );
                 return framed(
                   Column(
@@ -1243,6 +1229,11 @@ class MushafSheet extends StatelessWidget {
                       // A hair of margin so the bar starts just under the frame's own
                       // rule; the bar itself fills the rest of the header area.
                       const SizedBox(height: labelH),
+                      if (showBand)
+                        SizedBox(
+                          height: bandH,
+                          child: Center(child: bandFor(bandH)),
+                        ),
                       if (showBasmala)
                         SizedBox(
                           height: basmalaH,
@@ -1271,11 +1262,6 @@ class MushafSheet extends StatelessWidget {
                           ),
                         ),
                       ),
-                      if (nextStarts && tailH > 0)
-                        SizedBox(
-                          height: tailH,
-                          child: Center(child: bandFor(tailH)),
-                        ),
                     ],
                   ),
                 );
