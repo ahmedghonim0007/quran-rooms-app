@@ -6,7 +6,14 @@ import 'package:quran_rooms/i18n_more.dart';
 /// sees English where their own language exists.
 void main() {
   test('the reader tooltips are in every language', () {
-    const wanted = ['Continuous scrolling', 'Turn pages sideways'];
+    const wanted = [
+      'Continuous scrolling',
+      'Turn pages sideways',
+      // the range, playback and tafsir labels a reader meets first
+      'Ayah', 'Page', 'Surah', 'From', 'To', 'Reciter', 'Recited by',
+      'Play ayah', 'Play the page', 'Play the range', 'Repeat',
+      'Repeat the page', 'Retry', 'Loading', 'Edition', 'Al-Muyassar tafsir',
+    ];
     final missing = <String>[];
     for (final e in kMore.entries) {
       for (final w in wanted) {
