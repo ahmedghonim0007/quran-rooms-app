@@ -1163,7 +1163,14 @@ class MushafSheet extends StatelessWidget {
               builder: (context, box) {
                 const padTop = 2.0;
                 const padBottom = 2.0;
-                final h = math.max(1.0, box.maxHeight - padTop - padBottom);
+                // The surah's name is a header above the page frame, not part of
+                // the fifteen printed lines: the print gives the basmala a whole
+                // line of its own and the name lives in the margin above it.
+                final bandRow = starts ? 34.0 : 0.0;
+                final h = math.max(
+                  1.0,
+                  box.maxHeight - padTop - padBottom - bandRow,
+                );
                 Widget framed(Widget child) => Padding(
                   padding: const EdgeInsets.only(
                     top: padTop,
@@ -1212,10 +1219,10 @@ class MushafSheet extends StatelessWidget {
                         math.max(0, MushafLines.firstSlot(page) - 1),
                       );
                 final lead = leadSlots * pitch;
-                final bandH = showBand
-                    ? (showBasmala ? lead * 0.62 : lead)
-                    : 0.0;
-                final basmalaH = math.max(0.0, lead - bandH);
+                // The basmala is set at the page's own size in the printed line
+                // the data leaves free for it, never squeezed into a fraction of
+                // a slot: the print gives it the same leading as any other line.
+                final basmalaH = showBasmala ? lead : 0.0;
                 final textH = math.max(1.0, frame - lead);
                 final layout = MushafLayout.fromLines(
                   page,
@@ -1223,17 +1230,20 @@ class MushafSheet extends StatelessWidget {
                   textH,
                   slots: math.max(1, slotCount - leadSlots),
                 );
-                return framed(
+                return Column(
+                  children: [
+                    if (showBand)
+                      SizedBox(
+                        height: bandRow,
+                        child: Center(child: bandFor(bandRow - 6)),
+                      ),
+                    Expanded(
+                      child: framed(
                   Column(
                     children: [
                       // A hair of margin so the bar starts just under the frame's own
                       // rule; the bar itself fills the rest of the header area.
                       const SizedBox(height: labelH),
-                      if (showBand)
-                        SizedBox(
-                          height: bandH,
-                          child: Center(child: bandFor(bandH)),
-                        ),
                       if (showBasmala)
                         SizedBox(
                           height: basmalaH,
@@ -1264,6 +1274,9 @@ class MushafSheet extends StatelessWidget {
                       ),
                     ],
                   ),
+                      ),
+                    ),
+                  ],
                 );
               },
             ),
