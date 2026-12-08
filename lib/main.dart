@@ -18,6 +18,8 @@ import 'countries.dart';
 import 'i18n.dart';
 import 'langs.dart';
 import 'data.dart';
+import 'downloads.dart';
+import 'mushaf_view.dart';
 
 import 'player.dart';
 import 'photo_check.dart';
@@ -46,7 +48,7 @@ String get userName => (prefs?.getString('name') ?? '').trim();
 
 /// The build this app is. A session signed in on an older build is dropped,
 /// so updating the app always lands on the sign-in page.
-const int kBuildCode = 2077;
+const int kBuildCode = 2078;
 // Web application OAuth client of project sakin-app-517017. Android's Google
 // sign-in (google_sign_in 7.x / Credential Manager) requires it as serverClientId.
 const String kWebClientId = '329144194054-n1v52j43ho4mvn19tjdb0u2sef9g44ov.apps.googleusercontent.com';
@@ -251,6 +253,7 @@ Future<void> main() async {
     themeIdx.value = (prefs?.getInt('theme') ?? 0).clamp(0, kPalettes.length - 1);
     gLang = prefs?.getString('lang') ?? 'ar';
   } catch (_) {}
+  Dl.i.prime();
   runApp(const App());
 }
 
@@ -1448,7 +1451,12 @@ class _ShellState extends State<Shell> {
   @override
   Widget build(BuildContext context) {
     final p = context.p;
-    final pages = [HomePage(go: (i) => setState(() => tab = i)), const QuranAudioPage(), ReelsPage(active: tab == 2, refreshSignal: _reelsBump), const ProfilePage()];
+    final pages = [
+      HomePage(go: (i) => setState(() => tab = i)),
+      const MushafTab(),
+      ReelsPage(active: tab == 2, refreshSignal: _reelsBump),
+      const ProfilePage(),
+    ];
     return Scaffold(
       body: Material(color: Colors.transparent, child: SafeArea(bottom: false, child: IndexedStack(index: tab, children: pages))),
       bottomNavigationBar: Column(mainAxisSize: MainAxisSize.min, children: [
@@ -1465,7 +1473,7 @@ class _ShellState extends State<Shell> {
               height: 66,
               child: Row(children: [
                 _navItem(p, 0, Icons.home_rounded, t('الرئيسية')),
-                _navItem(p, 1, Icons.headphones_rounded, t('القرآن الصوتي')),
+                _navItem(p, 1, Icons.menu_book_rounded, t('القرآن')),
                 _navItem(p, 2, Icons.play_circle_outline_rounded, t('ريلز')),
                 _navItem(p, 3, Icons.person_rounded, t('حسابي')),
               ]),
@@ -1488,7 +1496,7 @@ class _ShellState extends State<Shell> {
           child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
             Icon(icon, size: 21, color: i == tab ? p.icon : p.dim),
             const SizedBox(height: 4),
-            Text(label, style: TextStyle(fontSize: 10, color: i == tab ? p.icon : p.dim, fontWeight: i == tab ? FontWeight.w800 : FontWeight.w500)),
+            Text(label, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 10, color: i == tab ? p.icon : p.dim, fontWeight: i == tab ? FontWeight.w800 : FontWeight.w500)),
           ]),
         ),
       );
@@ -1518,13 +1526,13 @@ class _HomePageState extends State<HomePage> {
   }
 
   /// One home tile: the palette's own metal icon on a raised card, label under it.
-  Widget _tile(Pal p, String icon, String label, VoidCallback onTap) => Expanded(
+  Widget _tile(Pal p, Widget art, String label, VoidCallback onTap, {double height = 152}) => Expanded(
         child: Column(children: [
           InkWell(
             onTap: onTap,
             borderRadius: BorderRadius.circular(28),
             child: Container(
-              height: 152,
+              height: height,
               decoration: BoxDecoration(
                 borderRadius: BorderRadius.circular(28),
                 gradient: LinearGradient(
@@ -1537,11 +1545,11 @@ class _HomePageState extends State<HomePage> {
                 border: Border.all(color: p.line(.10)),
                 boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: p.dark ? .30 : .10), blurRadius: 26, offset: const Offset(0, 14))],
               ),
-              child: Center(child: Padding(padding: const EdgeInsets.all(16), child: ThemeIcon(icon, size: 112))),
+              child: Center(child: Padding(padding: const EdgeInsets.all(10), child: art)),
             ),
           ),
           const SizedBox(height: 10),
-          Text(label, style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w800, color: p.text)),
+          Text(label, textAlign: TextAlign.center, maxLines: 2, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w800, color: p.text)),
         ]),
       );
 
@@ -1616,11 +1624,28 @@ class _HomePageState extends State<HomePage> {
           Padding(
             padding: const EdgeInsets.fromLTRB(16, 16, 16, 0),
             child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              _tile(p, 'adhan', t('الأذان'),
-                  () => Navigator.push(context, MaterialPageRoute(builder: (_) => const AdhanPage()))),
-              const SizedBox(width: 14),
-              _tile(p, 'ibtihal', t('الابتهالات'),
-                  () => Navigator.push(context, MaterialPageRoute(builder: (_) => const IbtihalPage()))),
+              _tile(p, ThemeIcon('adhan', size: 84), t('الأذان'),
+                  () => Navigator.push(context, MaterialPageRoute(builder: (_) => const AdhanPage())), height: 138),
+              const SizedBox(width: 10),
+              _tile(p, ThemeIcon('ibtihal', size: 84), t('الابتهالات'),
+                  () => Navigator.push(context, MaterialPageRoute(builder: (_) => const IbtihalPage())), height: 138),
+              const SizedBox(width: 10),
+              _tile(
+                p,
+                Container(
+                  width: 84,
+                  height: 84,
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    gradient: RadialGradient(colors: [Color.alphaBlend(p.tint(.55), p.raised), Color.alphaBlend(p.tint(.2), p.bg)]),
+                    border: Border.all(color: p.tint(.4), width: 1.5),
+                  ),
+                  child: Icon(Icons.headphones_rounded, size: 42, color: p.icon),
+                ),
+                t('القرآن الصوتي'),
+                () => Navigator.push(context, MaterialPageRoute(builder: (_) => const QuranAudioPage())),
+                height: 138,
+              ),
             ]),
           ),
         ]),
@@ -2207,7 +2232,7 @@ class _PeoplePageState extends State<_PeoplePage> {
     return Backdrop(
       child: Column(children: [
         TopBar(
-          back: !isQuran,
+          back: true,
           title: t(widget.titleKey),
           action: isQuran ? IconBox(icon: Icons.refresh_rounded, onTap: () => setState(() => future = loadQaris(force: true))) : null,
         ),
@@ -2295,6 +2320,8 @@ class _PeoplePageState extends State<_PeoplePage> {
                 onTap: () {
                   Navigator.push(context, MaterialPageRoute(builder: (_) => QariPage(qari: r)));
                 },
+                onLongPress: () => showDownloadSheet(context, r),
+                trailing: DlButton(qari: r),
               );
             },
           );
@@ -2437,9 +2464,11 @@ class _TrackListPageState extends State<TrackListPage> {
 }
 
 class PersonRow extends StatelessWidget {
-  const PersonRow({super.key, required this.name, required this.sub, this.onTap, this.showPlay = true});
+  const PersonRow({super.key, required this.name, required this.sub, this.onTap, this.onLongPress, this.trailing, this.showPlay = true});
   final String name, sub;
   final VoidCallback? onTap;
+  final VoidCallback? onLongPress;
+  final Widget? trailing;
   final bool showPlay;
 
   @override
@@ -2449,6 +2478,7 @@ class PersonRow extends StatelessWidget {
       padding: const EdgeInsets.only(bottom: 10),
       child: InkWell(
         onTap: onTap,
+        onLongPress: onLongPress,
         borderRadius: BorderRadius.circular(18),
         child: Container(
           padding: const EdgeInsets.all(12),
@@ -2472,6 +2502,10 @@ class PersonRow extends StatelessWidget {
                 Text(sub, style: TextStyle(fontSize: 12, color: p.text2)),
               ]),
             ),
+            if (trailing != null) ...[
+              const SizedBox(width: 6),
+              trailing!,
+            ],
             if (showPlay && onTap != null)
               Container(
                 width: 42,
@@ -2505,7 +2539,12 @@ class _QariPageState extends State<QariPage> {
       body: Backdrop(
         child: SafeArea(
           child: Column(children: [
-            TopBar(title: widget.qari.name, sub: m.name, back: true),
+            TopBar(
+              title: widget.qari.name,
+              sub: m.name,
+              back: true,
+              action: DlButton(qari: widget.qari, moshaf: m, big: true),
+            ),
             if (widget.qari.moshafs.length > 1)
               SizedBox(
                 height: 46,
@@ -2543,7 +2582,10 @@ class _QariPageState extends State<QariPage> {
                     padding: const EdgeInsets.only(bottom: 6),
                     child: InkWell(
                       onTap: () {
-                        final tracks = [for (final s in surahs) Track(m.url(s), tt('سورة ${kSurahs[s - 1]}', 'Surah ${kSurahs[s - 1]}'), widget.qari.name)];
+                        final tracks = [
+                          for (final s in surahs)
+                            Track(Dl.i.path(m.id, s) ?? m.url(s), tt('سورة ${kSurahs[s - 1]}', 'Surah ${kSurahs[s - 1]}'), widget.qari.name)
+                        ];
                         audio.playQueue(tracks, i);
                       },
                       borderRadius: BorderRadius.circular(16),
@@ -2573,6 +2615,157 @@ class _QariPageState extends State<QariPage> {
       ),
     );
   }
+}
+
+// ---------------- offline downloads ----------------
+/// The download control on a reciter: an arrow while there is nothing on the
+/// device, a ring with the percentage while it downloads, a tick once the whole
+/// moshaf is there.
+class DlButton extends StatelessWidget {
+  const DlButton({super.key, required this.qari, this.moshaf, this.big = false});
+
+  final Qari qari;
+  final Moshaf? moshaf;
+  final bool big;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = context.p;
+    final m = moshaf ?? (qari.moshafs.isEmpty ? null : qari.moshafs.first);
+    if (m == null) return const SizedBox.shrink();
+    final side = big ? 36.0 : 28.0;
+    return AnimatedBuilder(
+      animation: Dl.i.tick,
+      builder: (_, __) {
+        final job = Dl.i.job(m.id);
+        final done = Dl.i.done(m.id);
+        if (job != null) {
+          return InkWell(
+            onTap: () => Dl.i.cancel(m.id),
+            customBorder: const CircleBorder(),
+            child: SizedBox(
+              width: side + 10,
+              height: side + 10,
+              child: Stack(alignment: Alignment.center, children: [
+                SizedBox(
+                  width: side,
+                  height: side,
+                  child: CircularProgressIndicator(
+                    value: job.progress,
+                    strokeWidth: 2.4,
+                    color: p.icon,
+                    backgroundColor: p.line(.12),
+                  ),
+                ),
+                Text('${(job.progress * 100).round()}', style: TextStyle(fontSize: 8.5, color: p.icon, fontWeight: FontWeight.w700)),
+              ]),
+            ),
+          );
+        }
+        return InkWell(
+          onTap: () => done ? showDownloadSheet(context, qari, moshaf: m) : Dl.i.start(m),
+          onLongPress: () => showDownloadSheet(context, qari, moshaf: m),
+          customBorder: const CircleBorder(),
+          child: SizedBox(
+            width: side + 10,
+            height: side + 10,
+            child: Icon(
+              done ? Icons.download_done_rounded : Icons.download_rounded,
+              size: side - 3,
+              color: done ? p.icon : p.dim,
+            ),
+          ),
+        );
+      },
+    );
+  }
+}
+
+/// What can be done with a reciter's audio on this device: play it, take it, or
+/// let it go.
+Future<void> showDownloadSheet(BuildContext context, Qari qari, {Moshaf? moshaf}) async {
+  final m = moshaf ?? (qari.moshafs.isEmpty ? null : qari.moshafs.first);
+  if (m == null) return;
+  final p = context.p;
+  await Dl.i.ensureLoaded();
+  final done = Dl.i.done(m.id);
+  final bytes = Dl.i.bytes(m.id);
+  final job = Dl.i.job(m.id);
+  if (!context.mounted) return;
+  await showModalBottomSheet<void>(
+    context: context,
+    backgroundColor: p.surface,
+    shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(22))),
+    builder: (ctx) {
+      final c = ctx.p;
+      return SafeArea(
+        child: Column(mainAxisSize: MainAxisSize.min, children: [
+          Padding(
+            padding: const EdgeInsets.fromLTRB(20, 18, 20, 10),
+            child: Row(children: [
+              Expanded(
+                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  Text(qari.name, style: TextStyle(fontSize: 15, fontWeight: FontWeight.w800, color: c.text)),
+                  const SizedBox(height: 2),
+                  Text(
+                    done && bytes > 0 ? '${m.name} · ${sizeLabel(bytes)}' : m.name,
+                    style: TextStyle(fontSize: 11.5, color: c.text2),
+                  ),
+                ]),
+              ),
+              if (done) Icon(Icons.download_done_rounded, color: c.icon, size: 20),
+            ]),
+          ),
+          if (done)
+            ListTile(
+              leading: Icon(Icons.play_circle_outline_rounded, color: c.icon),
+              title: Text(t('تشغيل الصوت'), style: TextStyle(color: c.text, fontWeight: FontWeight.w700)),
+              onTap: () {
+                Navigator.pop(ctx);
+                final s = m.surahs.first;
+                audio.playQueue([
+                  Track(Dl.i.path(m.id, s) ?? m.url(s), tt('سورة ${kSurahs[s - 1]}', 'Surah ${kSurahs[s - 1]}'), qari.name)
+                ], 0);
+              },
+            ),
+          if (job != null)
+            ListTile(
+              leading: Icon(Icons.close_rounded, color: c.text2),
+              title: Text(t('إلغاء'), style: TextStyle(color: c.text)),
+              subtitle: Text('${(job.progress * 100).round()}% · ${sizeLabel(job.bytes)}', style: TextStyle(color: c.text2, fontSize: 11)),
+              onTap: () {
+                Dl.i.cancel(m.id);
+                Navigator.pop(ctx);
+              },
+            )
+          else if (done)
+            ListTile(
+              leading: Icon(Icons.delete_outline_rounded, color: c.text2),
+              title: Text(t('حذف التنزيل'), style: TextStyle(color: c.text)),
+              onTap: () {
+                Dl.i.remove(m.id);
+                Navigator.pop(ctx);
+              },
+            )
+          else
+            ListTile(
+              leading: Icon(Icons.download_rounded, color: c.icon),
+              title: Text(t('تنزيل'), style: TextStyle(color: c.text, fontWeight: FontWeight.w700)),
+              subtitle: Text(tt('${m.surahs.length} سورة على الجهاز', '${m.surahs.length} surahs on this device'), style: TextStyle(color: c.text2, fontSize: 11)),
+              onTap: () {
+                Dl.i.start(m);
+                Navigator.pop(ctx);
+              },
+            ),
+          ListTile(
+            leading: Icon(Icons.arrow_back_rounded, color: c.text2),
+            title: Text(t('إلغاء'), style: TextStyle(color: c.text2)),
+            onTap: () => Navigator.pop(ctx),
+          ),
+        ]),
+      );
+    },
+  );
 }
 
 // ---------------- 8. البروفايل ----------------
@@ -2665,9 +2858,10 @@ class _ProfilePageState extends State<ProfilePage> {
               Wrap(spacing: 8, runSpacing: 8, children: [
                 if (userCountry.isNotEmpty) Pill(countryLabel(userCountry), gold: true),
                 if (userAge > 0) Pill(tt('$userAge سنة', '$userAge years')),
-                Pill(tt('استماع: $plays', 'Listens: $plays')),
                 Pill(tt('بلاغات: $reports', 'Reports: $reports')),
               ]),
+              const SizedBox(height: 10),
+              Text(tt('تلاوات اتسمعت: $plays', 'Recitations listened: $plays'), style: TextStyle(fontSize: 11, color: p.dim)),
               const SizedBox(height: 18),
               Row(children: [
                 Expanded(child: GoldButton(label: t('تعديل البروفايل'), height: 48, onTap: edit)),
@@ -2712,7 +2906,7 @@ class _ProfilePageState extends State<ProfilePage> {
                 ]),
               ),
               const SizedBox(height: 18),
-              Center(child: Text((t('سكون') + ' · ' + t('الإصدار') + ' 1.0.77'), style: TextStyle(fontSize: 10, color: p.dim))),
+              Center(child: Text((t('سكون') + ' · ' + t('الإصدار') + ' 1.0.78'), style: TextStyle(fontSize: 10, color: p.dim))),
             ]),
           ),
         ),
@@ -3046,7 +3240,7 @@ class _SettingsPageState extends State<SettingsPage> {
         title: Text(t('عن التطبيق')),
         content: SingleChildScrollView(
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text((t('سكون') + ' · ' + t('الإصدار') + ' 1.0.77'), style: TextStyle(fontSize: 12.5, color: p.text)),
+            Text((t('سكون') + ' · ' + t('الإصدار') + ' 1.0.78'), style: TextStyle(fontSize: 12.5, color: p.text)),
             const SizedBox(height: 10),
             Text(t('التلاوات من mp3quran.net، والأذان من ويكيميديا كومنز وأرشيف الإنترنت، والابتهالات من أرشيف الإنترنت:'), style: TextStyle(fontSize: 11.5, color: p.text2)),
             const SizedBox(height: 8),
@@ -3128,7 +3322,7 @@ class _SettingsPageState extends State<SettingsPage> {
                     ListTile(
                       leading: Icon(Icons.info_outline_rounded, color: p.icon),
                       title: Text(t('عن التطبيق'), style: TextStyle(color: p.text, fontWeight: FontWeight.w700)),
-                      subtitle: Text((t('الإصدار') + ' 1.0.77'), style: TextStyle(color: p.text2, fontSize: 11.5)),
+                      subtitle: Text((t('الإصدار') + ' 1.0.78'), style: TextStyle(color: p.text2, fontSize: 11.5)),
                       trailing: Icon(Icons.chevron_left_rounded, color: p.text2),
                       onTap: about,
                     ),

@@ -1,0 +1,742 @@
+import 'dart:math' as math;
+
+import 'package:flutter/material.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+import 'api.dart';
+import 'data.dart';
+import 'downloads.dart';
+import 'i18n.dart';
+import 'main.dart' as app;
+import 'mushaf_pages.dart';
+import 'quran_text.dart';
+import 'theme.dart';
+
+/// One word or one ayah rosette of the page being set.
+class _Tok {
+  const _Tok.w(this.word) : ayah = 0;
+  const _Tok.r(this.ayah) : word = '';
+  final String word;
+  final int ayah;
+  bool get isWord => ayah == 0;
+}
+
+class _Line {
+  _Line(this.toks, this.painters, this.natural);
+  final List<_Tok> toks;
+  final List<TextPainter> painters;
+  final double natural;
+}
+
+/// A page set as fixed justified lines, the way a printed mushaf sets it.
+class MushafLayout {
+  MushafLayout({
+    required this.lines,
+    required this.size,
+    required this.gap,
+    required this.rosette,
+    required this.lineH,
+    required this.width,
+    required this.margin,
+  });
+
+  final List<_Line> lines;
+  final double size, gap, rosette, lineH, width, margin;
+
+  static const int slots = 15;
+
+  static final Map<String, MushafLayout> _cache = {};
+
+  static final Map<String, double> _widths = {};
+
+  static double _wordWidth(String w, double size) {
+    final key = '$size|$w';
+    final hit = _widths[key];
+    if (hit != null) return hit;
+    final tp = _painter(w, size, const Color(0xFF000000));
+    final v = tp.width;
+    if (_widths.length > 6000) _widths.clear();
+    _widths[key] = v;
+    return v;
+  }
+
+  static TextPainter _painter(String w, double size, Color color) => TextPainter(
+        text: TextSpan(
+          text: w,
+          style: TextStyle(fontFamily: 'AmiriQuran', fontSize: size, height: 1.0, color: color),
+        ),
+        textDirection: TextDirection.rtl,
+        textScaler: TextScaler.noScaling,
+        maxLines: 1,
+      )..layout();
+
+  static MushafLayout of(List<Ayah> ayahs, double width, double height) {
+    final key = '${ayahs.isEmpty ? 0 : ayahs.first.surah}:${ayahs.isEmpty ? 0 : ayahs.first.number}|'
+        '${ayahs.isEmpty ? 0 : ayahs.last.number}|${width.round()}|${height.round()}';
+    final hit = _cache[key];
+    if (hit != null) return hit;
+    final made = _build(ayahs, width, height);
+    if (_cache.length > 12) _cache.remove(_cache.keys.first);
+    _cache[key] = made;
+    return made;
+  }
+
+  static MushafLayout _build(List<Ayah> ayahs, double width, double height) {
+    final margin = width * 0.038;
+    final w = width - 2 * margin;
+    final toks = <_Tok>[];
+    for (final a in ayahs) {
+      for (final word in a.text.split(RegExp(r'\s+'))) {
+        if (word.isNotEmpty) toks.add(_Tok.w(word));
+      }
+      toks.add(_Tok.r(a.number));
+    }
+    // The size the page is set at: the same everywhere, so a reader never sees
+    // the type jump between pages, and small enough that a long page still fits
+    // the fifteen lines of the block.
+    var size = w * 0.0538;
+    var gap = size * 0.22;
+    var rosette = size * 1.5;
+    var lines = _break(toks, w, size, gap, rosette);
+    while (lines.length > slots && size > w * 0.036) {
+      size -= w * 0.0016;
+      gap = size * 0.22;
+      rosette = size * 1.5;
+      lines = _break(toks, w, size, gap, rosette);
+    }
+    // Never leave a word or two alone on the last line.
+    while (lines.length > 1 && lines.last.length < 3 && lines[lines.length - 2].length > 3) {
+      lines.last.insert(0, lines[lines.length - 2].removeLast());
+    }
+    final built = <_Line>[];
+    for (final line in lines) {
+      final painters = <TextPainter>[];
+      var natural = 0.0;
+      for (var i = 0; i < line.length; i++) {
+        final t = line[i];
+        if (t.isWord) {
+          final tp = _painter(t.word, size, const Color(0xFF000000));
+          painters.add(tp);
+          natural += tp.width;
+        } else {
+          painters.add(TextPainter(text: const TextSpan(text: '')));
+          natural += rosette;
+        }
+        if (i > 0) natural += gap;
+      }
+      built.add(_Line(line, painters, natural));
+    }
+    return MushafLayout(
+      lines: built,
+      size: size,
+      gap: gap,
+      rosette: rosette,
+      lineH: height / slots,
+      width: w,
+      margin: margin,
+    );
+  }
+
+  static List<List<_Tok>> _break(List<_Tok> toks, double width, double size, double gap, double rosette) {
+    final lines = <List<_Tok>>[];
+    var cur = <_Tok>[];
+    var curW = 0.0;
+    for (final t in toks) {
+      final tw = t.isWord ? _wordWidth(t.word, size) : rosette;
+      final add = cur.isEmpty ? tw : tw + gap;
+      if (cur.isNotEmpty && curW + add > width) {
+        lines.add(cur);
+        cur = <_Tok>[t];
+        curW = tw;
+      } else {
+        cur.add(t);
+        curW += add;
+      }
+    }
+    if (cur.isNotEmpty) lines.add(cur);
+    return lines;
+  }
+}
+
+class _MushafPainter extends CustomPainter {
+  _MushafPainter({required this.layout, required this.text, required this.orn, required this.paper});
+
+  final MushafLayout layout;
+  final Color text, orn, paper;
+
+  /// One painter per word, built once with the palette's colour, so turning a
+  /// page never re-shapes the text.
+  late final List<List<TextPainter>> _tps = [
+    for (final line in layout.lines)
+      [
+        for (final t in line.toks)
+          t.isWord
+              ? (TextPainter(
+                  text: TextSpan(
+                    text: t.word,
+                    style: TextStyle(fontFamily: 'AmiriQuran', fontSize: layout.size, height: 1.0, color: text),
+                  ),
+                  textDirection: TextDirection.rtl,
+                  textScaler: TextScaler.noScaling,
+                  maxLines: 1,
+                )..layout())
+              : TextPainter(text: const TextSpan(text: ''))
+      ]
+  ];
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final L = layout;
+    final fill = Paint()..style = PaintingStyle.fill;
+    for (var i = 0; i < L.lines.length; i++) {
+      final line = L.lines[i];
+      final y = i * L.lineH + L.lineH / 2;
+      final gaps = line.toks.length - 1;
+      final extra = gaps > 0 ? (L.width - line.natural) / gaps : 0.0;
+      var x = L.margin + L.width;
+      for (var k = 0; k < line.toks.length; k++) {
+        final t = line.toks[k];
+        if (t.isWord) {
+          final tp = _tps[i][k];
+          tp.paint(canvas, Offset(x - tp.width, y - tp.height / 2));
+          x -= tp.width + L.gap + extra;
+        } else {
+          _rosette(canvas, x - L.rosette / 2, y, L.rosette / 2, t.ayah, fill);
+          x -= L.rosette + L.gap + extra;
+        }
+      }
+    }
+  }
+
+  /// The ayah mark: eight petals round a ring, the number in the middle.
+  void _rosette(Canvas canvas, double cx, double cy, double r, int n, Paint fill) {
+    fill.color = Color.alphaBlend(orn.withValues(alpha: .16), paper);
+    for (var i = 0; i < 8; i++) {
+      final a = i * math.pi / 4;
+      canvas.drawCircle(Offset(cx + r * 0.62 * math.cos(a), cy + r * 0.62 * math.sin(a)), r * 0.30, fill);
+    }
+    final ring = Paint()
+      ..style = PaintingStyle.fill
+      ..color = paper;
+    canvas.drawCircle(Offset(cx, cy), r * 0.80, ring);
+    final stroke = Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = math.max(1.0, r * 0.10)
+      ..color = orn;
+    canvas.drawCircle(Offset(cx, cy), r * 0.80, stroke);
+    final thin = Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 0.8
+      ..color = orn.withValues(alpha: .45);
+    canvas.drawCircle(Offset(cx, cy), r * 0.58, thin);
+    final num = TextPainter(
+      text: TextSpan(text: arDigits(n), style: TextStyle(fontSize: r * 0.95, color: orn, fontWeight: FontWeight.w700)),
+      textDirection: TextDirection.rtl,
+      textScaler: TextScaler.noScaling,
+    )..layout();
+    num.paint(canvas, Offset(cx - num.width / 2, cy - num.height / 2));
+  }
+
+  @override
+  bool shouldRepaint(covariant _MushafPainter old) =>
+      old.layout != layout || old.text != text || old.orn != orn || old.paper != paper;
+}
+
+/// One page of the mushaf: the strip, the surah band and basmala when a surah
+/// opens here, then the text block.
+class MushafSheet extends StatelessWidget {
+  const MushafSheet({super.key, required this.page, required this.quran});
+
+  final int page;
+  final QuranText quran;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = context.p;
+    final ayahs = quran.page(page);
+    final surah = ayahs.isEmpty ? 1 : ayahs.first.surah;
+    final starts = ayahs.isNotEmpty && ayahs.first.number == 1;
+    final juz = kPageJuz[page - 1];
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 6),
+      child: Column(children: [
+        Padding(
+          padding: const EdgeInsets.fromLTRB(14, 2, 14, 6),
+          child: Row(children: [
+            Text(isArabic ? 'الجزء ${arDigits(juz)}' : 'Juz $juz', style: TextStyle(fontSize: 10.5, color: p.dim)),
+            const Spacer(),
+            Text(kSurahs[surah - 1], style: TextStyle(fontSize: 10.5, color: p.dim)),
+          ]),
+        ),
+        SizedBox(height: 40, child: starts ? _Band(name: kSurahs[surah - 1]) : const SizedBox.shrink()),
+        SizedBox(
+          height: 46,
+          child: starts && surah != 9 && surah != 1 ? _BasmalaBand(text: quran.basmala) : const SizedBox.shrink(),
+        ),
+        Expanded(
+          child: LayoutBuilder(builder: (context, box) {
+            final layout = MushafLayout.of(ayahs, box.maxWidth, box.maxHeight);
+            return CustomPaint(
+              painter: _MushafPainter(layout: layout, text: p.text, orn: p.icon, paper: p.bg),
+              size: Size(box.maxWidth, box.maxHeight),
+            );
+          }),
+        ),
+      ]),
+    );
+  }
+}
+
+/// سُورَةُ … in a double-ruled band with a diamond at each end.
+class _Band extends StatelessWidget {
+  const _Band({required this.name});
+  final String name;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = context.p;
+    final gold = p.icon;
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 8),
+      child: Container(
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(9),
+          border: Border.all(color: gold.withValues(alpha: .85), width: 1.2),
+        ),
+        padding: const EdgeInsets.all(2),
+        child: Container(
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(7),
+            border: Border.all(color: gold.withValues(alpha: .28)),
+          ),
+          child: Row(children: [
+            const SizedBox(width: 6),
+            _diamond(gold),
+            Expanded(
+              child: Center(
+                child: Text(
+                  'سُورَةُ $name',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  textDirection: TextDirection.rtl,
+                  style: TextStyle(fontFamily: 'AmiriQuran', fontSize: 17, color: gold, height: 1.0),
+                ),
+              ),
+            ),
+            _diamond(gold),
+            const SizedBox(width: 6),
+          ]),
+        ),
+      ),
+    );
+  }
+
+  Widget _diamond(Color c) => Transform.rotate(
+        angle: math.pi / 4,
+        child: Container(width: 8, height: 8, decoration: BoxDecoration(border: Border.all(color: c, width: 1.2))),
+      );
+}
+
+/// The basmala set wide, ruled out to both margins.
+class _BasmalaBand extends StatelessWidget {
+  const _BasmalaBand({required this.text});
+  final String text;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = context.p;
+    final words = text.split(RegExp(r'\s+')).where((w) => w.isNotEmpty).toList();
+    final style = TextStyle(fontFamily: 'AmiriQuran', fontSize: 20, color: p.text, height: 1.0);
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 14),
+      child: Row(children: [
+        _rule(p),
+        for (var i = 0; i < words.length; i++) ...[
+          if (i > 0) const SizedBox(width: 14),
+          Text(words[i], textDirection: TextDirection.rtl, style: style),
+        ],
+        _rule(p),
+      ]),
+    );
+  }
+
+  Widget _rule(Pal p) => Expanded(
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 10),
+          child: Row(children: [
+            Expanded(child: Container(height: 1.4, color: p.icon.withValues(alpha: .55))),
+          ]),
+        ),
+      );
+}
+
+/// The reader's bar: what is playing, play, and the next surah.
+class _ReaderBar extends StatelessWidget {
+  const _ReaderBar({required this.name, required this.onPlay, required this.onSkip, required this.playing, required this.onPick});
+
+  final String name;
+  final VoidCallback onPlay, onSkip, onPick;
+  final bool playing;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = context.p;
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(14, 8, 14, 6),
+      child: Container(
+        height: 56,
+        decoration: BoxDecoration(
+          color: p.surface,
+          borderRadius: BorderRadius.circular(20),
+          border: Border.all(color: p.tint(.35)),
+        ),
+        child: Row(children: [
+          InkWell(
+            onTap: onPlay,
+            customBorder: const CircleBorder(),
+            child: Container(
+              width: 44,
+              height: 44,
+              margin: const EdgeInsetsDirectional.only(start: 6),
+              decoration: BoxDecoration(shape: BoxShape.circle, color: p.accent),
+              child: Icon(playing ? Icons.pause_rounded : Icons.play_arrow_rounded, color: p.onAccent, size: 26),
+            ),
+          ),
+          const SizedBox(width: 4),
+          Expanded(
+            child: InkWell(
+              onTap: onPick,
+              borderRadius: BorderRadius.circular(14),
+              child: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
+                child: Row(children: [
+                  Icon(Icons.keyboard_arrow_down_rounded, size: 18, color: p.dim),
+                  const SizedBox(width: 4),
+                  Expanded(
+                    child: Text(name, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: p.text)),
+                  ),
+                ]),
+              ),
+            ),
+          ),
+          _skip(p),
+          const SizedBox(width: 2),
+        ]),
+      ),
+    );
+  }
+
+  Widget _skip(Pal p) => InkWell(
+        onTap: onSkip,
+        customBorder: const CircleBorder(),
+        child: SizedBox(
+          width: 44,
+          height: 44,
+          child: Icon(Icons.skip_next_rounded, color: p.icon, size: 24),
+        ),
+      );
+}
+
+/// The folio, in its pill, with the page arrow and the bookmark.
+class _Folio extends StatelessWidget {
+  const _Folio({required this.page, required this.onBack, required this.onBookmark, required this.marked});
+  final int page;
+  final VoidCallback onBack, onBookmark;
+  final bool marked;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = context.p;
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(14, 0, 14, 10),
+      child: Row(children: [
+        InkWell(
+          onTap: onBookmark,
+          customBorder: const CircleBorder(),
+          child: SizedBox(
+            width: 40,
+            height: 40,
+            child: Icon(marked ? Icons.bookmark_rounded : Icons.bookmark_border_rounded, color: p.icon, size: 22),
+          ),
+        ),
+        Expanded(
+          child: Center(
+            child: Container(
+              padding: const EdgeInsets.symmetric(horizontal: 26, vertical: 7),
+              decoration: BoxDecoration(
+                borderRadius: BorderRadius.circular(24),
+                border: Border.all(color: p.icon.withValues(alpha: .85), width: 1.2),
+              ),
+              child: Text(arDigits(page), style: TextStyle(fontSize: 13, color: p.icon, fontWeight: FontWeight.w700)),
+            ),
+          ),
+        ),
+        InkWell(
+          onTap: onBack,
+          customBorder: const CircleBorder(),
+          child: SizedBox(width: 40, height: 40, child: Icon(Icons.chevron_left_rounded, color: p.icon, size: 26)),
+        ),
+      ]),
+    );
+  }
+}
+
+/// The reading tab: the mushaf, one page at a time, with a reciter to listen to.
+class MushafTab extends StatefulWidget {
+  const MushafTab({super.key});
+
+  @override
+  State<MushafTab> createState() => _MushafTabState();
+}
+
+class _MushafTabState extends State<MushafTab> {
+  QuranText? quran;
+  int page = 1;
+  Qari? qari;
+  List<Qari> qaris = const [];
+  PageController? pc;
+  bool loading = true;
+
+  @override
+  void initState() {
+    super.initState();
+    _boot();
+  }
+
+  Future<void> _boot() async {
+    final q = await QuranText.load();
+    final p = await SharedPreferences.getInstance();
+    final saved = p.getInt('ms_page') ?? 1;
+    final qid = p.getInt('ms_qari');
+    List<Qari> list = const [];
+    try {
+      list = await loadQaris();
+    } catch (_) {}
+    Qari? picked;
+    for (final r in list) {
+      if (r.id == qid) picked = r;
+    }
+    if (!mounted) return;
+    setState(() {
+      quran = q;
+      page = saved.clamp(1, kPageCount);
+      qaris = list;
+      qari = picked ?? (list.isEmpty ? null : list.first);
+      pc = PageController(initialPage: page - 1);
+      loading = false;
+    });
+  }
+
+  @override
+  void dispose() {
+    pc?.dispose();
+    super.dispose();
+  }
+
+  void _goTo(int target) {
+    final t = target.clamp(1, kPageCount);
+    pc?.jumpToPage(t - 1);
+    setState(() => page = t);
+    _savePage(t);
+  }
+
+  void _savePage(int t) {
+    SharedPreferences.getInstance().then((p) => p.setInt('ms_page', t));
+  }
+
+  Future<void> _pickSurah() async {
+    final q = quran;
+    if (q == null) return;
+    final p = context.p;
+    final chosen = await showModalBottomSheet<int>(
+      context: context,
+      backgroundColor: p.surface,
+      shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(22))),
+      builder: (ctx) {
+        final c = ctx.p;
+        return SafeArea(
+          child: Column(children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(18, 16, 18, 8),
+              child: Row(children: [
+                Text(t('القرآن'), style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: c.text)),
+                const Spacer(),
+                Text(arDigits(114), style: TextStyle(fontSize: 12, color: c.dim)),
+              ]),
+            ),
+            Expanded(
+              child: ListView.builder(
+                itemCount: 114,
+                itemBuilder: (_, i) {
+                  return ListTile(
+                    dense: true,
+                    title: Text('سورة ${kSurahs[i]}', textDirection: TextDirection.rtl, style: TextStyle(fontSize: 14, color: c.text)),
+                    trailing: Text(arDigits(kSurahPage[i]), style: TextStyle(fontSize: 12, color: c.dim)),
+                    onTap: () => Navigator.pop(ctx, kSurahPage[i]),
+                  );
+                },
+              ),
+            ),
+          ]),
+        );
+      },
+    );
+    if (chosen != null) _goTo(chosen);
+  }
+
+  Future<void> _pickQari() async {
+    final p = context.p;
+    final chosen = await showModalBottomSheet<Qari>(
+      context: context,
+      backgroundColor: p.surface,
+      shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(22))),
+      builder: (ctx) => _QariSheet(qaris: qaris),
+    );
+    if (chosen == null || !mounted) return;
+    setState(() => qari = chosen);
+    final sp = await SharedPreferences.getInstance();
+    await sp.setInt('ms_qari', chosen.id);
+  }
+
+  void _play({int? surah}) {
+    final q = quran;
+    final r = qari;
+    if (q == null || r == null || r.moshafs.isEmpty) return;
+    final s = surah ?? q.surahOfPage(page);
+    final m = r.moshafs.firstWhere((x) => x.surahs.contains(s), orElse: () => r.moshafs.first);
+    final local = Dl.i.path(m.id, s);
+    final track = Track(local ?? m.url(s), tt('سورة ${kSurahs[s - 1]}', 'Surah ${kSurahs[s - 1]}'), r.name);
+    app.audio.playQueue([track], 0);
+  }
+
+  void _skip() {
+    final q = quran;
+    if (q == null) return;
+    final s = q.surahOfPage(page);
+    _play(surah: s >= 114 ? 1 : s + 1);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final p = context.p;
+    final q = quran;
+    if (loading || q == null || pc == null) {
+      return Center(child: CircularProgressIndicator(color: p.accent));
+    }
+    final bookmarked = app.prefs?.getInt('ms_mark') == page;
+    return Column(children: [
+      Padding(
+        padding: const EdgeInsets.fromLTRB(14, 8, 8, 2),
+        child: Row(children: [
+          Text(t('القرآن'), style: TextStyle(fontSize: 17, fontWeight: FontWeight.w800, color: p.text)),
+          const Spacer(),
+          InkWell(
+            onTap: _pickSurah,
+            borderRadius: BorderRadius.circular(12),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+              child: Icon(Icons.menu_book_rounded, size: 20, color: p.icon),
+            ),
+          ),
+        ]),
+      ),
+      Expanded(
+        child: PageView.builder(
+          controller: pc,
+          itemCount: kPageCount,
+          onPageChanged: (i) {
+            setState(() => page = i + 1);
+            _savePage(i + 1);
+          },
+          itemBuilder: (_, i) => MushafSheet(page: i + 1, quran: q),
+        ),
+      ),
+      AnimatedBuilder(
+        animation: app.audio,
+        builder: (_, __) => _ReaderBar(
+        name: qari?.name ?? t('اختر قارئ'),
+        playing: app.audio.playing,
+        onPlay: () => setState(() {
+          if (app.audio.playing) {
+            app.audio.pause();
+          } else {
+            final t = app.audio.track;
+            if (t != null && app.audio.tracks.length == 1) {
+              app.audio.play();
+            } else {
+              _play();
+            }
+          }
+        }),
+        onSkip: _skip,
+        onPick: _pickQari,
+        ),
+      ),
+      _Folio(
+        page: page,
+        marked: bookmarked,
+        onBack: () => _goTo(page + 1),
+        onBookmark: () async {
+          final sp = await SharedPreferences.getInstance();
+          if (bookmarked) {
+            await sp.remove('ms_mark');
+          } else {
+            await sp.setInt('ms_mark', page);
+          }
+          if (mounted) setState(() {});
+        },
+      ),
+    ]);
+  }
+}
+
+class _QariSheet extends StatefulWidget {
+  const _QariSheet({required this.qaris});
+  final List<Qari> qaris;
+
+  @override
+  State<_QariSheet> createState() => _QariSheetState();
+}
+
+class _QariSheetState extends State<_QariSheet> {
+  String q = '';
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.p;
+    final list = widget.qaris.where((r) => q.isEmpty || r.name.contains(q)).toList();
+    return SafeArea(
+      child: Column(children: [
+        Padding(
+          padding: const EdgeInsets.fromLTRB(16, 14, 16, 6),
+          child: TextField(
+            onChanged: (v) => setState(() => q = v.trim()),
+            style: TextStyle(color: c.text, fontSize: 12.5),
+            decoration: InputDecoration(
+              hintText: t('ابحث عن قارئ'),
+              hintStyle: TextStyle(color: c.dim),
+              prefixIcon: Icon(Icons.search_rounded, color: c.icon, size: 18),
+              filled: true,
+              fillColor: c.line(.05),
+              contentPadding: const EdgeInsets.symmetric(vertical: 12),
+              border: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: BorderSide(color: c.line(.11))),
+              enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: BorderSide(color: c.line(.11))),
+              focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: BorderSide(color: c.tint(.55))),
+            ),
+          ),
+        ),
+        Expanded(
+          child: ListView.builder(
+            itemCount: list.length,
+            itemBuilder: (_, i) => ListTile(
+              dense: true,
+              title: Text(list[i].name, style: TextStyle(fontSize: 13.5, color: c.text)),
+              trailing: Text(arDigits(list[i].moshafs.length), style: TextStyle(fontSize: 11, color: c.dim)),
+              onTap: () => Navigator.pop(context, list[i]),
+            ),
+          ),
+        ),
+      ]),
+    );
+  }
+}

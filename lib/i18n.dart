@@ -117,6 +117,8 @@ const Map<String, String> kEn = <String, String>{
   'القرآن والأذان': 'Quran and adhan',
   'ابحث عن قارئ': 'Search for a reciter',
   'القرآن': 'Quran',
+  'تنزيل': 'Download',
+  'حذف التنزيل': 'Delete download',
   'الابتهالات': 'Supplications',
   'الأذان': 'Adhan',
   'تعذر تحميل قائمة القراء': "Couldn't load the reciter list",

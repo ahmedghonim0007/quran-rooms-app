@@ -1,0 +1,15 @@
+Quran text
+----------
+Source: the Tanzil project, https://tanzil.net
+Version: Uthmani (simple enhanced), downloaded 2025.
+Licence: Creative Commons Attribution 3.0 (CC BY 3.0), https://tanzil.net/docs/tanzil_license
+The text is shipped verbatim. No change, addition or omission is made to it.
+The page division of the mushaf (604 pages) follows the standard Madani mushaf
+and was read from the Quran.com API v4 (https://api.quran.com), which is used
+for the page boundaries only.
+
+Amiri Quran font
+----------------
+The Amiri Quran font, Copyright 2010-2022 The Amiri Project Authors
+(https://github.com/aliftype/amiri), is shipped unmodified under the SIL Open
+Font License 1.1. The full licence text is in Amiri-OFL.txt next to this file.
