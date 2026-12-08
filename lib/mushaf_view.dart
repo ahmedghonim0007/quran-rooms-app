@@ -30,6 +30,47 @@ class _Line {
   final double natural;
 }
 
+/// Kashida: a printed page fills a short line by lengthening the joins inside
+/// its words, not by opening the gaps between them. One tatweel goes in at a
+/// join the script allows, next to the word's own marks.
+///
+/// The guard: a tatweel is never put immediately before a word's last letter.
+/// Inserted there, the shaper hands that letter a different form - the ي+ن
+/// join of «بَيْنَ» came out with the deep final bowl - so the last letter is
+/// left exactly as stored and the slack is taken at a join further in.
+class _Kashida {
+  /// Letters that do not join to the letter after them.
+  static const Set<int> _nonJoining = {
+    0x0621, 0x0622, 0x0623, 0x0624, 0x0625, 0x0626, 0x0627, 0x0629,
+    0x062F, 0x0630, 0x0631, 0x0632, 0x0648, 0x0649,
+  };
+
+  static bool _isMark(int c) =>
+      (c >= 0x0610 && c <= 0x061A) ||
+      (c >= 0x064B && c <= 0x065F) ||
+      c == 0x0670 ||
+      (c >= 0x06D6 && c <= 0x06ED) ||
+      (c >= 0x08D3 && c <= 0x08FF);
+
+  /// The word with one more tatweel, or null when it cannot take another.
+  /// The join chosen is the last one that still leaves a letter after it, so
+  /// the word's final letter keeps its stored form.
+  static String? grow(String w) {
+    final runes = w.runes.toList();
+    final letters = <int>[];
+    for (var i = 0; i < runes.length; i++) {
+      if (!_isMark(runes[i])) letters.add(i);
+    }
+    if (letters.length < 3) return null;
+    for (var k = letters.length - 3; k >= 1; k--) {
+      if (_nonJoining.contains(runes[letters[k]])) continue;
+      final at = letters[k + 1];
+      return String.fromCharCodes(<int>[...runes.sublist(0, at), 0x0640, ...runes.sublist(at)]);
+    }
+    return null;
+  }
+}
+
 /// A page set as fixed justified lines, the way a printed mushaf sets it.
 /// The printed Madani line breaks, page by page: every word knows the line it
 /// sits on in the 604-page, 15-line mushaf, so the page is not laid out by an
@@ -314,6 +355,38 @@ class MushafLayout {
       // between words, which the painter stretches. A stretch inside a word
       // changes which form the shaper picks for the letters either side of it,
       // so a ن after a stretched join came out as the deep final bowl.
+      // Fill the line the way the printed page does: lengthen the joins inside
+      // the words first, and leave only a sliver for the gaps between them.
+      // The tatweel never goes in front of a word's last letter (see
+      // [_Kashida]), so no letter changes shape, and no mark is touched.
+      var natural = naturalOf(toks);
+      if (natural >= w * 0.55) {
+        final sliver = size * 0.12;
+        final perWord = size * 1.60;
+        for (var round = 0; round < 14 && w - natural > sliver; round++) {
+          var grew = false;
+          for (var i = 0; i < toks.length; i++) {
+            if (w - natural <= sliver) break;
+            final t = toks[i];
+            if (!t.isWord) continue;
+            var word = t.word;
+            var grewWord = 0.0;
+            while (w - natural > sliver && grewWord < perWord) {
+              final longer = _Kashida.grow(word);
+              if (longer == null) break;
+              final add = MushafLayout.wordWidth(longer, size) -
+                  MushafLayout.wordWidth(word, size);
+              if (add <= 0) break;
+              word = longer;
+              grewWord += add;
+              natural += add;
+              grew = true;
+            }
+            if (!identical(word, t.word)) toks[i] = _Tok.w(word);
+          }
+          if (!grew) break;
+        }
+      }
       final painters = <TextPainter>[
         for (final t in toks)
           t.isWord
@@ -527,9 +600,9 @@ class _MushafPainter extends CustomPainter {
       // short closing line: centre it instead of tearing its words apart.
       // One cap for every line on every page: a line that would need more than
       // this much gap is centred, never torn to the margins.
-      final centred = gaps > 0 && need > L.size * 1.45;
+      final centred = gaps > 0 && need > L.size * 0.55;
       final extra =
-          gaps > 0 && !centred ? need.clamp(-L.size * 0.12, L.size * 1.45) : 0.0;
+          gaps > 0 && !centred ? need.clamp(-L.size * 0.12, L.size * 0.55) : 0.0;
       var x = centred
           ? L.margin + L.width - (L.width - line.natural) / 2
           : L.margin + L.width;
