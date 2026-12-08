@@ -23,7 +23,7 @@ String langName(String code) {
 bool get isArabic => gLang == 'ar';
 
 /// The languages with a full translation map, in the order they were added.
-const List<String> kTranslated = <String>['en', 'tr', 'ur', 'id', 'fr', 'de', 'bn', 'ru', 'es', 'fa', 'ms', 'sw', 'ha', 'pt', 'zh', 'hi', 'az', 'uz', 'so', 'ps', 'ckb', 'sd', 'ug', 'it', 'nl', 'sv', 'pl', 'cs', 'sk', 'hu', 'ro', 'el', 'uk', 'ta', 'te', 'mr', 'vi', 'ja', 'ko', 'th', 'gu', 'kn', 'ml', 'pa', 'or', 'my', 'ne', 'si', 'am', 'yo', 'ig', 'zu', 'kk', 'ky', 'ka', 'hy', 'sq', 'sr', 'hr', 'bs', 'mk', 'bg', 'sl', 'lt', 'lv', 'et', 'fi', 'da'];
+const List<String> kTranslated = <String>['en', 'tr', 'ur', 'id', 'fr', 'de', 'bn', 'ru', 'es', 'fa', 'ms', 'sw', 'ha', 'pt', 'zh', 'hi', 'az', 'uz', 'so', 'ps', 'ckb', 'sd', 'ug', 'it', 'nl', 'sv', 'pl', 'cs', 'sk', 'hu', 'ro', 'el', 'uk', 'ta', 'te', 'mr', 'vi', 'ja', 'ko', 'th', 'gu', 'kn', 'ml', 'pa', 'or', 'my', 'ne', 'si', 'am', 'yo', 'ig', 'zu', 'kk', 'ky', 'ka', 'hy', 'sq', 'sr', 'hr', 'bs', 'mk', 'bg', 'sl', 'lt', 'lv', 'et', 'fi', 'da', 'no'];
 
 String t(String ar) {
   if (gLang == 'ar') return ar;
