@@ -90,6 +90,12 @@ class MushafLines {
 
   static bool get ready => _data != null;
 
+  /// Bumped when the printed line data is in memory. The reading page listens,
+  /// because a page built before the data arrived would otherwise keep the
+  /// fallback layout, whose lines break by screen width instead of like the
+  /// print, for the rest of the session.
+  static final ValueNotifier<int> tick = ValueNotifier<int>(0);
+
   static Future<void> ensure() async {
     if (_data != null) return;
     final raw = await rootBundle.loadString('assets/quran/lines.json');
@@ -111,6 +117,7 @@ class MushafLines {
     });
     _data = out;
     _slotNos = slots;
+    tick.value++;
   }
 
   /// One type size for every page: the largest that still fits the longest line
@@ -191,6 +198,7 @@ class MushafLines {
       if (++n % 16 == 0) await Future<void>.delayed(Duration.zero);
     }
     _k = best.isFinite ? best : 0.0;
+    tick.value++;
   }
 
   /// The size a full fifteen-line page gets. Reads the number measured at
@@ -1129,13 +1137,18 @@ class MushafSheet extends StatelessWidget {
   final void Function(String ref)? onAyahLongPress;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => ValueListenableBuilder<int>(
+    valueListenable: MushafLines.tick,
+    builder: (_, __, ___) => _build(context),
+  );
+
+  Widget _build(BuildContext context) {
     final p = context.p;
     final ayahs = quran.page(page);
     final surah = ayahs.isEmpty ? 1 : ayahs.first.surah;
     final starts = ayahs.isNotEmpty && ayahs.first.number == 1;
-    final band = starts
-        ? _Band(name: kSurahsVowelled[surah - 1])
+    Widget bandFor(double h) => starts
+        ? _Band(name: kSurahsVowelled[surah - 1], height: h)
         : const SizedBox.shrink();
     final basmala = _BasmalaBand(text: quran.basmala);
     return Padding(
@@ -1164,22 +1177,12 @@ class MushafSheet extends StatelessWidget {
                 );
                 final n = MushafLines.ready ? MushafLines.lineCount(page) : 0;
                 if (n == 0) {
-                  // Before the printed line data is in memory there is nothing to
-                  // place on a grid; this path only bridges that moment.
-                  final layout = MushafLayout.of(ayahs, box.maxWidth, h);
-                  return framed(
-                    CustomPaint(
-                      painter: _MushafPainter(
-                        layout: layout.copyWith(top: 0),
-                        text: p.text,
-                        orn: p.icon,
-                        paper: p.bg,
-                        highlight: highlight,
-                        marks: marks,
-                      ),
-                      size: Size(box.maxWidth, h),
-                    ),
-                  );
+                  // The printed line data is not in memory yet. Show the page's
+                  // frame with no words rather than a page reflowed to the screen
+                  // width: he knows where every line of the print ends, and a
+                  // reflowed page reads to him as a broken one. The notifier above
+                  // redraws this the moment the data lands.
+                  return framed(const SizedBox.shrink());
                 }
                 final first = MushafLines.firstWord(page);
                 final basmalaInLines =
@@ -1226,7 +1229,7 @@ class MushafSheet extends StatelessWidget {
                       if (showBand)
                         SizedBox(
                           height: bandH,
-                          child: Center(child: band),
+                          child: Center(child: bandFor(bandH)),
                         ),
                       if (showBasmala)
                         SizedBox(
@@ -1270,13 +1273,18 @@ class MushafSheet extends StatelessWidget {
 
 /// سُورَةُ … in a double-ruled band with a diamond at each end.
 class _Band extends StatelessWidget {
-  const _Band({required this.name});
+  const _Band({required this.name, required this.height});
   final String name;
+
+  /// The height the print gives the surah name: the slot above the basmala.
+  /// The name is sized to it, so it can never overflow the frame's rule.
+  final double height;
 
   @override
   Widget build(BuildContext context) {
     final p = context.p;
     final gold = p.icon;
+    final fs = math.max(9.0, (height - 12) / 1.6);
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 4),
       child: Container(
@@ -1296,22 +1304,19 @@ class _Band extends StatelessWidget {
               _diamond(gold),
               Expanded(
                 child: Center(
-                  // AmiriQuran carries its ink low in the line box, so centring
-                  // the box alone leaves the name sitting under the bar's middle.
-                  // The name is lifted by this much to centre its ink instead.
-                  child: Transform.translate(
-                    offset: const Offset(0, -8),
-                    child: Text(
-                      'سُورَةُ $name',
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      textDirection: TextDirection.rtl,
-                      style: TextStyle(
-                        fontFamily: 'AmiriQuran',
-                        fontSize: 28,
-                        color: gold,
-                        height: 1.0,
-                      ),
+                  // The name carries harakat above its letters. A line height of
+                  // 1.0 cut their tops against the band's frame line, so the name
+                  // now has the height its marks need and sits centred in it.
+                  child: Text(
+                    'سُورَةُ $name',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    textDirection: TextDirection.rtl,
+                    style: TextStyle(
+                      fontFamily: 'AmiriQuran',
+                      fontSize: fs,
+                      color: gold,
+                      height: 1.6,
                     ),
                   ),
                 ),
@@ -2012,12 +2017,18 @@ class _MushafTabState extends State<MushafTab> {
                   ),
                 ),
                 const Spacer(),
-                Text(
-                  kSurahsVowelled[q.surahOfPage(page) - 1],
-                  style: TextStyle(
-                    fontSize: 15,
-                    fontWeight: FontWeight.w700,
-                    color: p.icon,
+                // Four icon buttons and two labels are tight on a 393-wide
+                // phone; the surah name gives way rather than the row.
+                Flexible(
+                  child: Text(
+                    kSurahsVowelled[q.surahOfPage(page) - 1],
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      fontSize: 15,
+                      fontWeight: FontWeight.w700,
+                      color: p.icon,
+                    ),
                   ),
                 ),
               ],

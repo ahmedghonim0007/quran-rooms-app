@@ -33,7 +33,7 @@ void main() {
       await tester.pump(const Duration(milliseconds: 200));
     }
     final nav = tester.getRect(find.byType(app.AppNavBar));
-    final bar = tester.getRect(find.ancestor(of: find.text('اختر قارئ'), matching: find.byType(Container)).first);
+    final bar = tester.getRect(find.ancestor(of: find.textContaining('القارئ'), matching: find.byType(Container)).first);
     print('RESULT nav top ${nav.top}  bar bottom ${bar.bottom}  gap ${nav.top - bar.bottom}');
     expect(bar.bottom, lessThanOrEqualTo(nav.top + 0.5), reason: 'the bar must not go under the nav bar');
     expect(nav.top - bar.bottom, lessThan(12), reason: 'the bar must sit on the nav bar, not float above it');
