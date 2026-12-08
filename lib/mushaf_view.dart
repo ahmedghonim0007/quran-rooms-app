@@ -755,8 +755,8 @@ class MushafSheet extends StatelessWidget {
         ),
         Expanded(
           child: LayoutBuilder(builder: (context, box) {
-            const padTop = 8.0;
-            const padBottom = 12.0;
+            const padTop = 2.0;
+            const padBottom = 2.0;
             final h = math.max(1.0, box.maxHeight - padTop - padBottom);
             Widget framed(Widget child) => Padding(
                   padding: const EdgeInsets.only(top: padTop, bottom: padBottom),
