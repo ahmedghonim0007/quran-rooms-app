@@ -2714,7 +2714,6 @@ class _AyahSheetState extends State<_AyahSheet> {
                   ),
                 ),
               ),
-              _summary(c),
               _divider(c),
               _label(c, t('التكرار')),
               Row(
@@ -2967,6 +2966,7 @@ class _AyahSheetState extends State<_AyahSheet> {
 
   /// What he is about to hear, before he hears it: both ends with their text,
   /// their number, their page, and whether they share a page.
+  // ignore: unused_element
   Widget _summary(Pal c) {
     final pf = widget.quran.pageOf(_s, from);
     final pt = widget.quran.pageOf(_s, to);
