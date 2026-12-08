@@ -29,14 +29,22 @@ const FALLBACK = {
   published: '2026-12-08T22:46:32Z',
 };
 
-async function resolve() {
-  const res = await fetch(`https://api.github.com/repos/${REPO}/releases?per_page=30`, {
-    headers: {
-      'user-agent': 'quran-rooms-download',
-      accept: 'application/vnd.github+json',
+async function resolve(fresh) {
+  // GitHub's answer is itself cached at the edge. Without a buster on the
+  // outbound call a fresh release can sit invisible for minutes even when the
+  // caller asked for a fresh answer, so a fresh request carries a timestamp,
+  // and the ordinary one is held for a minute rather than five.
+  const bust = fresh ? `&t=${Date.now()}` : '';
+  const res = await fetch(
+    `https://api.github.com/repos/${REPO}/releases?per_page=30${bust}`,
+    {
+      headers: {
+        'user-agent': 'quran-rooms-download',
+        accept: 'application/vnd.github+json',
+      },
+      cf: { cacheTtl: fresh ? 0 : 60, cacheEverything: true },
     },
-    cf: { cacheTtl: 300, cacheEverything: true },
-  });
+  );
   if (!res.ok) throw new Error('github ' + res.status);
   const list = await res.json();
   let best = null;
@@ -69,7 +77,7 @@ async function current(fresh) {
   }
   let meta = null;
   try {
-    meta = await resolve();
+    meta = await resolve(fresh);
   } catch (e) {
     // Not cached: the next tap should try GitHub again.
     return FALLBACK;
