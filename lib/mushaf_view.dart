@@ -764,7 +764,6 @@ class MushafSheet extends StatelessWidget {
     final ayahs = quran.page(page);
     final surah = ayahs.isEmpty ? 1 : ayahs.first.surah;
     final starts = ayahs.isNotEmpty && ayahs.first.number == 1;
-    final juz = kPageJuz[page - 1];
     final band = starts ? _Band(name: kSurahs[surah - 1]) : const SizedBox.shrink();
     final basmala = _BasmalaBand(text: quran.basmala);
     return Padding(
@@ -799,7 +798,7 @@ class MushafSheet extends StatelessWidget {
             // The surah band and the basmala are page furniture, not text
             // lines: they keep their own height and the printed lines share
             // everything that is left, so no slot is ever left empty.
-            final bandH = showBand ? 36.0 : 0.0;
+            final bandH = showBand ? 42.0 : 0.0;
             final basmalaH = showBasmala ? 32.0 : 0.0;
             // The juz and the surah name sit inside the frame, on its top band,
             // so the frame itself starts flush under the app header and nothing
@@ -808,19 +807,10 @@ class MushafSheet extends StatelessWidget {
             final textH = math.max(1.0, h - bandH - basmalaH - labelH);
             final layout = MushafLayout.fromLines(page, box.maxWidth, textH, slots: n);
             return framed(Column(children: [
-              SizedBox(
-                height: labelH,
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 15),
-                  child: Row(children: [
-                    Text(isArabic ? 'الجزء ${arDigits(juz)}' : 'Juz $juz',
-                        style: TextStyle(fontSize: 17, height: 1.3, fontWeight: FontWeight.w600, color: p.icon)),
-                    const Spacer(),
-                    Text(kSurahs[surah - 1],
-                        style: TextStyle(fontSize: 17, height: 1.3, fontWeight: FontWeight.w600, color: p.icon)),
-                  ]),
-                ),
-              ),
+              // Decorative strip inside the frame: it keeps its height so the
+              // frame and the printed lines do not move, but the juz and the
+              // surah name now live in the app bar above.
+              const SizedBox(height: labelH),
               if (showBand) SizedBox(height: bandH, child: Center(child: band)),
               if (showBasmala) SizedBox(height: basmalaH, child: Center(child: basmala)),
               SizedBox(
@@ -854,7 +844,7 @@ class _Band extends StatelessWidget {
           borderRadius: BorderRadius.circular(9),
           border: Border.all(color: gold.withValues(alpha: .85), width: 1.2),
         ),
-        padding: const EdgeInsets.all(4),
+        padding: const EdgeInsets.all(5),
         child: Container(
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(7),
@@ -870,7 +860,7 @@ class _Band extends StatelessWidget {
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   textDirection: TextDirection.rtl,
-                  style: TextStyle(fontFamily: 'AmiriQuran', fontSize: 18, color: gold, height: 1.0),
+                  style: TextStyle(fontFamily: 'AmiriQuran', fontSize: 19, color: gold, height: 1.0),
                 ),
               ),
             ),
@@ -1189,7 +1179,7 @@ class _MushafTabState extends State<MushafTab> {
         padding: const EdgeInsets.fromLTRB(14, 8, 8, 2),
         child: Row(children: [
           Text(isArabic ? 'الجزء ${arDigits(kPageJuz[page - 1])}' : 'Juz ${kPageJuz[page - 1]}',
-              style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: p.text)),
+              style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: p.icon)),
           const Spacer(),
           Text(kSurahs[q.surahOfPage(page) - 1],
               style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: p.icon)),
