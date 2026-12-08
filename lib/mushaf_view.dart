@@ -745,14 +745,6 @@ class MushafSheet extends StatelessWidget {
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 6),
       child: Column(children: [
-        Padding(
-          padding: const EdgeInsets.fromLTRB(14, 2, 14, 4),
-          child: Row(children: [
-            Text(isArabic ? 'الجزء ${arDigits(juz)}' : 'Juz $juz', style: TextStyle(fontSize: 10.5, color: p.dim)),
-            const Spacer(),
-            Text(kSurahs[surah - 1], style: TextStyle(fontSize: 10.5, color: p.dim)),
-          ]),
-        ),
         Expanded(
           child: LayoutBuilder(builder: (context, box) {
             const padTop = 2.0;
@@ -784,9 +776,25 @@ class MushafSheet extends StatelessWidget {
             // everything that is left, so no slot is ever left empty.
             final bandH = showBand ? 30.0 : 0.0;
             final basmalaH = showBasmala ? 32.0 : 0.0;
-            final textH = math.max(1.0, h - bandH - basmalaH);
+            // The juz and the surah name sit inside the frame, on its top band,
+            // so the frame itself starts flush under the app header and nothing
+            // is left outside it.
+            const labelH = 15.0;
+            final textH = math.max(1.0, h - bandH - basmalaH - labelH);
             final layout = MushafLayout.fromLines(page, box.maxWidth, textH, slots: n);
             return framed(Column(children: [
+              SizedBox(
+                height: labelH,
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 8),
+                  child: Row(children: [
+                    Text(isArabic ? 'الجزء ${arDigits(juz)}' : 'Juz $juz',
+                        style: TextStyle(fontSize: 9.5, color: p.dim)),
+                    const Spacer(),
+                    Text(kSurahs[surah - 1], style: TextStyle(fontSize: 9.5, color: p.dim)),
+                  ]),
+                ),
+              ),
               if (showBand) SizedBox(height: bandH, child: Center(child: band)),
               if (showBasmala) SizedBox(height: basmalaH, child: Center(child: basmala)),
               SizedBox(
