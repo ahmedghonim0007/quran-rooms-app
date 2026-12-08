@@ -1,6 +1,8 @@
+import 'dart:convert';
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'api.dart';
@@ -29,6 +31,98 @@ class _Line {
 }
 
 /// A page set as fixed justified lines, the way a printed mushaf sets it.
+/// The printed Madani line breaks, page by page: every word knows the line it
+/// sits on in the 604-page, 15-line mushaf, so the page is not laid out by an
+/// algorithm here but drawn the way the mushaf prints it.
+class MushafLines {
+  static Map<int, List<List<List<String>>>>? _data;
+  static double? _size;
+
+  static bool get ready => _data != null;
+
+  static Future<void> ensure() async {
+    if (_data != null) return;
+    final raw = await rootBundle.loadString('assets/quran/lines.json');
+    final m = jsonDecode(raw) as Map<String, dynamic>;
+    final out = <int, List<List<List<String>>>>{};
+    m.forEach((page, lines) {
+      final ls = <List<List<String>>>[];
+      (lines as Map<String, dynamic>).forEach((lineNo, words) {
+        final ws = <List<String>>[];
+        for (final w in (words as List)) {
+          ws.add([(w as List)[0].toString(), w[1].toString()]);
+        }
+        ls.add(ws);
+      });
+      out[int.parse(page)] = ls;
+    });
+    _data = out;
+  }
+
+  /// One type size for every page: the largest that still fits the longest line
+  /// of the whole mushaf, measured once. No page grows or shrinks its type.
+  static List<double> _needs(
+      Iterable<List<List<List<String>>>> pages, double width, double gapFactor,
+      double rosetteFactor) {
+    const ref = 10.0;
+    final need = <double>[];
+    for (final pg in pages) {
+      for (final line in pg) {
+        var sum = 0.0;
+        for (var i = 0; i < line.length; i++) {
+          sum += MushafLayout.wordWidth(line[i][1], ref);
+          if (i > 0) sum += ref * gapFactor;
+          final nxt = i + 1 < line.length ? line[i + 1][0] : null;
+          if (nxt != line[i][0]) sum += ref * rosetteFactor;
+        }
+        if (sum > 0) need.add(width / sum * ref);
+      }
+    }
+    need.sort();
+    return need;
+  }
+
+  /// The size a full fifteen-line page gets: the largest that still fits the
+  /// longest line of the whole mushaf, so every full page is set identically.
+  static double standard(double width, double gapFactor, double rosetteFactor) {
+    final hit = _size;
+    if (hit != null) return hit;
+    // The size of a full page is set by the densest full page in the mushaf,
+    // not by the densest page overall: a short page can carry one very long
+    // line, and letting that line shrink all 604 pages would set the whole
+    // book smaller than it needs to be.
+    final full = <double>[];
+    final all = <double>[];
+    _data!.forEach((pg, lines) {
+      final need = _needs([lines], width, gapFactor, rosetteFactor);
+      if (need.isEmpty) return;
+      all.add(need.first);
+      if (lines.length >= MushafLayout.slots) full.add(need.first);
+    });
+    if (all.isEmpty) return _size = 10.0;
+    final pool = full.isEmpty ? all : full;
+    pool.sort();
+    return _size = pool.first * 0.995;
+  }
+
+  /// A page's own size: the largest that fits that page's lines, capped at the
+  /// standard full-page size so every fifteen-line page is identical, and at
+  /// 1.6x it so a nearly empty page cannot produce absurd type. Only the short
+  /// pages - الفاتحة, the opening page of a surah - grow, which is what a
+  /// printed mushaf does with its first pages.
+
+
+  static double sizeForPage(int page, double width, double gapFactor, double rosetteFactor) {
+    final std = standard(width, gapFactor, rosetteFactor);
+    final src = _data?[page];
+    if (src == null || src.isEmpty) return std;
+    final need = _needs([src], width, gapFactor, rosetteFactor);
+    final own = need.isEmpty ? std : need.first * 0.995;
+    final cap = src.length >= MushafLayout.slots ? std : std * 1.6;
+    return own < cap ? own : cap;
+  }
+}
+
 class MushafLayout {
   MushafLayout({
     required this.lines,
@@ -49,6 +143,8 @@ class MushafLayout {
   static final Map<String, MushafLayout> _cache = {};
 
   static final Map<String, double> _widths = {};
+
+  static double wordWidth(String w, double size) => _wordWidth(w, size);
 
   static double _wordWidth(String w, double size) {
     final key = '$size|$w';
@@ -80,6 +176,71 @@ class MushafLayout {
     if (_cache.length > 12) _cache.remove(_cache.keys.first);
     _cache[key] = made;
     return made;
+  }
+
+  /// A page drawn from the printed line breaks: fifteen fixed slots, the words
+  /// of each line in the order the mushaf has them, the ayah rosette where the
+  /// mushaf puts it.
+  static MushafLayout fromLines(int page, double width, double height) {
+    final margin = width * 0.030;
+    final w = width - 2 * margin;
+    final size = MushafLines.sizeForPage(page, w, 0.20, 1.30);
+    final gap = size * 0.20;
+    final rosette = size * 1.30;
+    final src = MushafLines._data?[page] ?? const <List<List<String>>>[];
+    final built = <_Line>[];
+    for (final line in src) {
+      final toks = <_Tok>[];
+      for (var i = 0; i < line.length; i++) {
+        toks.add(_Tok.w(line[i][1]));
+        final nxt = i + 1 < line.length ? line[i + 1][0] : null;
+        if (nxt != line[i][0]) {
+          final n = int.tryParse(line[i][0].split(':').last) ?? 0;
+          toks.add(_Tok.r(n));
+        }
+      }
+      final painters = <TextPainter>[];
+      var natural = 0.0;
+      for (var i = 0; i < toks.length; i++) {
+        final t = toks[i];
+        if (t.isWord) {
+          final tp = _painter(t.word, size, const Color(0xFF000000));
+          painters.add(tp);
+          natural += tp.width;
+        } else {
+          painters.add(TextPainter(text: const TextSpan(text: '')));
+          natural += rosette;
+        }
+        if (i > 0) natural += gap;
+      }
+      built.add(_Line(toks, painters, natural));
+    }
+    // Leading keeps the ratio a full page has; it is never stretched to fill
+    // the frame. A short page instead sits centred on the page.
+    final std = MushafLines.standard(w, 0.20, 1.30);
+    final slotH = height / slots;
+    var lineH = slotH * (size / std);
+    if (built.isNotEmpty && built.length * lineH > height) lineH = height / built.length;
+    // A page that opens a surah already carries its header and basmala band
+    // above this box; a printed page sets those ayahs straight under it, so the
+    // block starts at the top instead of being centred away from them.
+    final firstKey = src.isNotEmpty && src.first.isNotEmpty ? src.first.first.first : '';
+    final firstSurah = int.tryParse(firstKey.split(':').first) ?? 0;
+    // Only a page whose basmala band is drawn above this box (surah 1 and 9
+    // carry their own) is set from the top; every other short page is centred.
+    final opensSurah =
+        firstKey.endsWith(':1') && firstSurah != 1 && firstSurah != 9;
+    final top = built.isEmpty || opensSurah ? 0.0 : (height - built.length * lineH) / 2;
+    return MushafLayout(
+      lines: built,
+      size: size,
+      gap: gap,
+      rosette: rosette,
+      lineH: lineH,
+      top: top,
+      width: w,
+      margin: margin,
+    );
   }
 
   static MushafLayout _build(List<Ayah> ayahs, double width, double height) {
@@ -267,8 +428,15 @@ class _MushafPainter extends CustomPainter {
       final gaps = line.toks.length - 1;
       // Stretch the gaps to square a line up, but never so far that the
       // words stop reading as one line of a mushaf.
-      final extra = gaps > 0 ? math.min((L.width - line.natural) / gaps, L.size * 0.30) : 0.0;
-      var x = L.margin + L.width;
+      final need = gaps > 0 ? (L.width - line.natural) / gaps : 0.0;
+      // A line that would need more than this to reach the left margin is a
+      // short closing line: centre it instead of tearing its words apart.
+      final centred = gaps > 0 && need > L.size * 1.6;
+      final extra =
+          gaps > 0 && !centred ? need.clamp(-L.size * 0.12, L.size * 1.45) : 0.0;
+      var x = centred
+          ? L.margin + L.width - (L.width - line.natural) / 2
+          : L.margin + L.width;
       for (var k = 0; k < line.toks.length; k++) {
         final t = line.toks[k];
         if (t.isWord) {
@@ -350,7 +518,9 @@ class MushafSheet extends StatelessWidget {
         ),
         Expanded(
           child: LayoutBuilder(builder: (context, box) {
-            final layout = MushafLayout.of(ayahs, box.maxWidth, box.maxHeight);
+            final layout = MushafLines.ready
+                ? MushafLayout.fromLines(page, box.maxWidth, box.maxHeight)
+                : MushafLayout.of(ayahs, box.maxWidth, box.maxHeight);
             return CustomPaint(
               painter: _MushafPainter(layout: layout, text: p.text, orn: p.icon, paper: p.bg),
               size: Size(box.maxWidth, box.maxHeight),
@@ -575,6 +745,7 @@ class _MushafTabState extends State<MushafTab> {
   @override
   void initState() {
     super.initState();
+    MushafLines.ensure().then((_) { if (mounted) setState(() {}); });
     _boot();
   }
 

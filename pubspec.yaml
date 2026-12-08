@@ -77,6 +77,7 @@ flutter:
 
   assets:
     - assets/quran/uthmani.txt
+    - assets/quran/lines.json
     - assets/quran/NOTICE.txt
     - assets/quran/Amiri-OFL.txt
     - assets/mark_dark.png
