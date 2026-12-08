@@ -74,6 +74,7 @@ class PlayerState2 extends BaseAudioHandler
     });
     _p.positionStream.listen((d) {
       position = d;
+      _posAt = DateTime.now();
       _publish();
     });
   }
@@ -85,6 +86,18 @@ class PlayerState2 extends BaseAudioHandler
   /// page reads both on every rebuild to walk the line under the ayah.
   Duration position = Duration.zero;
   Duration? duration;
+  DateTime _posAt = DateTime.fromMillisecondsSinceEpoch(0);
+
+  /// Where the voice is now, not where the last position update left it. The
+  /// engine reports about five times a second, and a line drawn only on those
+  /// reports jumps; this carries the position forward between them so the page
+  /// can draw every frame. It never invents movement while paused.
+  Duration get livePosition {
+    if (!playing) return position;
+    final d = DateTime.now().difference(_posAt);
+    if (d.isNegative || d.inMilliseconds > 400) return position;
+    return position + d;
+  }
 
   /// What the notification and the lock screen show while this is playing.
   void _publish() {

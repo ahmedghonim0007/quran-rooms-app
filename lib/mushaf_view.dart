@@ -4,6 +4,7 @@ import 'dart:math' as math;
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/scheduler.dart';
 import 'package:flutter/services.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -1951,6 +1952,7 @@ class _MushafTabState extends State<MushafTab> {
 
   @override
   void dispose() {
+    _tick.dispose();
     app.audio.removeListener(_voiceTick);
     _sounding.dispose();
     _voice.dispose();
@@ -1996,13 +1998,21 @@ class _MushafTabState extends State<MushafTab> {
   /// to this one, so the line moves without the reader rebuilding at all.
   final ValueNotifier<double> _voice = ValueNotifier<double>(0);
 
+  /// One repaint per frame while the recitation is running, so the line walks
+  /// with the voice instead of jumping five times a second. It is stopped the
+  /// moment the voice stops, and it never moves on its own.
+  late final Ticker _tick = Ticker((_) => _voiceTick());
+
   void _voiceTick() {
     final ref = AyahAudio.refOf(app.audio.track);
     if (_sounding.value != ref) _sounding.value = ref;
+    final running = app.audio.playing;
+    if (running && !_tick.isActive) _tick.start();
+    if (!running && _tick.isActive) _tick.stop();
     final d = app.audio.duration;
     final at = (d == null || d.inMilliseconds <= 0)
         ? 0.0
-        : (app.audio.position.inMilliseconds / d.inMilliseconds)
+        : (app.audio.livePosition.inMilliseconds / d.inMilliseconds)
               .clamp(0.0, 1.0);
     if ((_voice.value - at).abs() > 0.002) _voice.value = at;
   }
