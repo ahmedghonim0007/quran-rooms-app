@@ -2049,7 +2049,14 @@ class _MushafTabState extends State<MushafTab> {
           to: math.max(start.ayah, a),
         );
       });
-      await _showAyah(s, a, from0: start.ayah, to0: a);
+      // The second end is the whole instruction: the recitation starts there
+      // and then, with no further tap.
+      AyahAudio.i.playRange(
+        reciter,
+        s,
+        math.min(start.ayah, a),
+        math.max(start.ayah, a),
+      );
       return;
     }
 
@@ -2977,12 +2984,16 @@ class _AyahSheetState extends State<_AyahSheet> {
           _sumRow(c, t('من'), from, pf),
           const SizedBox(height: 4),
           _sumRow(c, t('إلى'), to, pt),
+          if (from != to) ...[
           const SizedBox(height: 5),
           Row(
             children: [
               Icon(
+                // A crop frame reads as an empty box on a phone, which is
+                // exactly what a missing glyph looks like. A page with lines
+                // on it cannot be mistaken for one.
                 same
-                    ? Icons.crop_portrait_rounded
+                    ? Icons.description_outlined
                     : Icons.compare_arrows_rounded,
                 size: 13,
                 color: c.dim,
@@ -2996,6 +3007,7 @@ class _AyahSheetState extends State<_AyahSheet> {
               ),
             ],
           ),
+          ],
         ],
       ),
     );
