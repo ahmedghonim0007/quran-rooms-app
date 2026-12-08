@@ -5,8 +5,6 @@
 /// language can be added in one file without touching any screen.
 const Map<String, Map<String, String>> kMore = <String, Map<String, String>>{
   'tr': <String, String>{
-    'Continuous scrolling': 'Sürekli kaydırma',
-    'Turn pages sideways': 'Sayfaları yana çevir',
     'Fullscreen': 'Tam ekran',
     'Auto-scroll': 'Otomatik kaydırma',
     'Download': 'İndir',
@@ -3864,8 +3862,6 @@ const Map<String, Map<String, String>> kMore = <String, Map<String, String>>{
     'Your account and data are permanently deleted after 30 days.\n\nIf you sign in again during that time, you\'ll be offered the option to restore your account.\n\nAfter 30 days there\'s no going back, and your data can\'t be recovered.': 'Sa kont ak sa xibaar dafay far ci 30 fan.\\n\\nSu fekkee ne ubbi nga dung ci bërn bii, dañuy la jox dellu sa kont.\\n\\nGinnaaw 30 fan amul dellu, te xibaar yi duñu mën a dellusi.',
   },
   'mt': <String, String>{
-    'Continuous scrolling': 'Skrolljar kontinwu',
-    'Turn pages sideways': 'Aqleb il-paġni fil-ġenb',
     'Fullscreen': 'Skrin sħiħ',
     'Auto-scroll': 'Skroll awtomatiku',
     'Download': 'Niżżel',
@@ -4162,8 +4158,6 @@ const Map<String, Map<String, String>> kMore = <String, Map<String, String>>{
     'Your account and data are permanently deleted after 30 days.\n\nIf you sign in again during that time, you\'ll be offered the option to restore your account.\n\nAfter 30 days there\'s no going back, and your data can\'t be recovered.': 'Hofafana tanteraka afaka 30 andro ny kaontinao sy ny mombamomba anao.\\n\\nRaha miditra indray ianao ao anatin io fe-potoana io dia hatolotra anao ny hamerina ny kaonty.\\n\\nAorian ny 30 andro dia tsy misy fiverenana intsony ary tsy azo averina ny mombamomba.',
   },
   'tk': <String, String>{
-    'Continuous scrolling': 'Üznüksiz süýşürmek',
-    'Turn pages sideways': 'Sahypalary gyra öwür',
     'Fullscreen': 'Doly ekran',
     'Auto-scroll': 'Awtomatik süýşürmek',
     'Download': 'Ýükle',
@@ -4312,8 +4306,6 @@ const Map<String, Map<String, String>> kMore = <String, Map<String, String>>{
     'Your account and data are permanently deleted after 30 days.\n\nIf you sign in again during that time, you\'ll be offered the option to restore your account.\n\nAfter 30 days there\'s no going back, and your data can\'t be recovered.': 'Hasabyňyz we maglumatlaryňyz 30 günden soň doly pozulýar.\\n\\nŞu möhletde gaýtadan girseňiz, hasaby dikeltmek teklip ediler.\\n\\n30 günden soň yzyna gaýtarmak ýok we maglumatlary dikeldip bolmaýar.',
   },
   'tg': <String, String>{
-    'Continuous scrolling': 'Ҳаракати доимӣ',
-    'Turn pages sideways': 'Саҳифаҳоро ба паҳлӯ гардон',
     'Fullscreen': 'Тамоми экран',
     'Auto-scroll': 'Ҳаракати худкор',
     'Download': 'Боргирӣ',
@@ -4462,8 +4454,6 @@ const Map<String, Map<String, String>> kMore = <String, Map<String, String>>{
     'Your account and data are permanently deleted after 30 days.\n\nIf you sign in again during that time, you\'ll be offered the option to restore your account.\n\nAfter 30 days there\'s no going back, and your data can\'t be recovered.': 'Ҳисоб ва маълумоти шумо баъди 30 рӯз пурра нест мешаванд.\\n\\nАгар дар ин муддат боз ворид шавед, ба шумо барқарор кардани ҳисоб пешниҳод мешавад.\\n\\nБаъди 30 рӯз бозгашт нест ва маълумотро барқарор кардан мумкин нест.',
   },
   'mn': <String, String>{
-    'Continuous scrolling': 'Тасралтгүй гүйлгэх',
-    'Turn pages sideways': 'Хуудсыг хажуу тийш эргүүлэх',
     'Fullscreen': 'Бүт дэлгэц',
     'Auto-scroll': 'Автомат гүйлгэх',
     'Download': 'Татах',
@@ -4612,8 +4602,6 @@ const Map<String, Map<String, String>> kMore = <String, Map<String, String>>{
     'Your account and data are permanently deleted after 30 days.\n\nIf you sign in again during that time, you\'ll be offered the option to restore your account.\n\nAfter 30 days there\'s no going back, and your data can\'t be recovered.': 'Таны бүртгэл болон мэдээлэл 30 хоногийн дараа бүрмөсөн устана.\\n\\nЭнэ хугацаанд дахин нэвтэрвэл бүртгэлээ сэргээх санал гарна.\\n\\n30 хоногийн дараа буцах зам байхгүй, мэдээллийг сэргээх боломжгүй.',
   },
   'be': <String, String>{
-    'Continuous scrolling': 'Бесперапыннае пракручванне',
-    'Turn pages sideways': 'Гартаць старонкі ўбок',
     'Fullscreen': 'Поўны экран',
     'Auto-scroll': 'Аўтапрагортка',
     'Download': 'Спампаваць',
@@ -4762,8 +4750,6 @@ const Map<String, Map<String, String>> kMore = <String, Map<String, String>>{
     'Your account and data are permanently deleted after 30 days.\n\nIf you sign in again during that time, you\'ll be offered the option to restore your account.\n\nAfter 30 days there\'s no going back, and your data can\'t be recovered.': 'Ваш уліковы запіс і даныя выдаляюцца назаўсёды праз 30 дзён.\\n\\nКалі вы ўвойдзеце зноў за гэты час, вам прапануюць аднавіць уліковы запіс.\\n\\nПраз 30 дзён вяртання няма, і даныя аднавіць немагчыма.',
   },
   'no': <String, String>{
-    'Continuous scrolling': 'Kontinuerlig rulling',
-    'Turn pages sideways': 'Bla sider til siden',
     'Fullscreen': 'Fullskjerm',
     'Auto-scroll': 'Automatisk rulling',
     'Download': 'Last ned',
@@ -4912,8 +4898,6 @@ const Map<String, Map<String, String>> kMore = <String, Map<String, String>>{
     'Your account and data are permanently deleted after 30 days.\n\nIf you sign in again during that time, you\'ll be offered the option to restore your account.\n\nAfter 30 days there\'s no going back, and your data can\'t be recovered.': 'Kontoen og dataene dine slettes permanent etter 30 dager.\\n\\nLogger du inn igjen i den perioden, får du tilbud om å gjenopprette kontoen.\\n\\nEtter 30 dager er det ingen vei tilbake, og dataene kan ikke gjenopprettes.',
   },
   'da': <String, String>{
-    'Continuous scrolling': 'Løbende rulning',
-    'Turn pages sideways': 'Vend sider til siden',
     'Fullscreen': 'Fuld skærm',
     'Auto-scroll': 'Automatisk rulning',
     'Download': 'Hent',
@@ -5062,8 +5046,6 @@ const Map<String, Map<String, String>> kMore = <String, Map<String, String>>{
     'Your account and data are permanently deleted after 30 days.\n\nIf you sign in again during that time, you\'ll be offered the option to restore your account.\n\nAfter 30 days there\'s no going back, and your data can\'t be recovered.': 'Din konto og dine data slettes permanent efter 30 dage.\\n\\nHvis du logger ind igen i den periode, får du tilbudt at gendanne kontoen.\\n\\nEfter 30 dage er der ingen vej tilbage, og data kan ikke gendannes.',
   },
   'fi': <String, String>{
-    'Continuous scrolling': 'Jatkuva vieritys',
-    'Turn pages sideways': 'Käännä sivuja sivulle',
     'Fullscreen': 'Koko näyttö',
     'Auto-scroll': 'Automaattinen vieritys',
     'Download': 'Lataa',
@@ -5212,8 +5194,6 @@ const Map<String, Map<String, String>> kMore = <String, Map<String, String>>{
     'Your account and data are permanently deleted after 30 days.\n\nIf you sign in again during that time, you\'ll be offered the option to restore your account.\n\nAfter 30 days there\'s no going back, and your data can\'t be recovered.': 'Tilisi ja tietosi poistetaan pysyvästi 30 päivän kuluttua.\\n\\nJos kirjaudut uudelleen tänä aikana, sinulle tarjotaan tilin palautusta.\\n\\n30 päivän jälkeen paluuta ei ole, eikä tietoja voi palauttaa.',
   },
   'et': <String, String>{
-    'Continuous scrolling': 'Pidev kerimine',
-    'Turn pages sideways': 'Pööra lehti küljele',
     'Fullscreen': 'Täisekraan',
     'Auto-scroll': 'Automaatne kerimine',
     'Download': 'Laadi alla',
@@ -5362,8 +5342,6 @@ const Map<String, Map<String, String>> kMore = <String, Map<String, String>>{
     'Your account and data are permanently deleted after 30 days.\n\nIf you sign in again during that time, you\'ll be offered the option to restore your account.\n\nAfter 30 days there\'s no going back, and your data can\'t be recovered.': 'Teie konto ja andmed kustutatakse jäädavalt 30 päeva pärast.\\n\\nKui logite selle aja jooksul uuesti sisse, pakutakse teile konto taastamist.\\n\\n30 päeva pärast tagasiteed pole ja andmeid ei saa taastada.',
   },
   'lv': <String, String>{
-    'Continuous scrolling': 'Nepārtraukta ritināšana',
-    'Turn pages sideways': 'Šķirt lappuses uz sāniem',
     'Fullscreen': 'Pilnekrāns',
     'Auto-scroll': 'Automātiska ritināšana',
     'Download': 'Lejupielādēt',
@@ -5512,8 +5490,6 @@ const Map<String, Map<String, String>> kMore = <String, Map<String, String>>{
     'Your account and data are permanently deleted after 30 days.\n\nIf you sign in again during that time, you\'ll be offered the option to restore your account.\n\nAfter 30 days there\'s no going back, and your data can\'t be recovered.': 'Jūsu konts un dati tiek neatgriezeniski dzēsti pēc 30 dienām.\\n\\nJa šajā laikā pierakstīsities vēlreiz, jums tiks piedāvāta iespēja atjaunot kontu.\\n\\nPēc 30 dienām atgriešanās nav iespējama, un datus nevar atjaunot.',
   },
   'lt': <String, String>{
-    'Continuous scrolling': 'Nuolatinis slinkimas',
-    'Turn pages sideways': 'Vartyti puslapius į šoną',
     'Fullscreen': 'Visas ekranas',
     'Auto-scroll': 'Automatinis slinkimas',
     'Download': 'Atsisiųsti',
@@ -5662,8 +5638,6 @@ const Map<String, Map<String, String>> kMore = <String, Map<String, String>>{
     'Your account and data are permanently deleted after 30 days.\n\nIf you sign in again during that time, you\'ll be offered the option to restore your account.\n\nAfter 30 days there\'s no going back, and your data can\'t be recovered.': 'Jūsų paskyra ir duomenys visam laikui ištrinami po 30 dienų.\\n\\nJei per tą laiką vėl prisijungsite, jums bus pasiūlyta atkurti paskyrą.\\n\\nPo 30 dienų sugrįžti nebegalima, o duomenų atkurti neįmanoma.',
   },
   'sl': <String, String>{
-    'Continuous scrolling': 'Neprekinjeno drsenje',
-    'Turn pages sideways': 'Obrni strani vstran',
     'Fullscreen': 'Celoten zaslon',
     'Auto-scroll': 'Samodejno drsenje',
     'Download': 'Prenesi',
@@ -5812,8 +5786,6 @@ const Map<String, Map<String, String>> kMore = <String, Map<String, String>>{
     'Your account and data are permanently deleted after 30 days.\n\nIf you sign in again during that time, you\'ll be offered the option to restore your account.\n\nAfter 30 days there\'s no going back, and your data can\'t be recovered.': 'Vaš račun in podatki se trajno izbrišejo po 30 dneh.\\n\\nČe se v tem času znova prijavite, vam bomo ponudili možnost obnovitve računa.\\n\\nPo 30 dneh vrnitve ni in podatkov ni mogoče obnoviti.',
   },
   'bg': <String, String>{
-    'Continuous scrolling': 'Непрекъснато превъртане',
-    'Turn pages sideways': 'Обръщай страниците настрани',
     'Fullscreen': 'Цял екран',
     'Auto-scroll': 'Автоматично превъртане',
     'Download': 'Изтегли',
@@ -5962,8 +5934,6 @@ const Map<String, Map<String, String>> kMore = <String, Map<String, String>>{
     'Your account and data are permanently deleted after 30 days.\n\nIf you sign in again during that time, you\'ll be offered the option to restore your account.\n\nAfter 30 days there\'s no going back, and your data can\'t be recovered.': 'Профилът и данните ви се изтриват окончателно след 30 дни.\\n\\nАко влезете отново през това време, ще ви бъде предложена възможност да възстановите профила.\\n\\nСлед 30 дни няма връщане назад и данните не могат да бъдат възстановени.',
   },
   'mk': <String, String>{
-    'Continuous scrolling': 'Непрекинато лизгање',
-    'Turn pages sideways': 'Преврти страници настрана',
     'Fullscreen': 'Цел екран',
     'Auto-scroll': 'Автоматско лизгање',
     'Download': 'Преземи',
@@ -6112,8 +6082,6 @@ const Map<String, Map<String, String>> kMore = <String, Map<String, String>>{
     'Your account and data are permanently deleted after 30 days.\n\nIf you sign in again during that time, you\'ll be offered the option to restore your account.\n\nAfter 30 days there\'s no going back, and your data can\'t be recovered.': 'Вашата сметка и податоци трајно се бришат по 30 дена.\\n\\nАко во меѓувреме се пријавите повторно, ќе ви биде понудена можност да ја вратите сметката.\\n\\nПо 30 дена нема враќање и податоците не можат да се вратат.',
   },
   'bs': <String, String>{
-    'Continuous scrolling': 'Neprekidno pomicanje',
-    'Turn pages sideways': 'Okreni stranice u stranu',
     'Fullscreen': 'Cijeli ekran',
     'Auto-scroll': 'Automatsko pomicanje',
     'Download': 'Preuzmi',
@@ -6262,8 +6230,6 @@ const Map<String, Map<String, String>> kMore = <String, Map<String, String>>{
     'Your account and data are permanently deleted after 30 days.\n\nIf you sign in again during that time, you\'ll be offered the option to restore your account.\n\nAfter 30 days there\'s no going back, and your data can\'t be recovered.': 'Vaš račun i podaci trajno se brišu nakon 30 dana.\\n\\nAko se u međuvremenu ponovo prijavite, bit će vam ponuđena mogućnost vraćanja računa.\\n\\nNakon 30 dana nema povratka i podaci se ne mogu vratiti.',
   },
   'hr': <String, String>{
-    'Continuous scrolling': 'Neprekidno pomicanje',
-    'Turn pages sideways': 'Okreni stranice u stranu',
     'Fullscreen': 'Cijeli zaslon',
     'Auto-scroll': 'Automatsko pomicanje',
     'Download': 'Preuzmi',
@@ -6412,8 +6378,6 @@ const Map<String, Map<String, String>> kMore = <String, Map<String, String>>{
     'Your account and data are permanently deleted after 30 days.\n\nIf you sign in again during that time, you\'ll be offered the option to restore your account.\n\nAfter 30 days there\'s no going back, and your data can\'t be recovered.': 'Vaš račun i podaci trajno se brišu nakon 30 dana.\\n\\nAko se u međuvremenu ponovno prijavite, bit će vam ponuđena mogućnost vraćanja računa.\\n\\nNakon 30 dana nema povratka i podaci se ne mogu vratiti.',
   },
   'sr': <String, String>{
-    'Continuous scrolling': 'Непрекидно листање',
-    'Turn pages sideways': 'Окрени странице у страну',
     'Fullscreen': 'Цео екран',
     'Auto-scroll': 'Аутоматско померање',
     'Download': 'Преузми',
@@ -6562,8 +6526,6 @@ const Map<String, Map<String, String>> kMore = <String, Map<String, String>>{
     'Your account and data are permanently deleted after 30 days.\n\nIf you sign in again during that time, you\'ll be offered the option to restore your account.\n\nAfter 30 days there\'s no going back, and your data can\'t be recovered.': 'Ваш налог и подаци се трајно бришу после 30 дана.\\n\\nАко се у међувремену поново пријавите, биће вам понуђена могућност да вратите налог.\\n\\nПосле 30 дана нема повратка и подаци се не могу вратити.',
   },
   'sq': <String, String>{
-    'Continuous scrolling': 'Rrëshqitje e vazhdueshme',
-    'Turn pages sideways': 'Kthe faqet anash',
     'Fullscreen': 'Ekran i plotë',
     'Auto-scroll': 'Rrëshqitje automatike',
     'Download': 'Shkarko',
@@ -6712,8 +6674,6 @@ const Map<String, Map<String, String>> kMore = <String, Map<String, String>>{
     'Your account and data are permanently deleted after 30 days.\n\nIf you sign in again during that time, you\'ll be offered the option to restore your account.\n\nAfter 30 days there\'s no going back, and your data can\'t be recovered.': 'Llogaria dhe të dhënat tuaja fshihen përgjithmonë pas 30 ditësh.\\n\\nNëse hyni përsëri gjatë kësaj kohe, do t\'ju ofrohet mundësia të riktheni llogarinë.\\n\\nPas 30 ditësh nuk ka kthim, dhe të dhënat nuk mund të rikuperohen.',
   },
   'hy': <String, String>{
-    'Continuous scrolling': 'Անընդհատ ոլորում',
-    'Turn pages sideways': 'Էջերը կողքի շրջել',
     'Fullscreen': 'Լրիվ էկրան',
     'Auto-scroll': 'Ավտոմատ ոլորում',
     'Download': 'Ներբեռնել',
@@ -6862,8 +6822,6 @@ const Map<String, Map<String, String>> kMore = <String, Map<String, String>>{
     'Your account and data are permanently deleted after 30 days.\n\nIf you sign in again during that time, you\'ll be offered the option to restore your account.\n\nAfter 30 days there\'s no going back, and your data can\'t be recovered.': 'Ձեր հաշիվը և տվյալները ընդմիշտ կջնջվեն 30 օր հետո։\\n\\nԵթե այդ ընթացքում կրկին մուտք գործեք, ձեզ կառաջարկեն վերականգնել հաշիվը։\\n\\n30 օր հետո հետդարձ չկա, և տվյալները հնարավոր չէ վերականգնել։',
   },
   'ka': <String, String>{
-    'Continuous scrolling': 'უწყვეტი გადახვევა',
-    'Turn pages sideways': 'გვერდების გვერდულად გადაბრუნება',
     'Fullscreen': 'სრული ეკრანი',
     'Auto-scroll': 'ავტომატური გადახვევა',
     'Download': 'ჩამოტვირთვა',
@@ -7012,8 +6970,6 @@ const Map<String, Map<String, String>> kMore = <String, Map<String, String>>{
     'Your account and data are permanently deleted after 30 days.\n\nIf you sign in again during that time, you\'ll be offered the option to restore your account.\n\nAfter 30 days there\'s no going back, and your data can\'t be recovered.': 'თქვენი ანგარიში და მონაცემები სამუდამოდ წაიშლება 30 დღის შემდეგ.\\n\\nთუ ამ ხნის განმავლობაში კვლავ შეხვალთ, შემოგთავაზებენ ანგარიშის აღდგენის შესაძლებლობას.\\n\\n30 დღის შემდეგ დაბრუნება შეუძლებელია და მონაცემები ვერ აღდგება.',
   },
   'ky': <String, String>{
-    'Continuous scrolling': 'Үзгүлтүксүз жылдыруу',
-    'Turn pages sideways': 'Барактарды капталына оодару',
     'Fullscreen': 'Толук экран',
     'Auto-scroll': 'Автоматтык жылдыруу',
     'Download': 'Жүктөө',
@@ -7162,8 +7118,6 @@ const Map<String, Map<String, String>> kMore = <String, Map<String, String>>{
     'Your account and data are permanently deleted after 30 days.\n\nIf you sign in again during that time, you\'ll be offered the option to restore your account.\n\nAfter 30 days there\'s no going back, and your data can\'t be recovered.': 'Аккаунтуңуз жана маалыматыңыз 30 күндөн кийин биротоло жок кылынат.\\n\\nОшол убакытта кайра кирсеңиз, аккаунтту калыбына келтирүү мүмкүнчүлүгү сунулат.\\n\\n30 күндөн кийин кайтаруу мүмкүн эмес, маалыматыңыз калыбына келтирилбейт.',
   },
   'kk': <String, String>{
-    'Continuous scrolling': 'Үздіксіз айналдыру',
-    'Turn pages sideways': 'Беттерді бүйірге аудару',
     'Fullscreen': 'Толық экран',
     'Auto-scroll': 'Автоматты жылжыту',
     'Download': 'Жүктеу',
@@ -7312,8 +7266,6 @@ const Map<String, Map<String, String>> kMore = <String, Map<String, String>>{
     'Your account and data are permanently deleted after 30 days.\n\nIf you sign in again during that time, you\'ll be offered the option to restore your account.\n\nAfter 30 days there\'s no going back, and your data can\'t be recovered.': 'Аккаунтыңыз бен деректеріңіз 30 күннен кейін біржола жойылады.\\n\\nОсы уақыт ішінде қайта кірсеңіз, аккаунтты қалпына келтіру мүмкіндігі ұсынылады.\\n\\n30 күннен кейін қайтару мүмкін емес, деректеріңіз қалпына келтірілмейді.',
   },
   'zu': <String, String>{
-    'Continuous scrolling': 'Ukuskrola okuqhubekayo',
-    'Turn pages sideways': 'Phendula amakhasi eceleni',
     'Fullscreen': 'Isikrini esigcwele',
     'Auto-scroll': 'Ukuskrola okuzenzakalelayo',
     'Download': 'Landa',
@@ -7462,8 +7414,6 @@ const Map<String, Map<String, String>> kMore = <String, Map<String, String>>{
     'Your account and data are permanently deleted after 30 days.\n\nIf you sign in again during that time, you\'ll be offered the option to restore your account.\n\nAfter 30 days there\'s no going back, and your data can\'t be recovered.': 'I-akhawunti yakho nedatha kususwa unomphela ngemva kwezinsuku ezingama-30.\n\nUma ungena futhi ngaleso sikhathi, uzokunikezwa ithuba lokubuyisela i-akhawunti yakho.\n\nNgemva kwezinsuku ezingama-30 akukho ukubuyela emuva, futhi idatha yakho ayikwazi ukubuyiswa.',
   },
   'ig': <String, String>{
-    'Continuous scrolling': 'Ịpịgharị na-aga n\'ihu',
-    'Turn pages sideways': 'Tugharia ibe n\'akụkụ',
     'Fullscreen': 'Ihuenyo zuru oke',
     'Auto-scroll': 'Akpaka akpaka',
     'Download': 'Budata',
@@ -7612,8 +7562,6 @@ const Map<String, Map<String, String>> kMore = <String, Map<String, String>>{
     'Your account and data are permanently deleted after 30 days.\n\nIf you sign in again during that time, you\'ll be offered the option to restore your account.\n\nAfter 30 days there\'s no going back, and your data can\'t be recovered.': 'A ga-ehichapụ akaụntụ na data gị kpamkpam mgbe ụbọchị 30 gachara.\n\nỌ bụrụ na i banye ọzọ n\'oge ahụ, a ga-enye gị ohere iweghachi akaụntụ gị.\n\nMgbe ụbọchị 30 gasịrị, ọ dịghị nlọghachi, a pụghịkwa iweghachite data gị.',
   },
   'yo': <String, String>{
-    'Continuous scrolling': 'Yíyí àtẹ̀jáde',
-    'Turn pages sideways': 'Yí àwọn ojú-ìwé lẹ́gbẹ̀ẹ́',
     'Fullscreen': 'Ìbòjú kíkún',
     'Auto-scroll': 'Yíyí aládàá',
     'Download': 'Gba sílẹ̀',
@@ -7762,8 +7710,6 @@ const Map<String, Map<String, String>> kMore = <String, Map<String, String>>{
     'Your account and data are permanently deleted after 30 days.\n\nIf you sign in again during that time, you\'ll be offered the option to restore your account.\n\nAfter 30 days there\'s no going back, and your data can\'t be recovered.': 'Akọọlẹ àti dátà rẹ yóò parẹ́ pátápátá lẹ́yìn ọjọ́ 30.\n\nBí o bá tún wọlé lákòókò yẹn, a máa fún ọ ní àǹfààní láti mú akọọlẹ pada.\n\nLẹ́yìn ọjọ́ 30 kò sí ìpadà, dátà rẹ kò sì lè gbà padà.',
   },
   'am': <String, String>{
-    'Continuous scrolling': 'ቀጣይ ማሸብለል',
-    'Turn pages sideways': 'ገጾችን ወደ ጎን መገልበጥ',
     'Fullscreen': 'ሙሉ ማያ',
     'Auto-scroll': 'ራስ-ሰር ሸብለል',
     'Download': 'አውርድ',
@@ -7912,8 +7858,6 @@ const Map<String, Map<String, String>> kMore = <String, Map<String, String>>{
     'Your account and data are permanently deleted after 30 days.\n\nIf you sign in again during that time, you\'ll be offered the option to restore your account.\n\nAfter 30 days there\'s no going back, and your data can\'t be recovered.': 'መለያዎና መረጃዎ ከ30 ቀናት በኋላ ለዘላለም ይሰረዛሉ።\n\nበዚህ ጊዜ ውስጥ እንደገና ከገቡ መለያዎን መመለስ የሚችሉበት አማራጭ ይሰጥዎታል።\n\nከ30 ቀናት በኋላ መመለሻ የለም፤ መረጃዎም እንደገና አይገኝም።',
   },
   'si': <String, String>{
-    'Continuous scrolling': 'අඛණ්ඩ අනුචලනය',
-    'Turn pages sideways': 'පිටු පැත්තට හරවන්න',
     'Fullscreen': 'සම්පූර්ණ තිරය',
     'Auto-scroll': 'ස්වයං ස්ක්‍රෝල්',
     'Download': 'බාගන්න',
@@ -8062,8 +8006,6 @@ const Map<String, Map<String, String>> kMore = <String, Map<String, String>>{
     'Your account and data are permanently deleted after 30 days.\n\nIf you sign in again during that time, you\'ll be offered the option to restore your account.\n\nAfter 30 days there\'s no going back, and your data can\'t be recovered.': 'ඔබගේ ගිණුම සහ දත්ත දින 30කින් සදහටම මකා දැමේ.\n\nඑම කාලය තුළ නැවත පිවිසෙන්නේ නම් ගිණුම ප්‍රතිසාධනය කිරීමේ විකල්පය ලැබේ.\n\nදින 30කින් පසු ආපසු ඒමට මඟක් නැත, දත්ත ද නැවත ලබාගත නොහැක.',
   },
   'ne': <String, String>{
-    'Continuous scrolling': 'निरन्तर स्क्रोल',
-    'Turn pages sideways': 'पृष्ठ पन्छाउने',
     'Fullscreen': 'पूरा स्क्रिन',
     'Auto-scroll': 'स्वतः स्क्रोल',
     'Download': 'डाउनलोड',
@@ -8212,8 +8154,6 @@ const Map<String, Map<String, String>> kMore = <String, Map<String, String>>{
     'Your account and data are permanently deleted after 30 days.\n\nIf you sign in again during that time, you\'ll be offered the option to restore your account.\n\nAfter 30 days there\'s no going back, and your data can\'t be recovered.': 'तपाईंको खाता र डेटा 30 दिनपछि सधैंका लागि मेटिन्छ।\n\nत्यो अवधिभित्र फेरि साइन इन गर्नुभयो भने खाता पुनर्स्थापना गर्ने विकल्प पाउनुहुनेछ।\n\n30 दिनपछि फर्कने बाटो छैन, र डेटा फेरि पाइँदैन।',
   },
   'my': <String, String>{
-    'Continuous scrolling': 'ဆက်တိုက် လှိမ့်ခြင်း',
-    'Turn pages sideways': 'စာမျက်နှာများကို ဘေးသို့ လှန်ပါ',
     'Fullscreen': 'မျက်နှာပြင်အပြည့်',
     'Auto-scroll': 'အလိုအလျောက် လှိမ့်',
     'Download': 'ဒေါင်းလုဒ်',
@@ -8362,8 +8302,6 @@ const Map<String, Map<String, String>> kMore = <String, Map<String, String>>{
     'Your account and data are permanently deleted after 30 days.\n\nIf you sign in again during that time, you\'ll be offered the option to restore your account.\n\nAfter 30 days there\'s no going back, and your data can\'t be recovered.': 'သင့်အကောင့်နှင့် ဒေတာကို ရက် 30 ကြာလျှင် အပြီးအပိုင် ဖျက်သည်။\n\nထိုကာလအတွင်း ထပ်ဝင်ရောက်ပါက အကောင့် ပြန်လည်ရယူရန် ရွေးချယ်ခွင့် ရမည်။\n\nရက် 30 ကျော်လျှင် ပြန်လာရန် မရှိတော့ပါ၊ ဒေတာကိုလည်း ပြန်မရနိုင်ပါ။',
   },
   'or': <String, String>{
-    'Continuous scrolling': 'ଅବିରାମ ସ୍କ୍ରୋଲ',
-    'Turn pages sideways': 'ପୃଷ୍ଠାଗୁଡ଼ିକ ପାଖକୁ ଘୁରାନ୍ତୁ',
     'Fullscreen': 'ପୂର୍ଣ୍ଣ ସ୍କ୍ରିନ',
     'Auto-scroll': 'ସ୍ୱୟଂ ସ୍କ୍ରୋଲ',
     'Download': 'ଡାଉନଲୋଡ୍',
@@ -8512,8 +8450,6 @@ const Map<String, Map<String, String>> kMore = <String, Map<String, String>>{
     'Your account and data are permanently deleted after 30 days.\n\nIf you sign in again during that time, you\'ll be offered the option to restore your account.\n\nAfter 30 days there\'s no going back, and your data can\'t be recovered.': 'ଆପଣଙ୍କ ଖାତା ଓ ଡାଟା 30 ଦିନ ପରେ ସ୍ଥାୟୀ ଭାବେ ଡିଲିଟ ହୁଏ।\n\nସେହି ସମୟ ମଧ୍ୟରେ ପୁଣି ସାଇନ ଇନ କଲେ ଖାତା ପୁନଃସ୍ଥାପନ କରିବାର ସୁଯୋଗ ମିଳିବ।\n\n30 ଦିନ ପରେ ଫେରିବାର ବାଟ ନାହିଁ, ଓ ଡାଟା ପୁଣି ମିଳିବ ନାହିଁ।',
   },
   'ml': <String, String>{
-    'Continuous scrolling': 'തുടർച്ചയായ സ്ക്രോൾ',
-    'Turn pages sideways': 'പേജുകൾ വശത്തേക്ക് തിരിക്കുക',
     'Fullscreen': 'പൂർണ സ്ക്രീൻ',
     'Auto-scroll': 'യാന്ത്രിക സ്ക്രോൾ',
     'Download': 'ഡൗൺലോഡ്',
@@ -8662,8 +8598,6 @@ const Map<String, Map<String, String>> kMore = <String, Map<String, String>>{
     'Your account and data are permanently deleted after 30 days.\n\nIf you sign in again during that time, you\'ll be offered the option to restore your account.\n\nAfter 30 days there\'s no going back, and your data can\'t be recovered.': 'നിങ്ങളുടെ അക്കൗണ്ടും ഡാറ്റയും 30 ദിവസത്തിന് ശേഷം സ്ഥിരമായി ഇല്ലാതാകും.\n\nആ കാലയളവിൽ വീണ്ടും സൈൻ ഇൻ ചെയ്താൽ അക്കൗണ്ട് പുനഃസ്ഥാപിക്കാനുള്ള ഓപ്ഷൻ ലഭിക്കും.\n\n30 ദിവസത്തിന് ശേഷം തിരിച്ചുവരാനുള്ള വഴിയില്ല, ഡാറ്റ വീണ്ടെടുക്കാനും ആവില്ല.',
   },
   'pa': <String, String>{
-    'Continuous scrolling': 'ਲਗਾਤਾਰ ਸਕ੍ਰੋਲ',
-    'Turn pages sideways': 'ਸਫ਼ੇ ਪਾਸੇ ਪਲਟੋ',
     'Fullscreen': 'ਪੂਰੀ ਸਕਰੀਨ',
     'Auto-scroll': 'ਆਟੋ ਸਕ੍ਰੋਲ',
     'Download': 'ਡਾਊਨਲੋਡ',
@@ -8812,8 +8746,6 @@ const Map<String, Map<String, String>> kMore = <String, Map<String, String>>{
     'Your account and data are permanently deleted after 30 days.\n\nIf you sign in again during that time, you\'ll be offered the option to restore your account.\n\nAfter 30 days there\'s no going back, and your data can\'t be recovered.': 'ਤੁਹਾਡਾ ਖਾਤਾ ਅਤੇ ਡੇਟਾ 30 ਦਿਨਾਂ ਬਾਅਦ ਪੱਕੇ ਤੌਰ ਤੇ ਮਿਟ ਜਾਂਦੇ ਹਨ।\n\nਜੇ ਉਸ ਸਮੇਂ ਦੌਰਾਨ ਦੁਬਾਰਾ ਸਾਈਨ ਇਨ ਕਰੋ ਤਾਂ ਖਾਤਾ ਬਹਾਲ ਕਰਨ ਦਾ ਵਿਕਲਪ ਮਿਲੇਗਾ।\n\n30 ਦਿਨਾਂ ਬਾਅਦ ਵਾਪਸ ਆਉਣ ਦਾ ਕੋਈ ਰਾਹ ਨਹੀਂ, ਅਤੇ ਡੇਟਾ ਮੁੜ ਨਹੀਂ ਮਿਲ ਸਕਦਾ।',
   },
   'gu': <String, String>{
-    'Continuous scrolling': 'સતત સ્ક્રોલ',
-    'Turn pages sideways': 'પાનાં બાજુમાં ફેરવો',
     'Fullscreen': 'પૂરી સ્ક્રીન',
     'Auto-scroll': 'સ્વયં સ્ક્રોલ',
     'Download': 'ડાઉનલોડ',
@@ -8962,8 +8894,6 @@ const Map<String, Map<String, String>> kMore = <String, Map<String, String>>{
     'Your account and data are permanently deleted after 30 days.\n\nIf you sign in again during that time, you\'ll be offered the option to restore your account.\n\nAfter 30 days there\'s no going back, and your data can\'t be recovered.': 'તમારું ખાતું અને ડેટા 30 દિવસ પછી કાયમ માટે ડિલીટ થાય છે.\n\nજો એ સમયમાં ફરી સાઇન ઇન કરો તો ખાતું પાછું લાવવાનો વિકલ્પ મળશે.\n\n30 દિવસ પછી પાછા ફરવાનો રસ્તો નથી, અને ડેટા પાછો મળી શકતો નથી.',
   },
   'kn': <String, String>{
-    'Continuous scrolling': 'ನಿರಂತರ ಸ್ಕ್ರಾಲ್',
-    'Turn pages sideways': 'ಪುಟಗಳನ್ನು ಪಕ್ಕಕ್ಕೆ ತಿರುಗಿಸಿ',
     'Fullscreen': 'ಪೂರ್ಣ ಪರದೆ',
     'Auto-scroll': 'ಸ್ವಯಂ ಸ್ಕ್ರಾಲ್',
     'Download': 'ಡೌನ್‌ಲೋಡ್',
@@ -9112,8 +9042,6 @@ const Map<String, Map<String, String>> kMore = <String, Map<String, String>>{
     'Your account and data are permanently deleted after 30 days.\n\nIf you sign in again during that time, you\'ll be offered the option to restore your account.\n\nAfter 30 days there\'s no going back, and your data can\'t be recovered.': 'ನಿಮ್ಮ ಖಾತೆ ಮತ್ತು ಡೇಟಾ 30 ದಿನಗಳ ನಂತರ ಶಾಶ್ವತವಾಗಿ ಅಳಿಸಲಾಗುತ್ತದೆ.\n\nಆ ಅವಧಿಯಲ್ಲಿ ಮತ್ತೆ ಸೈನ್ ಇನ್ ಮಾಡಿದರೆ, ಖಾತೆ ಮರುಸ್ಥಾಪಿಸುವ ಆಯ್ಕೆ ಸಿಗುತ್ತದೆ.\n\n30 ದಿನಗಳ ನಂತರ ಹಿಂತಿರುಗುವ ದಾರಿ ಇಲ್ಲ, ಮತ್ತು ಡೇಟಾ ಮರಳಿ ಪಡೆಯಲಾಗದು.',
   },
   'ur': <String, String>{
-    'Continuous scrolling': 'مسلسل اسکرولنگ',
-    'Turn pages sideways': 'صفحات کو پہلو میں پلٹیں',
     'Fullscreen': 'پوری اسکرین',
     'Auto-scroll': 'خودکار اسکرول',
     'Download': 'ڈاؤن لوڈ',
@@ -9262,8 +9190,6 @@ const Map<String, Map<String, String>> kMore = <String, Map<String, String>>{
     'Your account and data are permanently deleted after 30 days.\n\nIf you sign in again during that time, you\'ll be offered the option to restore your account.\n\nAfter 30 days there\'s no going back, and your data can\'t be recovered.': 'آپ کا اکاؤنٹ اور ڈیٹا 30 دن بعد مستقل طور پر حذف ہو جاتا ہے۔\n\nاگر آپ اس عرصے میں دوبارہ سائن ان کریں تو آپ کو اپنا اکاؤنٹ بحال کرنے کا اختیار دیا جائے گا۔\n\n30 دن کے بعد واپسی نہیں ہوگی اور آپ کا ڈیٹا بحال نہیں کیا جا سکے گا۔',
   },
   'id': <String, String>{
-    'Continuous scrolling': 'Gulir berkelanjutan',
-    'Turn pages sideways': 'Balik halaman ke samping',
     'Fullscreen': 'Layar penuh',
     'Auto-scroll': 'Gulir otomatis',
     'Download': 'Unduh',
@@ -9414,8 +9340,6 @@ const Map<String, Map<String, String>> kMore = <String, Map<String, String>>{
     'Your account and data are permanently deleted after 30 days.\n\nIf you sign in again during that time, you\'ll be offered the option to restore your account.\n\nAfter 30 days there\'s no going back, and your data can\'t be recovered.': 'Akun dan data Anda dihapus permanen setelah 30 hari.\n\nJika Anda masuk lagi selama masa itu, Anda akan ditawari pilihan untuk memulihkan akun.\n\nSetelah 30 hari tidak ada jalan kembali, dan data Anda tidak bisa dipulihkan.',
   },
   'fr': <String, String>{
-    'Continuous scrolling': 'Défilement continu',
-    'Turn pages sideways': 'Tourner les pages sur le côté',
     'Fullscreen': 'Plein écran',
     'Auto-scroll': 'Défilement auto',
     'Download': 'Télécharger',
@@ -9566,8 +9490,6 @@ const Map<String, Map<String, String>> kMore = <String, Map<String, String>>{
     'Your account and data are permanently deleted after 30 days.\n\nIf you sign in again during that time, you\'ll be offered the option to restore your account.\n\nAfter 30 days there\'s no going back, and your data can\'t be recovered.': 'Votre compte et vos données sont définitivement supprimés après 30 jours.\n\nSi vous vous reconnectez pendant cette période, l\'option de restaurer votre compte vous sera proposée.\n\nAprès 30 jours, il n\'y a pas de retour possible et vos données ne peuvent pas être récupérées.',
   },
   'de': <String, String>{
-    'Continuous scrolling': 'Fortlaufendes Scrollen',
-    'Turn pages sideways': 'Seiten seitlich umblättern',
     'Fullscreen': 'Vollbild',
     'Auto-scroll': 'Automatisch weiter',
     'Download': 'Herunterladen',
@@ -9714,8 +9636,6 @@ const Map<String, Map<String, String>> kMore = <String, Map<String, String>>{
     'Search for a language…': 'Sprache suchen…',
   },
   'bn': <String, String>{
-    'Continuous scrolling': 'একটানা স্ক্রল',
-    'Turn pages sideways': 'পাতা পাশে ঘুরান',
     'Fullscreen': 'ফুলস্ক্রিন',
     'Auto-scroll': 'স্বয়ংক্রিয় স্ক্রল',
     'Download': 'ডাউনলোড',
@@ -9862,8 +9782,6 @@ const Map<String, Map<String, String>> kMore = <String, Map<String, String>>{
     'Search for a language…': 'ভাষা খুঁজুন…',
   },
   'ru': <String, String>{
-    'Continuous scrolling': 'Непрерывная прокрутка',
-    'Turn pages sideways': 'Листать страницы вбок',
     'Fullscreen': 'Полный экран',
     'Auto-scroll': 'Автопрокрутка',
     'Download': 'Скачать',
@@ -10010,8 +9928,6 @@ const Map<String, Map<String, String>> kMore = <String, Map<String, String>>{
     'Search for a language…': 'Поиск языка…',
   },
   'es': <String, String>{
-    'Continuous scrolling': 'Desplazamiento continuo',
-    'Turn pages sideways': 'Pasar páginas hacia el lado',
     'Fullscreen': 'Pantalla completa',
     'Auto-scroll': 'Desplazamiento automático',
     'Download': 'Descargar',
@@ -10158,8 +10074,6 @@ const Map<String, Map<String, String>> kMore = <String, Map<String, String>>{
     'Search for a language…': 'Buscar un idioma…',
   },
   'fa': <String, String>{
-    'Continuous scrolling': 'پیمایش پیوسته',
-    'Turn pages sideways': 'ورق زدن صفحه‌ها به پهلو',
     'Fullscreen': 'تمام‌صفحه',
     'Auto-scroll': 'پیمایش خودکار',
     'Download': 'دانلود',
@@ -10306,8 +10220,6 @@ const Map<String, Map<String, String>> kMore = <String, Map<String, String>>{
     'Search for a language…': 'جستجوی زبان…',
   },
   'ms': <String, String>{
-    'Continuous scrolling': 'Tatal berterusan',
-    'Turn pages sideways': 'Selak halaman ke sisi',
     'Fullscreen': 'Skrin penuh',
     'Auto-scroll': 'Tatal automatik',
     'Download': 'Muat turun',
@@ -10454,8 +10366,6 @@ const Map<String, Map<String, String>> kMore = <String, Map<String, String>>{
     'Search for a language…': 'Cari bahasa…',
   },
   'sw': <String, String>{
-    'Continuous scrolling': 'Kusogeza mfululizo',
-    'Turn pages sideways': 'Pindua kurasa kando',
     'Fullscreen': 'Skrini nzima',
     'Auto-scroll': 'Skrola kiotomatiki',
     'Download': 'Pakua',
@@ -10602,8 +10512,6 @@ const Map<String, Map<String, String>> kMore = <String, Map<String, String>>{
     'Search for a language…': 'Tafuta lugha…',
   },
   'ha': <String, String>{
-    'Continuous scrolling': 'Ci gaba da gungurawa',
-    'Turn pages sideways': 'Juya shafuka gefe',
     'Fullscreen': 'Cikakken allo',
     'Auto-scroll': 'Gungurawa ta atomatik',
     'Download': 'Zazzage',
@@ -10750,8 +10658,6 @@ const Map<String, Map<String, String>> kMore = <String, Map<String, String>>{
     'Search for a language…': 'Nemo harshe…',
   },
   'pt': <String, String>{
-    'Continuous scrolling': 'Rolagem contínua',
-    'Turn pages sideways': 'Virar páginas para o lado',
     'Fullscreen': 'Tela cheia',
     'Auto-scroll': 'Rolagem automática',
     'Download': 'Baixar',
@@ -10898,8 +10804,6 @@ const Map<String, Map<String, String>> kMore = <String, Map<String, String>>{
     'Search for a language…': 'Procurar um idioma…',
   },
   'zh': <String, String>{
-    'Continuous scrolling': '连续滚动',
-    'Turn pages sideways': '横向翻页',
     'Fullscreen': '全屏',
     'Auto-scroll': '自动滚动',
     'Download': '下载',
@@ -11046,8 +10950,6 @@ const Map<String, Map<String, String>> kMore = <String, Map<String, String>>{
     'Search for a language…': '搜索语言…',
   },
   'hi': <String, String>{
-    'Continuous scrolling': 'लगातार स्क्रॉल',
-    'Turn pages sideways': 'पृष्ठ बगल में पलटें',
     'Fullscreen': 'पूर्ण स्क्रीन',
     'Auto-scroll': 'स्वतः स्क्रॉल',
     'Download': 'डाउनलोड',
@@ -11194,8 +11096,6 @@ const Map<String, Map<String, String>> kMore = <String, Map<String, String>>{
     'Search for a language…': 'भाषा खोजें…',
   },
   'az': <String, String>{
-    'Continuous scrolling': 'Davamlı sürüşdürmə',
-    'Turn pages sideways': 'Səhifələri yana çevir',
     'Fullscreen': 'Tam ekran',
     'Auto-scroll': 'Avtomatik sürüşdürmə',
     'Download': 'Yüklə',
@@ -11342,8 +11242,6 @@ const Map<String, Map<String, String>> kMore = <String, Map<String, String>>{
     'Search for a language…': 'Dil axtarın…',
   },
   'uz': <String, String>{
-    'Continuous scrolling': 'Uzluksiz aylantirish',
-    'Turn pages sideways': 'Sahifalarni yon tomonga bura',
     'Fullscreen': 'Toʻliq ekran',
     'Auto-scroll': 'Avtomatik aylantirish',
     'Download': 'Yuklab olish',
@@ -11490,8 +11388,6 @@ const Map<String, Map<String, String>> kMore = <String, Map<String, String>>{
     'Search for a language…': 'Til qidirish…',
   },
   'so': <String, String>{
-    'Continuous scrolling': 'Isdhexgal joogto ah',
-    'Turn pages sideways': 'Bogagga dhinac u rog',
     'Fullscreen': 'Shaashad buuxda',
     'Auto-scroll': 'Isku rogid toos ah',
     'Download': 'Soo deji',
@@ -11638,8 +11534,6 @@ const Map<String, Map<String, String>> kMore = <String, Map<String, String>>{
     'Search for a language…': 'Raadi luqad…',
   },
   'ps': <String, String>{
-    'Continuous scrolling': 'دوامداره سکرول',
-    'Turn pages sideways': 'پاڼې غاړې ته اړول',
     'Fullscreen': 'بشپړه پرده',
     'Auto-scroll': 'اتوماتیک سکرول',
     'Download': 'ډاونلوډ',
@@ -11786,8 +11680,6 @@ const Map<String, Map<String, String>> kMore = <String, Map<String, String>>{
     'Search for a language…': 'ژبه ولټوئ…',
   },
   'ckb': <String, String>{
-    'Continuous scrolling': 'خلیسکانی بەردەوام',
-    'Turn pages sideways': 'لاپەڕەکان بۆ لات بگێڕە',
     'Fullscreen': 'پڕ بە شاشە',
     'Auto-scroll': 'خۆکار خلیسکان',
     'Download': 'داگرتن',
@@ -11934,8 +11826,6 @@ const Map<String, Map<String, String>> kMore = <String, Map<String, String>>{
     'Search for a language…': 'زمان بگەڕێ…',
   },
   'sd': <String, String>{
-    'Continuous scrolling': 'مسلسل اسڪرول',
-    'Turn pages sideways': 'صفحا پاسي ڏانهن ڦيرايو',
     'Fullscreen': 'پوري اسڪرين',
     'Auto-scroll': 'خودڪار اسڪرول',
     'Download': 'ڊائون لوڊ',
@@ -12082,8 +11972,6 @@ const Map<String, Map<String, String>> kMore = <String, Map<String, String>>{
     'Search for a language…': 'ٻولي ڳوليو…',
   },
   'ug': <String, String>{
-    'Continuous scrolling': 'ئۇدا سىيرىش',
-    'Turn pages sideways': 'بەتنى يانغا ئايلاندۇرۇش',
     'Fullscreen': 'تولۇق ئېكران',
     'Auto-scroll': 'ئاپتوماتىك سىيرىش',
     'Download': 'چۈشۈرۈش',
@@ -12230,8 +12118,6 @@ const Map<String, Map<String, String>> kMore = <String, Map<String, String>>{
     'Search for a language…': 'تىل ئىزدەڭ…',
   },
   'it': <String, String>{
-    'Continuous scrolling': 'Scorrimento continuo',
-    'Turn pages sideways': 'Sfoglia le pagine di lato',
     'Fullscreen': 'Schermo intero',
     'Auto-scroll': 'Scorrimento automatico',
     'Download': 'Scarica',
@@ -12380,8 +12266,6 @@ const Map<String, Map<String, String>> kMore = <String, Map<String, String>>{
     'Your account and data are permanently deleted after 30 days.\n\nIf you sign in again during that time, you\'ll be offered the option to restore your account.\n\nAfter 30 days there\'s no going back, and your data can\'t be recovered.': 'Il tuo account e i tuoi dati vengono eliminati definitivamente dopo 30 giorni.\n\nSe accedi di nuovo in quel periodo, ti verrà offerta l\'opzione di ripristinare l\'account.\n\nDopo 30 giorni non si torna indietro e i tuoi dati non possono essere recuperati.',
   },
   'nl': <String, String>{
-    'Continuous scrolling': 'Doorlopend scrollen',
-    'Turn pages sideways': 'Pagina\'s zijwaarts omslaan',
     'Fullscreen': 'Volledig scherm',
     'Auto-scroll': 'Automatisch scrollen',
     'Download': 'Downloaden',
@@ -12530,8 +12414,6 @@ const Map<String, Map<String, String>> kMore = <String, Map<String, String>>{
     'Your account and data are permanently deleted after 30 days.\n\nIf you sign in again during that time, you\'ll be offered the option to restore your account.\n\nAfter 30 days there\'s no going back, and your data can\'t be recovered.': 'Je account en gegevens worden na 30 dagen definitief verwijderd.\n\nAls je in die periode opnieuw inlogt, krijg je de optie om je account te herstellen.\n\nNa 30 dagen is er geen weg terug en kunnen je gegevens niet worden hersteld.',
   },
   'sv': <String, String>{
-    'Continuous scrolling': 'Kontinuerlig rullning',
-    'Turn pages sideways': 'Bläddra sidor i sidled',
     'Fullscreen': 'Helskärm',
     'Auto-scroll': 'Automatisk bläddring',
     'Download': 'Ladda ner',
@@ -12680,8 +12562,6 @@ const Map<String, Map<String, String>> kMore = <String, Map<String, String>>{
     'Your account and data are permanently deleted after 30 days.\n\nIf you sign in again during that time, you\'ll be offered the option to restore your account.\n\nAfter 30 days there\'s no going back, and your data can\'t be recovered.': 'Ditt konto och dina uppgifter raderas permanent efter 30 dagar.\n\nOm du loggar in igen under den tiden får du möjlighet att återställa kontot.\n\nEfter 30 dagar finns ingen väg tillbaka och dina uppgifter kan inte återställas.',
   },
   'pl': <String, String>{
-    'Continuous scrolling': 'Ciągłe przewijanie',
-    'Turn pages sideways': 'Przewracaj strony w bok',
     'Fullscreen': 'Pełny ekran',
     'Auto-scroll': 'Automatyczne przewijanie',
     'Download': 'Pobierz',
@@ -12830,8 +12710,6 @@ const Map<String, Map<String, String>> kMore = <String, Map<String, String>>{
     'Your account and data are permanently deleted after 30 days.\n\nIf you sign in again during that time, you\'ll be offered the option to restore your account.\n\nAfter 30 days there\'s no going back, and your data can\'t be recovered.': 'Twoje konto i dane zostaną trwale usunięte po 30 dniach.\n\nJeśli zalogujesz się ponownie w tym czasie, otrzymasz możliwość przywrócenia konta.\n\nPo 30 dniach nie ma odwrotu, a twoich danych nie można odzyskać.',
   },
   'cs': <String, String>{
-    'Continuous scrolling': 'Plynulé posouvání',
-    'Turn pages sideways': 'Otáčet stránky do strany',
     'Fullscreen': 'Celá obrazovka',
     'Auto-scroll': 'Automatické posouvání',
     'Download': 'Stáhnout',
@@ -12980,8 +12858,6 @@ const Map<String, Map<String, String>> kMore = <String, Map<String, String>>{
     'Your account and data are permanently deleted after 30 days.\n\nIf you sign in again during that time, you\'ll be offered the option to restore your account.\n\nAfter 30 days there\'s no going back, and your data can\'t be recovered.': 'Tvůj účet a data budou trvale smazány po 30 dnech.\n\nPokud se během té doby znovu přihlásíš, nabídneme ti obnovení účtu.\n\nPo 30 dnech není cesty zpět a tvá data nelze obnovit.',
   },
   'sk': <String, String>{
-    'Continuous scrolling': 'Plynulé posúvanie',
-    'Turn pages sideways': 'Otáčať stránky do strany',
     'Fullscreen': 'Celá obrazovka',
     'Auto-scroll': 'Automatické posúvanie',
     'Download': 'Stiahnuť',
@@ -13130,8 +13006,6 @@ const Map<String, Map<String, String>> kMore = <String, Map<String, String>>{
     'Your account and data are permanently deleted after 30 days.\n\nIf you sign in again during that time, you\'ll be offered the option to restore your account.\n\nAfter 30 days there\'s no going back, and your data can\'t be recovered.': 'Tvoj účet a údaje budú trvalo zmazané po 30 dňoch.\n\nAk sa počas toho obdobia znova prihlásiš, ponúkneme ti obnovenie účtu.\n\nPo 30 dňoch niet cesty späť a tvoje údaje sa nedajú obnoviť.',
   },
   'hu': <String, String>{
-    'Continuous scrolling': 'Folyamatos görgetés',
-    'Turn pages sideways': 'Oldalak lapozása oldalra',
     'Fullscreen': 'Teljes képernyő',
     'Auto-scroll': 'Automatikus görgetés',
     'Download': 'Letöltés',
@@ -13280,8 +13154,6 @@ const Map<String, Map<String, String>> kMore = <String, Map<String, String>>{
     'Your account and data are permanently deleted after 30 days.\n\nIf you sign in again during that time, you\'ll be offered the option to restore your account.\n\nAfter 30 days there\'s no going back, and your data can\'t be recovered.': 'A fiókod és az adataid 30 nap után véglegesen törlődnek.\n\nHa ez idő alatt újra bejelentkezel, felajánljuk a fiók visszaállítását.\n\n30 nap után nincs visszaút, és az adataid nem állíthatók vissza.',
   },
   'ro': <String, String>{
-    'Continuous scrolling': 'Derulare continuă',
-    'Turn pages sideways': 'Întoarce paginile lateral',
     'Fullscreen': 'Ecran complet',
     'Auto-scroll': 'Derulare automată',
     'Download': 'Descarcă',
@@ -13430,8 +13302,6 @@ const Map<String, Map<String, String>> kMore = <String, Map<String, String>>{
     'Your account and data are permanently deleted after 30 days.\n\nIf you sign in again during that time, you\'ll be offered the option to restore your account.\n\nAfter 30 days there\'s no going back, and your data can\'t be recovered.': 'Contul și datele tale sunt șterse definitiv după 30 de zile.\n\nDacă te autentifici din nou în acest interval, ți se va oferi opțiunea de a restabili contul.\n\nDupă 30 de zile nu mai există cale de întoarcere, iar datele tale nu pot fi recuperate.',
   },
   'el': <String, String>{
-    'Continuous scrolling': 'Συνεχής κύλιση',
-    'Turn pages sideways': 'Γύρισμα σελίδων στο πλάι',
     'Fullscreen': 'Πλήρης οθόνη',
     'Auto-scroll': 'Αυτόματη κύλιση',
     'Download': 'Λήψη',
@@ -13580,8 +13450,6 @@ const Map<String, Map<String, String>> kMore = <String, Map<String, String>>{
     'Your account and data are permanently deleted after 30 days.\n\nIf you sign in again during that time, you\'ll be offered the option to restore your account.\n\nAfter 30 days there\'s no going back, and your data can\'t be recovered.': 'Ο λογαριασμός και τα δεδομένα σου διαγράφονται οριστικά μετά από 30 ημέρες.\n\nΑν συνδεθείς ξανά σε αυτό το διάστημα, θα σου προσφερθεί η επιλογή επαναφοράς του λογαριασμού.\n\nΜετά από 30 ημέρες δεν υπάρχει επιστροφή και τα δεδομένα σου δεν ανακτώνται.',
   },
   'uk': <String, String>{
-    'Continuous scrolling': 'Безперервне прокручування',
-    'Turn pages sideways': 'Гортати сторінки вбік',
     'Fullscreen': 'Повний екран',
     'Auto-scroll': 'Автопрокручування',
     'Download': 'Завантажити',
@@ -13730,8 +13598,6 @@ const Map<String, Map<String, String>> kMore = <String, Map<String, String>>{
     'Your account and data are permanently deleted after 30 days.\n\nIf you sign in again during that time, you\'ll be offered the option to restore your account.\n\nAfter 30 days there\'s no going back, and your data can\'t be recovered.': 'Твій акаунт і дані остаточно видаляються через 30 днів.\n\nЯкщо увійдеш знову протягом цього часу, тобі запропонують відновити акаунт.\n\nПісля 30 днів шляху назад немає, і твої дані не відновити.',
   },
   'ta': <String, String>{
-    'Continuous scrolling': 'தொடர் உருட்டல்',
-    'Turn pages sideways': 'பக்கங்களை பக்கவாட்டில் திருப்பு',
     'Fullscreen': 'முழுத்திரை',
     'Auto-scroll': 'தானியங்கி உருளல்',
     'Download': 'பதிவிறக்கு',
@@ -13880,8 +13746,6 @@ const Map<String, Map<String, String>> kMore = <String, Map<String, String>>{
     'Your account and data are permanently deleted after 30 days.\n\nIf you sign in again during that time, you\'ll be offered the option to restore your account.\n\nAfter 30 days there\'s no going back, and your data can\'t be recovered.': 'உங்கள் கணக்கும் தரவும் 30 நாட்களுக்குப் பிறகு நிரந்தரமாக நீக்கப்படும்.\n\nஇந்தக் காலத்தில் மீண்டும் உள்நுழைந்தால், கணக்கை மீட்டெடுக்கும் வாய்ப்பு வழங்கப்படும்.\n\n30 நாட்களுக்குப் பிறகு திரும்ப வழி இல்லை, உங்கள் தரவை மீட்டெடுக்க முடியாது.',
   },
   'te': <String, String>{
-    'Continuous scrolling': 'నిరంతర స్క్రోల్',
-    'Turn pages sideways': 'పేజీలను పక్కకు తిప్పండి',
     'Fullscreen': 'పూర్తి స్క్రీన్',
     'Auto-scroll': 'స్వయంచాలక స్క్రోల్',
     'Download': 'డౌన్‌లోడ్',
@@ -14030,8 +13894,6 @@ const Map<String, Map<String, String>> kMore = <String, Map<String, String>>{
     'Your account and data are permanently deleted after 30 days.\n\nIf you sign in again during that time, you\'ll be offered the option to restore your account.\n\nAfter 30 days there\'s no going back, and your data can\'t be recovered.': 'మీ ఖాతా, డేటా 30 రోజుల తర్వాత శాశ్వతంగా తొలగించబడతాయి.\n\nఈ కాలంలో మళ్లీ సైన్ ఇన్ చేస్తే, ఖాతా పునరుద్ధరణ ఎంపిక ఇవ్వబడుతుంది.\n\n30 రోజుల తర్వాత తిరోగమనం లేదు, మీ డేటా పునరుద్ధరించలేము.',
   },
   'mr': <String, String>{
-    'Continuous scrolling': 'सतत स्क्रोल',
-    'Turn pages sideways': 'पाने बाजूला उलटा',
     'Fullscreen': 'पूर्ण स्क्रीन',
     'Auto-scroll': 'स्वयंचलित स्क्रोल',
     'Download': 'डाउनलोड',
@@ -14180,8 +14042,6 @@ const Map<String, Map<String, String>> kMore = <String, Map<String, String>>{
     'Your account and data are permanently deleted after 30 days.\n\nIf you sign in again during that time, you\'ll be offered the option to restore your account.\n\nAfter 30 days there\'s no going back, and your data can\'t be recovered.': 'तुमचे खाते आणि माहिती 30 दिवसांनंतर कायमची हटवली जाईल.\n\nया काळात पुन्हा साइन इन केल्यास खाते पुनर्संचयित करण्याचा पर्याय दिला जाईल.\n\n30 दिवसांनंतर परत जाण्याचा मार्ग नाही आणि तुमची माहिती पुनर्प्राप्त करता येत नाही.',
   },
   'vi': <String, String>{
-    'Continuous scrolling': 'Cuộn liên tục',
-    'Turn pages sideways': 'Lật trang sang ngang',
     'Fullscreen': 'Toàn màn hình',
     'Auto-scroll': 'Tự động cuộn',
     'Download': 'Tải xuống',
@@ -14330,8 +14190,6 @@ const Map<String, Map<String, String>> kMore = <String, Map<String, String>>{
     'Your account and data are permanently deleted after 30 days.\n\nIf you sign in again during that time, you\'ll be offered the option to restore your account.\n\nAfter 30 days there\'s no going back, and your data can\'t be recovered.': 'Tài khoản và dữ liệu của bạn sẽ bị xóa vĩnh viễn sau 30 ngày.\n\nNếu bạn đăng nhập lại trong thời gian đó, bạn sẽ được lựa chọn khôi phục tài khoản.\n\nSau 30 ngày không thể quay lại, và dữ liệu của bạn không thể phục hồi.',
   },
   'ja': <String, String>{
-    'Continuous scrolling': '連続スクロール',
-    'Turn pages sideways': '横にページをめくる',
     'Fullscreen': '全画面',
     'Auto-scroll': '自動スクロール',
     'Download': 'ダウンロード',
@@ -14480,8 +14338,6 @@ const Map<String, Map<String, String>> kMore = <String, Map<String, String>>{
     'Your account and data are permanently deleted after 30 days.\n\nIf you sign in again during that time, you\'ll be offered the option to restore your account.\n\nAfter 30 days there\'s no going back, and your data can\'t be recovered.': 'アカウントとデータは 30 日後に完全に削除されます。\n\nその間に再度サインインすると、アカウントを復元する選択肢が表示されます。\n\n30 日を過ぎると元に戻せず、データは復元できません。',
   },
   'ko': <String, String>{
-    'Continuous scrolling': '연속 스크롤',
-    'Turn pages sideways': '옆으로 페이지 넘기기',
     'Fullscreen': '전체 화면',
     'Auto-scroll': '자동 스크롤',
     'Download': '다운로드',
@@ -14630,8 +14486,6 @@ const Map<String, Map<String, String>> kMore = <String, Map<String, String>>{
     'Your account and data are permanently deleted after 30 days.\n\nIf you sign in again during that time, you\'ll be offered the option to restore your account.\n\nAfter 30 days there\'s no going back, and your data can\'t be recovered.': '계정과 데이터는 30일 후 영구 삭제됩니다.\n\n그 기간에 다시 로그인하면 계정을 복구할 수 있는 선택지가 나옵니다.\n\n30일이 지나면 되돌릴 수 없고 데이터도 복구할 수 없습니다.',
   },
   'th': <String, String>{
-    'Continuous scrolling': 'เลื่อนต่อเนื่อง',
-    'Turn pages sideways': 'พลิกหน้าด้านข้าง',
     'Fullscreen': 'เต็มหน้าจอ',
     'Auto-scroll': 'เลื่อนอัตโนมัติ',
     'Download': 'ดาวน์โหลด',
