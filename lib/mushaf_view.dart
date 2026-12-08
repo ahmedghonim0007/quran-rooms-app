@@ -494,7 +494,8 @@ class MushafLayout {
     // Only the two opening pages are set this way. Every other page keeps the
     // size it had, so nothing else in the mushaf moves.
     final opening = page <= 2;
-    final size = (opening ? grown : (grown < uniform ? grown : uniform)) * 0.998;
+    final size =
+        (opening ? grown * 0.96 : (grown < uniform ? grown : uniform)) * 0.998;
     final gap = size * gapF;
     final rosette = size * rosF;
     final built = <_Line>[];
@@ -535,9 +536,10 @@ class MushafLayout {
     // get those few lines pulled apart down the sheet: the leading stays what
     // the type needs and the block is centred in the frame, which is how the
     // print sets them.
+    // The print sets these pages at the type's own leading and leaves the rest
+    // of the sheet empty, which is what page one of a mushaf looks like.
     final tightH = size * 2.0;
     final usedH = opening && lineH > tightH ? tightH : lineH;
-    final blockH = usedH * slotCount;
     const top = 0.0;
     return MushafLayout(
       lines: built,
@@ -1064,13 +1066,10 @@ class _MushafPainter extends CustomPainter {
   }
 
   /// What sits on top of the letters: the rule under an armed range with a
-  /// ring on its two ends, and the line that walks under the ayah being
-  /// recited, word by word, from its first word to its last.
+  /// ring on its two ends. The reciter's position is shown by the coloured
+  /// highlight alone; there is no line running under the text.
   void _overlay(Canvas canvas) {
-    // Slightly behind the voice, never ahead of it: he reads a line that runs
-    // on before the reciter as wrong, and a hair of lag as natural.
-    final at = ((playAt?.value ?? 0) - 0.015).clamp(0.0, 1.0);
-    if (range.isEmpty && (highlight == null || at <= 0)) return;
+    if (range.isEmpty) return;
     final boxes = layout.boxes;
     if (range.isNotEmpty) {
       final want = {for (final r in range) r};
@@ -1110,34 +1109,6 @@ class _MushafPainter extends CustomPainter {
         if (b.word || !ends.contains(b.ref)) continue;
         canvas.drawCircle(b.rect.center, b.rect.width / 2 + 2.5, ring);
       }
-    }
-    final ref = highlight;
-    if (ref == null || at <= 0) return;
-    final mine = [
-      for (final b in boxes)
-        if (b.ref == ref) b.rect,
-    ];
-    if (mine.isEmpty) return;
-    mine.sort((a, b) {
-      final d = a.center.dy.compareTo(b.center.dy);
-      return d != 0 ? d : b.right.compareTo(a.right);
-    });
-    var total = 0.0;
-    for (final r in mine) {
-      total += r.width;
-    }
-    final target = at.clamp(0.0, 1.0) * total;
-    final walk = Paint()
-      ..color = accent
-      ..strokeCap = StrokeCap.round
-      ..strokeWidth = 3.4;
-    var acc = 0.0;
-    for (final r in mine) {
-      if (acc >= target) break;
-      final take = math.min(r.width, target - acc);
-      final y = r.center.dy + layout.size * 0.60;
-      canvas.drawLine(Offset(r.right, y), Offset(r.right - take, y), walk);
-      acc += r.width;
     }
   }
 
@@ -1487,7 +1458,14 @@ class MushafSheet extends StatelessWidget {
                       if (showBasmala)
                         SizedBox(
                           height: basmalaH,
-                          child: Center(child: basmala),
+                          child: Center(
+                            child: page <= 2
+                                ? _BasmalaBand(
+                                    text: quran.basmala,
+                                    fontSize: math.max(14.0, basmalaH * 0.5),
+                                  )
+                                : basmala,
+                          ),
                         ),
                       SizedBox(
                         height: textH,
@@ -1548,7 +1526,7 @@ class _Band extends StatelessWidget {
     // title. No letter spacing and no synthetic weight: the strokes come from
     // the font, not from stretching it.
     final gold = p.icon;
-    final fs = math.min(24.0, math.max(13.0, (height - 10) / 1.35));
+    final fs = math.min(21.0, math.max(12.0, (height - 16) / 1.45));
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 4),
       child: Container(
@@ -1605,8 +1583,9 @@ class _Band extends StatelessWidget {
 
 /// The basmala set wide, ruled out to both margins.
 class _BasmalaBand extends StatelessWidget {
-  const _BasmalaBand({required this.text});
+  const _BasmalaBand({required this.text, this.fontSize = 20});
   final String text;
+  final double fontSize;
 
   @override
   Widget build(BuildContext context) {
@@ -1617,37 +1596,29 @@ class _BasmalaBand extends StatelessWidget {
         .toList();
     final style = TextStyle(
       fontFamily: kMushafFont,
-      fontSize: 20,
+      fontSize: fontSize,
       color: p.text,
       height: 1.0,
     );
+    // The basmala stands on its own line as the print sets it: centred, with
+    // nothing drawn beside it. The rules that used to run out to both margins
+    // crossed the letters at mid height and read as a defect.
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 14),
-      child: Row(
-        children: [
-          _rule(p),
-          for (var i = 0; i < words.length; i++) ...[
-            if (i > 0) const SizedBox(width: 14),
-            Text(words[i], textDirection: TextDirection.rtl, style: style),
+      child: FittedBox(
+        fit: BoxFit.scaleDown,
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            for (var i = 0; i < words.length; i++) ...[
+              if (i > 0) const SizedBox(width: 12),
+              Text(words[i], textDirection: TextDirection.rtl, style: style),
+            ],
           ],
-          _rule(p),
-        ],
+        ),
       ),
     );
   }
-
-  Widget _rule(Pal p) => Expanded(
-    child: Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 10),
-      child: Row(
-        children: [
-          Expanded(
-            child: Container(height: 1.4, color: p.icon.withValues(alpha: .55)),
-          ),
-        ],
-      ),
-    ),
-  );
 }
 
 /// The reader's bar: what is playing, play, and the next surah.
@@ -2123,12 +2094,8 @@ class _MushafTabState extends State<MushafTab> {
     final running = app.audio.playing;
     if (running && !_tick.isActive) _tick.start();
     if (!running && _tick.isActive) _tick.stop();
-    final d = app.audio.duration;
-    final at = (d == null || d.inMilliseconds <= 0)
-        ? 0.0
-        : (app.audio.livePosition.inMilliseconds / d.inMilliseconds)
-              .clamp(0.0, 1.0);
-    if ((_voice.value - at).abs() > 0.002) _voice.value = at;
+    // The walking line is gone, so nothing here has to run once a frame for
+    // the painter: this only keeps the ayah being recited current.
   }
 
   /// The refs of the armed range that fall on [page], for the rule and rings.
