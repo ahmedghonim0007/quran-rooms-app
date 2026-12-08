@@ -1402,9 +1402,11 @@ class _PageGeom {
     required this.showBand,
     required this.showBasmala,
     required this.ready,
+    required this.padTop,
+    required this.padBottom,
   });
 
-  final double bandRow, frame, labelH, basmalaH, textH;
+  final double bandRow, frame, labelH, basmalaH, textH, padTop, padBottom;
   final int slots;
   final bool showBand, showBasmala, ready;
 }
@@ -1422,6 +1424,7 @@ class MushafSheet extends StatelessWidget {
     this.marks = const <String, int>{},
     this.range = const <String>[],
     this.rangeEnds = const <String>{},
+    this.showFrame = true,
     this.playAt,
     this.onAyahLongPress,
   });
@@ -1442,6 +1445,12 @@ class MushafSheet extends StatelessWidget {
   /// the same whichever page they are drawn on.
   final Set<String> rangeEnds;
 
+  /// Whether the printed frame is drawn round the page. It is, when the pages
+  /// turn sideways: there the frame is the page. It is not, when the pages run
+  /// down the screen: he wants the text open on itself there, with no border
+  /// round each page and no rule between one page and the next.
+  final bool showFrame;
+
   /// How far the voice has walked into [highlight].
   final ValueListenable<double>? playAt;
 
@@ -1455,11 +1464,16 @@ class MushafSheet extends StatelessWidget {
     int page,
     double boxWidth,
     double boxHeight,
-    QuranText quran,
-  ) {
-    const padTop = 2.0;
-    const padBottom = 2.0;
-    const labelH = 6.0;
+    QuranText quran, {
+    bool open = false,
+  }) {
+    // An open page - the continuous reader - keeps no margin of its own: the
+    // printed frame and the hair of space above it are what put a seam between
+    // one page and the next. The measure is untouched, so the lines break and
+    // justify exactly as they do on the framed page.
+    final padTop = open ? 0.0 : 2.0;
+    final padBottom = open ? 0.0 : 2.0;
+    final labelH = open ? 0.0 : 6.0;
     final ayahs = quran.page(page);
     final surah = ayahs.isEmpty ? 1 : ayahs.first.surah;
     final starts = ayahs.isNotEmpty && ayahs.first.number == 1;
@@ -1481,6 +1495,8 @@ class MushafSheet extends StatelessWidget {
         showBand: starts,
         showBasmala: false,
         ready: false,
+        padTop: padTop,
+        padBottom: padBottom,
       );
     }
     // The print sets fifteen lines on every page and puts the surah band and
@@ -1521,6 +1537,8 @@ class MushafSheet extends StatelessWidget {
       showBand: starts,
       showBasmala: showBasmala,
       ready: true,
+      padTop: padTop,
+      padBottom: padBottom,
     );
   }
 
@@ -1552,9 +1570,15 @@ class MushafSheet extends StatelessWidget {
           Expanded(
             child: LayoutBuilder(
               builder: (context, box) {
-                final g = geomFor(page, box.maxWidth, box.maxHeight, quran);
-                const padTop = 2.0;
-                const padBottom = 2.0;
+                final g = geomFor(
+                  page,
+                  box.maxWidth,
+                  box.maxHeight,
+                  quran,
+                  open: !showFrame,
+                );
+                final padTop = g.padTop;
+                final padBottom = g.padBottom;
                 final bandRow = g.bandRow;
                 final labelH = g.labelH;
                 final h = math.max(
@@ -1567,7 +1591,8 @@ class MushafSheet extends StatelessWidget {
                     bottom: padBottom,
                   ),
                   child: CustomPaint(
-                    foregroundPainter: _FramePainter(orn: p.icon),
+                    foregroundPainter:
+                        showFrame ? _FramePainter(orn: p.icon) : null,
                     child: SizedBox(
                       width: box.maxWidth,
                       height: h,
@@ -2587,6 +2612,7 @@ class _MushafTabState extends State<MushafTab> {
           itemBuilder: (_, i) => MushafSheet(
             page: i + 1,
             quran: q,
+            showFrame: false,
             highlight: sounding,
             marks: _marksOn(i + 1),
             range: _rangeRefs(i + 1),
