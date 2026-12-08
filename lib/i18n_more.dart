@@ -5,6 +5,7 @@
 /// language can be added in one file without touching any screen.
 const Map<String, Map<String, String>> kMore = <String, Map<String, String>>{
   'tr': <String, String>{
+    'Audio': 'Ses',
     'Search for a munshed': 'Bir münşit ara',
     'Search for a muezzin': 'Bir müezzin ara',
     'Search in the ibtihal of {n}': '{n} ibtihallerinde ara',
@@ -156,6 +157,7 @@ const Map<String, Map<String, String>> kMore = <String, Map<String, String>>{
     'Your account and data are permanently deleted after 30 days.\n\nIf you sign in again during that time, you\'ll be offered the option to restore your account.\n\nAfter 30 days there\'s no going back, and your data can\'t be recovered.': 'Hesabınız ve verileriniz 30 gün sonra kalıcı olarak silinir.\n\nBu süre içinde tekrar giriş yaparsanız hesabınızı geri yükleme seçeneği sunulur.\n\n30 gün sonra geri dönüş yok ve verileriniz kurtarılamaz.',
   },
   'tyv': <String, String>{
+    'Audio': 'Аудио',
     'Search for a munshed': 'Мөншид эзләү',
     'Search for a muezzin': 'Мөәзин эзләү',
     'Search in the ibtihal of {n}': '{n} ибтихаләреннән эзләү',
@@ -298,6 +300,7 @@ const Map<String, Map<String, String>> kMore = <String, Map<String, String>>{
     'Your account and data are permanently deleted after 30 days.\n\nIf you sign in again during that time, you\'ll be offered the option to restore your account.\n\nAfter 30 days there\'s no going back, and your data can\'t be recovered.': 'Аккаунтыгыз болгаш мәгълүматларыгыз 30 көннән соң бөтенләй бетерелә.\\\\n\\\\nӘгәр бу вакыт эчендә яңадан керсәгез, аккаунтны торгызу тәкъдим ителәчәк.\\\\n\\\\n30 көннән соң кире юл чок, мәгълүматларны торгызып булмый.',
   },
   'sah': <String, String>{
+    'Audio': 'Аудио',
     'Search for a munshed': 'Мөншид эзләү',
     'Search for a muezzin': 'Мөәзин эзләү',
     'Search in the ibtihal of {n}': '{n} ибтихаләреннән эзләү',
@@ -440,6 +443,7 @@ const Map<String, Map<String, String>> kMore = <String, Map<String, String>>{
     'Your account and data are permanently deleted after 30 days.\n\nIf you sign in again during that time, you\'ll be offered the option to restore your account.\n\nAfter 30 days there\'s no going back, and your data can\'t be recovered.': 'Аккаунтыгыз уонна мәгълүматларыгыз 30 көннән соң бөтенләй бетерелә.\\\\n\\\\nӘгәр бу вакыт эчендә яңадан керсәгез, аккаунтны торгызу тәкъдим ителәчәк.\\\\n\\\\n30 көннән соң кире юл суох, мәгълүматларны торгызып булмый.',
   },
   'lbe': <String, String>{
+    'Audio': 'Аудио',
     'Search for a munshed': 'Муншид кӀуллагьун',
     'Search for a muezzin': 'Муэззин кӀуллагьун',
     'Search in the ibtihal of {n}': '{n} ибтихаларындан кӀуллагьун',
@@ -582,6 +586,7 @@ const Map<String, Map<String, String>> kMore = <String, Map<String, String>>{
     'Your account and data are permanently deleted after 30 days.\n\nIf you sign in again during that time, you\'ll be offered the option to restore your account.\n\nAfter 30 days there\'s no going back, and your data can\'t be recovered.': 'Аккаунтугъуз ва маълуматларыгъыз 30 гюнден сонъ бутонлей тюшюрюле.\\\\n\\\\nБу вахыт ичинде янгыдан гирсенъиз, аккаунтну къайтарыв теклиф этиле.\\\\n\\\\n30 гюнден сонъ къайтарыв ёл ёкъ, маълуматлар къайтарылмай.',
   },
   'nog': <String, String>{
+    'Audio': 'Аудио',
     'Search for a munshed': 'Муншид излев',
     'Search for a muezzin': 'Муэззин излев',
     'Search in the ibtihal of {n}': '{n} ибтихаларындан излев',
@@ -724,6 +729,7 @@ const Map<String, Map<String, String>> kMore = <String, Map<String, String>>{
     'Your account and data are permanently deleted after 30 days.\n\nIf you sign in again during that time, you\'ll be offered the option to restore your account.\n\nAfter 30 days there\'s no going back, and your data can\'t be recovered.': 'Аккаунтугъуз ва маълуматларыгъыз 30 гюнден сонъ бутонлей тюшюрюле.\\\\n\\\\nБу вахыт ичинде янгыдан гирсенъиз, аккаунтну кайтарув теклиф этиле.\\\\n\\\\n30 гюнден сонъ кайтарув ёл ёкъ, маълуматлар къайтарылмай.',
   },
   'krc': <String, String>{
+    'Audio': 'Аудио',
     'Search for a munshed': 'Муншидни излерге',
     'Search for a muezzin': 'Муэззинни излерге',
     'Search in the ibtihal of {n}': '{n} ибтихалларындан излерге',
@@ -866,6 +872,7 @@ const Map<String, Map<String, String>> kMore = <String, Map<String, String>>{
     'Your account and data are permanently deleted after 30 days.\n\nIf you sign in again during that time, you\'ll be offered the option to restore your account.\n\nAfter 30 days there\'s no going back, and your data can\'t be recovered.': 'Аккаунтугъуз эм белгилеригиз 30 кюнден сора тюзетилир.\\n\\nБу болджалда джангыдан кирсениз, аккаунтугъузну ызына къайтарыргъа онг барды.\\n\\n30 кюнден сора ызына къайтарыргъа джол джокъду, белгилеригизни ызына къайтарыргъа онг джокъду.',
   },
   'kbd': <String, String>{
+    'Audio': 'Аудио',
     'Search for a munshed': 'Муншидыр къэгуэшын',
     'Search for a muezzin': 'Муэззиныр къэгуэшын',
     'Search in the ibtihal of {n}': '{n} и ибтихалхэм я деж къэгуэшын',
@@ -1008,6 +1015,7 @@ const Map<String, Map<String, String>> kMore = <String, Map<String, String>>{
     'Your account and data are permanently deleted after 30 days.\n\nIf you sign in again during that time, you\'ll be offered the option to restore your account.\n\nAfter 30 days there\'s no going back, and your data can\'t be recovered.': 'Уи аккаунтыррэ уи дамыгъэхэррэ махуэ 30-кӀэ иужькӀэ зэгъэзэхуащ.\\n\\nМы зэманым кӀуэри кӀэуэ зэхыхьэмэ, уи аккаунтыр къэгъэзэжыныр хуэщӀащ.\\n\\nМахуэ 30-кӀэ иужькӀэ къэгъэзэжыныр щыӀэкъым, уи дамыгъэхэр къэгъэзэжыныр хуэмыщӀыжыр.',
   },
   'gag': <String, String>{
+    'Audio': 'Ses',
     'Search for a munshed': 'Münşit arayın',
     'Search for a muezzin': 'Müezzin arayın',
     'Search in the ibtihal of {n}': '{n} ibtihallerindä arayın',
@@ -1150,6 +1158,7 @@ const Map<String, Map<String, String>> kMore = <String, Map<String, String>>{
     'Your account and data are permanently deleted after 30 days.\n\nIf you sign in again during that time, you\'ll be offered the option to restore your account.\n\nAfter 30 days there\'s no going back, and your data can\'t be recovered.': 'Hesabınız hem belirtileriniz 30 gündän sora düzenir.\\n\\nBu süredä yenidän girärsäniz, hesabınızı geri almaa imek var.\\n\\n30 gündän sora geri almaa yol yok, belirtilerinizi geri almaa imek yok.',
   },
   'crh': <String, String>{
+    'Audio': 'Ses',
     'Search for a munshed': 'Муншидни къыдырув',
     'Search for a muezzin': 'Муэззинни къыдырув',
     'Search in the ibtihal of {n}': '{n} ибтихаллеринден къыдырув',
@@ -1292,6 +1301,7 @@ const Map<String, Map<String, String>> kMore = <String, Map<String, String>>{
     'Your account and data are permanently deleted after 30 days.\n\nIf you sign in again during that time, you\'ll be offered the option to restore your account.\n\nAfter 30 days there\'s no going back, and your data can\'t be recovered.': 'Эсабынъыз ве бельгилеринъиз 30 куньден сонъ тертипке кетирилир.\\n\\nБу муддетте янъыдан кирсенъиз, эсабынъызны кери къайтарув темин этиле.\\n\\n30 куньден сонъ кери къайтарув ёлу ёкъ, бельгилеринъизни кери къайтарып оламайсыз.',
   },
   'myv': <String, String>{
+    'Audio': 'Аудио',
     'Search for a munshed': 'Муншидэнь вешнемс',
     'Search for a muezzin': 'Муэззинэнь вешнемс',
     'Search in the ibtihal of {n}': '{n} ибтихалтнэсэ вешнемс',
@@ -1434,6 +1444,7 @@ const Map<String, Map<String, String>> kMore = <String, Map<String, String>>{
     'Your account and data are permanently deleted after 30 days.\n\nIf you sign in again during that time, you\'ll be offered the option to restore your account.\n\nAfter 30 days there\'s no going back, and your data can\'t be recovered.': 'Тонь аккаунтот ды тешкстнэ 30 читэде мейле весе нардовить.\\n\\nТе шкасто одов соват, аккаунтонть мекев велявтомась евтави.\\n\\n30 читэде мейле мекев велявтомань ки арась, тешкстнэнь мекев велявтомс а мери.',
   },
   'mhr': <String, String>{
+    'Audio': 'Аудио',
     'Search for a munshed': 'Муншидым кычалаш',
     'Search for a muezzin': 'Муэззиным кычалаш',
     'Search in the ibtihal of {n}': '{n} ибтихаллаште кычалаш',
@@ -1576,6 +1587,7 @@ const Map<String, Map<String, String>> kMore = <String, Map<String, String>>{
     'Your account and data are permanently deleted after 30 days.\n\nIf you sign in again during that time, you\'ll be offered the option to restore your account.\n\nAfter 30 days there\'s no going back, and your data can\'t be recovered.': 'Тидын аккаунт да данный-влак 30 кечыште йӧршын лукталтыт.\\n\\nТиде жапыште угыч пуртет гын, аккаунтым пӧртылташ темлалтеш.\\n\\n30 кечыште пӧртылташ корно уке, данный-влакым пӧртылташ ок лий.',
   },
   'udm': <String, String>{
+    'Audio': 'Аудио',
     'Search for a munshed': 'Муншид утчаны',
     'Search for a muezzin': 'Муэззин утчаны',
     'Search in the ibtihal of {n}': '{n} ибтихалъёсысь утчаны',
@@ -1718,6 +1730,7 @@ const Map<String, Map<String, String>> kMore = <String, Map<String, String>>{
     'Your account and data are permanently deleted after 30 days.\n\nIf you sign in again during that time, you\'ll be offered the option to restore your account.\n\nAfter 30 days there\'s no going back, and your data can\'t be recovered.': 'Тӥляд аккаунт но данныйёс 30 нунал бере йыртэм быдэстсько.\\n\\nТа дырӧ выльысь пыре ке, аккаунтэз берен кутскыны тӥлядлы ӧтиськоз.\\n\\n30 нунал бере берен кутон сюрес ӧвӧл, данныйёсты берен кутскыны уг луы.',
   },
   'kv': <String, String>{
+    'Audio': 'Аудио',
     'Search for a munshed': 'Муншид корсьны',
     'Search for a muezzin': 'Муэззин корсьны',
     'Search in the ibtihal of {n}': '{n} ибтихалъясысь корсьны',
@@ -1860,6 +1873,7 @@ const Map<String, Map<String, String>> kMore = <String, Map<String, String>>{
     'Your account and data are permanently deleted after 30 days.\n\nIf you sign in again during that time, you\'ll be offered the option to restore your account.\n\nAfter 30 days there\'s no going back, and your data can\'t be recovered.': 'Тіян аккаунт да даннӧйяс 30 лун мысти дзикӧдз чужъяласны.\\n\\nТайӧ кадӧ выльысь пырас кӧ, аккаунт бӧр бергӧдны тӧдчӧдас.\\n\\n30 лун мысти бӧр бергӧдны туй абу, даннӧйясӧс оз позь бӧр бергӧдны.',
   },
   'ab': <String, String>{
+    'Audio': 'Аудио',
     'Search for a munshed': 'Амуншид аԥшаара',
     'Search for a muezzin': 'Амуаззин аԥшаара',
     'Search in the ibtihal of {n}': '{n} ибтихал аԥшаара',
@@ -2002,6 +2016,7 @@ const Map<String, Map<String, String>> kMore = <String, Map<String, String>>{
     'Your account and data are permanently deleted after 30 days.\n\nIf you sign in again during that time, you\'ll be offered the option to restore your account.\n\nAfter 30 days there\'s no going back, and your data can\'t be recovered.': 'Шәакаунт уа шәдыррақәа 30 амш анаҩс иныхуеит.\\n\\nАри аамҭа аҟны даҩаҟәыҭҵааны шәыҭааизар, акаунт аҿыхра шәаԥхьаӡоит.\\n\\n30 амш анаҩс аиҭаҩра амҩа ыҟам, адыррақәа аҿыхра ауам.',
   },
   'os': <String, String>{
+    'Audio': 'Аудио',
     'Search for a munshed': 'Муншид агурын',
     'Search for a muezzin': 'Муэззин агурын',
     'Search in the ibtihal of {n}': '{n} ибтихалты агурын',
@@ -2144,6 +2159,7 @@ const Map<String, Map<String, String>> kMore = <String, Map<String, String>>{
     'Your account and data are permanently deleted after 30 days.\n\nIf you sign in again during that time, you\'ll be offered the option to restore your account.\n\nAfter 30 days there\'s no going back, and your data can\'t be recovered.': 'Дæ аккаунт æмæ дæ бæрæггæнæнтæ 30 боны фæстæ фыццаг æнæмæнг аппгонд æрцæуынц.\\n\\nАцы рæстæджы ногæй бацыдай, уæд дæ аккаунт фæстæмæ æрбайсын бафæнда.\\n\\n30 боны фæстæ фæстæмæ фæндаг нæй, бæрæггæнæнтæ фæстæмæ æрбайсын нæй.',
   },
   'lez': <String, String>{
+    'Audio': 'Аудио',
     'Search for a munshed': 'Муншид ахтармишун',
     'Search for a muezzin': 'Муэззин ахтармишун',
     'Search in the ibtihal of {n}': '{n} ибтихалара ахтармишун',
@@ -2286,6 +2302,7 @@ const Map<String, Map<String, String>> kMore = <String, Map<String, String>>{
     'Your account and data are permanently deleted after 30 days.\n\nIf you sign in again during that time, you\'ll be offered the option to restore your account.\n\nAfter 30 days there\'s no going back, and your data can\'t be recovered.': 'Куь аккаунт ва малуматар 30 югъдалай кьулухъ кутӀун жеда.\\n\\nИ вахтунда мад гьахьайитӀа, аккаунт гуьнгуьна ийиз тӀалабда.\\n\\n30 югъдалай кьулухъ элкъвена рехъ авач, малуматар гуьнгуьна ийиз жедач.',
   },
   'kum': <String, String>{
+    'Audio': 'Аудио',
     'Search for a munshed': 'Муншид излеме',
     'Search for a muezzin': 'Муэззин излеме',
     'Search in the ibtihal of {n}': '{n} ибтихаларындан излеме',
@@ -2428,6 +2445,7 @@ const Map<String, Map<String, String>> kMore = <String, Map<String, String>>{
     'Your account and data are permanently deleted after 30 days.\n\nIf you sign in again during that time, you\'ll be offered the option to restore your account.\n\nAfter 30 days there\'s no going back, and your data can\'t be recovered.': 'Аккаунтугъуз ва маълуматларыгъыз 30 гюнден сонъ бутонлей тюшюрюле.\\n\\nБу вахыт ичинде янгыдан гирсенъиз, аккаунтну къайтарыв теклиф этиле.\\n\\n30 гюнден сонъ къайтарыв ёл ёкъ, маълуматлар къайтарылмай.',
   },
   'av': <String, String>{
+    'Audio': 'Аудио',
     'Search for a munshed': 'Муншид жубазе',
     'Search for a muezzin': 'Муэззин жубазе',
     'Search in the ibtihal of {n}': '{n} ибтихалазда жубазе',
@@ -2570,6 +2588,7 @@ const Map<String, Map<String, String>> kMore = <String, Map<String, String>>{
     'Your account and data are permanently deleted after 30 days.\n\nIf you sign in again during that time, you\'ll be offered the option to restore your account.\n\nAfter 30 days there\'s no going back, and your data can\'t be recovered.': 'Дуца аккаунтги баяналги 30 къоялдаса хадуб тӀаса бацӀцӀияла.\\n\\nГьаб заманалда цӀидасан жужани, аккаунт тухӀизе тӀадегӀанабила.\\n\\n30 къоялдаса хадуб нахъе нух гьечӀо, баянал тухӀизариларо.',
   },
   'ce': <String, String>{
+    'Audio': 'Аудио',
     'Search for a munshed': 'Муншид лоху',
     'Search for a muezzin': 'Муэззин лоху',
     'Search in the ibtihal of {n}': '{n} ибтихалшкахь лоху',
@@ -2712,6 +2731,7 @@ const Map<String, Map<String, String>> kMore = <String, Map<String, String>>{
     'Your account and data are permanently deleted after 30 days.\n\nIf you sign in again during that time, you\'ll be offered the option to restore your account.\n\nAfter 30 days there\'s no going back, and your data can\'t be recovered.': 'Хьан аккаунт а, хаамаш а 30 де даьлча тӀаьххьара дӀаяьккхина.\\n\\nХӀокху хенахь юха чуволлахь, аккаунт меттахӀотто кховдор хир ду.\\n\\n30 де даьлча юха некъ бац, хаамаш меттахӀотто ца таро.',
   },
   'ba': <String, String>{
+    'Audio': 'Аудио',
     'Search for a munshed': 'Мөншид эҙләү',
     'Search for a muezzin': 'Мөәзин эҙләү',
     'Search in the ibtihal of {n}': '{n} ибтихалдәренән эҙләү',
@@ -2854,6 +2874,7 @@ const Map<String, Map<String, String>> kMore = <String, Map<String, String>>{
     'Your account and data are permanently deleted after 30 days.\n\nIf you sign in again during that time, you\'ll be offered the option to restore your account.\n\nAfter 30 days there\'s no going back, and your data can\'t be recovered.': 'Иҫәп яҙмағыҙ һәм мәғлүмәттәрегеҙ 30 көндән һуң бөтөнләй юйыла.\\n\\nӘгәр был ваҡыт эсендә яңынан инһәгеҙ, иҫәп яҙмаһын тергеҙеү тәҡдим ителәсәк.\\n\\n30 көндән һуң кире юл юҡ, мәғлүмәттәрҙе тергеҙеп булмай.',
   },
   'tt': <String, String>{
+    'Audio': 'Аудио',
     'Search for a munshed': 'Мөншид эзләү',
     'Search for a muezzin': 'Мөәзин эзләү',
     'Search in the ibtihal of {n}': '{n} ибтихаләреннән эзләү',
@@ -2996,6 +3017,7 @@ const Map<String, Map<String, String>> kMore = <String, Map<String, String>>{
     'Your account and data are permanently deleted after 30 days.\n\nIf you sign in again during that time, you\'ll be offered the option to restore your account.\n\nAfter 30 days there\'s no going back, and your data can\'t be recovered.': 'Аккаунтыгыз һәм мәгълүматларыгыз 30 көннән соң бөтенләй бетерелә.\\n\\nӘгәр бу вакыт эчендә яңадан керсәгез, аккаунтны торгызу тәкъдим ителәчәк.\\n\\n30 көннән соң кире юл юк, мәгълүматларны торгызып булмый.',
   },
   'ti': <String, String>{
+    'Audio': 'ድምጺ',
     'Search for a munshed': 'ሙንሺድ ድለ',
     'Search for a muezzin': 'ሙአዚን ድለ',
     'Search in the ibtihal of {n}': 'ኣብ ኢብቲሃል {n} ድለ',
@@ -3138,6 +3160,7 @@ const Map<String, Map<String, String>> kMore = <String, Map<String, String>>{
     'Your account and data are permanently deleted after 30 days.\n\nIf you sign in again during that time, you\'ll be offered the option to restore your account.\n\nAfter 30 days there\'s no going back, and your data can\'t be recovered.': 'ሕሳባኻን ሓበሬታኻን ድሕሪ 30 መዓልታት ብምሉኡ ይጠፍኡ።\\n\\nኣብዚ ግዜ እዚ ደጊምካ እንተኣቲኻ፡ ሕሳብ ንምምላስ ኣጋጣሚ ይወሃበካ።\\n\\nድሕሪ 30 መዓልታት መመለሲ መንገዲ የለን፡ ሓበሬታ እውን ክምለስ ኣይክእልን።',
   },
   'xh': <String, String>{
+    'Audio': 'Isandi',
     'Search for a munshed': 'Khangela i-munshed',
     'Search for a muezzin': 'Khangela i-muezzin',
     'Search in the ibtihal of {n}': 'Khangela kwi-ibtihal zika-{n}',
@@ -3280,6 +3303,7 @@ const Map<String, Map<String, String>> kMore = <String, Map<String, String>>{
     'Your account and data are permanently deleted after 30 days.\n\nIf you sign in again during that time, you\'ll be offered the option to restore your account.\n\nAfter 30 days there\'s no going back, and your data can\'t be recovered.': 'I-akhawunti yakho neenkcukacha zakho zicinywa ngokupheleleyo emva kweentsuku ezingama-30.\\n\\nUkuba ungena kwakhona ngeli xesha, uza kunikwa ithuba lokubuyisela i-akhawunti.\\n\\nEmva kweentsuku ezingama-30 akukho ndlela yokubuya, kwaye iinkcukacha azinakubuyiselwa.',
   },
   'bm': <String, String>{
+    'Audio': 'Audio',
     'Search for a munshed': 'Ɲini munshed',
     'Search for a muezzin': 'Ɲini muezzin',
     'Search in the ibtihal of {n}': 'Ɲini ibtihal {n} kɔnɔ',
@@ -3422,6 +3446,7 @@ const Map<String, Map<String, String>> kMore = <String, Map<String, String>>{
     'Your account and data are permanently deleted after 30 days.\n\nIf you sign in again during that time, you\'ll be offered the option to restore your account.\n\nAfter 30 days there\'s no going back, and your data can\'t be recovered.': 'I ka kont ni kunnafoniw bɛ bɔ fo 30 don kɔnɔ.\\n\\nNi i donina kokura nin waati kɔnɔ, a bɛ na i ka kont segin.\\n\\n30 don kɔfɛ, segin sira tɛ yen, kunnafoniw tɛ se ka segin.',
   },
   'ff': <String, String>{
+    'Audio': 'Audio',
     'Search for a munshed': 'Yiylo munshed',
     'Search for a muezzin': 'Yiylo muezzin',
     'Search in the ibtihal of {n}': 'Yiylo e ibtihal {n}',
@@ -3564,6 +3589,7 @@ const Map<String, Map<String, String>> kMore = <String, Map<String, String>>{
     'Your account and data are permanently deleted after 30 days.\n\nIf you sign in again during that time, you\'ll be offered the option to restore your account.\n\nAfter 30 days there\'s no going back, and your data can\'t be recovered.': 'Konte maa e humpito maa ina momtee haa abada caggal balɗe 30.\\n\\nSo a naatii kadi e ndee sahaa, a rokketee ruttinde konte maa.\\n\\nCaggal balɗe 30 alaa laawol ruttorde, humpito ngo waawaa ruttineede.',
   },
   'wo': <String, String>{
+    'Audio': 'Audio',
     'Search for a munshed': 'Seet munshed',
     'Search for a muezzin': 'Seet muezzin',
     'Search in the ibtihal of {n}': 'Seet ci ibtihal yu {n}',
@@ -3706,6 +3732,7 @@ const Map<String, Map<String, String>> kMore = <String, Map<String, String>>{
     'Your account and data are permanently deleted after 30 days.\n\nIf you sign in again during that time, you\'ll be offered the option to restore your account.\n\nAfter 30 days there\'s no going back, and your data can\'t be recovered.': 'Sa kont ak sa xibaar dafay far ci 30 fan.\\n\\nSu fekkee ne ubbi nga dung ci bërn bii, dañuy la jox dellu sa kont.\\n\\nGinnaaw 30 fan amul dellu, te xibaar yi duñu mën a dellusi.',
   },
   'mt': <String, String>{
+    'Audio': 'Awdjo',
     'Search for a munshed': 'Fittex munshid',
     'Search for a muezzin': 'Fittex muezzin',
     'Search in the ibtihal of {n}': 'Fittex fl-ibtihal ta {n}',
@@ -3848,6 +3875,7 @@ const Map<String, Map<String, String>> kMore = <String, Map<String, String>>{
     'Your account and data are permanently deleted after 30 days.\n\nIf you sign in again during that time, you\'ll be offered the option to restore your account.\n\nAfter 30 days there\'s no going back, and your data can\'t be recovered.': 'Il-kont u d-dettalji tiegħek jitħassru għal kollox wara 30 jum.\\n\\nJekk terġa tidħol f dan il-perjodu, tiġi offruta l-istabbiliment mill-ġdid tal-kont.\\n\\nWara 30 jum ma hemmx triq lura, u d-dettalji ma jistgħux jiġu stabbiliti mill-ġdid.',
   },
   'mg': <String, String>{
+    'Audio': 'Feo',
     'Search for a munshed': 'Hikaroka munshed',
     'Search for a muezzin': 'Hikaroka muezzin',
     'Search in the ibtihal of {n}': 'Hikaroka ao amin ny ibtihal an {n}',
@@ -3990,6 +4018,7 @@ const Map<String, Map<String, String>> kMore = <String, Map<String, String>>{
     'Your account and data are permanently deleted after 30 days.\n\nIf you sign in again during that time, you\'ll be offered the option to restore your account.\n\nAfter 30 days there\'s no going back, and your data can\'t be recovered.': 'Hofafana tanteraka afaka 30 andro ny kaontinao sy ny mombamomba anao.\\n\\nRaha miditra indray ianao ao anatin io fe-potoana io dia hatolotra anao ny hamerina ny kaonty.\\n\\nAorian ny 30 andro dia tsy misy fiverenana intsony ary tsy azo averina ny mombamomba.',
   },
   'tk': <String, String>{
+    'Audio': 'Ses',
     'Search for a munshed': 'Munşid gözlemek',
     'Search for a muezzin': 'Müezzin gözlemek',
     'Search in the ibtihal of {n}': '{n} ibtihallarynda gözlemek',
@@ -4132,6 +4161,7 @@ const Map<String, Map<String, String>> kMore = <String, Map<String, String>>{
     'Your account and data are permanently deleted after 30 days.\n\nIf you sign in again during that time, you\'ll be offered the option to restore your account.\n\nAfter 30 days there\'s no going back, and your data can\'t be recovered.': 'Hasabyňyz we maglumatlaryňyz 30 günden soň doly pozulýar.\\n\\nŞu möhletde gaýtadan girseňiz, hasaby dikeltmek teklip ediler.\\n\\n30 günden soň yzyna gaýtarmak ýok we maglumatlary dikeldip bolmaýar.',
   },
   'tg': <String, String>{
+    'Audio': 'Овоз',
     'Search for a munshed': 'Ҷустуҷӯи муншид',
     'Search for a muezzin': 'Ҷустуҷӯи муаззин',
     'Search in the ibtihal of {n}': 'Ҷустуҷӯ дар ибтиҳолҳои {n}',
@@ -4274,6 +4304,7 @@ const Map<String, Map<String, String>> kMore = <String, Map<String, String>>{
     'Your account and data are permanently deleted after 30 days.\n\nIf you sign in again during that time, you\'ll be offered the option to restore your account.\n\nAfter 30 days there\'s no going back, and your data can\'t be recovered.': 'Ҳисоб ва маълумоти шумо баъди 30 рӯз пурра нест мешаванд.\\n\\nАгар дар ин муддат боз ворид шавед, ба шумо барқарор кардани ҳисоб пешниҳод мешавад.\\n\\nБаъди 30 рӯз бозгашт нест ва маълумотро барқарор кардан мумкин нест.',
   },
   'mn': <String, String>{
+    'Audio': 'Аудио',
     'Search for a munshed': 'Муншид хайх',
     'Search for a muezzin': 'Муаззин хайх',
     'Search in the ibtihal of {n}': '{n}-ийн ибтихалээс хайх',
@@ -4416,6 +4447,7 @@ const Map<String, Map<String, String>> kMore = <String, Map<String, String>>{
     'Your account and data are permanently deleted after 30 days.\n\nIf you sign in again during that time, you\'ll be offered the option to restore your account.\n\nAfter 30 days there\'s no going back, and your data can\'t be recovered.': 'Таны бүртгэл болон мэдээлэл 30 хоногийн дараа бүрмөсөн устана.\\n\\nЭнэ хугацаанд дахин нэвтэрвэл бүртгэлээ сэргээх санал гарна.\\n\\n30 хоногийн дараа буцах зам байхгүй, мэдээллийг сэргээх боломжгүй.',
   },
   'be': <String, String>{
+    'Audio': 'Аўдыё',
     'Search for a munshed': 'Знайсці муншыда',
     'Search for a muezzin': 'Знайсці муэдзіна',
     'Search in the ibtihal of {n}': 'Шукаць у ібціхалях {n}',
@@ -4558,6 +4590,7 @@ const Map<String, Map<String, String>> kMore = <String, Map<String, String>>{
     'Your account and data are permanently deleted after 30 days.\n\nIf you sign in again during that time, you\'ll be offered the option to restore your account.\n\nAfter 30 days there\'s no going back, and your data can\'t be recovered.': 'Ваш уліковы запіс і даныя выдаляюцца назаўсёды праз 30 дзён.\\n\\nКалі вы ўвойдзеце зноў за гэты час, вам прапануюць аднавіць уліковы запіс.\\n\\nПраз 30 дзён вяртання няма, і даныя аднавіць немагчыма.',
   },
   'no': <String, String>{
+    'Audio': 'Lyd',
     'Search for a munshed': 'Søk etter en munshid',
     'Search for a muezzin': 'Søk etter en muezzin',
     'Search in the ibtihal of {n}': 'Søk i ibtihalene til {n}',
@@ -4700,6 +4733,7 @@ const Map<String, Map<String, String>> kMore = <String, Map<String, String>>{
     'Your account and data are permanently deleted after 30 days.\n\nIf you sign in again during that time, you\'ll be offered the option to restore your account.\n\nAfter 30 days there\'s no going back, and your data can\'t be recovered.': 'Kontoen og dataene dine slettes permanent etter 30 dager.\\n\\nLogger du inn igjen i den perioden, får du tilbud om å gjenopprette kontoen.\\n\\nEtter 30 dager er det ingen vei tilbake, og dataene kan ikke gjenopprettes.',
   },
   'da': <String, String>{
+    'Audio': 'Lyd',
     'Search for a munshed': 'Søg efter en munshid',
     'Search for a muezzin': 'Søg efter en muezzin',
     'Search in the ibtihal of {n}': 'Søg i {n}s ibtihaler',
@@ -4842,6 +4876,7 @@ const Map<String, Map<String, String>> kMore = <String, Map<String, String>>{
     'Your account and data are permanently deleted after 30 days.\n\nIf you sign in again during that time, you\'ll be offered the option to restore your account.\n\nAfter 30 days there\'s no going back, and your data can\'t be recovered.': 'Din konto og dine data slettes permanent efter 30 dage.\\n\\nHvis du logger ind igen i den periode, får du tilbudt at gendanne kontoen.\\n\\nEfter 30 dage er der ingen vej tilbage, og data kan ikke gendannes.',
   },
   'fi': <String, String>{
+    'Audio': 'Ääni',
     'Search for a munshed': 'Hae munshidia',
     'Search for a muezzin': 'Hae muezzinia',
     'Search in the ibtihal of {n}': 'Hae {n} ibtihaleista',
@@ -4984,6 +5019,7 @@ const Map<String, Map<String, String>> kMore = <String, Map<String, String>>{
     'Your account and data are permanently deleted after 30 days.\n\nIf you sign in again during that time, you\'ll be offered the option to restore your account.\n\nAfter 30 days there\'s no going back, and your data can\'t be recovered.': 'Tilisi ja tietosi poistetaan pysyvästi 30 päivän kuluttua.\\n\\nJos kirjaudut uudelleen tänä aikana, sinulle tarjotaan tilin palautusta.\\n\\n30 päivän jälkeen paluuta ei ole, eikä tietoja voi palauttaa.',
   },
   'et': <String, String>{
+    'Audio': 'Heli',
     'Search for a munshed': 'Otsi munšidi',
     'Search for a muezzin': 'Otsi muezzinit',
     'Search in the ibtihal of {n}': 'Otsi {n} ibtihalide hulgast',
@@ -5126,6 +5162,7 @@ const Map<String, Map<String, String>> kMore = <String, Map<String, String>>{
     'Your account and data are permanently deleted after 30 days.\n\nIf you sign in again during that time, you\'ll be offered the option to restore your account.\n\nAfter 30 days there\'s no going back, and your data can\'t be recovered.': 'Teie konto ja andmed kustutatakse jäädavalt 30 päeva pärast.\\n\\nKui logite selle aja jooksul uuesti sisse, pakutakse teile konto taastamist.\\n\\n30 päeva pärast tagasiteed pole ja andmeid ei saa taastada.',
   },
   'lv': <String, String>{
+    'Audio': 'Audio',
     'Search for a munshed': 'Meklēt munšidu',
     'Search for a muezzin': 'Meklēt muezzinu',
     'Search in the ibtihal of {n}': 'Meklēt {n} ibtihalos',
@@ -5268,6 +5305,7 @@ const Map<String, Map<String, String>> kMore = <String, Map<String, String>>{
     'Your account and data are permanently deleted after 30 days.\n\nIf you sign in again during that time, you\'ll be offered the option to restore your account.\n\nAfter 30 days there\'s no going back, and your data can\'t be recovered.': 'Jūsu konts un dati tiek neatgriezeniski dzēsti pēc 30 dienām.\\n\\nJa šajā laikā pierakstīsities vēlreiz, jums tiks piedāvāta iespēja atjaunot kontu.\\n\\nPēc 30 dienām atgriešanās nav iespējama, un datus nevar atjaunot.',
   },
   'lt': <String, String>{
+    'Audio': 'Garsas',
     'Search for a munshed': 'Ieškoti munšido',
     'Search for a muezzin': 'Ieškoti muezzino',
     'Search in the ibtihal of {n}': 'Ieškoti {n} ibtihaluose',
@@ -5410,6 +5448,7 @@ const Map<String, Map<String, String>> kMore = <String, Map<String, String>>{
     'Your account and data are permanently deleted after 30 days.\n\nIf you sign in again during that time, you\'ll be offered the option to restore your account.\n\nAfter 30 days there\'s no going back, and your data can\'t be recovered.': 'Jūsų paskyra ir duomenys visam laikui ištrinami po 30 dienų.\\n\\nJei per tą laiką vėl prisijungsite, jums bus pasiūlyta atkurti paskyrą.\\n\\nPo 30 dienų sugrįžti nebegalima, o duomenų atkurti neįmanoma.',
   },
   'sl': <String, String>{
+    'Audio': 'Zvok',
     'Search for a munshed': 'Išči munšida',
     'Search for a muezzin': 'Išči mujezina',
     'Search in the ibtihal of {n}': 'Išči v ibtihalih {n}',
@@ -5552,6 +5591,7 @@ const Map<String, Map<String, String>> kMore = <String, Map<String, String>>{
     'Your account and data are permanently deleted after 30 days.\n\nIf you sign in again during that time, you\'ll be offered the option to restore your account.\n\nAfter 30 days there\'s no going back, and your data can\'t be recovered.': 'Vaš račun in podatki se trajno izbrišejo po 30 dneh.\\n\\nČe se v tem času znova prijavite, vam bomo ponudili možnost obnovitve računa.\\n\\nPo 30 dneh vrnitve ni in podatkov ni mogoče obnoviti.',
   },
   'bg': <String, String>{
+    'Audio': 'Аудио',
     'Search for a munshed': 'Търси мюншид',
     'Search for a muezzin': 'Търси мюезин',
     'Search in the ibtihal of {n}': 'Търси в ибтихалите на {n}',
@@ -5694,6 +5734,7 @@ const Map<String, Map<String, String>> kMore = <String, Map<String, String>>{
     'Your account and data are permanently deleted after 30 days.\n\nIf you sign in again during that time, you\'ll be offered the option to restore your account.\n\nAfter 30 days there\'s no going back, and your data can\'t be recovered.': 'Профилът и данните ви се изтриват окончателно след 30 дни.\\n\\nАко влезете отново през това време, ще ви бъде предложена възможност да възстановите профила.\\n\\nСлед 30 дни няма връщане назад и данните не могат да бъдат възстановени.',
   },
   'mk': <String, String>{
+    'Audio': 'Аудио',
     'Search for a munshed': 'Барај муншид',
     'Search for a muezzin': 'Барај муезин',
     'Search in the ibtihal of {n}': 'Барај во ибтихалите на {n}',
@@ -5836,6 +5877,7 @@ const Map<String, Map<String, String>> kMore = <String, Map<String, String>>{
     'Your account and data are permanently deleted after 30 days.\n\nIf you sign in again during that time, you\'ll be offered the option to restore your account.\n\nAfter 30 days there\'s no going back, and your data can\'t be recovered.': 'Вашата сметка и податоци трајно се бришат по 30 дена.\\n\\nАко во меѓувреме се пријавите повторно, ќе ви биде понудена можност да ја вратите сметката.\\n\\nПо 30 дена нема враќање и податоците не можат да се вратат.',
   },
   'bs': <String, String>{
+    'Audio': 'Audio',
     'Search for a munshed': 'Traži munšida',
     'Search for a muezzin': 'Traži mujezina',
     'Search in the ibtihal of {n}': 'Traži u ibtihalima {n}',
@@ -5978,6 +6020,7 @@ const Map<String, Map<String, String>> kMore = <String, Map<String, String>>{
     'Your account and data are permanently deleted after 30 days.\n\nIf you sign in again during that time, you\'ll be offered the option to restore your account.\n\nAfter 30 days there\'s no going back, and your data can\'t be recovered.': 'Vaš račun i podaci trajno se brišu nakon 30 dana.\\n\\nAko se u međuvremenu ponovo prijavite, bit će vam ponuđena mogućnost vraćanja računa.\\n\\nNakon 30 dana nema povratka i podaci se ne mogu vratiti.',
   },
   'hr': <String, String>{
+    'Audio': 'Audio',
     'Search for a munshed': 'Traži munšida',
     'Search for a muezzin': 'Traži mujezina',
     'Search in the ibtihal of {n}': 'Traži u ibtihalima {n}',
@@ -6120,6 +6163,7 @@ const Map<String, Map<String, String>> kMore = <String, Map<String, String>>{
     'Your account and data are permanently deleted after 30 days.\n\nIf you sign in again during that time, you\'ll be offered the option to restore your account.\n\nAfter 30 days there\'s no going back, and your data can\'t be recovered.': 'Vaš račun i podaci trajno se brišu nakon 30 dana.\\n\\nAko se u međuvremenu ponovno prijavite, bit će vam ponuđena mogućnost vraćanja računa.\\n\\nNakon 30 dana nema povratka i podaci se ne mogu vratiti.',
   },
   'sr': <String, String>{
+    'Audio': 'Аудио',
     'Search for a munshed': 'Тражи муншида',
     'Search for a muezzin': 'Тражи мујезина',
     'Search in the ibtihal of {n}': 'Тражи у {n} ибтихалима',
@@ -6262,6 +6306,7 @@ const Map<String, Map<String, String>> kMore = <String, Map<String, String>>{
     'Your account and data are permanently deleted after 30 days.\n\nIf you sign in again during that time, you\'ll be offered the option to restore your account.\n\nAfter 30 days there\'s no going back, and your data can\'t be recovered.': 'Ваш налог и подаци се трајно бришу после 30 дана.\\n\\nАко се у међувремену поново пријавите, биће вам понуђена могућност да вратите налог.\\n\\nПосле 30 дана нема повратка и подаци се не могу вратити.',
   },
   'sq': <String, String>{
+    'Audio': 'Audio',
     'Search for a munshed': 'Kërko një munshid',
     'Search for a muezzin': 'Kërko një myezin',
     'Search in the ibtihal of {n}': 'Kërko në ibtihalët e {n}',
@@ -6404,6 +6449,7 @@ const Map<String, Map<String, String>> kMore = <String, Map<String, String>>{
     'Your account and data are permanently deleted after 30 days.\n\nIf you sign in again during that time, you\'ll be offered the option to restore your account.\n\nAfter 30 days there\'s no going back, and your data can\'t be recovered.': 'Llogaria dhe të dhënat tuaja fshihen përgjithmonë pas 30 ditësh.\\n\\nNëse hyni përsëri gjatë kësaj kohe, do t\'ju ofrohet mundësia të riktheni llogarinë.\\n\\nPas 30 ditësh nuk ka kthim, dhe të dhënat nuk mund të rikuperohen.',
   },
   'hy': <String, String>{
+    'Audio': 'Աուդիո',
     'Search for a munshed': 'Գտնել մունշիդ',
     'Search for a muezzin': 'Գտնել մուեզին',
     'Search in the ibtihal of {n}': 'Փնտրել {n}-ի իբթիհալում',
@@ -6546,6 +6592,7 @@ const Map<String, Map<String, String>> kMore = <String, Map<String, String>>{
     'Your account and data are permanently deleted after 30 days.\n\nIf you sign in again during that time, you\'ll be offered the option to restore your account.\n\nAfter 30 days there\'s no going back, and your data can\'t be recovered.': 'Ձեր հաշիվը և տվյալները ընդմիշտ կջնջվեն 30 օր հետո։\\n\\nԵթե այդ ընթացքում կրկին մուտք գործեք, ձեզ կառաջարկեն վերականգնել հաշիվը։\\n\\n30 օր հետո հետդարձ չկա, և տվյալները հնարավոր չէ վերականգնել։',
   },
   'ka': <String, String>{
+    'Audio': 'აუდიო',
     'Search for a munshed': 'მუნშიდის ძებნა',
     'Search for a muezzin': 'მუეძინის ძებნა',
     'Search in the ibtihal of {n}': 'ძებნა {n}-ის იბთიჰალში',
@@ -6688,6 +6735,7 @@ const Map<String, Map<String, String>> kMore = <String, Map<String, String>>{
     'Your account and data are permanently deleted after 30 days.\n\nIf you sign in again during that time, you\'ll be offered the option to restore your account.\n\nAfter 30 days there\'s no going back, and your data can\'t be recovered.': 'თქვენი ანგარიში და მონაცემები სამუდამოდ წაიშლება 30 დღის შემდეგ.\\n\\nთუ ამ ხნის განმავლობაში კვლავ შეხვალთ, შემოგთავაზებენ ანგარიშის აღდგენის შესაძლებლობას.\\n\\n30 დღის შემდეგ დაბრუნება შეუძლებელია და მონაცემები ვერ აღდგება.',
   },
   'ky': <String, String>{
+    'Audio': 'Аудио',
     'Search for a munshed': 'Муншид издөө',
     'Search for a muezzin': 'Муэзин издөө',
     'Search in the ibtihal of {n}': '{n} ибтихалдарынан издөө',
@@ -6830,6 +6878,7 @@ const Map<String, Map<String, String>> kMore = <String, Map<String, String>>{
     'Your account and data are permanently deleted after 30 days.\n\nIf you sign in again during that time, you\'ll be offered the option to restore your account.\n\nAfter 30 days there\'s no going back, and your data can\'t be recovered.': 'Аккаунтуңуз жана маалыматыңыз 30 күндөн кийин биротоло жок кылынат.\\n\\nОшол убакытта кайра кирсеңиз, аккаунтту калыбына келтирүү мүмкүнчүлүгү сунулат.\\n\\n30 күндөн кийин кайтаруу мүмкүн эмес, маалыматыңыз калыбына келтирилбейт.',
   },
   'kk': <String, String>{
+    'Audio': 'Аудио',
     'Search for a munshed': 'Мүншід іздеу',
     'Search for a muezzin': 'Мүәзін іздеу',
     'Search in the ibtihal of {n}': '{n} ибтихалдарынан іздеу',
@@ -6972,6 +7021,7 @@ const Map<String, Map<String, String>> kMore = <String, Map<String, String>>{
     'Your account and data are permanently deleted after 30 days.\n\nIf you sign in again during that time, you\'ll be offered the option to restore your account.\n\nAfter 30 days there\'s no going back, and your data can\'t be recovered.': 'Аккаунтыңыз бен деректеріңіз 30 күннен кейін біржола жойылады.\\n\\nОсы уақыт ішінде қайта кірсеңіз, аккаунтты қалпына келтіру мүмкіндігі ұсынылады.\\n\\n30 күннен кейін қайтару мүмкін емес, деректеріңіз қалпына келтірілмейді.',
   },
   'zu': <String, String>{
+    'Audio': 'Umsindo',
     'Search for a munshed': 'Funa i-munshed',
     'Search for a muezzin': 'Funa i-muezzin',
     'Search in the ibtihal of {n}': 'Funa ku-ibtihal ka-{n}',
@@ -7114,6 +7164,7 @@ const Map<String, Map<String, String>> kMore = <String, Map<String, String>>{
     'Your account and data are permanently deleted after 30 days.\n\nIf you sign in again during that time, you\'ll be offered the option to restore your account.\n\nAfter 30 days there\'s no going back, and your data can\'t be recovered.': 'I-akhawunti yakho nedatha kususwa unomphela ngemva kwezinsuku ezingama-30.\n\nUma ungena futhi ngaleso sikhathi, uzokunikezwa ithuba lokubuyisela i-akhawunti yakho.\n\nNgemva kwezinsuku ezingama-30 akukho ukubuyela emuva, futhi idatha yakho ayikwazi ukubuyiswa.',
   },
   'ig': <String, String>{
+    'Audio': 'Ụda',
     'Search for a munshed': 'Chọọ munshed',
     'Search for a muezzin': 'Chọọ muezzin',
     'Search in the ibtihal of {n}': 'Chọọ na ibtihal nke {n}',
@@ -7256,6 +7307,7 @@ const Map<String, Map<String, String>> kMore = <String, Map<String, String>>{
     'Your account and data are permanently deleted after 30 days.\n\nIf you sign in again during that time, you\'ll be offered the option to restore your account.\n\nAfter 30 days there\'s no going back, and your data can\'t be recovered.': 'A ga-ehichapụ akaụntụ na data gị kpamkpam mgbe ụbọchị 30 gachara.\n\nỌ bụrụ na i banye ọzọ n\'oge ahụ, a ga-enye gị ohere iweghachi akaụntụ gị.\n\nMgbe ụbọchị 30 gasịrị, ọ dịghị nlọghachi, a pụghịkwa iweghachite data gị.',
   },
   'yo': <String, String>{
+    'Audio': 'Ohun',
     'Search for a munshed': 'Wá munshed',
     'Search for a muezzin': 'Wá muezzin',
     'Search in the ibtihal of {n}': 'Wá nínú ibtihal {n}',
@@ -7398,6 +7450,7 @@ const Map<String, Map<String, String>> kMore = <String, Map<String, String>>{
     'Your account and data are permanently deleted after 30 days.\n\nIf you sign in again during that time, you\'ll be offered the option to restore your account.\n\nAfter 30 days there\'s no going back, and your data can\'t be recovered.': 'Akọọlẹ àti dátà rẹ yóò parẹ́ pátápátá lẹ́yìn ọjọ́ 30.\n\nBí o bá tún wọlé lákòókò yẹn, a máa fún ọ ní àǹfààní láti mú akọọlẹ pada.\n\nLẹ́yìn ọjọ́ 30 kò sí ìpadà, dátà rẹ kò sì lè gbà padà.',
   },
   'am': <String, String>{
+    'Audio': 'ድምጽ',
     'Search for a munshed': 'ሙንሺድ ፈልግ',
     'Search for a muezzin': 'ሙአዚን ፈልግ',
     'Search in the ibtihal of {n}': 'በ{n} ኢብቲሃል ውስጥ ፈልግ',
@@ -7540,6 +7593,7 @@ const Map<String, Map<String, String>> kMore = <String, Map<String, String>>{
     'Your account and data are permanently deleted after 30 days.\n\nIf you sign in again during that time, you\'ll be offered the option to restore your account.\n\nAfter 30 days there\'s no going back, and your data can\'t be recovered.': 'መለያዎና መረጃዎ ከ30 ቀናት በኋላ ለዘላለም ይሰረዛሉ።\n\nበዚህ ጊዜ ውስጥ እንደገና ከገቡ መለያዎን መመለስ የሚችሉበት አማራጭ ይሰጥዎታል።\n\nከ30 ቀናት በኋላ መመለሻ የለም፤ መረጃዎም እንደገና አይገኝም።',
   },
   'si': <String, String>{
+    'Audio': 'ශ්‍රව්‍ය',
     'Search for a munshed': 'මුන්ෂිද් සොයන්න',
     'Search for a muezzin': 'මුඅස්සින් සොයන්න',
     'Search in the ibtihal of {n}': '{n} ගේ ඉබ්තිහාල් තුළ සොයන්න',
@@ -7682,6 +7736,7 @@ const Map<String, Map<String, String>> kMore = <String, Map<String, String>>{
     'Your account and data are permanently deleted after 30 days.\n\nIf you sign in again during that time, you\'ll be offered the option to restore your account.\n\nAfter 30 days there\'s no going back, and your data can\'t be recovered.': 'ඔබගේ ගිණුම සහ දත්ත දින 30කින් සදහටම මකා දැමේ.\n\nඑම කාලය තුළ නැවත පිවිසෙන්නේ නම් ගිණුම ප්‍රතිසාධනය කිරීමේ විකල්පය ලැබේ.\n\nදින 30කින් පසු ආපසු ඒමට මඟක් නැත, දත්ත ද නැවත ලබාගත නොහැක.',
   },
   'ne': <String, String>{
+    'Audio': 'अडियो',
     'Search for a munshed': 'मुन्शिद खोज्नुहोस्',
     'Search for a muezzin': 'मुअज्जिन खोज्नुहोस्',
     'Search in the ibtihal of {n}': '{n} को इब्तिहालमा खोज्नुहोस्',
@@ -7824,6 +7879,7 @@ const Map<String, Map<String, String>> kMore = <String, Map<String, String>>{
     'Your account and data are permanently deleted after 30 days.\n\nIf you sign in again during that time, you\'ll be offered the option to restore your account.\n\nAfter 30 days there\'s no going back, and your data can\'t be recovered.': 'तपाईंको खाता र डेटा 30 दिनपछि सधैंका लागि मेटिन्छ।\n\nत्यो अवधिभित्र फेरि साइन इन गर्नुभयो भने खाता पुनर्स्थापना गर्ने विकल्प पाउनुहुनेछ।\n\n30 दिनपछि फर्कने बाटो छैन, र डेटा फेरि पाइँदैन।',
   },
   'my': <String, String>{
+    'Audio': 'အသံ',
     'Search for a munshed': 'မွန်ရှစ်ကို ရှာရန်',
     'Search for a muezzin': 'မွတ်ဇင်ကို ရှာရန်',
     'Search in the ibtihal of {n}': '{n} ၏ အစ်ဗ်သိဟာလ်တွင် ရှာရန်',
@@ -7966,6 +8022,7 @@ const Map<String, Map<String, String>> kMore = <String, Map<String, String>>{
     'Your account and data are permanently deleted after 30 days.\n\nIf you sign in again during that time, you\'ll be offered the option to restore your account.\n\nAfter 30 days there\'s no going back, and your data can\'t be recovered.': 'သင့်အကောင့်နှင့် ဒေတာကို ရက် 30 ကြာလျှင် အပြီးအပိုင် ဖျက်သည်။\n\nထိုကာလအတွင်း ထပ်ဝင်ရောက်ပါက အကောင့် ပြန်လည်ရယူရန် ရွေးချယ်ခွင့် ရမည်။\n\nရက် 30 ကျော်လျှင် ပြန်လာရန် မရှိတော့ပါ၊ ဒေတာကိုလည်း ပြန်မရနိုင်ပါ။',
   },
   'or': <String, String>{
+    'Audio': 'ଅଡିଓ',
     'Search for a munshed': 'ମୁନଶିଦ ଖୋଜନ୍ତୁ',
     'Search for a muezzin': 'ମୁଆଜ୍ଜିନ ଖୋଜନ୍ତୁ',
     'Search in the ibtihal of {n}': '{n} ଙ୍କ ଇବ୍ତିହାଲରେ ଖୋଜନ୍ତୁ',
@@ -8108,6 +8165,7 @@ const Map<String, Map<String, String>> kMore = <String, Map<String, String>>{
     'Your account and data are permanently deleted after 30 days.\n\nIf you sign in again during that time, you\'ll be offered the option to restore your account.\n\nAfter 30 days there\'s no going back, and your data can\'t be recovered.': 'ଆପଣଙ୍କ ଖାତା ଓ ଡାଟା 30 ଦିନ ପରେ ସ୍ଥାୟୀ ଭାବେ ଡିଲିଟ ହୁଏ।\n\nସେହି ସମୟ ମଧ୍ୟରେ ପୁଣି ସାଇନ ଇନ କଲେ ଖାତା ପୁନଃସ୍ଥାପନ କରିବାର ସୁଯୋଗ ମିଳିବ।\n\n30 ଦିନ ପରେ ଫେରିବାର ବାଟ ନାହିଁ, ଓ ଡାଟା ପୁଣି ମିଳିବ ନାହିଁ।',
   },
   'ml': <String, String>{
+    'Audio': 'ഓഡിയോ',
     'Search for a munshed': 'മുൻഷിദിനെ തിരയുക',
     'Search for a muezzin': 'മുഅദ്ദിനിനെ തിരയുക',
     'Search in the ibtihal of {n}': '{n} ന്റെ ഇബ്തിഹാലിൽ തിരയുക',
@@ -8250,6 +8308,7 @@ const Map<String, Map<String, String>> kMore = <String, Map<String, String>>{
     'Your account and data are permanently deleted after 30 days.\n\nIf you sign in again during that time, you\'ll be offered the option to restore your account.\n\nAfter 30 days there\'s no going back, and your data can\'t be recovered.': 'നിങ്ങളുടെ അക്കൗണ്ടും ഡാറ്റയും 30 ദിവസത്തിന് ശേഷം സ്ഥിരമായി ഇല്ലാതാകും.\n\nആ കാലയളവിൽ വീണ്ടും സൈൻ ഇൻ ചെയ്താൽ അക്കൗണ്ട് പുനഃസ്ഥാപിക്കാനുള്ള ഓപ്ഷൻ ലഭിക്കും.\n\n30 ദിവസത്തിന് ശേഷം തിരിച്ചുവരാനുള്ള വഴിയില്ല, ഡാറ്റ വീണ്ടെടുക്കാനും ആവില്ല.',
   },
   'pa': <String, String>{
+    'Audio': 'ਆਡੀਓ',
     'Search for a munshed': 'ਮੁਨਸ਼ਿਦ ਲੱਭੋ',
     'Search for a muezzin': 'ਮੁਅੱਜ਼ਨ ਲੱਭੋ',
     'Search in the ibtihal of {n}': '{n} ਦੇ ਇਬਤਿਹਾਲ ਵਿੱਚ ਲੱਭੋ',
@@ -8392,6 +8451,7 @@ const Map<String, Map<String, String>> kMore = <String, Map<String, String>>{
     'Your account and data are permanently deleted after 30 days.\n\nIf you sign in again during that time, you\'ll be offered the option to restore your account.\n\nAfter 30 days there\'s no going back, and your data can\'t be recovered.': 'ਤੁਹਾਡਾ ਖਾਤਾ ਅਤੇ ਡੇਟਾ 30 ਦਿਨਾਂ ਬਾਅਦ ਪੱਕੇ ਤੌਰ ਤੇ ਮਿਟ ਜਾਂਦੇ ਹਨ।\n\nਜੇ ਉਸ ਸਮੇਂ ਦੌਰਾਨ ਦੁਬਾਰਾ ਸਾਈਨ ਇਨ ਕਰੋ ਤਾਂ ਖਾਤਾ ਬਹਾਲ ਕਰਨ ਦਾ ਵਿਕਲਪ ਮਿਲੇਗਾ।\n\n30 ਦਿਨਾਂ ਬਾਅਦ ਵਾਪਸ ਆਉਣ ਦਾ ਕੋਈ ਰਾਹ ਨਹੀਂ, ਅਤੇ ਡੇਟਾ ਮੁੜ ਨਹੀਂ ਮਿਲ ਸਕਦਾ।',
   },
   'gu': <String, String>{
+    'Audio': 'ઓડિયો',
     'Search for a munshed': 'મુન્શિદ શોધો',
     'Search for a muezzin': 'મુઅઝ્ઝિન શોધો',
     'Search in the ibtihal of {n}': '{n} ના ઇબ્તિહાલમાં શોધો',
@@ -8534,6 +8594,7 @@ const Map<String, Map<String, String>> kMore = <String, Map<String, String>>{
     'Your account and data are permanently deleted after 30 days.\n\nIf you sign in again during that time, you\'ll be offered the option to restore your account.\n\nAfter 30 days there\'s no going back, and your data can\'t be recovered.': 'તમારું ખાતું અને ડેટા 30 દિવસ પછી કાયમ માટે ડિલીટ થાય છે.\n\nજો એ સમયમાં ફરી સાઇન ઇન કરો તો ખાતું પાછું લાવવાનો વિકલ્પ મળશે.\n\n30 દિવસ પછી પાછા ફરવાનો રસ્તો નથી, અને ડેટા પાછો મળી શકતો નથી.',
   },
   'kn': <String, String>{
+    'Audio': 'ಆಡಿಯೊ',
     'Search for a munshed': 'ಮುನ್ಶಿದ್ ಹುಡುಕಿ',
     'Search for a muezzin': 'ಮುಅಜ್ಜಿನ್ ಹುಡುಕಿ',
     'Search in the ibtihal of {n}': '{n} ಅವರ ಇಬ್ತಿಹಾಲ್‌ನಲ್ಲಿ ಹುಡುಕಿ',
@@ -8676,6 +8737,7 @@ const Map<String, Map<String, String>> kMore = <String, Map<String, String>>{
     'Your account and data are permanently deleted after 30 days.\n\nIf you sign in again during that time, you\'ll be offered the option to restore your account.\n\nAfter 30 days there\'s no going back, and your data can\'t be recovered.': 'ನಿಮ್ಮ ಖಾತೆ ಮತ್ತು ಡೇಟಾ 30 ದಿನಗಳ ನಂತರ ಶಾಶ್ವತವಾಗಿ ಅಳಿಸಲಾಗುತ್ತದೆ.\n\nಆ ಅವಧಿಯಲ್ಲಿ ಮತ್ತೆ ಸೈನ್ ಇನ್ ಮಾಡಿದರೆ, ಖಾತೆ ಮರುಸ್ಥಾಪಿಸುವ ಆಯ್ಕೆ ಸಿಗುತ್ತದೆ.\n\n30 ದಿನಗಳ ನಂತರ ಹಿಂತಿರುಗುವ ದಾರಿ ಇಲ್ಲ, ಮತ್ತು ಡೇಟಾ ಮರಳಿ ಪಡೆಯಲಾಗದು.',
   },
   'ur': <String, String>{
+    'Audio': 'آڈیو',
     'Search for a munshed': 'منشد تلاش کریں',
     'Search for a muezzin': 'مؤذن تلاش کریں',
     'Search in the ibtihal of {n}': '{n} کے ابتهالات میں تلاش کریں',
@@ -8818,6 +8880,7 @@ const Map<String, Map<String, String>> kMore = <String, Map<String, String>>{
     'Your account and data are permanently deleted after 30 days.\n\nIf you sign in again during that time, you\'ll be offered the option to restore your account.\n\nAfter 30 days there\'s no going back, and your data can\'t be recovered.': 'آپ کا اکاؤنٹ اور ڈیٹا 30 دن بعد مستقل طور پر حذف ہو جاتا ہے۔\n\nاگر آپ اس عرصے میں دوبارہ سائن ان کریں تو آپ کو اپنا اکاؤنٹ بحال کرنے کا اختیار دیا جائے گا۔\n\n30 دن کے بعد واپسی نہیں ہوگی اور آپ کا ڈیٹا بحال نہیں کیا جا سکے گا۔',
   },
   'id': <String, String>{
+    'Audio': 'Audio',
     'Search for a munshed': 'Cari munsyid',
     'Search for a muezzin': 'Cari muazin',
     'Search in the ibtihal of {n}': 'Cari dalam ibtihal {n}',
@@ -8962,6 +9025,7 @@ const Map<String, Map<String, String>> kMore = <String, Map<String, String>>{
     'Your account and data are permanently deleted after 30 days.\n\nIf you sign in again during that time, you\'ll be offered the option to restore your account.\n\nAfter 30 days there\'s no going back, and your data can\'t be recovered.': 'Akun dan data Anda dihapus permanen setelah 30 hari.\n\nJika Anda masuk lagi selama masa itu, Anda akan ditawari pilihan untuk memulihkan akun.\n\nSetelah 30 hari tidak ada jalan kembali, dan data Anda tidak bisa dipulihkan.',
   },
   'fr': <String, String>{
+    'Audio': 'Audio',
     'Search for a munshed': 'Chercher un mounchid',
     'Search for a muezzin': 'Chercher un muezzin',
     'Search in the ibtihal of {n}': 'Chercher dans les ibtihal de {n}',
@@ -9106,6 +9170,7 @@ const Map<String, Map<String, String>> kMore = <String, Map<String, String>>{
     'Your account and data are permanently deleted after 30 days.\n\nIf you sign in again during that time, you\'ll be offered the option to restore your account.\n\nAfter 30 days there\'s no going back, and your data can\'t be recovered.': 'Votre compte et vos données sont définitivement supprimés après 30 jours.\n\nSi vous vous reconnectez pendant cette période, l\'option de restaurer votre compte vous sera proposée.\n\nAprès 30 jours, il n\'y a pas de retour possible et vos données ne peuvent pas être récupérées.',
   },
   'de': <String, String>{
+    'Audio': 'Audio',
     'Search for a munshed': 'Munschid suchen',
     'Search for a muezzin': 'Muezzin suchen',
     'Search in the ibtihal of {n}': 'In den Ibtihal von {n} suchen',
@@ -9246,6 +9311,7 @@ const Map<String, Map<String, String>> kMore = <String, Map<String, String>>{
     'Search for a language…': 'Sprache suchen…',
   },
   'bn': <String, String>{
+    'Audio': 'অডিও',
     'Search for a munshed': 'একজন মুনশিদ খুঁজুন',
     'Search for a muezzin': 'একজন মুয়াজ্জিন খুঁজুন',
     'Search in the ibtihal of {n}': '{n}-এর ইবতিহালে খুঁজুন',
@@ -9386,6 +9452,7 @@ const Map<String, Map<String, String>> kMore = <String, Map<String, String>>{
     'Search for a language…': 'ভাষা খুঁজুন…',
   },
   'ru': <String, String>{
+    'Audio': 'Аудио',
     'Search for a munshed': 'Найти муншида',
     'Search for a muezzin': 'Найти муэдзина',
     'Search in the ibtihal of {n}': 'Искать в ибтихалях {n}',
@@ -9526,6 +9593,7 @@ const Map<String, Map<String, String>> kMore = <String, Map<String, String>>{
     'Search for a language…': 'Поиск языка…',
   },
   'es': <String, String>{
+    'Audio': 'Audio',
     'Search for a munshed': 'Buscar un munshid',
     'Search for a muezzin': 'Buscar un muecín',
     'Search in the ibtihal of {n}': 'Buscar en los ibtihal de {n}',
@@ -9666,6 +9734,7 @@ const Map<String, Map<String, String>> kMore = <String, Map<String, String>>{
     'Search for a language…': 'Buscar un idioma…',
   },
   'fa': <String, String>{
+    'Audio': 'صوتی',
     'Search for a munshed': 'جستجوی منشد',
     'Search for a muezzin': 'جستجوی مؤذن',
     'Search in the ibtihal of {n}': 'جستجو در ابتهالات {n}',
@@ -9806,6 +9875,7 @@ const Map<String, Map<String, String>> kMore = <String, Map<String, String>>{
     'Search for a language…': 'جستجوی زبان…',
   },
   'ms': <String, String>{
+    'Audio': 'Audio',
     'Search for a munshed': 'Cari munsyid',
     'Search for a muezzin': 'Cari muazin',
     'Search in the ibtihal of {n}': 'Cari dalam ibtihal {n}',
@@ -9946,6 +10016,7 @@ const Map<String, Map<String, String>> kMore = <String, Map<String, String>>{
     'Search for a language…': 'Cari bahasa…',
   },
   'sw': <String, String>{
+    'Audio': 'Sauti',
     'Search for a munshed': 'Tafuta munshed',
     'Search for a muezzin': 'Tafuta mwadhini',
     'Search in the ibtihal of {n}': 'Tafuta katika ibtihal za {n}',
@@ -10086,6 +10157,7 @@ const Map<String, Map<String, String>> kMore = <String, Map<String, String>>{
     'Search for a language…': 'Tafuta lugha…',
   },
   'ha': <String, String>{
+    'Audio': 'Sauti',
     'Search for a munshed': 'Nemo munshed',
     'Search for a muezzin': 'Nemo muezzin',
     'Search in the ibtihal of {n}': 'Nemo a cikin ibtihal na {n}',
@@ -10226,6 +10298,7 @@ const Map<String, Map<String, String>> kMore = <String, Map<String, String>>{
     'Search for a language…': 'Nemo harshe…',
   },
   'pt': <String, String>{
+    'Audio': 'Áudio',
     'Search for a munshed': 'Buscar um munshid',
     'Search for a muezzin': 'Buscar um muezim',
     'Search in the ibtihal of {n}': 'Buscar nos ibtihal de {n}',
@@ -10366,6 +10439,7 @@ const Map<String, Map<String, String>> kMore = <String, Map<String, String>>{
     'Search for a language…': 'Procurar um idioma…',
   },
   'zh': <String, String>{
+    'Audio': '音频',
     'Search for a munshed': '搜索诵咏者',
     'Search for a muezzin': '搜索宣礼员',
     'Search in the ibtihal of {n}': '在{n}的赞歌中搜索',
@@ -10506,6 +10580,7 @@ const Map<String, Map<String, String>> kMore = <String, Map<String, String>>{
     'Search for a language…': '搜索语言…',
   },
   'hi': <String, String>{
+    'Audio': 'ऑडियो',
     'Search for a munshed': 'मुन्शिद खोजें',
     'Search for a muezzin': 'मुअज़्ज़िन खोजें',
     'Search in the ibtihal of {n}': '{n} के इब्तिहाल में खोजें',
@@ -10646,6 +10721,7 @@ const Map<String, Map<String, String>> kMore = <String, Map<String, String>>{
     'Search for a language…': 'भाषा खोजें…',
   },
   'az': <String, String>{
+    'Audio': 'Səs',
     'Search for a munshed': 'Münşid axtar',
     'Search for a muezzin': 'Müəzzin axtar',
     'Search in the ibtihal of {n}': '{n} ibtihallarında axtar',
@@ -10786,6 +10862,7 @@ const Map<String, Map<String, String>> kMore = <String, Map<String, String>>{
     'Search for a language…': 'Dil axtarın…',
   },
   'uz': <String, String>{
+    'Audio': 'Audio',
     'Search for a munshed': 'Munshid qidirish',
     'Search for a muezzin': 'Muazzin qidirish',
     'Search in the ibtihal of {n}': '{n} ibtihollaridan qidirish',
@@ -10926,6 +11003,7 @@ const Map<String, Map<String, String>> kMore = <String, Map<String, String>>{
     'Search for a language…': 'Til qidirish…',
   },
   'so': <String, String>{
+    'Audio': 'Cod',
     'Search for a munshed': 'Raadi munshed',
     'Search for a muezzin': 'Raadi muaddin',
     'Search in the ibtihal of {n}': 'Ka raadi ibtihaallada {n}',
@@ -11066,6 +11144,7 @@ const Map<String, Map<String, String>> kMore = <String, Map<String, String>>{
     'Search for a language…': 'Raadi luqad…',
   },
   'ps': <String, String>{
+    'Audio': 'غږیز',
     'Search for a munshed': 'منشد ولټوئ',
     'Search for a muezzin': 'مؤذن ولټوئ',
     'Search in the ibtihal of {n}': 'د {n} ابتهالاتو کې ولټوئ',
@@ -11206,6 +11285,7 @@ const Map<String, Map<String, String>> kMore = <String, Map<String, String>>{
     'Search for a language…': 'ژبه ولټوئ…',
   },
   'ckb': <String, String>{
+    'Audio': 'دەنگ',
     'Search for a munshed': 'گەڕان بۆ مونشید',
     'Search for a muezzin': 'گەڕان بۆ موەزین',
     'Search in the ibtihal of {n}': 'گەڕان لە ئیبتیهالاتی {n}',
@@ -11346,6 +11426,7 @@ const Map<String, Map<String, String>> kMore = <String, Map<String, String>>{
     'Search for a language…': 'زمان بگەڕێ…',
   },
   'sd': <String, String>{
+    'Audio': 'آڊيو',
     'Search for a munshed': 'منشد ڳوليو',
     'Search for a muezzin': 'مؤذن ڳوليو',
     'Search in the ibtihal of {n}': '{n} جي ابتهالن ۾ ڳوليو',
@@ -11486,6 +11567,7 @@ const Map<String, Map<String, String>> kMore = <String, Map<String, String>>{
     'Search for a language…': 'ٻولي ڳوليو…',
   },
   'ug': <String, String>{
+    'Audio': 'ئاۋاز',
     'Search for a munshed': 'مۇنشىد ئىزدەش',
     'Search for a muezzin': 'مۇئەززىن ئىزدەش',
     'Search in the ibtihal of {n}': '{n} نىڭ ئىبتىھالىدىن ئىزدەش',
@@ -11626,6 +11708,7 @@ const Map<String, Map<String, String>> kMore = <String, Map<String, String>>{
     'Search for a language…': 'تىل ئىزدەڭ…',
   },
   'it': <String, String>{
+    'Audio': 'Audio',
     'Search for a munshed': 'Cerca un munshid',
     'Search for a muezzin': 'Cerca un muezzin',
     'Search in the ibtihal of {n}': 'Cerca negli ibtihal di {n}',
@@ -11768,6 +11851,7 @@ const Map<String, Map<String, String>> kMore = <String, Map<String, String>>{
     'Your account and data are permanently deleted after 30 days.\n\nIf you sign in again during that time, you\'ll be offered the option to restore your account.\n\nAfter 30 days there\'s no going back, and your data can\'t be recovered.': 'Il tuo account e i tuoi dati vengono eliminati definitivamente dopo 30 giorni.\n\nSe accedi di nuovo in quel periodo, ti verrà offerta l\'opzione di ripristinare l\'account.\n\nDopo 30 giorni non si torna indietro e i tuoi dati non possono essere recuperati.',
   },
   'nl': <String, String>{
+    'Audio': 'Audio',
     'Search for a munshed': 'Zoek een munsjid',
     'Search for a muezzin': 'Zoek een muezzin',
     'Search in the ibtihal of {n}': 'Zoek in de ibtihal van {n}',
@@ -11910,6 +11994,7 @@ const Map<String, Map<String, String>> kMore = <String, Map<String, String>>{
     'Your account and data are permanently deleted after 30 days.\n\nIf you sign in again during that time, you\'ll be offered the option to restore your account.\n\nAfter 30 days there\'s no going back, and your data can\'t be recovered.': 'Je account en gegevens worden na 30 dagen definitief verwijderd.\n\nAls je in die periode opnieuw inlogt, krijg je de optie om je account te herstellen.\n\nNa 30 dagen is er geen weg terug en kunnen je gegevens niet worden hersteld.',
   },
   'sv': <String, String>{
+    'Audio': 'Ljud',
     'Search for a munshed': 'Sök en munshid',
     'Search for a muezzin': 'Sök en muezzin',
     'Search in the ibtihal of {n}': 'Sök i ibtihal av {n}',
@@ -12052,6 +12137,7 @@ const Map<String, Map<String, String>> kMore = <String, Map<String, String>>{
     'Your account and data are permanently deleted after 30 days.\n\nIf you sign in again during that time, you\'ll be offered the option to restore your account.\n\nAfter 30 days there\'s no going back, and your data can\'t be recovered.': 'Ditt konto och dina uppgifter raderas permanent efter 30 dagar.\n\nOm du loggar in igen under den tiden får du möjlighet att återställa kontot.\n\nEfter 30 dagar finns ingen väg tillbaka och dina uppgifter kan inte återställas.',
   },
   'pl': <String, String>{
+    'Audio': 'Audio',
     'Search for a munshed': 'Szukaj munshida',
     'Search for a muezzin': 'Szukaj muezzina',
     'Search in the ibtihal of {n}': 'Szukaj w ibtihalach {n}',
@@ -12194,6 +12280,7 @@ const Map<String, Map<String, String>> kMore = <String, Map<String, String>>{
     'Your account and data are permanently deleted after 30 days.\n\nIf you sign in again during that time, you\'ll be offered the option to restore your account.\n\nAfter 30 days there\'s no going back, and your data can\'t be recovered.': 'Twoje konto i dane zostaną trwale usunięte po 30 dniach.\n\nJeśli zalogujesz się ponownie w tym czasie, otrzymasz możliwość przywrócenia konta.\n\nPo 30 dniach nie ma odwrotu, a twoich danych nie można odzyskać.',
   },
   'cs': <String, String>{
+    'Audio': 'Zvuk',
     'Search for a munshed': 'Hledat munšida',
     'Search for a muezzin': 'Hledat muezzina',
     'Search in the ibtihal of {n}': 'Hledat v ibtihalech {n}',
@@ -12336,6 +12423,7 @@ const Map<String, Map<String, String>> kMore = <String, Map<String, String>>{
     'Your account and data are permanently deleted after 30 days.\n\nIf you sign in again during that time, you\'ll be offered the option to restore your account.\n\nAfter 30 days there\'s no going back, and your data can\'t be recovered.': 'Tvůj účet a data budou trvale smazány po 30 dnech.\n\nPokud se během té doby znovu přihlásíš, nabídneme ti obnovení účtu.\n\nPo 30 dnech není cesty zpět a tvá data nelze obnovit.',
   },
   'sk': <String, String>{
+    'Audio': 'Zvuk',
     'Search for a munshed': 'Hľadať munšída',
     'Search for a muezzin': 'Hľadať muezína',
     'Search in the ibtihal of {n}': 'Hľadať v ibtihaloch {n}',
@@ -12478,6 +12566,7 @@ const Map<String, Map<String, String>> kMore = <String, Map<String, String>>{
     'Your account and data are permanently deleted after 30 days.\n\nIf you sign in again during that time, you\'ll be offered the option to restore your account.\n\nAfter 30 days there\'s no going back, and your data can\'t be recovered.': 'Tvoj účet a údaje budú trvalo zmazané po 30 dňoch.\n\nAk sa počas toho obdobia znova prihlásiš, ponúkneme ti obnovenie účtu.\n\nPo 30 dňoch niet cesty späť a tvoje údaje sa nedajú obnoviť.',
   },
   'hu': <String, String>{
+    'Audio': 'Hang',
     'Search for a munshed': 'Munshid keresése',
     'Search for a muezzin': 'Müezzin keresése',
     'Search in the ibtihal of {n}': 'Keresés {n} ibtihaljaiban',
@@ -12620,6 +12709,7 @@ const Map<String, Map<String, String>> kMore = <String, Map<String, String>>{
     'Your account and data are permanently deleted after 30 days.\n\nIf you sign in again during that time, you\'ll be offered the option to restore your account.\n\nAfter 30 days there\'s no going back, and your data can\'t be recovered.': 'A fiókod és az adataid 30 nap után véglegesen törlődnek.\n\nHa ez idő alatt újra bejelentkezel, felajánljuk a fiók visszaállítását.\n\n30 nap után nincs visszaút, és az adataid nem állíthatók vissza.',
   },
   'ro': <String, String>{
+    'Audio': 'Audio',
     'Search for a munshed': 'Caută un munshid',
     'Search for a muezzin': 'Caută un muezzin',
     'Search in the ibtihal of {n}': 'Caută în ibtihal-urile lui {n}',
@@ -12762,6 +12852,7 @@ const Map<String, Map<String, String>> kMore = <String, Map<String, String>>{
     'Your account and data are permanently deleted after 30 days.\n\nIf you sign in again during that time, you\'ll be offered the option to restore your account.\n\nAfter 30 days there\'s no going back, and your data can\'t be recovered.': 'Contul și datele tale sunt șterse definitiv după 30 de zile.\n\nDacă te autentifici din nou în acest interval, ți se va oferi opțiunea de a restabili contul.\n\nDupă 30 de zile nu mai există cale de întoarcere, iar datele tale nu pot fi recuperate.',
   },
   'el': <String, String>{
+    'Audio': 'Ήχος',
     'Search for a munshed': 'Αναζήτηση μουνσίδ',
     'Search for a muezzin': 'Αναζήτηση μουεζίνη',
     'Search in the ibtihal of {n}': 'Αναζήτηση στα ιμπτιχάλ του {n}',
@@ -12904,6 +12995,7 @@ const Map<String, Map<String, String>> kMore = <String, Map<String, String>>{
     'Your account and data are permanently deleted after 30 days.\n\nIf you sign in again during that time, you\'ll be offered the option to restore your account.\n\nAfter 30 days there\'s no going back, and your data can\'t be recovered.': 'Ο λογαριασμός και τα δεδομένα σου διαγράφονται οριστικά μετά από 30 ημέρες.\n\nΑν συνδεθείς ξανά σε αυτό το διάστημα, θα σου προσφερθεί η επιλογή επαναφοράς του λογαριασμού.\n\nΜετά από 30 ημέρες δεν υπάρχει επιστροφή και τα δεδομένα σου δεν ανακτώνται.',
   },
   'uk': <String, String>{
+    'Audio': 'Аудіо',
     'Search for a munshed': 'Знайти муншида',
     'Search for a muezzin': 'Знайти муедзина',
     'Search in the ibtihal of {n}': 'Шукати в ібтіхалях {n}',
@@ -13046,6 +13138,7 @@ const Map<String, Map<String, String>> kMore = <String, Map<String, String>>{
     'Your account and data are permanently deleted after 30 days.\n\nIf you sign in again during that time, you\'ll be offered the option to restore your account.\n\nAfter 30 days there\'s no going back, and your data can\'t be recovered.': 'Твій акаунт і дані остаточно видаляються через 30 днів.\n\nЯкщо увійдеш знову протягом цього часу, тобі запропонують відновити акаунт.\n\nПісля 30 днів шляху назад немає, і твої дані не відновити.',
   },
   'ta': <String, String>{
+    'Audio': 'ஒலி',
     'Search for a munshed': 'முன்ஷிதைத் தேடு',
     'Search for a muezzin': 'முஅதினைத் தேடு',
     'Search in the ibtihal of {n}': '{n} இப்திஹாலில் தேடு',
@@ -13188,6 +13281,7 @@ const Map<String, Map<String, String>> kMore = <String, Map<String, String>>{
     'Your account and data are permanently deleted after 30 days.\n\nIf you sign in again during that time, you\'ll be offered the option to restore your account.\n\nAfter 30 days there\'s no going back, and your data can\'t be recovered.': 'உங்கள் கணக்கும் தரவும் 30 நாட்களுக்குப் பிறகு நிரந்தரமாக நீக்கப்படும்.\n\nஇந்தக் காலத்தில் மீண்டும் உள்நுழைந்தால், கணக்கை மீட்டெடுக்கும் வாய்ப்பு வழங்கப்படும்.\n\n30 நாட்களுக்குப் பிறகு திரும்ப வழி இல்லை, உங்கள் தரவை மீட்டெடுக்க முடியாது.',
   },
   'te': <String, String>{
+    'Audio': 'ఆడియో',
     'Search for a munshed': 'మున్షిద్ వెతకండి',
     'Search for a muezzin': 'ముఅజ్జిన్ వెతకండి',
     'Search in the ibtihal of {n}': '{n} ఇబ్తిహాల్‌లో వెతకండి',
@@ -13330,6 +13424,7 @@ const Map<String, Map<String, String>> kMore = <String, Map<String, String>>{
     'Your account and data are permanently deleted after 30 days.\n\nIf you sign in again during that time, you\'ll be offered the option to restore your account.\n\nAfter 30 days there\'s no going back, and your data can\'t be recovered.': 'మీ ఖాతా, డేటా 30 రోజుల తర్వాత శాశ్వతంగా తొలగించబడతాయి.\n\nఈ కాలంలో మళ్లీ సైన్ ఇన్ చేస్తే, ఖాతా పునరుద్ధరణ ఎంపిక ఇవ్వబడుతుంది.\n\n30 రోజుల తర్వాత తిరోగమనం లేదు, మీ డేటా పునరుద్ధరించలేము.',
   },
   'mr': <String, String>{
+    'Audio': 'ऑडिओ',
     'Search for a munshed': 'मुन्शीद शोधा',
     'Search for a muezzin': 'मुअज्जिन शोधा',
     'Search in the ibtihal of {n}': '{n} च्या इब्तिहालमध्ये शोधा',
@@ -13472,6 +13567,7 @@ const Map<String, Map<String, String>> kMore = <String, Map<String, String>>{
     'Your account and data are permanently deleted after 30 days.\n\nIf you sign in again during that time, you\'ll be offered the option to restore your account.\n\nAfter 30 days there\'s no going back, and your data can\'t be recovered.': 'तुमचे खाते आणि माहिती 30 दिवसांनंतर कायमची हटवली जाईल.\n\nया काळात पुन्हा साइन इन केल्यास खाते पुनर्संचयित करण्याचा पर्याय दिला जाईल.\n\n30 दिवसांनंतर परत जाण्याचा मार्ग नाही आणि तुमची माहिती पुनर्प्राप्त करता येत नाही.',
   },
   'vi': <String, String>{
+    'Audio': 'Âm thanh',
     'Search for a munshed': 'Tìm munshed',
     'Search for a muezzin': 'Tìm muezzin',
     'Search in the ibtihal of {n}': 'Tìm trong ibtihal của {n}',
@@ -13614,6 +13710,7 @@ const Map<String, Map<String, String>> kMore = <String, Map<String, String>>{
     'Your account and data are permanently deleted after 30 days.\n\nIf you sign in again during that time, you\'ll be offered the option to restore your account.\n\nAfter 30 days there\'s no going back, and your data can\'t be recovered.': 'Tài khoản và dữ liệu của bạn sẽ bị xóa vĩnh viễn sau 30 ngày.\n\nNếu bạn đăng nhập lại trong thời gian đó, bạn sẽ được lựa chọn khôi phục tài khoản.\n\nSau 30 ngày không thể quay lại, và dữ liệu của bạn không thể phục hồi.',
   },
   'ja': <String, String>{
+    'Audio': 'オーディオ',
     'Search for a munshed': 'ムンシッドを検索',
     'Search for a muezzin': 'ムアッジンを検索',
     'Search in the ibtihal of {n}': '{n}のイブティハールを検索',
@@ -13756,6 +13853,7 @@ const Map<String, Map<String, String>> kMore = <String, Map<String, String>>{
     'Your account and data are permanently deleted after 30 days.\n\nIf you sign in again during that time, you\'ll be offered the option to restore your account.\n\nAfter 30 days there\'s no going back, and your data can\'t be recovered.': 'アカウントとデータは 30 日後に完全に削除されます。\n\nその間に再度サインインすると、アカウントを復元する選択肢が表示されます。\n\n30 日を過ぎると元に戻せず、データは復元できません。',
   },
   'ko': <String, String>{
+    'Audio': '오디오',
     'Search for a munshed': '문시드 검색',
     'Search for a muezzin': '무에진 검색',
     'Search in the ibtihal of {n}': '{n}의 이브티할 검색',
@@ -13898,6 +13996,7 @@ const Map<String, Map<String, String>> kMore = <String, Map<String, String>>{
     'Your account and data are permanently deleted after 30 days.\n\nIf you sign in again during that time, you\'ll be offered the option to restore your account.\n\nAfter 30 days there\'s no going back, and your data can\'t be recovered.': '계정과 데이터는 30일 후 영구 삭제됩니다.\n\n그 기간에 다시 로그인하면 계정을 복구할 수 있는 선택지가 나옵니다.\n\n30일이 지나면 되돌릴 수 없고 데이터도 복구할 수 없습니다.',
   },
   'th': <String, String>{
+    'Audio': 'เสียง',
     'Search for a munshed': 'ค้นหามุนชิด',
     'Search for a muezzin': 'ค้นหามุอัซซิน',
     'Search in the ibtihal of {n}': 'ค้นหาในอิบติฮาลของ {n}',

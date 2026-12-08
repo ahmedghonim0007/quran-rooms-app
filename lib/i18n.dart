@@ -92,6 +92,7 @@ const Map<String, String> kEn = <String, String>{
   'دوّر على بلدك...': 'Search your country…',
   'الرئيسية': 'Home',
   'المكتبة': 'Library',
+  'صوتيات': 'Audio',
   'ريلز': 'Reels',
   'حسابي': 'My account',
   '؟': '?',
