@@ -1159,29 +1159,14 @@ class _MushafPainter extends CustomPainter {
           final omit = _omitted[t.word];
           final low = _meem[t.word];
           if (low != null) {
-            final (stripped, base) = low;
-            final dx = x - stripped.width;
-            final dy = y - stripped.height / 2;
-            stripped.paint(canvas, Offset(dx, dy));
-            // Centre on the cluster's own box, not on the word, and lift the
-            // mark to the gap the print keeps between it and the letters.
-            var cx = dx + stripped.width / 2;
-            final boxes = stripped.getBoxesForSelection(
-              TextSelection(baseOffset: base, extentOffset: base + 1),
-            );
-            if (boxes.isNotEmpty) {
-              final b = boxes.first;
-              cx = dx + (b.left + b.right) / 2 + L.size * kMeemShift;
-            }
-            final baseline = dy + stripped.computeDistanceToActualBaseline(TextBaseline.alphabetic);
-            final my = baseline + L.size * kMeemGap;
-            _meemGlyph.paint(
-              canvas,
-              Offset(
-                cx - _meemGlyph.width / 2,
-                my - _meemGlyph.computeDistanceToActualBaseline(TextBaseline.alphabetic),
-              ),
-            );
+            final (stripped, _) = low;
+            // The small low meem - the waqf mark of the obligatory stop - is
+            // not drawn. On this print it lands on the letters under it and
+            // reads as a mistake in the line, which is what he saw. Only that
+            // mark goes: every other waqf sign stays. The word is drawn from
+            // the same stripped painter the mark used to hang from, so the
+            // advance is the printed one and no word on the page moves.
+            stripped.paint(canvas, Offset(x - stripped.width, y - stripped.height / 2));
           } else if (omit == null) {
             tp.paint(canvas, Offset(x - tp.width, y - tp.height / 2));
           } else {
