@@ -1049,7 +1049,7 @@ class _MushafPainter extends CustomPainter {
     if (range.isNotEmpty) {
       final want = {for (final r in range) r};
       final rule = Paint()
-        ..color = Color.alphaBlend(accent.withValues(alpha: .55), paper);
+        ..color = Color.alphaBlend(accent.withValues(alpha: .30), paper);
       // The rule follows the range's own words, so a line that only carries
       // the tail of a range does not get its whole width underlined.
       final rows = <double, List<Rect>>{};
@@ -1104,7 +1104,7 @@ class _MushafPainter extends CustomPainter {
     final walk = Paint()
       ..color = accent
       ..strokeCap = StrokeCap.round
-      ..strokeWidth = 3.0;
+      ..strokeWidth = 3.4;
     var acc = 0.0;
     for (final r in mine) {
       if (acc >= target) break;
@@ -1118,7 +1118,7 @@ class _MushafPainter extends CustomPainter {
   void _rule(Canvas canvas, Paint paint, Rect run, double y) {
     canvas.drawRRect(
       RRect.fromRectAndRadius(
-        Rect.fromLTRB(run.left, y, run.right, y + 2.2),
+        Rect.fromLTRB(run.left, y, run.right, y + 1.6),
         const Radius.circular(1.1),
       ),
       paint,
