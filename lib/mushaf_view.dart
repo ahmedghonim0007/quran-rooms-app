@@ -2798,8 +2798,11 @@ class _AyahSheetState extends State<_AyahSheet> {
                   final nav = Navigator.of(context);
                   nav.pop();
                   nav.push(MaterialPageRoute(
-                    builder: (_) =>
-                        TafsirScreen(surah: _s, ayah: widget.ayah),
+                    builder: (_) => TafsirScreen(
+                      quran: widget.quran,
+                      surah: _s,
+                      ayah: widget.ayah,
+                    ),
                   ));
                 },
               ),

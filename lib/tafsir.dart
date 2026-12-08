@@ -99,8 +99,14 @@ class Tafsir {
 /// One ayah and its tafsir, and the next one below it, all the way through the
 /// Quran: he keeps scrolling and reading.
 class TafsirScreen extends StatefulWidget {
-  const TafsirScreen({super.key, required this.surah, required this.ayah});
+  const TafsirScreen({
+    super.key,
+    required this.quran,
+    required this.surah,
+    required this.ayah,
+  });
 
+  final QuranText quran;
   final int surah;
   final int ayah;
 
@@ -117,7 +123,7 @@ class _TafsirScreenState extends State<TafsirScreen> {
   @override
   void initState() {
     super.initState();
-    _quran = QuranText.instance!;
+    _quran = widget.quran;
     for (var s = 1; s <= 114; s++) {
       final n = _quran.ayahCount(s);
       for (var a = 1; a <= n; a++) {
