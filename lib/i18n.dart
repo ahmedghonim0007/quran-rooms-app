@@ -45,6 +45,8 @@ String tt(String ar, String en) {
 }
 
 const Map<String, String> kEn = <String, String>{
+  'نزول مستمر بالصفحات': 'Continuous scrolling',
+  'تقليب الصفحات جانبًا': 'Turn pages sideways',
   'سكون': 'Sakin',
   'حسابك مجدول للحذف': 'Your account is scheduled for deletion',
   'سيبه يتحذف': 'Let it be deleted',

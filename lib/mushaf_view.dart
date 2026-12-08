@@ -2270,6 +2270,16 @@ class _MushafTabState extends State<MushafTab> {
   /// different voice behind his back.
   AyahReciter reciter = kAyahReciters.first;
   PageController? pc;
+
+  /// The continuous reader's own scroll, and the height of one page in it. The
+  /// height is the viewport's, the same box a page is set to when the pages turn
+  /// sideways, so a page cannot change between the two modes.
+  final ScrollController _vctl = ScrollController();
+  double? _vExtent;
+  bool _vNeedJump = false;
+
+  /// True when the pages run down the screen instead of turning sideways.
+  bool vertical = false;
   bool loading = true;
 
   /// The reciter bar takes no room on the page: a tap shows it, another hides it.
@@ -2326,6 +2336,7 @@ class _MushafTabState extends State<MushafTab> {
     });
     AyahMarks.i.tick.addListener(_onMarks);
     AyahMarks.i.load();
+    _vctl.addListener(_onVerticalScroll);
     _boot();
   }
 
@@ -2333,6 +2344,7 @@ class _MushafTabState extends State<MushafTab> {
     final q = await QuranText.load();
     final p = await SharedPreferences.getInstance();
     final saved = p.getInt('ms_page') ?? 1;
+    final vert = p.getBool('ms_vertical') ?? false;
     final folder = p.getString('ms_ayah_edition');
     var picked = kAyahReciters.first;
     for (final r in kAyahReciters) {
@@ -2344,6 +2356,8 @@ class _MushafTabState extends State<MushafTab> {
       page = saved.clamp(1, kPageCount);
       reciter = picked;
       pc = PageController(initialPage: page - 1);
+      vertical = vert;
+      _vNeedJump = vert;
       loading = false;
     });
   }
@@ -2357,6 +2371,8 @@ class _MushafTabState extends State<MushafTab> {
     _hide?.cancel();
     AyahMarks.i.tick.removeListener(_onMarks);
     mushafImmersive.value = false;
+    _vctl.removeListener(_onVerticalScroll);
+    _vctl.dispose();
     pc?.dispose();
     super.dispose();
   }
@@ -2498,13 +2514,99 @@ class _MushafTabState extends State<MushafTab> {
 
   void _goTo(int target) {
     final t = target.clamp(1, kPageCount);
-    pc?.jumpToPage(t - 1);
+    if (vertical) {
+      final e = _vExtent;
+      if (e != null && _vctl.hasClients) {
+        _vctl.jumpTo(
+          ((t - 1) * e).clamp(0.0, _vctl.position.maxScrollExtent),
+        );
+      }
+    } else {
+      pc?.jumpToPage(t - 1);
+    }
     setState(() => page = t);
     _savePage(t);
   }
 
   void _savePage(int t) {
     SharedPreferences.getInstance().then((p) => p.setInt('ms_page', t));
+  }
+
+  /// The bar's mode button: the pages run down the screen, or they turn
+  /// sideways. The choice is kept, so the reader opens the way he left it.
+  void _toggleVertical() {
+    setState(() {
+      vertical = !vertical;
+      _vNeedJump = vertical;
+    });
+    SharedPreferences.getInstance().then(
+      (p) => p.setBool('ms_vertical', vertical),
+    );
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      if (vertical) {
+        final e = _vExtent;
+        if (e != null && _vctl.hasClients) {
+          _vctl.jumpTo(
+            ((page - 1) * e).clamp(0.0, _vctl.position.maxScrollExtent),
+          );
+        }
+      } else if (pc != null && pc!.hasClients) {
+        pc!.jumpToPage(page - 1);
+      }
+    });
+  }
+
+  /// The continuous reader: the same page widget, one under the next in order.
+  /// Every page is given the height of the viewport, which is the box it is set
+  /// to when the pages turn sideways, so the page itself - its frame, its
+  /// rosettes, the ring on an armed range - is identical in both modes.
+  Widget _verticalReader(String? sounding) {
+    final q = quran!;
+    return LayoutBuilder(
+      builder: (context, box) {
+        _vExtent = box.maxHeight;
+        if (_vNeedJump) {
+          _vNeedJump = false;
+          WidgetsBinding.instance.addPostFrameCallback((_) {
+            if (!mounted || !_vctl.hasClients) return;
+            _vctl.jumpTo(
+              ((page - 1) * box.maxHeight)
+                  .clamp(0.0, _vctl.position.maxScrollExtent),
+            );
+          });
+        }
+        return ListView.builder(
+          controller: _vctl,
+          // The sideways reader clamps and does not bounce; going down does the
+          // same, so the mushaf never stretches under the finger.
+          physics: const ClampingScrollPhysics(),
+          itemExtent: box.maxHeight,
+          itemCount: kPageCount,
+          cacheExtent: box.maxHeight,
+          itemBuilder: (_, i) => MushafSheet(
+            page: i + 1,
+            quran: q,
+            highlight: sounding,
+            marks: _marksOn(i + 1),
+            range: _rangeRefs(i + 1),
+            rangeEnds: _rangeEnds(),
+            playAt: _voice,
+            onAyahLongPress: _openAyah,
+          ),
+        );
+      },
+    );
+  }
+
+  /// The page he is looking at, while the pages run down the screen.
+  void _onVerticalScroll() {
+    final e = _vExtent;
+    if (e == null || e <= 0 || !_vctl.hasClients) return;
+    final i = (_vctl.offset / e).round() + 1;
+    if (i < 1 || i > kPageCount || i == page) return;
+    setState(() => page = i);
+    _savePage(i);
   }
 
   Future<void> _pickSurah() async {
@@ -2645,6 +2747,21 @@ class _MushafTabState extends State<MushafTab> {
                   tooltip: t('الآيات المحفوظة'),
                   visualDensity: VisualDensity.compact,
                 ),
+                // Pages down the screen, or pages that turn sideways. The same
+                // mushaf either way; only the way it moves changes.
+                IconButton(
+                  onPressed: _toggleVertical,
+                  icon: Icon(
+                    vertical
+                        ? Icons.swap_horiz_rounded
+                        : Icons.swap_vert_rounded,
+                    color: p.icon,
+                  ),
+                  tooltip: vertical
+                      ? t('تقليب الصفحات جانبًا')
+                      : t('نزول مستمر بالصفحات'),
+                  visualDensity: VisualDensity.compact,
+                ),
                 Padding(
                   padding: const EdgeInsetsDirectional.only(start: 4, end: 2),
                   child: Text(
@@ -2682,7 +2799,9 @@ class _MushafTabState extends State<MushafTab> {
                           overscroll: false,
                           scrollbars: false,
                         ),
-                        child: PageView.builder(
+                        child: vertical
+                            ? _verticalReader(sounding)
+                            : PageView.builder(
                         controller: pc,
                         physics: const _SnapPhysics(
                           parent: ClampingScrollPhysics(),
