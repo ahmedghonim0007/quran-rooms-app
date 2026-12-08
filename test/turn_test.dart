@@ -74,11 +74,17 @@ void main() {
     final view = find.byType(PageView);
     expect(view, findsOneWidget);
 
+    for (var i = 0; i < 8; i++) {
+      await tester.idle();
+      await tester.pump(const Duration(milliseconds: 16));
+    }
+    MushafLayout.traceMeasure = true;
+    MushafLayout.measuredKeys.clear();
     var b0 = MushafSheet.builds;
     var m0 = MushafLayout.measured;
     var s0 = _shaped();
     // ignore: avoid_print
-    print('WARM builds=$b0 measured=$m0 shaped=$s0');
+    print('WARM builds=$b0 measured=$m0 shaped=$s0 warmed=${MushafLayout.warmed}');
 
     // The gesture: a fling to the next page, then the settle.
     await tester.fling(view, const Offset(-300, 0), 700);
@@ -92,6 +98,8 @@ void main() {
     final bEnd = MushafSheet.builds;
     final mEnd = MushafLayout.measured;
     final sEnd = _shaped();
+    // ignore: avoid_print
+    print('KEYS ' + MushafLayout.measuredKeys.join(' , '));
     // ignore: avoid_print
     print('TURN builds=${bEnd - b0} measured=${mEnd - m0} shaped=${sEnd - s0}');
 

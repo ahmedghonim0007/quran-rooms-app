@@ -333,6 +333,12 @@ class MushafLayout {
   /// How many pages have had their words shaped. Read by the turn test.
   static int shaped = 0;
 
+  /// When true, the keys of the layouts that had to be measured are recorded,
+  /// so a turn test can see which geometry forced a fresh measure. Off in the
+  /// app; nothing is recorded unless a test turns it on.
+  static bool traceMeasure = false;
+  static final List<String> measuredKeys = <String>[];
+
   static final Map<String, MushafLayout> _cache = {};
 
   static final Map<String, double> _widths = {};
@@ -406,14 +412,20 @@ class MushafLayout {
     int? slots,
     Color? wordColour,
   }) {
-    if (_warmScheduled.contains(page)) return;
-    _warmScheduled.add(page);
+    // Keyed by the whole geometry, not just the page: the first warm can run
+    // before the page's box has settled, and keying by page alone meant that
+    // early attempt blocked every later one, so the neighbour was never warmed
+    // at the size it is actually drawn at.
+    final warmKey = _key(page, width, height, slots);
+    if (_warmScheduled.contains(warmKey)) return;
+    _warmScheduled.add(warmKey);
     WidgetsBinding.instance.addPostFrameCallback((_) {
       for (final p in [page + 1, page - 1]) {
         if (p < 1 || p > 611) continue;
         final k = _key(p, width, height, slots);
         // Idle work: it must never land inside a frame that is being drawn.
         SchedulerBinding.instance.scheduleTask(() {
+          warmed++;
           if (!_pageCache.containsKey(k)) warm(p, width, height, slots: slots);
           // The neighbour's shaped words too, so the turn that arrives there
           // paints from the cache instead of shaping inside the gesture.
@@ -426,7 +438,10 @@ class MushafLayout {
     });
   }
 
-  static final Set<int> _warmScheduled = <int>{};
+  static final Set<String> _warmScheduled = <String>{};
+
+  /// How many idle warm tasks have run. Read by the turn test.
+  static int warmed = 0;
 
   /// Builds [page] ahead of the turn, if it is not already measured.
   static void warm(int page, double width, double height, {int? slots}) {
@@ -446,11 +461,13 @@ class MushafLayout {
     final hit = _pageCache[k];
     if (hit != null) return hit;
     measured++;
+    if (traceMeasure) measuredKeys.add(k);
     final made = _fromLines(page, width, height, slots: slots);
     _pageCache[k] = made;
-    // Six pages of slack: the one being read, its two neighbours, and room to
-    // keep the last turn reversible.
-    while (_pageCache.length > 6) {
+    // Twelve entries, not six: a page can hold more than one geometry (the
+    // opening pages alone take three keys), and at six the warmed neighbour was
+    // evicted before the turn reached it, so the turn measured it again.
+    while (_pageCache.length > 12) {
       _pageCache.remove(_pageCache.keys.first);
     }
     return made;
