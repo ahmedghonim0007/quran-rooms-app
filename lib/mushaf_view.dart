@@ -30,6 +30,40 @@ class _Line {
   final double natural;
 }
 
+/// Kashida: a printed page fills a short line by lengthening the joins inside
+/// its words, not by opening the gaps between them. One tatweel goes in at a
+/// join the script allows, next to the word's own marks.
+class _Kashida {
+  /// Letters that do not join to the letter after them.
+  static const Set<int> _nonJoining = {
+    0x0621, 0x0622, 0x0623, 0x0624, 0x0625, 0x0626, 0x0627, 0x0629,
+    0x062F, 0x0630, 0x0631, 0x0632, 0x0648, 0x0649,
+  };
+
+  static bool _isMark(int c) =>
+      (c >= 0x0610 && c <= 0x061A) ||
+      (c >= 0x064B && c <= 0x065F) ||
+      c == 0x0670 ||
+      (c >= 0x06D6 && c <= 0x06ED) ||
+      (c >= 0x08D3 && c <= 0x08FF);
+
+  /// The word with one more tatweel, or null when it cannot take another.
+  static String? grow(String w) {
+    final runes = w.runes.toList();
+    final letters = <int>[];
+    for (var i = 0; i < runes.length; i++) {
+      if (!_isMark(runes[i])) letters.add(i);
+    }
+    if (letters.length < 3) return null;
+    for (var k = letters.length - 2; k >= 1; k--) {
+      if (_nonJoining.contains(runes[letters[k]])) continue;
+      final at = letters[k + 1];
+      return String.fromCharCodes(<int>[...runes.sublist(0, at), 0x0640, ...runes.sublist(at)]);
+    }
+    return null;
+  }
+}
+
 /// A page set as fixed justified lines, the way a printed mushaf sets it.
 /// The printed Madani line breaks, page by page: every word knows the line it
 /// sits on in the 604-page, 15-line mushaf, so the page is not laid out by an
@@ -74,10 +108,8 @@ class MushafLines {
       for (final line in pg) {
         var sum = 0.0;
         for (var i = 0; i < line.length; i++) {
-          sum += MushafLayout.wordWidth(line[i][1], ref);
+          sum += _isNumber(line[i][1]) ? ref * rosetteFactor : MushafLayout.wordWidth(line[i][1], ref);
           if (i > 0) sum += ref * gapFactor;
-          final nxt = i + 1 < line.length ? line[i + 1][0] : null;
-          if (nxt != line[i][0]) sum += ref * rosetteFactor;
         }
         if (sum > 0) need.add(width / sum * ref);
       }
@@ -94,10 +126,8 @@ class MushafLines {
       for (final line in pg) {
         var sum = 0.0;
         for (var i = 0; i < line.length; i++) {
-          sum += MushafLayout.wordWidth(line[i][1], ref);
+          sum += _isNumber(line[i][1]) ? ref * rosetteFactor : MushafLayout.wordWidth(line[i][1], ref);
           if (i > 0) sum += ref * gapFactor;
-          final nxt = i + 1 < line.length ? line[i + 1][0] : null;
-          if (nxt != line[i][0]) sum += ref * rosetteFactor;
         }
         if (sum > 0) {
           final k = ref / sum;
@@ -124,10 +154,8 @@ class MushafLines {
         for (final line in pg) {
           var sum = 0.0;
           for (var i = 0; i < line.length; i++) {
-            sum += MushafLayout.wordWidth(line[i][1], ref);
+            sum += _isNumber(line[i][1]) ? ref * rosetteFactor : MushafLayout.wordWidth(line[i][1], ref);
             if (i > 0) sum += ref * gapFactor;
-            final nxt = i + 1 < line.length ? line[i + 1][0] : null;
-            if (nxt != line[i][0]) sum += ref * rosetteFactor;
           }
           if (sum > 0) {
             final k = ref / sum;
@@ -148,6 +176,28 @@ class MushafLines {
   }
 
   static int lineCount(int page) => _data?[page]?.length ?? 0;
+
+  /// The page's printed lines, each a list of [ayahRef, word].
+  static List<List<List<String>>> lines(int page) => _data?[page] ?? const <List<List<String>>>[];
+
+  /// Arabic-Indic digits only. The printed page writes the ayah number as a
+  /// word of its own, and that word is the ornament, not glyphs in the text.
+  static bool _isNumber(String w) {
+    if (w.isEmpty) return false;
+    for (final c in w.runes) {
+      if (c < 0x0660 || c > 0x0669) return false;
+    }
+    return true;
+  }
+
+  static int _numberValue(String w) {
+    if (!_isNumber(w)) return 0;
+    var v = 0;
+    for (final c in w.runes) {
+      v = v * 10 + (c - 0x0660);
+    }
+    return v;
+  }
 
   /// The first word of the page's first printed line.
   static String firstWord(int page) {
@@ -239,54 +289,97 @@ class MushafLayout {
     return made;
   }
 
-  /// A page drawn from the printed line breaks: fifteen fixed slots, the words
-  /// of each line in the order the mushaf has them, the ayah rosette where the
-  /// mushaf puts it.
+  /// A page drawn from the printed line breaks: the words of each line in the
+  /// order the mushaf has them, the ayah rosette only where a verse ends.
+  ///
+  /// The printed lines are composed to the same width, so the widest line of
+  /// the page sets the type size. At that size every other line needs only a
+  /// hair of stretching, which is what keeps word spacing tight; a page of few
+  /// lines therefore gets big script, and the leading is only what the larger
+  /// type needs to fill the page.
   static MushafLayout fromLines(int page, double width, double height, {int? slots}) {
     final margin = width * 0.030;
     final w = width - 2 * margin;
-    final src = MushafLines._data?[page] ?? const <List<List<String>>>[];
-    // The printed page is a fixed grid. A page whose text is short is set in
-    // bigger type with wider leading until the grid is full - that is what the
-    // printed mushaf does with الفاتحة - and the width is the only thing that
-    // can stop it growing.
+    final src = MushafLines.lines(page);
     final slotCount = slots ?? (src.isEmpty ? MushafLayout.slots : src.length);
-    final byWidth = MushafLines.sizeForPage(page, w, 0.20, 1.30);
-    final std = MushafLines.standard(w, 0.20, 1.30);
-    final byHeight = slotCount <= 0 ? std : std * MushafLayout.slots / slotCount;
-    final size = (byWidth < byHeight ? byWidth : byHeight) * 0.995;
-    final gap = size * 0.20;
-    final rosette = size * 1.30;
+    const ref = 10.0;
+    const gapF = 0.10, rosF = 1.30;
+    var widest = 0.0;
+    for (final line in src) {
+      var sum = 0.0;
+      for (var i = 0; i < line.length; i++) {
+        sum += MushafLines._isNumber(line[i][1]) ? ref * rosF : MushafLayout.wordWidth(line[i][1], ref);
+        if (i > 0) sum += ref * gapF;
+      }
+      if (sum > widest) widest = sum;
+    }
+    final fitSize = widest > 0 ? w * ref / widest : ref;
+    final lineH = height / (slotCount <= 0 ? 1 : slotCount);
+    // The type cannot outgrow the line height it has to sit in.
+    final byHeight = lineH / 1.12;
+    final size = (fitSize < byHeight ? fitSize : byHeight) * 0.998;
+    final gap = size * gapF;
+    final rosette = size * rosF;
     final built = <_Line>[];
     for (final line in src) {
       final toks = <_Tok>[];
-      for (var i = 0; i < line.length; i++) {
-        toks.add(_Tok.w(line[i][1]));
-        final nxt = i + 1 < line.length ? line[i + 1][0] : null;
-        if (nxt != line[i][0]) {
-          final n = int.tryParse(line[i][0].split(':').last) ?? 0;
+      for (final t in line) {
+        final n = MushafLines._numberValue(t[1]);
+        if (n > 0) {
           toks.add(_Tok.r(n));
-        }
-      }
-      final painters = <TextPainter>[];
-      var natural = 0.0;
-      for (var i = 0; i < toks.length; i++) {
-        final t = toks[i];
-        if (t.isWord) {
-          final tp = _painter(t.word, size, const Color(0xFF000000));
-          painters.add(tp);
-          natural += tp.width;
         } else {
-          painters.add(TextPainter(text: const TextSpan(text: '')));
-          natural += rosette;
+          toks.add(_Tok.w(t[1]));
         }
-        if (i > 0) natural += gap;
       }
-      built.add(_Line(toks, painters, natural));
+      double naturalOf(List<_Tok> ts) {
+        var sum = 0.0;
+        for (var i = 0; i < ts.length; i++) {
+          sum += ts[i].isWord ? MushafLayout.wordWidth(ts[i].word, size) : rosette;
+          if (i > 0) sum += gap;
+        }
+        return sum;
+      }
+
+      var natural = naturalOf(toks);
+      // A line that would end up centred anyway is left alone: elongating a
+      // short closing line would only stretch it away from the middle.
+      if (natural >= w * 0.55) {
+        // Elongate the joins inside the words until only a sliver is left for
+        // the gaps to carry. The cap keeps a line from reading as a drawn-out
+        // word rather than a line of the mushaf.
+        final sliver = size * 0.30;
+        // A page of few lines has few words on each of them, so the joins have
+        // to carry more before the gaps are asked to.
+        final cap = src.length <= 8 ? 6.0 : 3.0;
+        var spent = 0.0;
+        for (var round = 0; round < 6 && w - natural > sliver; round++) {
+          var grew = false;
+          for (var i = 0; i < toks.length; i++) {
+            if (w - natural <= sliver) break;
+            final t = toks[i];
+            if (!t.isWord) continue;
+            final longer = _Kashida.grow(t.word);
+            if (longer == null) continue;
+            final add = MushafLayout.wordWidth(longer, size) - MushafLayout.wordWidth(t.word, size);
+            if (add <= 0 || spent + add > size * cap) continue;
+            toks[i] = _Tok.w(longer);
+            natural += add;
+            spent += add;
+            grew = true;
+          }
+          if (!grew) break;
+        }
+      }
+      final painters = <TextPainter>[
+        for (final t in toks)
+          t.isWord
+              ? _painter(t.word, size, const Color(0xFF000000))
+              : TextPainter(text: const TextSpan(text: ''))
+      ];
+      built.add(_Line(toks, painters, naturalOf(toks)));
     }
     // Every slot is the same height and the grid fills the page top to bottom:
     // no centred block, no void underneath.
-    final lineH = height / (slotCount <= 0 ? 1 : slotCount);
     const top = 0.0;
     return MushafLayout(
       lines: built,
@@ -533,7 +626,9 @@ class _MushafPainter extends CustomPainter {
       ..color = orn.withValues(alpha: .45);
     canvas.drawCircle(Offset(cx, cy), r * 0.48, thin);
     final num = TextPainter(
-      text: TextSpan(text: arDigits(n), style: TextStyle(fontSize: r * 0.95, color: orn, fontWeight: FontWeight.w700)),
+      text: TextSpan(
+          text: arDigits(n),
+          style: TextStyle(fontFamily: 'AmiriQuran', fontSize: r * 0.95, color: orn)),
       textDirection: TextDirection.rtl,
       textScaler: TextScaler.noScaling,
     )..layout();
