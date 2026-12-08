@@ -134,7 +134,13 @@ class PlayerState2 extends BaseAudioHandler
     notifyListeners();
     _publish();
     try {
-      await _p.setUrl(track!.url);
+      // A downloaded file plays from the device, with no connection at all.
+      final src = track!.url;
+      if (src.startsWith('/') || src.startsWith('file:')) {
+        await _p.setFilePath(src.startsWith('file:') ? Uri.parse(src).toFilePath() : src);
+      } else {
+        await _p.setUrl(src);
+      }
       if (autoPlay) _p.play();
       _remember(track!);
     } catch (_) {

@@ -62,12 +62,18 @@ class _Kashida {
       if (!_isMark(runes[i])) letters.add(i);
     }
     if (letters.length < 3) return null;
-    for (var k = letters.length - 3; k >= 1; k--) {
+    // Every join that keeps a letter after it and that the script lets stretch.
+    final joins = <int>[];
+    for (var k = 1; k <= letters.length - 3; k++) {
       if (_nonJoining.contains(runes[letters[k]])) continue;
-      final at = letters[k + 1];
-      return String.fromCharCodes(<int>[...runes.sublist(0, at), 0x0640, ...runes.sublist(at)]);
+      joins.add(letters[k + 1]);
     }
-    return null;
+    if (joins.isEmpty) return null;
+    // Spread the tatweels over the word's joins instead of piling them all on
+    // one, which is what a long rule across a single join looks like.
+    final taken = runes.where((c) => c == 0x0640).length;
+    final at = joins[taken % joins.length];
+    return String.fromCharCodes(<int>[...runes.sublist(0, at), 0x0640, ...runes.sublist(at)]);
   }
 }
 
@@ -361,30 +367,44 @@ class MushafLayout {
       // [_Kashida]), so no letter changes shape, and no mark is touched.
       var natural = naturalOf(toks);
       if (natural >= w * 0.55) {
-        final sliver = size * 0.12;
-        final perWord = size * 1.60;
-        for (var round = 0; round < 14 && w - natural > sliver; round++) {
-          var grew = false;
-          for (var i = 0; i < toks.length; i++) {
+        final sliver = size * 0.10;
+        final words = <int>[
+          for (var i = 0; i < toks.length; i++)
+            if (toks[i].isWord) i
+        ];
+        final grown = <int, double>{};
+        final gaps = toks.length - 1;
+        // A word takes at most one em of stretch in the first pass: a longer
+        // run reads as a drawn-out word, not as a line of the mushaf. A line
+        // that is still short after every word has taken its em gets a second
+        // pass with a little more room, so the gaps are never left to carry a
+        // visible amount of the line.
+        for (final cap in const [1.00, 2.00]) {
+          final maxPer = size * cap;
+          for (var round = 0; round < 40; round++) {
             if (w - natural <= sliver) break;
-            final t = toks[i];
-            if (!t.isWord) continue;
-            var word = t.word;
-            var grewWord = 0.0;
-            while (w - natural > sliver && grewWord < perWord) {
-              final longer = _Kashida.grow(word);
-              if (longer == null) break;
+            var grew = false;
+            for (final i in words) {
+              if (w - natural <= sliver) break;
+              final spent = grown[i] ?? 0.0;
+              if (spent >= maxPer) continue;
+              final longer = _Kashida.grow(toks[i].word);
+              if (longer == null) continue;
               final add = MushafLayout.wordWidth(longer, size) -
-                  MushafLayout.wordWidth(word, size);
-              if (add <= 0) break;
-              word = longer;
-              grewWord += add;
+                  MushafLayout.wordWidth(toks[i].word, size);
+              if (add <= 0) continue;
+              // Never overshoot: a line that grows past the frame would have
+              // its gaps squeezed shut, so the words would touch.
+              if (w - natural - add < 0) continue;
+              toks[i] = _Tok.w(longer);
               natural += add;
+              grown[i] = spent + add;
               grew = true;
             }
-            if (!identical(word, t.word)) toks[i] = _Tok.w(word);
+            if (!grew) break;
           }
-          if (!grew) break;
+          final left = w - natural;
+          if (gaps <= 0 || left / gaps <= size * 0.20) break;
         }
       }
       final painters = <TextPainter>[
@@ -585,6 +605,34 @@ class _MushafPainter extends CustomPainter {
       ]
   ];
 
+
+
+
+
+  /// The printed Madani page carries five marks on this word - the two dots of
+  /// the ق, the fatha and the two tanween marks - and no small low meem, though
+  /// the stored text carries U+06ED on it. So the glyph is not drawn here and
+  /// the page matches the print. The stored text is untouched: this is the one
+  /// line to reverse if the print is ever found to carry the mark, and it is
+  /// deliberately a named exception rather than a rule about the character.
+  static const Set<String> _meemOmitted = {'قَرْحٌۭ'};
+
+  /// The same word without its small low meem, painted in place of the whole
+  /// word. The advance still comes from the whole-word painter, so nothing on
+  /// the page moves: only the mark's ink is missing.
+  late final Map<String, TextPainter> _omitted = {
+    for (final k in _meemOmitted)
+      k: TextPainter(
+        text: TextSpan(
+          text: k.substring(0, k.length - 1),
+          style: TextStyle(fontFamily: 'AmiriQuran', fontSize: layout.size, height: 1.0, color: text),
+        ),
+        textDirection: TextDirection.rtl,
+        textScaler: TextScaler.noScaling,
+        maxLines: 1,
+      )..layout(),
+  };
+
   @override
   void paint(Canvas canvas, Size size) {
     final L = layout;
@@ -610,7 +658,12 @@ class _MushafPainter extends CustomPainter {
         final t = line.toks[k];
         if (t.isWord) {
           final tp = _tps[i][k];
-          tp.paint(canvas, Offset(x - tp.width, y - tp.height / 2));
+          final omit = _omitted[t.word];
+          if (omit == null) {
+            tp.paint(canvas, Offset(x - tp.width, y - tp.height / 2));
+          } else {
+            omit.paint(canvas, Offset(x - omit.width, y - omit.height / 2));
+          }
           x -= tp.width + L.gap + extra;
         } else {
           _rosette(canvas, x - L.rosette / 2, y, L.rosette * _ornamentScale / 2, t.ayah, fill);
@@ -1003,53 +1056,98 @@ class _ReaderBar extends StatelessWidget {
       );
 }
 
-/// The folio, in its pill, with the page arrow and the bookmark.
-class _Folio extends StatelessWidget {
-  const _Folio({required this.page, required this.onBack, required this.onBookmark, required this.marked, required this.onIndex});
-  final int page;
-  final VoidCallback onBack, onBookmark, onIndex;
-  final bool marked;
+
+/// The index of the mushaf: every juz with its eight quarters, by page. Tapping
+/// a page jumps there.
+class _PageIndex extends StatelessWidget {
+  const _PageIndex({required this.current, required this.onPick});
+
+  final int current;
+  final ValueChanged<int> onPick;
+
+  /// Pages of each juz, in order.
+  static final List<List<int>> _pages = () {
+    final out = <List<int>>[];
+    for (var j = 1; j <= 30; j++) {
+      out.add([
+        for (var pg = 1; pg <= kPageCount; pg++)
+          if (kPageJuz[pg - 1] == j) pg
+      ]);
+    }
+    return out;
+  }();
+
+  /// The page each of a juz's eight quarters starts on: the juz's pages cut in
+  /// eight equal parts.
+  static List<int> _quarters(List<int> pages) => [
+        for (var k = 0; k < 8; k++)
+          pages[((k * pages.length) / 8).round().clamp(0, pages.length - 1)]
+      ];
 
   @override
   Widget build(BuildContext context) {
     final p = context.p;
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(14, 0, 14, 10),
-      child: Row(children: [
-        InkWell(
-          onTap: onBookmark,
-          customBorder: const CircleBorder(),
-          child: SizedBox(
-            width: 40,
-            height: 40,
-            child: Icon(marked ? Icons.bookmark_rounded : Icons.bookmark_border_rounded, color: p.icon, size: 22),
+    return Drawer(
+      backgroundColor: p.surface,
+      child: SafeArea(
+        child: Column(children: [
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 14, 16, 4),
+            child: Row(children: [
+              Text(isArabic ? 'الفهرس' : 'Index', style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: p.icon)),
+              const Spacer(),
+              Text(isArabic ? 'صفحة ${arDigits(current)}' : 'Page $current', style: TextStyle(fontSize: 11.5, color: p.dim)),
+            ]),
           ),
-        ),
-        // keeps the page number dead centre now the index sits on the other side
-        const SizedBox(width: 40),
-        Expanded(
-          child: Center(
-            child: Container(
-              padding: const EdgeInsets.symmetric(horizontal: 26, vertical: 7),
-              decoration: BoxDecoration(
-                borderRadius: BorderRadius.circular(24),
-                border: Border.all(color: p.icon.withValues(alpha: .85), width: 1.2),
-              ),
-              child: Text(arDigits(page), style: TextStyle(fontSize: 13, color: p.icon, fontWeight: FontWeight.w700)),
+          Expanded(
+            child: ListView.builder(
+              padding: const EdgeInsets.fromLTRB(12, 2, 12, 18),
+              itemCount: _pages.length,
+              itemBuilder: (_, i) {
+                final juz = i + 1;
+                final pages = _pages[i];
+                if (pages.isEmpty) return const SizedBox.shrink();
+                final qs = _quarters(pages);
+                final here = kPageJuz[current - 1] == juz;
+                var at = 0;
+                for (var k = 0; k < qs.length; k++) {
+                  if (current >= qs[k]) at = k;
+                }
+                return Padding(
+                  padding: const EdgeInsets.only(bottom: 10),
+                  child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(4, 6, 4, 5),
+                      child: Row(children: [
+                        Text(isArabic ? 'الجزء ${arDigits(juz)}' : 'Juz $juz',
+                            style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: here ? p.icon : p.text2)),
+                      ]),
+                    ),
+                    Wrap(spacing: 4, runSpacing: 5, children: [
+                      for (var k = 0; k < qs.length; k++)
+                        InkWell(
+                          onTap: () => onPick(qs[k]),
+                          borderRadius: BorderRadius.circular(9),
+                          child: Container(
+                            width: 30,
+                            height: 27,
+                            alignment: Alignment.center,
+                            decoration: BoxDecoration(
+                              borderRadius: BorderRadius.circular(9),
+                              color: here && k == at ? p.tint(.22) : p.line(.05),
+                              border: Border.all(color: here && k == at ? p.tint(.6) : p.line(.12)),
+                            ),
+                            child: Text(arDigits(qs[k]), style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: here && k == at ? p.icon : p.text2)),
+                          ),
+                        ),
+                    ]),
+                  ]),
+                );
+              },
             ),
           ),
-        ),
-        InkWell(
-          onTap: onIndex,
-          customBorder: const CircleBorder(),
-          child: SizedBox(width: 40, height: 40, child: Icon(Icons.menu_book_rounded, color: p.icon, size: 20)),
-        ),
-        InkWell(
-          onTap: onBack,
-          customBorder: const CircleBorder(),
-          child: SizedBox(width: 40, height: 40, child: Icon(Icons.chevron_left_rounded, color: p.icon, size: 26)),
-        ),
-      ]),
+        ]),
+      ),
     );
   }
 }
@@ -1063,12 +1161,15 @@ class MushafTab extends StatefulWidget {
 }
 
 class _MushafTabState extends State<MushafTab> {
+  final GlobalKey<ScaffoldState> _scaf = GlobalKey<ScaffoldState>();
   QuranText? quran;
   int page = 1;
   Qari? qari;
   List<Qari> qaris = const [];
   PageController? pc;
   bool loading = true;
+  /// The reciter bar takes no room on the page: a tap shows it, another hides it.
+  bool showBar = false;
 
   @override
   void initState() {
@@ -1171,11 +1272,29 @@ class _MushafTabState extends State<MushafTab> {
     if (loading || q == null || pc == null) {
       return Center(child: CircularProgressIndicator(color: p.accent));
     }
-    final bookmarked = app.prefs?.getInt('ms_mark') == page;
-    return Column(children: [
+    return Scaffold(
+      key: _scaf,
+      backgroundColor: Colors.transparent,
+      drawer: _PageIndex(current: page, onPick: (t) {
+        Navigator.of(context).pop();
+        _goTo(t);
+      }),
+      body: Column(children: [
       Padding(
-        padding: const EdgeInsets.fromLTRB(14, 8, 8, 2),
+        padding: const EdgeInsets.fromLTRB(8, 8, 8, 2),
         child: Row(children: [
+          IconButton(
+            onPressed: () => _scaf.currentState?.openDrawer(),
+            icon: Icon(Icons.menu_rounded, color: p.icon),
+            tooltip: t('فهرس الأجزاء'),
+            visualDensity: VisualDensity.compact,
+          ),
+          IconButton(
+            onPressed: _pickSurah,
+            icon: Icon(Icons.menu_book_rounded, color: p.icon),
+            tooltip: t('فهرس السور'),
+            visualDensity: VisualDensity.compact,
+          ),
           Text(isArabic ? 'الجزء ${arDigits(kPageJuz[page - 1])}' : 'Juz ${kPageJuz[page - 1]}',
               style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: p.icon)),
           const Spacer(),
@@ -1184,53 +1303,51 @@ class _MushafTabState extends State<MushafTab> {
         ]),
       ),
       Expanded(
-        child: PageView.builder(
-          controller: pc,
-          itemCount: kPageCount,
-          onPageChanged: (i) {
-            setState(() => page = i + 1);
-            _savePage(i + 1);
-          },
-          itemBuilder: (_, i) => MushafSheet(page: i + 1, quran: q),
-        ),
+        child: Stack(children: [
+          GestureDetector(
+            behavior: HitTestBehavior.opaque,
+            onTap: () => setState(() => showBar = !showBar),
+            child: PageView.builder(
+              controller: pc,
+              itemCount: kPageCount,
+              onPageChanged: (i) {
+                setState(() => page = i + 1);
+                _savePage(i + 1);
+              },
+              itemBuilder: (_, i) => MushafSheet(page: i + 1, quran: q),
+            ),
+          ),
+          if (showBar)
+            Positioned(
+              left: 0,
+              right: 0,
+              bottom: 0,
+              child: AnimatedBuilder(
+                animation: app.audio,
+                builder: (_, __) => _ReaderBar(
+                  name: qari?.name ?? t('اختر قارئ'),
+                  playing: app.audio.playing,
+                  onPlay: () => setState(() {
+                    if (app.audio.playing) {
+                      app.audio.pause();
+                    } else {
+                      final t2 = app.audio.track;
+                      if (t2 != null && app.audio.tracks.length == 1) {
+                        app.audio.play();
+                      } else {
+                        _play();
+                      }
+                    }
+                  }),
+                  onSkip: _skip,
+                  onPick: _pickQari,
+                ),
+              ),
+            ),
+        ]),
       ),
-      AnimatedBuilder(
-        animation: app.audio,
-        builder: (_, __) => _ReaderBar(
-        name: qari?.name ?? t('اختر قارئ'),
-        playing: app.audio.playing,
-        onPlay: () => setState(() {
-          if (app.audio.playing) {
-            app.audio.pause();
-          } else {
-            final t = app.audio.track;
-            if (t != null && app.audio.tracks.length == 1) {
-              app.audio.play();
-            } else {
-              _play();
-            }
-          }
-        }),
-        onSkip: _skip,
-        onPick: _pickQari,
-        ),
-      ),
-      _Folio(
-        page: page,
-        marked: bookmarked,
-        onIndex: _pickSurah,
-        onBack: () => _goTo(page + 1),
-        onBookmark: () async {
-          final sp = await SharedPreferences.getInstance();
-          if (bookmarked) {
-            await sp.remove('ms_mark');
-          } else {
-            await sp.setInt('ms_mark', page);
-          }
-          if (mounted) setState(() {});
-        },
-      ),
-    ]);
+      ]),
+    );
   }
 }
 

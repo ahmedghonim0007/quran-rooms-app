@@ -72,13 +72,13 @@ jobs:
       - name: rename
         run: |
           ls -l build/app/outputs/flutter-apk/
-          cp build/app/outputs/flutter-apk/app-release.apk quran-rooms-1.0.82-arm64.apk
+          cp build/app/outputs/flutter-apk/app-release.apk quran-rooms-1.0.87-arm64.apk
           cp build/app/outputs/flutter-apk/app-release.apk quran-rooms-arm64.apk
       - uses: actions/upload-artifact@v4
         with:
-          name: quran-rooms-1.0.82-arm64
+          name: quran-rooms-1.0.87-arm64
           path: |
-            quran-rooms-1.0.82-arm64.apk
+            quran-rooms-1.0.87-arm64.apk
             quran-rooms-arm64.apk
       # Publishing is deliberate: a push builds and stops. The release is only
       # updated when someone runs this workflow by hand from the Actions tab
@@ -88,10 +88,10 @@ jobs:
         if: github.event_name == 'workflow_dispatch'
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: v1.0.82
-          name: سكون 1.0.82
+          tag_name: v1.0.87
+          name: سكون 1.0.87
           files: |
-            quran-rooms-1.0.82-arm64.apk
+            quran-rooms-1.0.87-arm64.apk
             quran-rooms-arm64.apk
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

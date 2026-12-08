@@ -49,7 +49,7 @@ String get userName => (prefs?.getString('name') ?? '').trim();
 
 /// The build this app is. A session signed in on an older build is dropped,
 /// so updating the app always lands on the sign-in page.
-const int kBuildCode = 2083;
+const int kBuildCode = 2087;
 // Web application OAuth client of project sakin-app-517017. Android's Google
 // sign-in (google_sign_in 7.x / Credential Manager) requires it as serverClientId.
 const String kWebClientId = '329144194054-n1v52j43ho4mvn19tjdb0u2sef9g44ov.apps.googleusercontent.com';
@@ -1465,52 +1465,31 @@ class _ShellState extends State<Shell> {
     ];
     return Scaffold(
       body: Material(color: Colors.transparent, child: SafeArea(bottom: false, child: IndexedStack(index: tab, children: pages))),
+      // The mushaf page runs to the bottom edge of the screen and the bar sits
+      // over it, so only the reading tab extends its body under the bar.
+      extendBody: tab == 1,
       bottomNavigationBar: ValueListenableBuilder<bool>(
         valueListenable: reelsImmersive,
         builder: (_, hidden, __) => hidden
             ? const SizedBox.shrink()
             : Column(mainAxisSize: MainAxisSize.min, children: [
         const MiniPlayer(),
-        Container(
-          decoration: BoxDecoration(
-            color: p.bg,
-            border: Border(top: BorderSide(color: p.line(.08))),
-            gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [p.tint(0), Color.alphaBlend(p.tint(.05), p.bg)]),
-          ),
-          child: SafeArea(
-            top: false,
-            child: SizedBox(
-              height: 54,
-              child: Row(children: [
-                _navItem(p, 0, Icons.home_rounded, t('الرئيسية')),
-                _navItem(p, 1, Icons.menu_book_rounded, t('القرآن')),
-                _navItem(p, 2, Icons.play_circle_outline_rounded, t('ريلز')),
-                _navItem(p, 3, Icons.person_rounded, t('حسابي')),
-              ]),
-            ),
-          ),
-        ),
-      ]),
-      ),
-    );
-  }
-
-  Widget _navItem(Pal p, int i, IconData icon, String label) => Expanded(
-        child: InkWell(
-          onTap: () {
+        AppNavBar(
+          p: p,
+          tab: tab,
+          onTap: (i) {
             if (i == 2 && tab == 2) {
               _reelsBump.value++;
               return;
             }
             setState(() => tab = i);
           },
-          child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
-            Icon(icon, size: 18, color: i == tab ? p.icon : p.dim),
-            const SizedBox(height: 2),
-            Text(label, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 9, color: i == tab ? p.icon : p.dim, fontWeight: i == tab ? FontWeight.w800 : FontWeight.w500)),
-          ]),
         ),
-      );
+      ]),
+      ),
+    );
+  }
+
 }
 
 // ---------------- 3. الرئيسية ----------------
@@ -2377,6 +2356,14 @@ class _PeoplePageState extends State<_PeoplePage> {
   }
 }
 
+/// The queue of one list: each item points at the copy on the device when the
+/// set has been downloaded, and at the stream otherwise. [all] keeps the set's
+/// own order, so a searched subset still finds the right file per item.
+List<Track> tracksForList(String id, List<Track> all, {List<Track>? only}) => [
+      for (final x in (only ?? all))
+        Track(Dl.i.localPath(id, all.indexOf(x)) ?? audioProxy(x.url), x.title, x.sub),
+    ];
+
 class TrackListPage extends StatefulWidget {
   const TrackListPage({super.key, required this.title, required this.sub, required this.tracks, this.unit = 'ابتهال', this.searchable = true});
   final String title, sub, unit;
@@ -2389,6 +2376,10 @@ class TrackListPage extends StatefulWidget {
 class _TrackListPageState extends State<TrackListPage> {
   String q = '';
 
+  /// The set this page downloads and plays: one id per list, so the button and
+  /// the player agree on which files are on the device.
+  String get dlId => 't${widget.title.hashCode}';
+
   static String _norm(String s) => s
       .replaceAll(RegExp(r'[\u064B-\u0652\u0670\u0640]'), '')
       .replaceAll('أ', 'ا')
@@ -2397,6 +2388,7 @@ class _TrackListPageState extends State<TrackListPage> {
       .replaceAll('ى', 'ي')
       .replaceAll('ة', 'ه')
       .trim();
+
 
   @override
   Widget build(BuildContext context) {
@@ -2411,7 +2403,7 @@ class _TrackListPageState extends State<TrackListPage> {
             sub: '${list.length} ${widget.unit}',
             back: true,
             action: DlButton(
-              id: 't${widget.title.hashCode}',
+              id: dlId,
               items: [for (final x in widget.tracks) DlItem(x.url, x.title)],
               title: widget.title,
               sub: widget.sub,
@@ -2452,9 +2444,7 @@ class _TrackListPageState extends State<TrackListPage> {
                       return Padding(
                         padding: const EdgeInsets.only(bottom: 8),
                         child: InkWell(
-                          onTap: () => audio.playQueue([
-                            for (final x in list) Track(audioProxy(x.url), x.title, x.sub),
-                          ], i),
+                          onTap: () => audio.playQueue(tracksForList(dlId, widget.tracks, only: list), i),
                           borderRadius: BorderRadius.circular(16),
                           child: Container(
                             padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
@@ -3456,4 +3446,60 @@ class ThemePicker extends StatelessWidget {
       ),
     );
   }
+}
+
+/// The app's bottom navigation. Kept deliberately short so it takes as little
+/// as possible from the page, and drawn over the page at 92% with a hairline
+/// along its top edge, so it reads as a light strip rather than a solid block.
+/// Every item keeps a 48 dp touch target.
+class AppNavBar extends StatelessWidget {
+  const AppNavBar({super.key, required this.p, required this.tab, required this.onTap});
+
+  final Pal p;
+  final int tab;
+  final ValueChanged<int> onTap;
+
+  static const double barHeight = 52;
+
+  @override
+  Widget build(BuildContext context) => Container(
+        decoration: BoxDecoration(
+          color: p.bg.withValues(alpha: .92),
+          border: Border(top: BorderSide(color: p.line(.10))),
+        ),
+        child: SafeArea(
+          top: false,
+          child: SizedBox(
+            height: barHeight,
+            child: Row(children: [
+              _item(Icons.home_rounded, 'الرئيسية', 0),
+              _item(Icons.menu_book_rounded, 'القرآن', 1),
+              _item(Icons.play_circle_outline_rounded, 'ريلز', 2),
+              _item(Icons.person_rounded, 'حسابي', 3),
+            ]),
+          ),
+        ),
+      );
+
+  Widget _item(IconData icon, String label, int i) => Expanded(
+        child: InkWell(
+          onTap: () => onTap(i),
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(minHeight: 48),
+            child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
+              Icon(icon, size: 20, color: i == tab ? p.icon : p.dim),
+              const SizedBox(height: 2),
+              Text(t(label),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    fontSize: 11,
+                    height: 1.0,
+                    color: i == tab ? p.icon : p.dim,
+                    fontWeight: i == tab ? FontWeight.w800 : FontWeight.w500,
+                  )),
+            ]),
+          ),
+        ),
+      );
 }
