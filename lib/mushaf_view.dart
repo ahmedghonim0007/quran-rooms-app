@@ -596,12 +596,18 @@ class _MushafPainter extends CustomPainter {
           tp.paint(canvas, Offset(x - tp.width, y - tp.height / 2));
           x -= tp.width + L.gap + extra;
         } else {
-          _rosette(canvas, x - L.rosette / 2, y, L.rosette / 2, t.ayah, fill);
+          _rosette(canvas, x - L.rosette / 2, y, L.rosette * _ornamentScale / 2, t.ayah, fill);
           x -= L.rosette + L.gap + extra;
         }
       }
     }
   }
+
+  /// The ayah mark is drawn at this share of the slot the layout reserves for
+  /// it, so it keeps air between itself and the words either side, the way the
+  /// printed page does. The slot is untouched: type size, line count and fill
+  /// do not move.
+  static const double _ornamentScale = 0.80;
 
   /// The ayah mark: eight petals round a ring, the number in the middle.
   void _rosette(Canvas canvas, double cx, double cy, double r, int n, Paint fill) {
@@ -625,14 +631,20 @@ class _MushafPainter extends CustomPainter {
       ..strokeWidth = 0.8
       ..color = orn.withValues(alpha: .45);
     canvas.drawCircle(Offset(cx, cy), r * 0.48, thin);
+    // The number sits in the middle of the ring, upright and small enough to
+    // leave air around it: one digit gets more of the ring than two.
+    final fs = r * (n < 10 ? 0.85 : 0.70);
     final num = TextPainter(
       text: TextSpan(
           text: arDigits(n),
-          style: TextStyle(fontFamily: 'AmiriQuran', fontSize: r * 0.95, color: orn)),
+          style: TextStyle(fontFamily: 'AmiriQuran', fontSize: fs, height: 1.0, color: orn)),
       textDirection: TextDirection.rtl,
       textScaler: TextScaler.noScaling,
     )..layout();
-    num.paint(canvas, Offset(cx - num.width / 2, cy - num.height / 2));
+    // Centre on the digits themselves, not on the font's line box: Arabic
+    // fonts carry more ascent than descent, which pushed them low in the ring.
+    final base = num.computeDistanceToActualBaseline(TextBaseline.alphabetic);
+    num.paint(canvas, Offset(cx - num.width / 2, cy + fs * 0.35 - base));
   }
 
   @override
@@ -789,9 +801,10 @@ class MushafSheet extends StatelessWidget {
                   padding: const EdgeInsets.symmetric(horizontal: 8),
                   child: Row(children: [
                     Text(isArabic ? 'الجزء ${arDigits(juz)}' : 'Juz $juz',
-                        style: TextStyle(fontSize: 9.5, color: p.dim)),
+                        style: TextStyle(fontSize: 12, height: 1.0, fontWeight: FontWeight.w600, color: p.icon)),
                     const Spacer(),
-                    Text(kSurahs[surah - 1], style: TextStyle(fontSize: 9.5, color: p.dim)),
+                    Text(kSurahs[surah - 1],
+                        style: TextStyle(fontSize: 12, height: 1.0, fontWeight: FontWeight.w600, color: p.icon)),
                   ]),
                 ),
               ),
