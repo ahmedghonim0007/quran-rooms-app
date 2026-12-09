@@ -158,7 +158,7 @@ class _TranslationScreenState extends State<TranslationScreen> {
         child: Row(children: [
           Expanded(
             child: Text(
-              t('الترجمة مش متاحة للغة دي بعد'),
+              t('الترجمة غير متاحة للغة التطبيق'),
               style: TextStyle(fontSize: 12.5, height: 1.6, color: p.text2),
             ),
           ),

@@ -151,4 +151,25 @@ void main() {
     await showBar(tester);
     await shot(tester, 'mushaf_fit_night');
   });
+
+  /// The page's own day/night switch: one tap turns the page black without
+  /// touching the app's theme, and the icon offers the way back.
+  testWidgets('the page switch turns day to night and back', (tester) async {
+    await boot(tester, night: false);
+    await settle(tester);
+    expect(find.byIcon(Icons.dark_mode_rounded), findsOneWidget);
+    expect(mushafNight.value, isFalse);
+    final appTheme = Theme.of(tester.element(find.byType(MushafTab)));
+    await tester.tap(find.byIcon(Icons.dark_mode_rounded));
+    for (var i = 0; i < 20; i++) {
+      await tester.pump(const Duration(milliseconds: 40));
+    }
+    expect(mushafNight.value, isTrue);
+    expect(find.byIcon(Icons.light_mode_rounded), findsOneWidget);
+    // The app's own theme is the same one it was wearing before the tap.
+    final after = Theme.of(tester.element(find.byType(MushafTab)));
+    expect(after.extension<Pal>()!.key, appTheme.extension<Pal>()!.key);
+    expect(after.scaffoldBackgroundColor, appTheme.scaffoldBackgroundColor);
+    await shot(tester, 'mushaf_day_to_night');
+  }, timeout: const Timeout(Duration(seconds: 90)));
 }

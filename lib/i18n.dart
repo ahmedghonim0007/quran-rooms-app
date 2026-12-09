@@ -356,6 +356,11 @@ const Map<String, String> kEn = <String, String>{
   'الترجمة': 'Translation',
   'عن الترجمة': 'About the translation',
   'المترجم': 'Translator',
+  'الوضع': 'Mode',
+  'نهاري': 'Light',
+  'ليلي': 'Night',
+
+  'الترجمة غير متاحة للغة التطبيق': 'Translation is not available for this app language',
   'الحواشي': 'Footnotes',
   'الناشر': 'Publisher',
   'الترجمة مش متاحة للغة دي بعد': 'A translation is not available for this language yet',

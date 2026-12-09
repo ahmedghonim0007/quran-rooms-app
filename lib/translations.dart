@@ -74,6 +74,8 @@ class Translations {
     'nl': 'assets/quran/translations/dutch.json',
     'pt': 'assets/quran/translations/portuguese.json',
     'fa': 'assets/quran/translations/persian.json',
+    'ru': 'assets/quran/translations/russian.json',
+    'it': 'assets/quran/translations/italian.json',
   };
 
   /// The name each language carries in its own tongue, so the picker needs no
@@ -90,6 +92,7 @@ class Translations {
     'nl': 'Nederlands',
     'pt': 'Português',
     'fa': 'فارسی',
+    'it': 'Italiano',
   };
 
   /// The app language is the only thing that picks the translation: every
@@ -108,6 +111,7 @@ class Translations {
     'pt_BR': 'pt',
     'pt_PT': 'pt',
     'fa': 'fa',
+    'it': 'it',
   };
 
   /// The edition that belongs to a language of the app, or [none] when the

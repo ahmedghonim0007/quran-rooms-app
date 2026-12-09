@@ -107,6 +107,8 @@ flutter:
     - assets/quran/translations/dutch.json
     - assets/quran/translations/persian.json
     - assets/quran/translations/portuguese.json
+    - assets/quran/translations/russian.json
+    - assets/quran/translations/italian.json
     - assets/quran/lines.json
     - assets/quran/NOTICE.txt
     - assets/quran/Amiri-OFL.txt

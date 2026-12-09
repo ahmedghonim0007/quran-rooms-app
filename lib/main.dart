@@ -688,6 +688,9 @@ class Card extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final p = context.p;
+    // A day page needs a real paper card and a soft shadow: the night recipe
+    // (a white wash over dark, and a deep shadow) reads as grey on light.
+    final light = !p.dark;
     final body = Container(
       padding: EdgeInsets.all(pad),
       decoration: BoxDecoration(
@@ -697,10 +700,18 @@ class Card extends StatelessWidget {
           end: Alignment.bottomRight,
           colors: emerald
               ? const [Color(0xFF1B5A47), Color(0xFF08201A)]
-              : [p.line(.065), p.line(.02)],
+              : light
+                  ? [p.raised, p.raised]
+                  : [p.line(.065), p.line(.02)],
         ),
-        border: Border.all(color: emerald ? const Color(0x52D8B26A) : p.line(.09)),
-        boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: .35), blurRadius: 30, offset: const Offset(0, 18))],
+        border: Border.all(color: emerald ? const Color(0x52D8B26A) : p.line(light ? .10 : .09)),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withValues(alpha: light ? .06 : .35),
+            blurRadius: light ? 16 : 30,
+            offset: Offset(0, light ? 6 : 18),
+          ),
+        ],
       ),
       child: child,
     );
