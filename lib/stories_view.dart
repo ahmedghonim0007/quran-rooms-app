@@ -32,6 +32,14 @@ class StoryListPage extends StatefulWidget {
   State<StoryListPage> createState() => _StoryListPageState();
 }
 
+/// The count as a word: a lone Arabic-Indic five (٥) is a circle on the screen
+/// and reads as a zero next to five episodes, so the line spells it out.
+const List<String> _kCountWords = <String>[
+  'صفر', 'واحدة', 'اثنتان', 'ثلاث', 'أربع', 'خمس', 'ست', 'سبع', 'ثمان', 'تسع', 'عشر',
+];
+
+String _readyWord(int n) => n >= 0 && n < _kCountWords.length ? _kCountWords[n] : arDigits(n);
+
 class _StoryListPageState extends State<StoryListPage> {
   /// The episode whose player is open in the list, if any. One at a time, and
   /// the list stays whole around it: the player pushes the episodes below it
@@ -264,7 +272,7 @@ class _Hero extends StatelessWidget {
             ]),
             const SizedBox(height: 12),
             Text(
-              tp('الحلقات الجاهزة: {n}', {'n': arDigits(ready)}),
+              tp('الحلقات الجاهزة: {n}', {'n': _readyWord(ready)}),
               style: const TextStyle(fontSize: 11.5, color: StoryListPage.dim, letterSpacing: .3),
             ),
           ]),
@@ -300,7 +308,7 @@ class _EpisodePlate extends StatelessWidget {
           border: Border.all(color: StoryListPage.gold.withValues(alpha: open ? .45 : (ready ? .26 : .12))),
         ),
         child: Row(children: [
-          _Medallion(art: story.art, lit: ready),
+          _Medallion(art: story.art, lit: ready, word: story.emblem),
           const SizedBox(width: 14),
           Expanded(
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -634,9 +642,10 @@ class _Btn extends StatelessWidget {
 /// The drawn medallion: the episode's own word inside a gold ring, in the
 /// mushaf's hand. Lit when the episode is ready, dimmed while it is coming.
 class _Medallion extends StatelessWidget {
-  const _Medallion({required this.art, required this.lit});
+  const _Medallion({required this.art, required this.lit, this.word = ''});
   final StoryArt art;
   final bool lit;
+  final String word;
 
   @override
   Widget build(BuildContext context) => Container(
@@ -648,9 +657,32 @@ class _Medallion extends StatelessWidget {
           boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: .35), blurRadius: 10, offset: const Offset(0, 4))],
         ),
         child: ClipOval(
-          child: Opacity(
-            opacity: lit ? 1 : .55,
-            child: CustomPaint(painter: StoryArtPainter(art), size: const Size(68, 68)),
+          child: Stack(
+            alignment: Alignment.center,
+            children: [
+              Opacity(
+                opacity: lit ? 1 : .55,
+                child: CustomPaint(painter: StoryArtPainter(art), size: const Size(68, 68)),
+              ),
+              // The place the episode is about, so two episodes never look
+              // like the same picture.
+              if (word.isNotEmpty)
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 4),
+                  child: Text(
+                    word,
+                    textAlign: TextAlign.center,
+                    maxLines: 1,
+                    style: TextStyle(
+                      fontSize: 11,
+                      height: 1.1,
+                      fontWeight: FontWeight.w800,
+                      color: StoryListPage.ink,
+                      shadows: const [Shadow(color: Color(0xCC000000), blurRadius: 4)],
+                    ),
+                  ),
+                ),
+            ],
           ),
         ),
       );
