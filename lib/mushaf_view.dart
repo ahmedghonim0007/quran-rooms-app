@@ -1851,6 +1851,35 @@ class MushafSheet extends StatelessWidget {
                   slots: g.slots,
                 );
                 final layout = endRef == null ? full : full.clippedTo(endRef!);
+                // A surah that opens in the middle of a printed page: the
+                // print leaves its name band and basmala in the empty slots
+                // above its first line, and the line data shows that as a jump
+                // in the printed slot numbers.
+                var midSurah = 0;
+                var midBandTop = 0.0;
+                var midBasmalaTop = -1.0;
+                if (!starts) {
+                  final nos = MushafLines.slotNumbers(page);
+                  final ls = MushafLines.lines(page);
+                  final first = MushafLines.firstSlot(page);
+                  for (var k = 1; k < ls.length && k < nos.length; k++) {
+                    final ws = ls[k];
+                    if (ws.isEmpty) continue;
+                    final parts = ws.first.first.split(':');
+                    if (parts.length != 2) continue;
+                    if (int.tryParse(parts[1]) != 1) continue;
+                    final s0 = int.tryParse(parts[0]) ?? 0;
+                    if (s0 < 2) continue;
+                    final free = nos[k] - nos[k - 1] - 1;
+                    if (free < 1) continue;
+                    midSurah = s0;
+                    midBandTop = (nos[k - 1] - first + 1) * layout.lineH;
+                    if (free >= 2) {
+                      midBasmalaTop = (nos[k - 1] - first + 2) * layout.lineH;
+                    }
+                    break;
+                  }
+                }
                 // The neighbours are measured after this frame, while the
                 // reader is still looking at this page, so the next turn is a
                 // paint rather than a measure. Each neighbour at its own
@@ -1910,7 +1939,10 @@ class MushafSheet extends StatelessWidget {
                         ),
                       SizedBox(
                         height: textH,
-                        child: GestureDetector(
+                        child: Stack(
+                          children: [
+                            Positioned.fill(
+                              child: GestureDetector(
                           behavior: HitTestBehavior.opaque,
                           onLongPressStart: onAyahLongPress == null
                               ? null
@@ -1934,6 +1966,30 @@ class MushafSheet extends StatelessWidget {
                             ),
                             size: Size(box.maxWidth, textH),
                           ),
+                            ),
+                            ),
+                            if (midSurah != 0)
+                              Positioned(
+                                top: midBandTop,
+                                height: layout.lineH,
+                                left: 0,
+                                right: 0,
+                                child: Center(
+                                  child: _Band(
+                                    name: kSurahsVowelled[midSurah - 1],
+                                    height: layout.lineH - 2,
+                                  ),
+                                ),
+                              ),
+                            if (midSurah != 0 && midBasmalaTop >= 0)
+                              Positioned(
+                                top: midBasmalaTop,
+                                height: layout.lineH,
+                                left: 0,
+                                right: 0,
+                                child: Center(child: basmala),
+                              ),
+                          ],
                         ),
                       ),
                     ],
