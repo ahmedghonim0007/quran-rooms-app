@@ -3130,10 +3130,10 @@ class _MushafTabState extends State<MushafTab> {
       drawer: _PageIndex(
         onLand: _landOnQuarter,
         current: page,
-        onPick: (t) {
-          Navigator.of(context).pop();
-          _goTo(t);
-        },
+        // The index closes itself and then calls this, so it must not pop
+        // again: the drawer is a local history entry, and a second pop takes
+        // the reading screen with it.
+        onPick: _goTo,
       ),
       body: Column(
         children: [
