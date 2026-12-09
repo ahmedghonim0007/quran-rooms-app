@@ -700,6 +700,11 @@ class _PrayerTimesPageState extends State<PrayerTimesPage>
           style: TextStyle(fontSize: 10.5, height: 1.55, color: p.text2),
         ),
         const SizedBox(height: 3),
+        const SizedBox(height: 3),
+        Text(
+          tp('مجدول: {a} أذان · {r} تنبيه', {'a': v('adhanArmed'), 'r': v('reminders')}),
+          style: TextStyle(fontSize: 10.5, height: 1.55, color: p.text2),
+        ),
         Row(children: [
           Expanded(
             child: Text(tp('الصلاة القادمة: {s}', {'s': v('strip')}),

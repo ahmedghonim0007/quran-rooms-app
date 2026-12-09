@@ -159,5 +159,6 @@
   "{sub} · {n} supplications": "{sub} · {n} doa",
   "• {name} — {n} adhan, {url}": "• {name} — {n} azan, {url}",
   "• {name} — {n} supplications, {url}": "• {name} — {n} doa, {url}",
-  "Try the next-prayer card": "Cuba kad solat seterusnya"
+  "Try the next-prayer card": "Cuba kad solat seterusnya",
+  "Armed: {a} adhan · {r} reminders": "Dijadualkan: {a} azan · {r} peringatan"
 }

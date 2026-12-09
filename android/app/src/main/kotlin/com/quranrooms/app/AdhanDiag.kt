@@ -48,6 +48,10 @@ object AdhanDiag {
             "battery" to pm.isIgnoringBatteryOptimizations(ctx.packageName),
             "nextAt" to next,
             "planned" to stored.size,
+            // The adhans themselves, not just the reminders: with none armed a
+            // prayer passes with no voice at all, whatever the phone allows.
+            "adhanArmed" to stored.count { it.kind == 1 },
+            "reminders" to stored.count { it.kind != 1 },
             "last" to (prefs.getString("last_post", null) ?: "-"),
             "strip" to (prefs.getString("strip_last", null) ?: "-"),
             "lastAt" to prefs.getLong("last_post_at", 0L),

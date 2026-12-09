@@ -165,24 +165,28 @@ object AdhanNotifier {
         showReminder(ctx, a)
     }
 
+    /// The channel that asks for nothing but the card itself: no sound, no
+    /// vibration, high importance so it lands in the ordinary shade.
+    private fun ensureQuiet(ctx: Context) {
+        if (Build.VERSION.SDK_INT < 26) return
+        val nm = ctx.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
+        if (nm.getNotificationChannel(CH_PRE_QUIET) != null) return
+        nm.createNotificationChannel(
+            NotificationChannel(CH_PRE_QUIET, "التنبيه قبل الصلاة", NotificationManager.IMPORTANCE_HIGH).apply {
+                description = "التنبيه قبل الصلاة"
+                setSound(null, null)
+                enableVibration(false)
+                lockscreenVisibility = android.app.Notification.VISIBILITY_PUBLIC
+            }
+        )
+    }
+
     fun showReminder(ctx: Context, a: AdhanAlarm) {
         if (post(ctx, CH_PRE, ID_PRE, builder(ctx, a, CH_PRE, false).build())) return
         // The reminder channel vibrates, and a phone can refuse that outright
         // (a missing VIBRATE permission is the usual reason). The same words go
         // out again on a channel that asks for nothing but the card itself.
-        if (Build.VERSION.SDK_INT >= 26) {
-            val nm = ctx.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
-            if (nm.getNotificationChannel(CH_PRE_QUIET) == null) {
-                nm.createNotificationChannel(
-                    NotificationChannel(CH_PRE_QUIET, "التنبيه قبل الصلاة", NotificationManager.IMPORTANCE_HIGH).apply {
-                        description = "التنبيه قبل الصلاة"
-                        setSound(null, null)
-                        enableVibration(false)
-                        lockscreenVisibility = android.app.Notification.VISIBILITY_PUBLIC
-                    }
-                )
-            }
-        }
+        ensureQuiet(ctx)
         post(ctx, CH_PRE_QUIET, ID_PRE, builder(ctx, a, CH_PRE_QUIET, false).build())
     }
 
@@ -197,7 +201,13 @@ object AdhanNotifier {
             .setOngoing(old)
             .setAutoCancel(!old)
             .build()
-        post(ctx, CH_ADHAN, ID_ADHAN, n)
+        if (post(ctx, CH_ADHAN, ID_ADHAN, n)) return n
+        // The adhan's own channel can be refused (he turned it off, or the phone
+        // will not take it). The card still goes out on the quiet channel, so
+        // the prayer is never silent on the screen as well as in the air. The
+        // voice is the service's job and is unaffected by this.
+        ensureQuiet(ctx)
+        post(ctx, CH_PRE_QUIET, ID_ADHAN, builder(ctx, a, CH_PRE_QUIET, old).build())
         return n
     }
 

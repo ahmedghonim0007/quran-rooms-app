@@ -159,5 +159,6 @@
   "{sub} · {n} supplications": "{sub} · {n} dua",
   "• {name} — {n} adhan, {url}": "• {name} — {n} adhana, {url}",
   "• {name} — {n} supplications, {url}": "• {name} — {n} dua, {url}",
-  "Try the next-prayer card": "Jaribu kadi ya swala ijayo"
+  "Try the next-prayer card": "Jaribu kadi ya swala ijayo",
+  "Armed: {a} adhan · {r} reminders": "Imepangwa: {a} adhana · {r} vikumbusho"
 }

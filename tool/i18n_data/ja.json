@@ -157,5 +157,6 @@
   "{sub} · {n} supplications": "{sub} · {n} ドゥアー",
   "• {name} — {n} adhan, {url}": "• {name} — {n} アザーン、{url}",
   "• {name} — {n} supplications, {url}": "• {name} — {n} ドゥアー、{url}",
-  "Try the next-prayer card": "次の礼拝カードを試す"
+  "Try the next-prayer card": "次の礼拝カードを試す",
+  "Armed: {a} adhan · {r} reminders": "予定：{a} アザーン · {r} リマインダー"
 }

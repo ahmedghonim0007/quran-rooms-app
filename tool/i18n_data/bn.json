@@ -157,5 +157,6 @@
   "{sub} · {n} supplications": "{sub} · {n} মুনাজাত",
   "• {name} — {n} adhan, {url}": "• {name} — {n} আজান, {url}",
   "• {name} — {n} supplications, {url}": "• {name} — {n} মুনাজাত, {url}",
-  "Try the next-prayer card": "পরবর্তী নামাজ কার্ড পরীক্ষা করুন"
+  "Try the next-prayer card": "পরবর্তী নামাজ কার্ড পরীক্ষা করুন",
+  "Armed: {a} adhan · {r} reminders": "নির্ধারিত: {a} আজান · {r} রিমাইন্ডার"
 }

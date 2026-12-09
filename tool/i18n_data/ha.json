@@ -160,5 +160,6 @@
   "{sub} · {n} supplications": "{sub} · {n} addu'o'i",
   "• {name} — {n} adhan, {url}": "• {name} — {n} kiran salla, {url}",
   "• {name} — {n} supplications, {url}": "• {name} — {n} addu'o'i, {url}",
-  "Try the next-prayer card": "Gwada katin salla ta gaba"
+  "Try the next-prayer card": "Gwada katin salla ta gaba",
+  "Armed: {a} adhan · {r} reminders": "An tsara: {a} kiran salla · {r} tunatarwa"
 }

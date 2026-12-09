@@ -158,5 +158,6 @@
   "{sub} · {n} supplications": "{sub} · 두아 {n}개",
   "• {name} — {n} adhan, {url}": "• {name} — 아잔 {n}개, {url}",
   "• {name} — {n} supplications, {url}": "• {name} — 두아 {n}개, {url}",
-  "Try the next-prayer card": "다음 예배 카드 테스트"
+  "Try the next-prayer card": "다음 예배 카드 테스트",
+  "Armed: {a} adhan · {r} reminders": "예약됨: {a} 아잔 · {r} 알림"
 }

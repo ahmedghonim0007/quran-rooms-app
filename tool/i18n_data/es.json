@@ -159,5 +159,6 @@
   "{sub} · {n} supplications": "{sub} · {n} súplicas",
   "• {name} — {n} adhan, {url}": "• {name} — {n} adhanes, {url}",
   "• {name} — {n} supplications, {url}": "• {name} — {n} súplicas, {url}",
-  "Try the next-prayer card": "Probar la tarjeta de la próxima oración"
+  "Try the next-prayer card": "Probar la tarjeta de la próxima oración",
+  "Armed: {a} adhan · {r} reminders": "Programado: {a} adhan · {r} avisos"
 }

@@ -157,5 +157,6 @@
   "{sub} · {n} supplications": "{sub} · {n} münacat",
   "• {name} — {n} adhan, {url}": "• {name} — {n} ezan, {url}",
   "• {name} — {n} supplications, {url}": "• {name} — {n} münacat, {url}",
-  "Try the next-prayer card": "Sonraki namaz kartını dene"
+  "Try the next-prayer card": "Sonraki namaz kartını dene",
+  "Armed: {a} adhan · {r} reminders": "Planlı: {a} ezan · {r} hatırlatma"
 }

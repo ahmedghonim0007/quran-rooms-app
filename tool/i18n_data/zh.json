@@ -171,5 +171,6 @@
   "{sub} · {n} supplications": "{sub} · {n} 段祈祷",
   "• {name} — {n} adhan, {url}": "• {name} — {n} 段宣礼，{url}",
   "• {name} — {n} supplications, {url}": "• {name} — {n} 段祈祷，{url}",
-  "Try the next-prayer card": "测试下次礼拜卡片"
+  "Try the next-prayer card": "测试下次礼拜卡片",
+  "Armed: {a} adhan · {r} reminders": "已排程：{a} 次宣礼 · {r} 次提醒"
 }

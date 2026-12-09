@@ -158,5 +158,6 @@
   "{sub} · {n} supplications": "{sub} · {n} молитов",
   "• {name} — {n} adhan, {url}": "• {name} — {n} азанів, {url}",
   "• {name} — {n} supplications, {url}": "• {name} — {n} молитов, {url}",
-  "Try the next-prayer card": "Перевірити картку наступного намазу"
+  "Try the next-prayer card": "Перевірити картку наступного намазу",
+  "Armed: {a} adhan · {r} reminders": "Заплановано: {a} азан · {r} нагадувань"
 }
