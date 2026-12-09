@@ -72,6 +72,7 @@ class StorySegment {
 class Story {
   const Story({
     required this.id,
+    required this.number,
     required this.title,
     required this.episode,
     required this.emblem,
@@ -83,6 +84,10 @@ class Story {
   });
 
   final String id;
+
+  /// The episode's number in the seerah plan, so the list keeps the order the
+  /// plan was written in even when some of the episodes are still missing.
+  final int number;
   final String title;
   final String episode;
 
@@ -283,6 +288,7 @@ class StoryFeed {
           (file.isEmpty ? '' : (file.startsWith('http') ? file : '$base$file'));
       out.add(Story(
         id: (j['id'] as String?) ?? '',
+        number: (j['number'] as num?)?.toInt() ?? 0,
         title: (j['title'] as String?) ?? '',
         episode: (j['episode'] as String?) ?? '',
         emblem: (j['emblem'] as String?) ?? '',
@@ -295,6 +301,9 @@ class StoryFeed {
         art: (j['art'] as String?) == 'dunes' ? StoryArt.dunes : StoryArt.kaaba,
       ));
     }
+    // The plan's own order, so a gap where an episode is still missing reads as
+    // a gap and not as the next episode moving up.
+    out.sort((a, b) => a.number.compareTo(b.number));
     return out;
   }
 }
