@@ -1114,7 +1114,7 @@ class _SavedReelsPageState extends State<SavedReelsPage> {
     final ok = await showDialog<bool>(
       context: context,
       builder: (c) => AlertDialog(
-        title: Text(n == 1 ? t('إزالة المقطع؟') : tt('إزالة $n مقاطع؟', 'Remove $n clips?')),
+        title: Text(n == 1 ? t('إزالة المقطع؟') : tp('إزالة {n} مقاطع؟', {'n': '$n'})),
         content: Text(t('ستختفي من «الفيديوهات المحفوظة» وتُحذف نسخها من الجهاز. لا تتأثر بقية المقاطع.')),
         actions: [
           TextButton(onPressed: () => Navigator.pop(c, false), child: Text(t('إلغاء'))),
@@ -1164,7 +1164,7 @@ class _SavedReelsPageState extends State<SavedReelsPage> {
                     if (_selecting)
                       TextButton(
                         onPressed: _deleteSelected,
-                        child: Text(tt('حذف (${_sel.length})', 'Delete (${_sel.length})'), style: TextStyle(color: p.text, fontWeight: FontWeight.w800)),
+                        child: Text(tp('حذف ({n})', {'n': '${_sel.length}'}), style: TextStyle(color: p.text, fontWeight: FontWeight.w800)),
                       )
                     else
                       TextButton(

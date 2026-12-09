@@ -3,8 +3,11 @@
 /// Arabic is the source language: every user-visible string stays written in
 /// Arabic in the code, and [t] swaps it for the chosen language. A string with
 /// no translation yet falls back to Arabic, so nothing ever disappears.
+import 'dart:ui' show Locale;
+
 import 'package:flutter/foundation.dart';
 
+import 'i18n_full.dart';
 import 'i18n_more.dart';
 import 'langs.dart';
 
@@ -29,19 +32,50 @@ String t(String ar) {
   if (gLang == 'ar') return ar;
   final en = kEn[ar];
   if (en == null) return ar;
-  final v = kMore[gLang]?[en];
+  final v = kFull[gLang]?[en] ?? kMore[gLang]?[en];
   return (v != null && v.isNotEmpty) ? v : en;
+}
+
+/// The languages the app is really translated into: Arabic, English and every
+/// language with a complete map in i18n_full.dart. The picker offers only
+/// these, so a language in the list is never just a name.
+final Set<String> kReadyLangs = <String>{
+  'ar',
+  'en',
+  'en_US',
+  'en_GB',
+  'en_AU',
+  'en_CA',
+  ...kFull.keys,
+};
+
+/// The ready languages that Flutter itself has Material strings for. Anything
+/// else keeps our own translation and falls back to Arabic system menus.
+const Set<String> kMaterialLangs = <String>{
+  'ar', 'en', 'es', 'pt', 'ru', 'id', 'ms', 'ur', 'uk', 'nb', 'tr', 'fr',
+  'de', 'fa', 'hi', 'bn', 'zh', 'ja', 'sw', 'it', 'ko', 'nl',
+};
+
+/// A language code as a Flutter locale, so "pt_BR" becomes pt_BR and not a
+/// language called "pt_BR".
+Locale localeOf(String code) {
+  final p = code.split('_');
+  return p.length == 2 ? Locale(p[0], p[1]) : Locale(p[0]);
 }
 
 /// Right-to-left languages the app can display.
 const Set<String> kRtl = <String>{'ar', 'ur', 'fa', 'ps', 'ckb', 'sd', 'ug'};
 bool get isRtl => kRtl.contains(gLang);
 
-/// For strings that carry values, where the key cannot be the final text.
-String tt(String ar, String en) {
-  if (gLang == 'ar') return ar;
-  final v = kMore[gLang]?[en];
-  return (v != null && v.isNotEmpty) ? v : en;
+/// Text that carries a value, such as a count or a name. The Arabic source is
+/// the key and the braces are filled in after translating, so a language can
+/// order the sentence its own way.
+String tp(String ar, Map<String, String> vars) {
+  var out = t(ar);
+  for (final e in vars.entries) {
+    out = out.replaceAll('{${e.key}}', e.value);
+  }
+  return out;
 }
 
 const Map<String, String> kEn = <String, String>{
@@ -251,4 +285,33 @@ const Map<String, String> kEn = <String, String>{
   'ابحث عن مؤذن': 'Search for a muezzin',
   'ابحث في ابتهالات {n}': 'Search in the ibtihal of {n}',
   'ابحث في تلاوات {n}': 'Search in the recitations of {n}',
+  // Counted and named text. The braces are filled in by [tp], so a language
+  // can put the number or the name wherever its grammar wants it.
+  '{n} سنة': '{n} years',
+  '{n} بلاغ محفوظ': '{n} saved reports',
+  '{sub} · {n} أذان': '{sub} · {n} adhan',
+  '{sub} · {n} ابتهال': '{sub} · {n} supplications',
+  '{sub} · {n} تلاوة': '{sub} · {n} recitations',
+  '{n} أذان': '{n} adhan',
+  '{n} ملف على الجهاز': '{n} files on this device',
+  '{n} مصاحف': '{n} mushafs',
+  '{n} آية': 'Ayah {n}',
+  'إزالة {n} مقاطع؟': 'Remove {n} clips?',
+  'ابحث عن سورة': 'Search for a surah',
+  'افتح سورة لعرض آياتها': 'Open a surah to see its ayahs',
+  'بلاغات: {n}': 'Reports: {n}',
+  'بيشتغل من غير نت': 'Plays without a connection',
+  'تعذّر الدخول. جرّب تاني.\n({code})': 'Couldn\'t sign in. Try again.\n({code})',
+  'تلاوات اتسمعت: {n}': 'Recitations listened: {n}',
+  'حذف ({n})': 'Delete ({n})',
+  'خروج من المصحف': 'Leave the mushaf',
+  'رجوع': 'Back',
+  'سورة {name}': 'Surah {name}',
+  'فهرس الأجزاء': 'Juz index',
+  'فهرس السور': 'Surah index',
+  'لا نتائج': 'No matches',
+  'كمّل التنزيل': 'Finish the download',
+  'هيتحذف نهائياً يوم {d}.\n\nتحب تستعيده؟': 'Permanently deleted on {d}.\n\nDo you want to restore it?',
+  '• {name} — {n} أذان، {url}': '• {name} — {n} adhan, {url}',
+  '• {name} — {n} ابتهال، {url}': '• {name} — {n} supplications, {url}',
 };

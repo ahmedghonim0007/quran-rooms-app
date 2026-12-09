@@ -39,13 +39,13 @@ jobs:
           keytool -list -v -keystore release.keystore -storepass quranrooms2026 | grep -E "Alias name|SHA256:" | head -4
       - name: pub get
         run: flutter pub get
-      - name: translation gaps
-        # Reported, never blocking: a language missing a string has to be
-        # visible in the log, but it must not hold up a build he is waiting for.
-        # The step prints one GAP line per missing string and goes red; the job
-        # carries on to the build and the release.
-        continue-on-error: true
-        run: flutter test test/translations_test.dart -r expanded
+      - name: every offered language is complete
+        # Blocking on purpose: a language in the picker that falls back to
+        # English or to Arabic is a broken screen, so the build stops here.
+        # The test proves zero missing strings, zero English and zero Arabic
+        # left in any of the offered languages, and that every literal the
+        # code passes to t()/tp() is a real key.
+        run: flutter test test/translations_test.dart test/i18n_keys_test.dart -r expanded
       - name: build apk
         timeout-minutes: 25
         # Icons are not const-referenced everywhere, and tree-shaking dropped

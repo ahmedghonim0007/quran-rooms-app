@@ -102,7 +102,7 @@ List<Country> get sortedCountries {
 }
 
 List<Lang> get sortedLangs {
-  final l = List<Lang>.from(kLangs);
+  final l = <Lang>[for (final x in kLangs) if (kReadyLangs.contains(x.code)) x];
   l.sort((a, b) => _sortKey(isArabic ? a.ar : a.en).compareTo(_sortKey(isArabic ? b.ar : b.en)));
   return l;
 }
@@ -269,7 +269,10 @@ Future<void> main() async {
   try {
     prefs = await SharedPreferences.getInstance();
     themeIdx.value = (prefs?.getInt('theme') ?? 0).clamp(0, kPalettes.length - 1);
-    gLang = prefs?.getString('lang') ?? 'ar';
+    final saved = prefs?.getString('lang') ?? 'ar';
+    // A language the app no longer offers goes back to Arabic instead of
+    // leaving the screens half translated.
+    gLang = kReadyLangs.contains(saved) ? saved : 'ar';
   } catch (_) {}
   Dl.i.prime();
   runApp(const App());
@@ -306,8 +309,11 @@ class App extends StatelessWidget {
         builder: (_, i, __) => MaterialApp(
           debugShowCheckedModeBanner: false,
           title: t('سكون'),
-          locale: Locale(isArabic ? 'ar' : (kRtl.contains(gLang) ? gLang : 'en')),
-          supportedLocales: const [Locale('ar'), Locale('en'), Locale('ur'), Locale('fa')],
+          locale: localeOf(gLang),
+          supportedLocales: [
+            for (final c in kReadyLangs)
+              if (kMaterialLangs.contains(c)) localeOf(c),
+          ],
           localizationsDelegates: const [
             GlobalMaterialLocalizations.delegate,
             GlobalWidgetsLocalizations.delegate,
@@ -730,7 +736,7 @@ class _GoogleGatePageState extends State<GoogleGatePage> {
             builder: (c) => AlertDialog(
               title: Text(t('حسابك مجدول للحذف')),
               content: Text(
-                tt('هيتحذف نهائياً يوم ${until.year}/${until.month}/${until.day}.\n\nتحب تستعيده؟', 'Permanently deleted on ${until.year}/${until.month}/${until.day}.\\n\\nDo you want to restore it?'),
+                tp('هيتحذف نهائياً يوم {d}.\n\nتحب تستعيده؟', {'d': '${until.year}/${until.month}/${until.day}'}),
                 style: const TextStyle(height: 1.9),
               ),
               actions: [
@@ -777,7 +783,7 @@ class _GoogleGatePageState extends State<GoogleGatePage> {
       if (code.length > 160) code = code.substring(0, 160);
       setState(() {
         _busy = false;
-        _err = tt('تعذّر الدخول. جرّب تاني.\n($code)', 'Couldn\'t sign in. Try again.\\n($code)');
+        _err = tp('تعذّر الدخول. جرّب تاني.\n({code})', {'code': '$code'});
       });
     }
   }
@@ -1129,7 +1135,7 @@ class _ProfileSetupPageState extends State<ProfileSetupPage> {
                     const SizedBox(width: 10),
                     Expanded(
                       child: Text(
-                        birth.isEmpty ? t('تاريخ الميلاد') : '$birth  (${ageValue > 0 ? tt('$ageValue سنة', '$ageValue years') : ''})',
+                        birth.isEmpty ? t('تاريخ الميلاد') : '$birth  (${ageValue > 0 ? tp('{n} سنة', {'n': '$ageValue'}) : ''})',
                         style: TextStyle(fontSize: 13.5, color: birth.isEmpty ? p.dim : p.text),
                       ),
                     ),
@@ -2337,7 +2343,7 @@ class _PeoplePageState extends State<_PeoplePage> {
                 final it = loc[i];
                 return PersonRow(
                   name: it.name,
-                  sub: tt('${it.sub} · ${it.tracks.length} تلاوة', '${it.sub} · ${it.tracks.length} recitations'),
+                  sub: tp('{sub} · {n} تلاوة', {'sub': it.sub, 'n': '${it.tracks.length}'}),
                   onTap: () {
                     Navigator.push(context, MaterialPageRoute(builder: (_) => TrackListPage(title: it.name, sub: it.sub, tracks: it.tracks, unit: t('تلاوة'))));
                   },
@@ -2346,7 +2352,7 @@ class _PeoplePageState extends State<_PeoplePage> {
               final r = list[i - loc.length];
               return PersonRow(
                 name: r.name,
-                sub: r.moshafs.length > 1 ? tt('${r.moshafs.length} مصاحف', '${r.moshafs.length} mushafs') : r.moshafs.first.name,
+                sub: r.moshafs.length > 1 ? tp('{n} مصاحف', {'n': '${r.moshafs.length}'}) : r.moshafs.first.name,
                 onTap: () {
                   Navigator.push(context, MaterialPageRoute(builder: (_) => QariPage(qari: r)));
                 },
@@ -2365,7 +2371,7 @@ class _PeoplePageState extends State<_PeoplePage> {
         final it = list[i];
         return PersonRow(
           name: it.name,
-          sub: tt('${it.sub} · ${it.tracks.length} ابتهال', '${it.sub} · ${it.tracks.length} supplications'),
+          sub: tp('{sub} · {n} ابتهال', {'sub': it.sub, 'n': '${it.tracks.length}'}),
           onTap: () {
             Navigator.push(context, MaterialPageRoute(builder: (_) => TrackListPage(title: it.name, sub: it.sub, tracks: it.tracks)));
           },
@@ -2383,7 +2389,7 @@ class _PeoplePageState extends State<_PeoplePage> {
       itemCount: list.length,
       itemBuilder: (_, i) {
         final it = list[i];
-        final sub = it.sub.isEmpty ? tt('${it.tracks.length} أذان', '${it.tracks.length} adhan') : tt('${it.sub} · ${it.tracks.length} أذان', '${it.sub} · ${it.tracks.length} adhan');
+        final sub = it.sub.isEmpty ? tp('{n} أذان', {'n': '${it.tracks.length}'}) : tp('{sub} · {n} أذان', {'sub': it.sub, 'n': '${it.tracks.length}'});
         return PersonRow(
           name: it.name,
           sub: sub,
@@ -2475,7 +2481,7 @@ class _TrackListPageState extends State<TrackListPage> {
           if (widget.searchable) const SizedBox(height: 8),
           Expanded(
             child: list.isEmpty
-                ? Center(child: Text(tt('لا نتائج', 'No matches'), style: TextStyle(color: p.dim, fontSize: 13)))
+                ? Center(child: Text(t('لا نتائج'), style: TextStyle(color: p.dim, fontSize: 13)))
                 : ListView.builder(
                     padding: const EdgeInsets.fromLTRB(16, 6, 16, 16),
                     itemCount: list.length,
@@ -2602,7 +2608,7 @@ class _QariPageState extends State<QariPage> {
               back: true,
               action: DlButton(
                 id: 'm${m.id}',
-                items: [for (final s in m.surahs) DlItem(m.url(s), tt('سورة ${kSurahs[s - 1]}', 'Surah ${kSurahs[s - 1]}'))],
+                items: [for (final s in m.surahs) DlItem(m.url(s), tp('سورة {name}', {'name': kSurahs[s - 1]}))],
                 title: widget.qari.name,
                 sub: m.name,
                 big: true,
@@ -2648,7 +2654,7 @@ class _QariPageState extends State<QariPage> {
                         final tracks = [
                           for (var k = 0; k < surahs.length; k++)
                             Track(Dl.i.localPath('m${m.id}', k) ?? m.url(surahs[k]),
-                                tt('سورة ${kSurahs[surahs[k] - 1]}', 'Surah ${kSurahs[surahs[k] - 1]}'), widget.qari.name)
+                                tp('سورة {name}', {'name': kSurahs[surahs[k] - 1]}), widget.qari.name)
                         ];
                         audio.playQueue(tracks, i);
                       },
@@ -2665,13 +2671,13 @@ class _QariPageState extends State<QariPage> {
                             child: Text('$n', style: TextStyle(color: p.icon, fontWeight: FontWeight.w700, fontSize: 12)),
                           ),
                           const SizedBox(width: 12),
-                          Expanded(child: Text(tt('سورة ${kSurahs[n - 1]}', 'Surah ${kSurahs[n - 1]}'), style: TextStyle(color: p.text, fontSize: 14))),
+                          Expanded(child: Text(tp('سورة {name}', {'name': kSurahs[n - 1]}), style: TextStyle(color: p.text, fontSize: 14))),
                           DlRowButton(
                             id: 'm${m.id}',
                             index: i,
                             items: [
                               for (final s in m.surahs)
-                                DlItem(m.url(s), tt('سورة ${kSurahs[s - 1]}', 'Surah ${kSurahs[s - 1]}'))
+                                DlItem(m.url(s), tp('سورة {name}', {'name': kSurahs[s - 1]}))
                             ],
                             total: m.surahs.length,
                           ),
@@ -2877,7 +2883,7 @@ Future<void> showDownloadSheet(BuildContext context,
               ListTile(
                 leading: Icon(Icons.play_circle_outline_rounded, color: c.icon),
                 title: Text(t('تشغيل الصوت'), style: TextStyle(color: c.text, fontWeight: FontWeight.w700)),
-                subtitle: Text(tt('بيشتغل من غير نت', 'Plays without a connection'), style: TextStyle(color: c.text2, fontSize: 11)),
+                subtitle: Text(t('بيشتغل من غير نت'), style: TextStyle(color: c.text2, fontSize: 11)),
                 onTap: () {
                   Navigator.pop(ctx);
                   final i = items.isEmpty ? 0 : playFrom.clamp(0, items.length - 1);
@@ -2889,8 +2895,8 @@ Future<void> showDownloadSheet(BuildContext context,
             if (!done)
               ListTile(
                 leading: Icon(Icons.download_rounded, color: c.icon),
-                title: Text(have > 0 ? tt('كمّل التنزيل', 'Finish the download') : t('تنزيل'), style: TextStyle(color: c.text, fontWeight: FontWeight.w700)),
-                subtitle: Text(tt('${items.length} ملف على الجهاز', '${items.length} files on this device'), style: TextStyle(color: c.text2, fontSize: 11)),
+                title: Text(have > 0 ? t('كمّل التنزيل') : t('تنزيل'), style: TextStyle(color: c.text, fontWeight: FontWeight.w700)),
+                subtitle: Text(tp('{n} ملف على الجهاز', {'n': '${items.length}'}), style: TextStyle(color: c.text2, fontSize: 11)),
                 onTap: () {
                   Dl.i.start(id, items);
                   Navigator.pop(ctx);
@@ -3006,11 +3012,11 @@ class _ProfilePageState extends State<ProfilePage> {
               const SizedBox(height: 12),
               Wrap(spacing: 8, runSpacing: 8, children: [
                 if (userCountry.isNotEmpty) Pill(countryLabel(userCountry), gold: true),
-                if (userAge > 0) Pill(tt('$userAge سنة', '$userAge years')),
-                Pill(tt('بلاغات: $reports', 'Reports: $reports')),
+                if (userAge > 0) Pill(tp('{n} سنة', {'n': '$userAge'})),
+                Pill(tp('بلاغات: {n}', {'n': '$reports'})),
               ]),
               const SizedBox(height: 10),
-              Text(tt('تلاوات اتسمعت: $plays', 'Recitations listened: $plays'), style: TextStyle(fontSize: 11, color: p.dim)),
+              Text(tp('تلاوات اتسمعت: {n}', {'n': '$plays'}), style: TextStyle(fontSize: 11, color: p.dim)),
               const SizedBox(height: 18),
               Row(children: [
                 Expanded(child: GoldButton(label: t('تعديل البروفايل'), height: 48, onTap: edit)),
@@ -3048,7 +3054,7 @@ class _ProfilePageState extends State<ProfilePage> {
                   ListTile(
                     leading: Icon(Icons.flag_outlined, color: p.icon),
                     title: Text(t('البلاغات والشكاوى'), style: TextStyle(color: p.text, fontWeight: FontWeight.w700)),
-                    subtitle: Text(tt('$reports بلاغ محفوظ', '$reports saved reports'), style: TextStyle(color: p.text2, fontSize: 11)),
+                    subtitle: Text(tp('{n} بلاغ محفوظ', {'n': '$reports'}), style: TextStyle(color: p.text2, fontSize: 11)),
                     trailing: Icon(Icons.chevron_left_rounded, color: p.text2),
                     onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const ReportsListPage())),
                   ),
@@ -3205,7 +3211,7 @@ class _ProfileEditPageState extends State<ProfileEditPage> {
                   onChanged: (_) => setState(() {}),
                 ),
                 const SizedBox(height: 6),
-                _lockedRow(context, Icons.cake_outlined, t('السن'), userAge > 0 ? tt('$userAge سنة', '$userAge years') : t('غير محدد')),
+                _lockedRow(context, Icons.cake_outlined, t('السن'), userAge > 0 ? tp('{n} سنة', {'n': '$userAge'}) : t('غير محدد')),
                 const SizedBox(height: 10),
                 _lockedRow(context, Icons.wc_rounded, t('النوع'), userGender.isEmpty ? t('غير محدد') : userGender),
                 const SizedBox(height: 10),
@@ -3400,12 +3406,12 @@ class _SettingsPageState extends State<SettingsPage> {
             for (final z in kMuezzinin)
               Padding(
                 padding: const EdgeInsets.only(bottom: 6),
-                child: Text(tt('• ${z.name} — ${z.tracks.length} أذان، ${z.itemUrl}', '• ${z.name} — ${z.tracks.length} adhan, ${z.itemUrl}'), style: TextStyle(fontSize: 11, height: 1.7, color: p.text2)),
+                child: Text(tp('• {name} — {n} أذان، {url}', {'name': z.name, 'n': '${z.tracks.length}', 'url': z.itemUrl}), style: TextStyle(fontSize: 11, height: 1.7, color: p.text2)),
               ),
             for (final m in kMubtahilin)
               Padding(
                 padding: const EdgeInsets.only(bottom: 6),
-                child: Text(tt('• ${m.name} — ${m.tracks.length} ابتهال، ${m.itemUrl}', '• ${m.name} — ${m.tracks.length} supplications, ${m.itemUrl}'), style: TextStyle(fontSize: 11, height: 1.7, color: p.text2)),
+                child: Text(tp('• {name} — {n} ابتهال، {url}', {'name': m.name, 'n': '${m.tracks.length}', 'url': m.itemUrl}), style: TextStyle(fontSize: 11, height: 1.7, color: p.text2)),
               ),
             const SizedBox(height: 10),
             Text(

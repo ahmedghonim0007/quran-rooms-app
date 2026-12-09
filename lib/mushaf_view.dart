@@ -4115,7 +4115,7 @@ class _SurahSheetState extends State<_SurahSheet> {
                     ),
                   ),
                   Text(
-                    '${arDigits(n)} ${t('آية')}',
+                    tp('{n} آية', {'n': arDigits(n)}),
                     style: TextStyle(fontSize: 11, color: c.dim),
                   ),
                 ],
