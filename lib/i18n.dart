@@ -351,6 +351,7 @@ const Map<String, String> kEn = <String, String>{
   'المترجم': 'Translator',
   'الحواشي': 'Footnotes',
   'الناشر': 'Publisher',
+  'القراءة بالعربية من غير ترجمة': 'Reading in Arabic, with no translation',
   'المصدر': 'Source',
   'كأنك معهم': 'As if you were with them',
   'السيرة النبوية': 'The life of the Prophet',

@@ -58,7 +58,8 @@ void main() {
     tester.view.physicalSize = const Size(393 * 3, 852 * 3);
     tester.view.devicePixelRatio = 3;
     addTearDown(tester.view.reset);
-    SharedPreferences.setMockInitialValues(<String, Object>{});
+    SharedPreferences.setMockInitialValues(<String, Object>{Translations.prefsKey: Translations.none});
+    await tester.runAsync(() => Translations.i.loadSaved());
     final key = GlobalKey();
     await tester.pumpWidget(_wrap(key, const TranslationScreen(surah: 2, ayah: 255)));
     await _settle(tester);
@@ -70,7 +71,8 @@ void main() {
     tester.view.physicalSize = const Size(393 * 3, 852 * 3);
     tester.view.devicePixelRatio = 3;
     addTearDown(tester.view.reset);
-    SharedPreferences.setMockInitialValues(<String, Object>{});
+    SharedPreferences.setMockInitialValues(<String, Object>{Translations.prefsKey: Translations.none});
+    await tester.runAsync(() => Translations.i.loadSaved());
     final key = GlobalKey();
     await tester.pumpWidget(_wrap(key, const TranslationScreen(surah: 2, ayah: 255)));
     await _settle(tester);
@@ -86,6 +88,23 @@ void main() {
     await tester.tap(find.byKey(const ValueKey<String>('notes-mark')).first);
     await _settle(tester);
     await _shot(tester, key, '/downloads/translation_notes.png');
+  });
+
+  testWidgets('about the translation in Arabic', (tester) async {
+    tester.view.physicalSize = const Size(393 * 3, 852 * 3);
+    tester.view.devicePixelRatio = 3;
+    addTearDown(tester.view.reset);
+    SharedPreferences.setMockInitialValues(<String, Object>{Translations.prefsKey: Translations.none});
+    await tester.runAsync(() => Translations.i.loadSaved());
+    final key = GlobalKey();
+    await tester.pumpWidget(_wrap(key, const TranslationScreen(surah: 2, ayah: 255)));
+    await _settle(tester);
+    await _settle(tester);
+    // The button is there in Arabic too, and it opens the page that says what
+    // Arabic means and where the translations come from.
+    await tester.tap(find.byIcon(Icons.info_outline_rounded));
+    await _settle(tester);
+    await _shot(tester, key, '/downloads/translation_about_ar.png');
   });
 
   testWidgets('about the translation', (tester) async {

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 import 'data.dart' show kSurahs;
 import 'i18n.dart';
@@ -88,15 +89,17 @@ class _TranslationScreenState extends State<TranslationScreen> {
           title: Text(t('الترجمة'), style: TextStyle(fontSize: 16, color: p.text)),
           iconTheme: IconThemeData(color: p.icon),
           actions: [
-            if (_iso != Translations.none)
-              IconButton(
-                icon: const Icon(Icons.info_outline_rounded, size: 20),
-                tooltip: t('عن الترجمة'),
-                onPressed: () => Navigator.push(
-                  context,
-                  MaterialPageRoute(builder: (_) => AboutTranslationPage(iso: _iso)),
-                ),
+            // The way to the source and its terms is always here, in Arabic
+            // too: the page says what Arabic means and where the translations
+            // come from.
+            IconButton(
+              icon: const Icon(Icons.info_outline_rounded, size: 20),
+              tooltip: t('عن الترجمة'),
+              onPressed: () => Navigator.push(
+                context,
+                MaterialPageRoute(builder: (_) => AboutTranslationPage(iso: _iso)),
               ),
+            ),
           ],
         ),
         body: Column(children: [
@@ -132,7 +135,17 @@ class _TranslationScreenState extends State<TranslationScreen> {
     final codes = <String>[Translations.none, ...Translations.isos];
     return SizedBox(
       height: 46,
-      child: ListView.separated(
+      // A language that runs past the edge fades out instead of losing a
+      // letter to the screen edge.
+      child: ShaderMask(
+        shaderCallback: (r) => const LinearGradient(
+          begin: Alignment.centerLeft,
+          end: Alignment.centerRight,
+          colors: [Color(0x00000000), Color(0xFF000000), Color(0xFF000000)],
+          stops: [0.0, 0.05, 1.0],
+        ).createShader(r),
+        blendMode: BlendMode.dstIn,
+        child: ListView.separated(
         scrollDirection: Axis.horizontal,
         padding: const EdgeInsets.fromLTRB(14, 6, 14, 6),
         itemCount: codes.length,
@@ -158,6 +171,7 @@ class _TranslationScreenState extends State<TranslationScreen> {
             ),
           );
         },
+        ),
       ),
     );
   }
@@ -320,7 +334,9 @@ class AboutTranslationPage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final p = context.p;
-    final ed = Translations.i.edition;
+    // Arabic means no edition, whatever was read before.
+    final ed = iso == Translations.none ? null : Translations.i.edition;
+    final url = (ed?.sourceUrl.isNotEmpty ?? false) ? ed!.sourceUrl : 'https://quranenc.com';
     return Directionality(
       textDirection: TextDirection.rtl,
       child: Scaffold(
@@ -331,51 +347,78 @@ class AboutTranslationPage extends StatelessWidget {
           title: Text(t('عن الترجمة'), style: TextStyle(fontSize: 16, color: p.text)),
           iconTheme: IconThemeData(color: p.icon),
         ),
-        body: ed == null
-            ? const SizedBox.shrink()
-            : ListView(padding: const EdgeInsets.fromLTRB(16, 8, 16, 28), children: [
-                Container(
-                  padding: const EdgeInsets.all(16),
-                  decoration: BoxDecoration(
-                    color: p.surface,
-                    borderRadius: BorderRadius.circular(16),
-                    border: Border.all(color: p.line(.1)),
-                  ),
-                  child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-                    _line(p, t('المترجم'), ed.credit.isEmpty ? ed.translator : ed.credit),
-                    if (ed.publisher.isNotEmpty) ...[
-                      const SizedBox(height: 12),
-                      _line(p, t('الناشر'), ed.publisher),
-                    ],
-                    const SizedBox(height: 12),
-                    _line(p, t('المصدر'), ed.source),
-                    const SizedBox(height: 12),
-                    _line(p, t('اللغة'), Translations.nativeName[iso] ?? ed.language),
-                    const SizedBox(height: 12),
-                    _line(p, t('الإصدار'), '${ed.version} · ${ed.lastUpdate}'),
-                  ]),
+        body: ListView(padding: const EdgeInsets.fromLTRB(16, 8, 16, 28), children: [
+          Container(
+            padding: const EdgeInsets.all(16),
+            decoration: BoxDecoration(
+              color: p.surface,
+              borderRadius: BorderRadius.circular(16),
+              border: Border.all(color: p.line(.1)),
+            ),
+            child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+              if (ed == null) ...[
+                Text(
+                  t('القراءة بالعربية من غير ترجمة'),
+                  style: TextStyle(fontSize: 13.5, height: 1.7, color: p.text),
                 ),
-                const SizedBox(height: 14),
-                // The licence and the address are English whatever the app's
-                // language is, so they read left to right inside this page.
-                Directionality(
-                  textDirection: TextDirection.ltr,
-                  child: Text(
-                    ed.license,
-                    textAlign: TextAlign.left,
-                    style: TextStyle(fontSize: 12, height: 1.8, color: p.text2),
-                  ),
+                const SizedBox(height: 12),
+                _line(
+                  p,
+                  t('اللغة'),
+                  [for (final c in Translations.isos) Translations.nativeName[c] ?? c].join(' · '),
                 ),
-                const SizedBox(height: 14),
-                Directionality(
-                  textDirection: TextDirection.ltr,
-                  child: SelectableText(
-                    ed.sourceUrl,
-                    textAlign: TextAlign.left,
-                    style: TextStyle(fontSize: 12, color: p.icon),
-                  ),
+              ]
+              else ...[
+                _line(p, t('المترجم'), ed.credit.isEmpty ? ed.translator : ed.credit),
+                if (ed.publisher.isNotEmpty) ...[
+                  const SizedBox(height: 12),
+                  _line(p, t('الناشر'), ed.publisher),
+                ],
+                const SizedBox(height: 12),
+                _line(p, t('المصدر'), ed.source),
+                const SizedBox(height: 12),
+                _line(p, t('اللغة'), Translations.nativeName[iso] ?? ed.language),
+                const SizedBox(height: 12),
+                _line(p, t('الإصدار'), '${ed.version} · ${ed.lastUpdate}'),
+              ],
+            ]),
+          ),
+          if (ed != null) ...[
+            const SizedBox(height: 14),
+            // The licence and the address are English whatever the app's
+            // language is, so they read left to right inside this page.
+            Directionality(
+              textDirection: TextDirection.ltr,
+              child: Text(
+                ed.license,
+                textAlign: TextAlign.left,
+                style: TextStyle(fontSize: 12, height: 1.8, color: p.text2),
+              ),
+            ),
+          ],
+          const SizedBox(height: 14),
+          Directionality(
+            textDirection: TextDirection.ltr,
+            child: Align(
+              alignment: Alignment.centerLeft,
+              child: TextButton.icon(
+                onPressed: () async {
+                  final uri = Uri.tryParse(url);
+                  if (uri == null) return;
+                  try {
+                    await launchUrl(uri, mode: LaunchMode.externalApplication);
+                  } catch (_) {}
+                },
+                style: TextButton.styleFrom(
+                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                  foregroundColor: p.icon,
                 ),
-              ]),
+                icon: Icon(Icons.open_in_new_rounded, size: 15, color: p.icon),
+                label: Text(url, style: TextStyle(fontSize: 12, color: p.icon)),
+              ),
+            ),
+          ),
+        ]),
       ),
     );
   }
