@@ -699,6 +699,11 @@ class _PrayerTimesPageState extends State<PrayerTimesPage>
               {'p': permWord, 'c': v('chPre'), 'n': next, 'l': v('last')}),
           style: TextStyle(fontSize: 10.5, height: 1.55, color: p.text2),
         ),
+        const SizedBox(height: 3),
+        Text(
+          tp('الصلاة القادمة: {s}', {'s': v('strip')}),
+          style: TextStyle(fontSize: 10.5, height: 1.55, color: p.text2),
+        ),
         const SizedBox(height: 5),
         Row(children: [
           Expanded(

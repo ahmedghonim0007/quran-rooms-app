@@ -16,7 +16,9 @@ object AdhanNotifier {
     const val CH_ADHAN = "adhan_play"
     const val ID_PRE = 7300
     const val ID_ADHAN = 7301
-    const val CH_NEXT = "next_prayer"
+        // The id carries a version: a channel's settings are fixed the moment it is
+    // created, so a new importance needs a new channel.
+    const val CH_NEXT = "next_prayer_v2"
     const val CH_PRE_QUIET = "adhan_reminder_quiet"
     const val ID_NEXT = 7302
 
@@ -114,6 +116,16 @@ object AdhanNotifier {
         channels(ctx, "تنبيه قبل الأذان", "الأذان")
     }
 
+    /// When the next-prayer card last went out, and how it ended. The card is
+    /// the one thing he asked for by hand, so the screen says when it last
+    /// tried instead of leaving him to guess.
+    private fun stripNote(ctx: Context, text: String) {
+        val at = java.text.SimpleDateFormat("HH:mm", java.util.Locale.US).format(java.util.Date())
+        ctx.getSharedPreferences("adhan_diag", Context.MODE_PRIVATE).edit()
+            .putString("strip_last", "$at $text")
+            .apply()
+    }
+
     fun note(ctx: Context, text: String) {
         ctx.getSharedPreferences("adhan_diag", Context.MODE_PRIVATE).edit()
             .putString("last_post", text)
@@ -194,7 +206,10 @@ object AdhanNotifier {
     fun showNext(ctx: Context, a: AdhanAlarm, dayLook: Boolean) {
         val nm = ctx.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
         if (Build.VERSION.SDK_INT >= 26) {
-            val ch = NotificationChannel(CH_NEXT, "الصلاة القادمة", NotificationManager.IMPORTANCE_LOW).apply {
+            // Default, not low: low lands the card in the phone's silent
+            // section, which is collapsed and unread. Sound and vibration stay
+            // off, so it arrives quietly in the ordinary shade.
+            val ch = NotificationChannel(CH_NEXT, "الصلاة القادمة", NotificationManager.IMPORTANCE_DEFAULT).apply {
                 description = "الصلاة القادمة"
                 setSound(null, null)
                 enableVibration(false)
@@ -234,6 +249,7 @@ object AdhanNotifier {
         try {
             nm.notify(ID_NEXT, n)
             note(ctx, "ok $ID_NEXT strip")
+            stripNote(ctx, "ok")
         } catch (e: Exception) {
             // A RemoteViews the system refuses must never leave him with no
             // strip at all: the same words go out as a plain notification,
@@ -253,8 +269,10 @@ object AdhanNotifier {
             try {
                 nm.notify(ID_NEXT, plain)
                 note(ctx, "ok $ID_NEXT plain")
+                stripNote(ctx, "ok plain")
             } catch (e2: Exception) {
                 note(ctx, "fail $ID_NEXT plain ${e2.javaClass.simpleName}: ${e2.message}")
+                stripNote(ctx, "fail ${e2.javaClass.simpleName}: ${e2.message}")
             }
         }
     }
