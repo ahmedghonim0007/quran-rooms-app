@@ -30,3 +30,12 @@ is the mushaf reading page's own per-ayah sheet and stays as it is until main
 says otherwise.
 
 Ships only after the mushaf update is out and accepted.
+
+## How the choice applies (Ahmed's words, relayed 2026-12-09)
+
+The reciter is chosen outside, once, and applies to every story in the list.
+When the narrator reaches «قال تعالى» in any story, the ayah that follows plays
+in the chosen reciter's voice. Choose المنشاوي and every story recites in
+المنشاوي; choose الدوسري and every story recites in الدوسري. This must hold for
+every story added later, not only Episode 1, so the choice is stored once and
+read by the story player rather than being a per-story setting.
