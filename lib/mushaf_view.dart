@@ -1504,6 +1504,41 @@ class MushafSheet extends StatelessWidget {
   /// on into the opening of the next one at the foot of the column.
   final String? endRef;
 
+  /// How tall the words of [page] are, from the top of the sheet to the last
+  /// line that is actually inked, with the same geometry the reader draws it
+  /// at. A surah that ends in the middle of a page has a foot shorter than the
+  /// screen, and the column can stop there instead of running on into blank.
+  static double contentHeight(
+    int page,
+    double boxWidth,
+    double boxHeight,
+    QuranText quran, {
+    String? endRef,
+  }) {
+    final g = geomFor(page, boxWidth, boxHeight, quran, open: true);
+    if (!g.ready) return boxHeight;
+    final full = MushafLayout.fromLines(
+      page,
+      boxWidth,
+      g.textH,
+      slots: g.slots,
+    );
+    final layout = endRef == null ? full : full.clippedTo(endRef);
+    if (layout.lines.isEmpty) return boxHeight;
+    var lastSlot = 0;
+    for (final l in layout.lines) {
+      if (l.slot > lastSlot) lastSlot = l.slot;
+    }
+    final h = g.padTop +
+        (g.showBand ? g.bandRow : 0.0) +
+        g.labelH +
+        (g.showBasmala ? g.basmalaH : 0.0) +
+        layout.top +
+        (lastSlot + 1) * layout.lineH +
+        g.padBottom;
+    return h.clamp(1.0, boxHeight);
+  }
+
   /// Works out how [page] is set in a box of this size. Used by the build and,
   /// while the reader is idle, to measure the neighbours at the geometry they
   /// will actually be drawn at.
@@ -2351,6 +2386,11 @@ class _MushafTabState extends State<MushafTab> {
   double? _vExtent;
   bool _vNeedJump = false;
 
+  /// How much of the last page of the surah is empty, so the column can stop
+  /// at the last ayah instead of scrolling into that blank.
+  double _vTailSlack = 0;
+  bool _vJumping = false;
+
   /// The first page of the surah the column is showing. The column runs from
   /// here to the page its last ayah is on and stops, the way he asked: down to
   /// the end of the surah and no further.
@@ -2673,17 +2713,34 @@ class _MushafTabState extends State<MushafTab> {
           _vNeedJump = false;
           WidgetsBinding.instance.addPostFrameCallback((_) {
             if (!mounted || !_vctl.hasClients) return;
-            _vctl.jumpTo(
-              ((page - first) * box.maxHeight)
-                  .clamp(0.0, _vctl.position.maxScrollExtent),
+            final double end = math.max(
+              0.0,
+              _vctl.position.maxScrollExtent - _vTailSlack,
             );
+            // The jump is ours, not his: it must not be read back as a page
+            // change, or the column would set its page from where it landed.
+            _vJumping = true;
+            _vctl.jumpTo(((page - first) * box.maxHeight).clamp(0.0, end));
+            WidgetsBinding.instance.addPostFrameCallback((_) => _vJumping = false);
           });
         }
+        // The foot of the surah: the last page is drawn at its full height, as
+        // it must be, and the column simply stops scrolling once the last ayah
+        // reaches the bottom of the screen. Nothing is drawn in a short box.
+        final lastH = MushafSheet.contentHeight(
+          last,
+          box.maxWidth - 12,
+          box.maxHeight,
+          q,
+          endRef: _surahLastRef(last),
+        );
+        final slack = (box.maxHeight - lastH).clamp(0.0, box.maxHeight);
+        _vTailSlack = slack;
         return ListView.builder(
           controller: _vctl,
           // The sideways reader clamps and does not bounce; going down does the
           // same, so the mushaf never stretches under the finger.
-          physics: const ClampingScrollPhysics(),
+          physics: _TailEndPhysics(tail: slack),
           itemExtent: box.maxHeight,
           // The surah only: the column starts on its first page and stops on
           // the page its last ayah is on.
@@ -2712,6 +2769,7 @@ class _MushafTabState extends State<MushafTab> {
 
   /// The page he is looking at, while the pages run down the screen.
   void _onVerticalScroll() {
+    if (_vJumping) return;
     final e = _vExtent;
     if (e == null || e <= 0 || !_vctl.hasClients) return;
     final i = _vFirst + (_vctl.offset / e).round();
@@ -4340,4 +4398,29 @@ class _AyahQariSheetState extends State<_AyahQariSheet> {
       ),
     ),
   );
+}
+
+
+/// Stops the column a little short of its own end: the last page of a surah is
+/// drawn at full height, and only the blank under its last ayah is taken out of
+/// the scroll.
+class _TailEndPhysics extends ClampingScrollPhysics {
+  const _TailEndPhysics({required this.tail, super.parent});
+
+  final double tail;
+
+  @override
+  _TailEndPhysics applyTo(ScrollPhysics? ancestor) =>
+      _TailEndPhysics(tail: tail, parent: buildParent(ancestor));
+
+  @override
+  _TailEndPhysics buildParent(ScrollPhysics? ancestor) =>
+      _TailEndPhysics(tail: tail, parent: ancestor);
+
+  @override
+  double applyBoundaryConditions(ScrollMetrics position, double value) {
+    final double limit = position.maxScrollExtent - tail;
+    if (value > position.pixels && value > limit) return value - limit;
+    return super.applyBoundaryConditions(position, value);
+  }
 }
