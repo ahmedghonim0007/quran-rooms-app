@@ -176,30 +176,41 @@ void main() {
     await _shot(tester, key, '/downloads/c_reciters.png');
   });
 
-  testWidgets('reading screen', (tester) async {
-    await tester.runAsync(() async {
-      await QuranText.load();
-      await MushafLines.ensure();
+  for (final t in const <List<Object>>[
+    ['night', 20, 0, false],
+    ['day', 12, 30, true],
+  ]) {
+    testWidgets('reading screen ${t[0]}', (tester) async {
+      await tester.runAsync(() async {
+        await QuranText.load();
+        await MushafLines.ensure();
+      });
+      await _boot(tester);
+      final light = _lightAt(t[1] as int, t[2] as int);
+      final p = lightedPal(_calm, light);
+      // The bar is shown in the night shot and tucked away in the day one, so
+      // both the floating bar and the bare page can be seen.
+      mushafImmersive.value = t[3] as bool;
+      final key = GlobalKey();
+      await tester.pumpWidget(_wrap(
+        key,
+        Scaffold(
+          backgroundColor: p.bg,
+          extendBody: true,
+          body: SafeArea(bottom: false, child: Theme(data: buildTheme(_calm), child: const MushafTab())),
+          bottomNavigationBar: t[3] as bool
+              ? null
+              : ColoredBox(
+                  color: p.bg,
+                  child: AppNavBar(p: p, tab: 1, onTap: (int i) {}),
+                ),
+        ),
+        light: light,
+      ));
+      await _frames(tester);
+      await _shot(tester, key, '/downloads/c_reading_${t[0]}.png');
     });
-    await _boot(tester);
-    final light = _lightAt(20, 0);
-    final p = lightedPal(_calm, light);
-    final key = GlobalKey();
-    await tester.pumpWidget(_wrap(
-      key,
-      Scaffold(
-        backgroundColor: p.bg,
-        extendBody: true,
-        // The app pins the reading screen to the palette the paper was set on,
-        // so the light never touches the page.
-        body: SafeArea(bottom: false, child: Theme(data: buildTheme(_calm), child: const MushafTab())),
-        bottomNavigationBar: AppNavBar(p: p, tab: 1, onTap: (int i) {}),
-      ),
-      light: light,
-    ));
-    await _frames(tester);
-    await _shot(tester, key, '/downloads/c_reading.png');
-  });
+  }
 
   testWidgets('player near maghrib', (tester) async {
     await _boot(tester);

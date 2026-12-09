@@ -1528,7 +1528,11 @@ class _ShellState extends State<Shell> {
             curve: Curves.easeOutCubic,
             child: IgnorePointer(
               ignoring: hidden,
-              child: Column(mainAxisSize: MainAxisSize.min, children: [
+              // Over the mushaf the bar is solid, so no ayah line ever reads
+              // through the icons; every other tab keeps it clear.
+              child: ColoredBox(
+                color: tab == 1 ? p.bg : Colors.transparent,
+                child: Column(mainAxisSize: MainAxisSize.min, children: [
         const MiniPlayer(),
         AppNavBar(
           p: p,
@@ -1536,6 +1540,7 @@ class _ShellState extends State<Shell> {
           onTap: _select,
         ),
       ]),
+              ),
             ),
           );
         },

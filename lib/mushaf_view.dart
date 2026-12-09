@@ -1516,6 +1516,31 @@ class _PageGeom {
   final bool showBand, showBasmala, ready;
 }
 
+/// The sheet the ayahs are printed on, kept apart from the app's palette: a
+/// theme change must never alter the page he reads every day. The screen around
+/// it still follows the app, so the page reads as paper on a desk.
+const Color kPaper = Color(0xFFF7F0DE);
+const Color kInk = Color(0xFF221C11);
+const Color kInkSoft = Color(0xFF5A4B33);
+const Color kPaperOrn = Color(0xFF9C7C3E);
+const Color kPaperAccent = Color(0xFF7A5C2E);
+
+/// The app's palette, re-inked for the printed page.
+Pal paperPal(Pal p) => Pal(
+      key: p.key,
+      name: p.name,
+      dark: false,
+      bg: kPaper,
+      surface: kPaper,
+      raised: Color.alphaBlend(kPaperOrn.withValues(alpha: .10), kPaper),
+      text: kInk,
+      text2: kInkSoft,
+      dim: kInkSoft,
+      accent: kPaperAccent,
+      onAccent: kPaper,
+      icon: kPaperOrn,
+    );
+
 class MushafSheet extends StatelessWidget {
   /// How many times a page widget has been built. Read by the turn test, so a
   /// page turn can be shown to build nothing once the gesture has ended.
@@ -1696,14 +1721,19 @@ class MushafSheet extends StatelessWidget {
   }
 
   @override
-  Widget build(BuildContext context) => ValueListenableBuilder<int>(
-    valueListenable: MushafLines.tick,
-    builder: (_, __, ___) => _build(context),
-  );
+  Widget build(BuildContext context) => Theme(
+        // Everything inside the page reads its colours from this palette, so a
+        // theme change can never re-ink the sheet.
+        data: Theme.of(context).copyWith(extensions: <ThemeExtension<dynamic>>[paperPal(context.p)]),
+        child: ValueListenableBuilder<int>(
+          valueListenable: MushafLines.tick,
+          builder: (_, __, ___) => _build(context),
+        ),
+      );
 
   Widget _build(BuildContext context) {
     MushafSheet.builds++;
-    final p = context.p;
+    final p = paperPal(context.p);
     final ayahs = quran.page(page);
     final surah = ayahs.isEmpty ? 1 : ayahs.first.surah;
     final starts = ayahs.isNotEmpty && ayahs.first.number == 1;
@@ -1716,7 +1746,12 @@ class MushafSheet extends StatelessWidget {
         ? _Band(name: kSurahsVowelled[surah - 1], height: h)
         : const SizedBox.shrink();
     final basmala = _BasmalaBand(text: quran.basmala);
-    return Padding(
+    // The sheet itself: the print sits on its own paper, never on whatever the
+    // app's background happens to be.
+    // The sheet itself: the print sits on its own paper, never on whatever the
+    // app's background happens to be.
+    return Container(
+      color: kPaper,
       padding: const EdgeInsets.symmetric(horizontal: 6),
       child: Column(
         children: [
