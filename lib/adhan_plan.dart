@@ -132,6 +132,28 @@ String adhanClock(DateTime at) {
   return '${adhanDigits('$h:$m')} ${t(h24 < 12 ? 'ص' : 'م')}';
 }
 
+/// The shade's own words. Every notification is written in Arabic whatever the
+/// app's language is set to: it is his app, and the shade is the one place a
+/// half-translated line would look wrong.
+String arDigits(String s) {
+  const ar = '٠١٢٣٤٥٦٧٨٩';
+  final b = StringBuffer();
+  for (final ch in s.split('')) {
+    final v = int.tryParse(ch);
+    b.write(v == null ? ch : ar[v]);
+  }
+  return b.toString();
+}
+
+String arClock(DateTime at) {
+  final h24 = at.hour;
+  final h = h24 % 12 == 0 ? 12 : h24 % 12;
+  final m = at.minute.toString().padLeft(2, '0');
+  return '${arDigits('$h:$m')} ${h24 < 12 ? 'ص' : 'م'}';
+}
+
+String arMinutes(int n) => '${arDigits('$n')} ${n == 1 ? 'دقيقة' : 'دقائق'}';
+
 /// "٥ دقائق" / "5 minutes".
 String adhanMinutes(int n) => '${adhanDigits('$n')} ${t(n == 1 ? 'دقيقة' : 'دقائق')}';
 
@@ -266,7 +288,7 @@ class AdhanAlarms {
           if (c == null || c.quiet) continue;
           final time = list[i];
           final dayLook = !time.isBefore(list[1]) && time.isBefore(list[4]);
-          final who = t(kPrayerKeys[i]);
+          final who = kPrayerKeys[i];
           if (c.on && time.isAfter(at)) {
             if (i == kSunrise) {
               // Sunrise is a message, not a call: it says the fajr time is over
@@ -274,8 +296,8 @@ class AdhanAlarms {
               alarms.add(_alarm(
                 at: time.millisecondsSinceEpoch,
                 kind: 0,
-                title: t('انتهى وقت الفجر'),
-                body: '$who · ${adhanClock(time)}',
+                title: 'انتهى وقت الفجر',
+                body: '$who · ${arClock(time)}',
                 day: true,
                 path: null,
               ));
@@ -284,8 +306,8 @@ class AdhanAlarms {
               alarms.add(_alarm(
                 at: time.millisecondsSinceEpoch,
                 kind: 1,
-                title: '${t('الأذان الآن')} · $who',
-                body: '${c.muezzin.name} · ${adhanClock(time)}',
+                title: 'الأذان الآن · $who',
+                body: '${c.muezzin.name} · ${arClock(time)}',
                 day: dayLook,
                 path: path,
               ));
@@ -297,8 +319,8 @@ class AdhanAlarms {
               alarms.add(_alarm(
                 at: pre.millisecondsSinceEpoch,
                 kind: 0,
-                title: tp('فاضل {n} على {p}', <String, String>{'n': adhanMinutes(c.lead), 'p': who}),
-                body: '$who · ${adhanClock(time)}',
+                title: 'فاضل ${arMinutes(c.lead)} على $who',
+                body: '$who · ${arClock(time)}',
                 day: !pre.isBefore(list[1]) && pre.isBefore(list[4]),
                 path: null,
               ));
@@ -308,8 +330,8 @@ class AdhanAlarms {
       }
       await ch.invokeMethod<void>('sync', <String, dynamic>{
         'alarms': alarms,
-        'channels': <String, String>{'pre': t('التنبيه قبل الصلاة'), 'adhan': t('الأذان')},
-        'rtl': isRtl,
+        'channels': <String, String>{'pre': 'التنبيه قبل الصلاة', 'adhan': 'الأذان'},
+        'rtl': true,
       });
     } catch (_) {}
     return alarms.length;
