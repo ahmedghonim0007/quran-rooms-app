@@ -20,6 +20,7 @@ import 'mushaf_pages.dart';
 import 'mushaf_quarters.dart';
 import 'quran_text.dart';
 import 'tafsir.dart';
+import 'translation_screen.dart';
 import 'theme.dart';
 
 /// True while the reading page owns the whole screen: the app's nav bar and
@@ -3972,6 +3973,22 @@ class _AyahSheetState extends State<_AyahSheet> {
                   nav.push(MaterialPageRoute(
                     builder: (_) => TafsirScreen(
                       quran: widget.quran,
+                      surah: _s,
+                      ayah: widget.ayah,
+                    ),
+                  ));
+                },
+              ),
+              _divider(c),
+              _menuRow(
+                c,
+                t('الترجمة'),
+                Icons.translate_rounded,
+                () {
+                  final nav = Navigator.of(context);
+                  nav.pop();
+                  nav.push(MaterialPageRoute(
+                    builder: (_) => TranslationScreen(
                       surah: _s,
                       ayah: widget.ayah,
                     ),
