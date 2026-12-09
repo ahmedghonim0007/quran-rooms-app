@@ -1764,6 +1764,7 @@ class MushafSheet extends StatelessWidget {
   }
 
   @override
+  @override
   Widget build(BuildContext context) => Theme(
         // Everything inside the page reads its colours from this palette, so a
         // theme change can never re-ink the sheet.
@@ -2403,12 +2404,26 @@ class _PageIndexState extends State<_PageIndex> {
 
   void _pick(int page) {
     Navigator.of(context).pop();
-    widget.onPick(page);
+    _afterGone(() => widget.onPick(page));
   }
 
   void _land(int page, int surah, int ayah) {
     Navigator.of(context).pop();
-    widget.onLand(page, surah, ayah);
+    _afterGone(() => widget.onLand(page, surah, ayah));
+  }
+
+  /// The drawer is gone when this state is unmounted. The column must not jump
+  /// before that: a drawer dispose and a column jump in the same frame
+  /// deadlock the layout, and the reading screen stops responding.
+  void _afterGone(VoidCallback then, [int tries = 0]) {
+    if (!mounted) {
+      then();
+      return;
+    }
+    if (tries > 120) return;
+    Future<void>.delayed(const Duration(milliseconds: 16), () {
+      _afterGone(then, tries + 1);
+    });
   }
 
   Widget _tabChip(Pal p, int i, String label) {
@@ -2880,16 +2895,6 @@ class _MushafTabState extends State<MushafTab> {
     return res;
   }
 
-  /// The index closes itself and then calls back. The column must not jump in
-  /// the frame the drawer is torn down: a drawer dispose and a column jump in
-  /// one frame deadlocks the layout, and the reading screen stops responding.
-  /// Wait the close out, then jump.
-  void _afterDrawer(VoidCallback then) {
-    Future<void>.delayed(const Duration(milliseconds: 300), () {
-      if (mounted) then();
-    });
-  }
-
   void _goTo(int target) {
     final t = target.clamp(1, kPageCount);
     if (vertical) {
@@ -3122,8 +3127,8 @@ class _MushafTabState extends State<MushafTab> {
         // The index closes itself and then calls these, so they must not pop
         // again: the drawer is a local history entry, and a second pop takes
         // the reading screen with it.
-        onLand: (pg, s, a) => _afterDrawer(() => _landOnQuarter(pg, s, a)),
-        onPick: (t) => _afterDrawer(() => _goTo(t)),
+        onLand: _landOnQuarter,
+        onPick: _goTo,
       ),
       body: Column(
         children: [
