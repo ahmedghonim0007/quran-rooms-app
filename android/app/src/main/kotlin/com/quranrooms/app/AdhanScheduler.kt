@@ -18,7 +18,10 @@ data class AdhanAlarm(
     val day: Boolean,
     val path: String?,
     val rtl: Boolean,
-    val url: String? = null
+    val url: String? = null,
+    /// A second recording, used only when the chosen one cannot be played, so a
+    /// dead link never leaves the prayer in silence.
+    val fallback: String? = null
 ) {
     fun put(intent: Intent) {
         intent.putExtra("at", at)
@@ -29,6 +32,7 @@ data class AdhanAlarm(
         intent.putExtra("path", path ?: "")
         intent.putExtra("rtl", rtl)
         intent.putExtra("url", url ?: "")
+        intent.putExtra("fb", fallback ?: "")
     }
 
     fun toJson(): JSONObject = JSONObject().apply {
@@ -53,7 +57,8 @@ data class AdhanAlarm(
                 day = intent.getBooleanExtra("day", true),
                 path = (intent.getStringExtra("path") ?: "").ifEmpty { null },
                 rtl = intent.getBooleanExtra("rtl", true),
-                url = (intent.getStringExtra("url") ?: "").ifEmpty { null }
+                url = (intent.getStringExtra("url") ?: "").ifEmpty { null },
+                fallback = (intent.getStringExtra("fb") ?: "").ifEmpty { null }
             )
         }
 

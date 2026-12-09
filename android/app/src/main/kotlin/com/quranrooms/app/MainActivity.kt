@@ -141,7 +141,8 @@ class MainActivity : AudioServiceActivity() {
                     day = (m["day"] as? Boolean) ?: true,
                     path = (m["path"] as? String)?.ifEmpty { null },
                     rtl = (m["rtl"] as? Boolean) ?: true,
-                    url = (m["url"] as? String)?.ifEmpty { null }
+                    url = (m["url"] as? String)?.ifEmpty { null },
+                    fallback = (m["fb"] as? String)?.ifEmpty { null }
                 )
             )
         }

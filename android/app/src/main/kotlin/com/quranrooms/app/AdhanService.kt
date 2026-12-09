@@ -126,7 +126,7 @@ class AdhanService : Service() {
         }
         val url = a.url
         if (!url.isNullOrEmpty()) {
-            stream(url)
+            stream(url, a.fallback)
             return START_NOT_STICKY
         }
         finish()
@@ -176,7 +176,7 @@ class AdhanService : Service() {
 
     /// The same player as the alarm, prepared off the main thread because the
     /// voice is fetched over the network instead of read from the phone.
-    private fun stream(url: String) {
+    private fun stream(url: String, fallback: String? = null) {
         release()
         val attrs = AudioAttributes.Builder()
             .setUsage(AudioAttributes.USAGE_ALARM)
@@ -209,7 +209,13 @@ class AdhanService : Service() {
                 }
                 setOnCompletionListener { finish() }
                 setOnErrorListener { _, _, _ ->
-                    finish()
+                    // The chosen address did not play: try the fallback voice
+                    // once, then stop rather than sit there in silence.
+                    if (!fallback.isNullOrEmpty() && fallback != url) {
+                        stream(fallback, null)
+                    } else {
+                        finish()
+                    }
                     true
                 }
                 prepareAsync()

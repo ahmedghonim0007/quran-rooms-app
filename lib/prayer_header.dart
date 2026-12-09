@@ -198,54 +198,86 @@ class _NextPrayerChipState extends State<NextPrayerChip> {
   @override
   Widget build(BuildContext context) {
     final p = context.p;
-    final row = Row(mainAxisSize: MainAxisSize.min, children: [
-      Container(
-        padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
-        decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(10),
-          color: p.tint(.15),
-          border: Border.all(color: p.tint(.34)),
-        ),
-        child: Row(mainAxisSize: MainAxisSize.min, children: [
-          Icon(Icons.schedule_rounded, size: 12, color: p.icon),
-          const SizedBox(width: 4),
-          Text(t('الصلاة القادمة'), style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.w700, color: p.icon)),
-        ]),
-      ),
-      const SizedBox(width: 8),
-      Text(
-        '${t(kPrayerKeys[widget.next.index])} · ${NextPrayerChip.clock(widget.next.time)}',
-        style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w800, color: p.text),
-      ),
-      if (widget.countdown) ...[
-        const SizedBox(width: 8),
-        Text(
-          NextPrayerChip.left(widget.next.time.difference(prayerNow())),
-          style: TextStyle(
-            fontSize: 12.5,
-            fontWeight: FontWeight.w800,
-            color: p.icon,
-            fontFeatures: const [FontFeature.tabularFigures()],
-          ),
-        ),
-      ],
-    ]);
 
+    // Where the screen already carries the countdown in full, the line stays a
+    // small quiet pair: the words, then the prayer and its time.
+    if (!widget.countdown) {
+      final row = Row(mainAxisSize: MainAxisSize.min, children: [
+        Text(
+          t('الصلاة القادمة'),
+          style: TextStyle(fontSize: 10.5, height: 1.2, fontWeight: FontWeight.w700, color: p.text2),
+        ),
+        const SizedBox(width: 7),
+        Text(
+          '${t(kPrayerKeys[widget.next.index])} · ${NextPrayerChip.clock(widget.next.time)}',
+          style: TextStyle(fontSize: 12.5, height: 1.2, fontWeight: FontWeight.w800, color: p.text),
+        ),
+      ]);
+      return Align(
+        alignment: widget.align,
+        child: widget.onArt
+            ? Container(
+                padding: const EdgeInsets.fromLTRB(10, 5, 12, 5),
+                decoration: BoxDecoration(
+                  borderRadius: BorderRadius.circular(15),
+                  color: Colors.black.withValues(alpha: .42),
+                  border: Border.all(color: Colors.white.withValues(alpha: .10)),
+                ),
+                child: row,
+              )
+            : row,
+      );
+    }
+
+    // The countdown line: the words on the right, small and quiet; the digits in
+    // the middle, the thing he looks at; the prayer's own time on the far side.
+    // No container, no pill.
     return Align(
       alignment: widget.align,
-      child: widget.onArt
-          ? Container(
-              // A dark bar under the line, so it sits on the header's base and
-              // not on the lit arches: the art never shows through.
-              padding: const EdgeInsets.fromLTRB(7, 5, 10, 5),
-              decoration: BoxDecoration(
-                borderRadius: BorderRadius.circular(15),
-                color: Colors.black.withValues(alpha: .42),
-                border: Border.all(color: Colors.white.withValues(alpha: .10)),
+      child: SizedBox(
+        height: 64,
+        child: Stack(
+          alignment: Alignment.center,
+          children: [
+            Align(
+              alignment: Alignment.centerRight,
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    t('الصلاة القادمة'),
+                    style: TextStyle(fontSize: 11, height: 1.2, fontWeight: FontWeight.w600, color: p.text2),
+                  ),
+                  const SizedBox(height: 3),
+                  Text(
+                    t(kPrayerKeys[widget.next.index]),
+                    style: TextStyle(fontSize: 14.5, height: 1.2, fontWeight: FontWeight.w800, color: p.text),
+                  ),
+                ],
               ),
-              child: row,
-            )
-          : row,
+            ),
+            Align(
+              alignment: Alignment.centerLeft,
+              child: Text(
+                NextPrayerChip.clock(widget.next.time),
+                style: TextStyle(fontSize: 12.5, height: 1.2, fontWeight: FontWeight.w600, color: p.text2),
+              ),
+            ),
+            Text(
+              NextPrayerChip.left(widget.next.time.difference(prayerNow())),
+              style: TextStyle(
+                fontSize: 29,
+                height: 1.1,
+                fontWeight: FontWeight.w800,
+                letterSpacing: .5,
+                color: p.text,
+                fontFeatures: const [FontFeature.tabularFigures()],
+              ),
+            ),
+          ],
+        ),
+      ),
     );
   }
 }

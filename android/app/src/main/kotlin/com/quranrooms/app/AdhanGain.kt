@@ -6,6 +6,9 @@ package com.quranrooms.app
 /// exactly the headroom it has, never past it.
 object AdhanGain {
     private val table = mapOf(
+        // -13.4 LUFS, true peak -1.8 dBFS: reaching the shared level needs +140,
+        // but the peaks leave only 0.3 dB of headroom, so it is held to +30.
+        "https://archive.org/download/y-2meta.app-....-320-kbps/Y2meta.app%20-%20%D8%A7%D9%84%D8%A7%D8%B0%D8%A7%D9%86%20%D8%A7%D9%84%D8%B0%D9%8A%20%D8%A8%D8%AD%D8%AB%20%D8%B9%D9%86%D9%87%20%D8%A7%D9%84%D8%AC%D9%85%D9%8A%D8%B9%20%D9%83%D8%A7%D9%85%D9%84%20%D8%A8%D8%B5%D9%88%D8%AA%20%D8%A7%D9%84%D9%85%D8%A4%D8%B0%D9%86%20%D9%85%D8%AD%D9%85%D8%AF%20%D8%AC%D8%A7%D8%B2%D9%8A%20%D8%B9%D8%A8%D8%AF%D8%A7%D9%84%D9%84%D9%87%20....%E2%9D%A4%EF%B8%8F%F0%9F%A4%8D%20%28320%20kbps%29.mp3" to 30,
         "https://github.com/ahmedghonim0007/quran-rooms-app/releases/download/audio-ibtihal/adhan-naqshabandi-clean.mp3" to 180,
         "https://archive.org/download/www.arabp-2p.net_20240615_1050/%D8%A7%D9%84%D9%85%D9%83%D8%AA%D8%A8%D8%A9%20%D8%A7%D9%84%D8%B4%D8%A7%D9%85%D9%84%D8%A9%20%20%D9%84%D8%A7%D8%A8%D8%AA%D9%87%D8%A7%D9%84%D8%A7%D8%AA%20%D8%A7%D9%84%D8%B4%D9%8A%D8%AE%20%D9%86%D8%B5%D8%B1%20%D8%A7%D9%84%D8%AF%D9%8A%D9%86%20%D8%B7%D9%88%D8%A8%D8%A7%D8%B1%20%D8%B1%D8%AD%D9%85%D9%87%20%D8%A7%D9%84%D9%84%D9%87/%D8%A7%D9%84%D8%A7%D8%A8%D8%AA%D9%87%D8%A7%D9%84%D8%A7%D8%AA%20%D8%A7%D9%84%D8%AE%D8%A7%D8%B1%D8%AC%D9%8A%D8%A9/%D8%A7%D8%A8%D8%AA%D9%87%D8%A7%D9%84%20%D9%88%D8%A3%D8%B0%D8%A7%D9%86%20%D8%A7%D9%84%D9%81%D8%AC%D8%B1%20%D8%B9%D8%A7%D9%85%201968%D9%85.mp3" to 160,
         "https://archive.org/download/Mustafa_Azan/01-Azan_Royalpalace_1948.mp3" to -560,

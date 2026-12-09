@@ -7,6 +7,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:quran_rooms/i18n.dart' as i18n;
 import 'package:quran_rooms/main.dart' as app;
+import 'package:quran_rooms/prayer.dart';
 import 'package:quran_rooms/prayer_screen.dart';
 import 'package:quran_rooms/theme.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -84,7 +85,7 @@ void main() {
     app.prefs = await SharedPreferences.getInstance();
     i18n.gLang = 'ar';
     prayerAskOnOpen = false;
-    prayerClock = () => DateTime(2026, 12, 9, 15, 20);
+    prayerClockHook = () => DateTime(2026, 12, 9, 15, 20);
     tester.view.physicalSize = const Size(1620, 3510);
     tester.view.devicePixelRatio = 3;
 
@@ -98,7 +99,7 @@ void main() {
     await _frames(tester);
     await _frames(tester);
     await _shot(tester, key, '/downloads/adhan_sheet.png');
-    prayerClock = null;
+    prayerClockHook = null;
   });
 
   testWidgets('the same six rows in a light theme', (tester) async {
@@ -110,7 +111,7 @@ void main() {
     app.prefs = await SharedPreferences.getInstance();
     i18n.gLang = 'ar';
     prayerAskOnOpen = false;
-    prayerClock = () => DateTime(2026, 12, 9, 15, 20);
+    prayerClockHook = () => DateTime(2026, 12, 9, 15, 20);
     tester.view.physicalSize = const Size(1620, 3510);
     tester.view.devicePixelRatio = 3;
 
@@ -120,6 +121,6 @@ void main() {
     await _frames(tester);
     await _precache(tester, 'bronze');
     await _shot(tester, key, '/downloads/adhan_rows_light.png');
-    prayerClock = null;
+    prayerClockHook = null;
   });
 }

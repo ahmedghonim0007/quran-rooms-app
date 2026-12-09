@@ -99,10 +99,12 @@ class AdhanChoice {
       return c;
     }
     var mu = (m['mu'] as num?)?.toInt() ?? 0;
-    if (migrate && mu > _kRemovedTobar) {
+    if (migrate) {
       // Plans saved before the 1968 طوبار row was removed carry an index into
       // the older, longer list, so everything after that row moved down by one.
-      mu -= 1;
+      if (mu > _kRemovedTobar) mu -= 1;
+      // And everything from محمد جازي onward moved up by one when he returned.
+      if (mu >= _kAddedJazi) mu += 1;
     }
     c.mu = mu < 0 || mu >= kMuezzinin.length ? 0 : mu;
     final ti = (m['ti'] as num?)?.toInt() ?? 0;
@@ -117,6 +119,10 @@ class AdhanChoice {
 /// Where the removed "أذان الفجر ١٩٦٨" طوبار row used to sit, so a plan saved
 /// before it was dropped can still be read.
 const int _kRemovedTobar = 1;
+
+/// Where محمد جازي sits in the list now. A plan saved before he came back is
+/// read past him as well as past the removed طوبار row.
+const int _kAddedJazi = 20;
 
 class AdhanPlan {
   AdhanPlan();
@@ -271,8 +277,18 @@ Map<String, dynamic> _alarm({
   required bool day,
   String? path,
   String? url,
+  String? fallback,
 }) =>
-    <String, dynamic>{'at': at, 'kind': kind, 'title': title, 'body': body, 'day': day, 'path': path, 'url': url};
+    <String, dynamic>{
+      'at': at,
+      'kind': kind,
+      'title': title,
+      'body': body,
+      'day': day,
+      'path': path,
+      'url': url,
+      'fb': fallback,
+    };
 
 /// The bridge to the alarm, notification and playback code on the phone.
 class AdhanAlarms {
@@ -381,6 +397,9 @@ class AdhanAlarms {
                 // recording's address, so an alarm whose copy never arrived
                 // still has a voice instead of firing in silence.
                 url: c.track.url,
+                // If that address ever goes dead, the phone plays the first
+                // recording in the catalogue instead of nothing at all.
+                fallback: kMuezzinin.first.tracks.first.url,
               ));
             }
           }
