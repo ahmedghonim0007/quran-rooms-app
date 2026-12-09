@@ -57,19 +57,6 @@ Widget _card({required bool day, required bool playing, required String title, r
         const SizedBox(width: 10),
         Text(count, style: TextStyle(fontSize: 18, fontWeight: FontWeight.w500, color: day ? _dayTitle : _nightTitle)),
       ],
-      if (playing) ...[
-        const SizedBox(width: 10),
-        Container(
-          width: 34,
-          height: 34,
-          decoration: BoxDecoration(
-            shape: BoxShape.circle,
-            color: Colors.white.withValues(alpha: .15),
-            border: Border.all(color: Colors.white.withValues(alpha: .25)),
-          ),
-          child: Icon(Icons.stop_rounded, size: 18, color: ink),
-        ),
-      ],
     ]),
   );
 }

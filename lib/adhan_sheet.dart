@@ -289,10 +289,7 @@ class _AdhanSheetState extends State<AdhanSheet> {
       padding: const EdgeInsets.only(bottom: 8),
       child: Column(children: [
         InkWell(
-          onTap: () => setState(() {
-            c.mu = i;
-            c.ti = 0;
-          }),
+          onTap: () => setState(() => c.pick(i, 0)),
           borderRadius: BorderRadius.circular(16),
           child: Container(
             padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
@@ -351,7 +348,7 @@ class _AdhanSheetState extends State<AdhanSheet> {
             child: Wrap(spacing: 6, runSpacing: 6, children: [
               for (var t2 = 0; t2 < m.tracks.length; t2++)
                 InkWell(
-                  onTap: () => setState(() => c.ti = t2),
+                  onTap: () => setState(() => c.pick(c.mu, t2)),
                   borderRadius: BorderRadius.circular(12),
                   child: Container(
                     padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),

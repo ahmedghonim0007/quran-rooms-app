@@ -52,6 +52,7 @@ object AdhanNotifier {
         return PendingIntent.getActivity(ctx, 91, i, flags)
     }
 
+    /// What a swipe on the card sends: the same stop the button used to send.
     private fun stop(ctx: Context): PendingIntent {
         val i = Intent(ctx, AdhanService::class.java).setAction(AdhanService.ACTION_STOP)
         var flags = PendingIntent.FLAG_UPDATE_CURRENT
@@ -93,6 +94,8 @@ object AdhanNotifier {
             .setPriority(NotificationCompat.PRIORITY_HIGH)
             .setAutoCancel(!withStop)
             .setShowWhen(false)
+            // Swiping the card away stops the voice.
+            .setDeleteIntent(stop(ctx))
         open(ctx)?.let { b.setContentIntent(it) }
         return b
     }
@@ -102,10 +105,17 @@ object AdhanNotifier {
         nm.notify(ID_PRE, builder(ctx, a, CH_PRE, false).build())
     }
 
-    /// The adhan's own notification: it stays while the voice plays and carries
-    /// the button that stops it.
+    /// The adhan's own notification: it stays while the voice plays, and
+    /// swiping it away is how he stops it. No button, because Android 13 and up
+    /// let a foreground service's notification be swiped away. Below 13 it
+    /// cannot be swiped at all, so those phones keep the button rather than
+    /// losing every way to stop the voice.
     fun showAdhan(ctx: Context, a: AdhanAlarm): android.app.Notification {
-        val n = builder(ctx, a, CH_ADHAN, true).setOngoing(true).build()
+        val old = android.os.Build.VERSION.SDK_INT < 33
+        val n = builder(ctx, a, CH_ADHAN, old)
+            .setOngoing(old)
+            .setAutoCancel(!old)
+            .build()
         val nm = ctx.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
         nm.notify(ID_ADHAN, n)
         return n

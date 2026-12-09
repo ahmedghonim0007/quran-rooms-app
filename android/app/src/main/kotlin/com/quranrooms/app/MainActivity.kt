@@ -1,6 +1,7 @@
 package com.quranrooms.app
 
 import android.Manifest
+import android.media.AudioManager
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.net.Uri
@@ -19,6 +20,28 @@ import io.flutter.plugin.common.MethodChannel
 /// permission, and opens the screen where the phone allows exact alarms.
 class MainActivity : AudioServiceActivity() {
     private var waiting: MethodChannel.Result? = null
+
+    /// While the adhan or its rehearsal is playing, the hardware volume keys
+    /// move the alarm stream, which is the stream the voice is on. The rest of
+    /// the time they are left alone, so the rooms keep their own volume.
+    private fun keysAlarm(on: Boolean) {
+        runOnUiThread {
+            volumeControlStream =
+                if (on) AudioManager.STREAM_ALARM else AudioManager.USE_DEFAULT_STREAM_TYPE
+        }
+    }
+
+    override fun onResume() {
+        super.onResume()
+        AdhanService.keysFollow = { on -> keysAlarm(on) }
+        if (AdhanService.playing) keysAlarm(true)
+    }
+
+    override fun onPause() {
+        AdhanService.keysFollow = null
+        keysAlarm(false)
+        super.onPause()
+    }
 
     override fun configureFlutterEngine(engine: FlutterEngine) {
         super.configureFlutterEngine(engine)

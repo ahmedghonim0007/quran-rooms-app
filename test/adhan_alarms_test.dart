@@ -38,7 +38,7 @@ void main() {
     AdhanAudio.rootOverride = Directory.systemTemp.createTempSync('adhan').path;
     final place = PrayerPlace(label: 'القاهرة، مصر', lat: 30.0626, lon: 31.2497, tzName: 'Africa/Cairo', auto: false, country: 'EG');
     final plan = AdhanPlan();
-    plan.by[4] = AdhanChoice(on: true, mu: 16, ti: 0, lead: 10); // المغرب
+    plan.by[4] = AdhanChoice(on: true, mu: 15, ti: 0, lead: 10); // المغرب: محمد رفعت
     plan.by[0] = AdhanChoice(on: true, mu: 0, ti: 0, lead: 0); // الفجر
     plan.by[1] = AdhanChoice(on: true, mu: 0, ti: 0, lead: 15); // الشروق: a message only
 

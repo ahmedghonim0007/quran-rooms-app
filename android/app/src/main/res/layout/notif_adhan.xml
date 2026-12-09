@@ -54,4 +54,6 @@
         android:contentDescription="@null"
         android:background="@drawable/nbg_stop"
         android:src="@drawable/ic_stop_night" />
+
+
 </LinearLayout>

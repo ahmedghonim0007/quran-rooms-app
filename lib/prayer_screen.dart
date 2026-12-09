@@ -20,6 +20,7 @@ import 'i18n.dart';
 import 'main.dart';
 import 'prayer.dart';
 import 'lighting.dart';
+import 'prayer_header.dart';
 import 'prayer_styles.dart';
 import 'theme.dart';
 
@@ -70,27 +71,6 @@ class _PrayerTimesPageState extends State<PrayerTimesPage> with TickerProviderSt
   late final AnimationController _anim =
       AnimationController(vsync: this, duration: const Duration(seconds: 18))..repeat();
 
-  /// The clouds and the birds: one slow loop of two minutes.
-  late final AnimationController _drift =
-      AnimationController(vsync: this, duration: const Duration(seconds: 120))..repeat();
-  bool _still = false;
-
-  /// Reduce-motion: the sky is drawn once and nothing moves.
-  @override
-  void didChangeDependencies() {
-    super.didChangeDependencies();
-    final still = MediaQuery.maybeDisableAnimationsOf(context) ?? false;
-    if (still == _still) return;
-    _still = still;
-    if (still) {
-      _anim.stop();
-      _drift.stop();
-    } else {
-      _anim.repeat();
-      _drift.repeat();
-    }
-  }
-
   final PrayerSettings s = PrayerSettings();
   PrayerDay? today;
   PrayerDay? tomorrow;
@@ -121,7 +101,6 @@ class _PrayerTimesPageState extends State<PrayerTimesPage> with TickerProviderSt
   void dispose() {
     _tick?.cancel();
     _anim.dispose();
-    _drift.dispose();
     super.dispose();
   }
 
@@ -360,39 +339,24 @@ class _PrayerTimesPageState extends State<PrayerTimesPage> with TickerProviderSt
   }
 
   Widget _scene(Pal p, NextTime? nx) {
-    return ClipRRect(
-      borderRadius: BorderRadius.circular(28),
-      child: SizedBox(
-        height: 190,
-        child: Stack(children: [
-          Positioned.fill(
-            child: AnimatedBuilder(
-              animation: Listenable.merge(<Listenable>[_anim, _drift]),
-              builder: (_, _) => PrayerScene(
-                style: widget.style,
-                pal: p,
-                light: _light,
-                t: _still ? .25 : _anim.value,
-                drift: _still ? 0 : _drift.value,
+    return PrayerHeader(
+      style: widget.style,
+      overlay: nx == null
+          ? null
+          : Padding(
+              padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
+              child: Align(
+                alignment: Alignment.bottomCenter,
+                child: Row(children: [
+                  Pill(t('الصلاة القادمة'), gold: true, icon: Icons.schedule_rounded),
+                  const SizedBox(width: 8),
+                  Text(
+                    '${t(kPrayerKeys[nx.index])} · ${_clock(nx.time)}',
+                    style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w800, color: p.text),
+                  ),
+                ]),
               ),
             ),
-          ),
-          if (nx != null)
-            Positioned(
-              left: 16,
-              right: 16,
-              bottom: 12,
-              child: Row(children: [
-                Pill(t('الصلاة القادمة'), gold: true, icon: Icons.schedule_rounded),
-                const SizedBox(width: 8),
-                Text(
-                  '${t(kPrayerKeys[nx.index])} · ${_clock(nx.time)}',
-                  style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w800, color: p.text),
-                ),
-              ]),
-            ),
-        ]),
-      ),
     );
   }
 

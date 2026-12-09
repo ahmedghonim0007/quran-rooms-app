@@ -45,6 +45,18 @@ class AdhanChoice {
   int mu;
   int ti;
 
+  /// The recording this choice actually names. Saved with the indices so a
+  /// later change to the catalogue can find it again instead of landing on
+  /// whichever muezzin happens to sit at the old index.
+  String? url;
+
+  /// Points the choice at one muezzin and one of his recordings.
+  void pick(int m, int t) {
+    mu = m;
+    ti = t;
+    url = track.url;
+  }
+
   /// Minutes before the prayer to warn. Zero means no warning.
   int lead;
 
@@ -57,23 +69,55 @@ class AdhanChoice {
 
   bool get quiet => !on && lead == 0;
 
-  AdhanChoice copy() => AdhanChoice(on: on, mu: mu, ti: ti, lead: lead);
+  AdhanChoice copy() => AdhanChoice(on: on, mu: mu, ti: ti, lead: lead)..url = url;
 
-  Map<String, dynamic> toJson() => <String, dynamic>{'on': on, 'mu': mu, 'ti': ti, 'lead': lead};
+  Map<String, dynamic> toJson() => <String, dynamic>{'on': on, 'mu': mu, 'ti': ti, 'lead': lead, 'u': url ?? track.url};
 
-  static AdhanChoice fromJson(Map<String, dynamic> m) {
+  static AdhanChoice fromJson(Map<String, dynamic> m, {bool migrate = false}) {
     final c = AdhanChoice();
     c.on = m['on'] == true;
-    final mu = (m['mu'] as num?)?.toInt() ?? 0;
+    final saved = m['u'] as String?;
+    if (saved != null && saved.isNotEmpty) {
+      for (var i = 0; i < kMuezzinin.length; i++) {
+        final list = kMuezzinin[i].tracks;
+        for (var t = 0; t < list.length; t++) {
+          if (list[t].url == saved) {
+            c.mu = i;
+            c.ti = t;
+            c.url = saved;
+            c.lead = (m['lead'] as num?)?.toInt() ?? 0;
+            return c;
+          }
+        }
+      }
+      // The recording is gone: fall back to a valid row rather than to a name
+      // that no longer means the same thing.
+      c.mu = 0;
+      c.ti = 0;
+      c.url = c.track.url;
+      c.lead = ((m['lead'] as num?)?.toInt() ?? 0).clamp(0, 180);
+      return c;
+    }
+    var mu = (m['mu'] as num?)?.toInt() ?? 0;
+    if (migrate && mu > _kRemovedTobar) {
+      // Plans saved before the 1968 طوبار row was removed carry an index into
+      // the older, longer list, so everything after that row moved down by one.
+      mu -= 1;
+    }
     c.mu = mu < 0 || mu >= kMuezzinin.length ? 0 : mu;
     final ti = (m['ti'] as num?)?.toInt() ?? 0;
     c.ti = ti < 0 || ti >= kMuezzinin[c.mu].tracks.length ? 0 : ti;
     c.lead = ((m['lead'] as num?)?.toInt() ?? 0).clamp(0, 180);
+    c.url = c.track.url;
     return c;
   }
 }
 
 /// The five prayers' choices, saved as one map.
+/// Where the removed "أذان الفجر ١٩٦٨" طوبار row used to sit, so a plan saved
+/// before it was dropped can still be read.
+const int _kRemovedTobar = 1;
+
 class AdhanPlan {
   AdhanPlan();
 
@@ -97,7 +141,9 @@ class AdhanPlan {
       for (final e in m.entries) {
         final i = int.tryParse(e.key);
         if (i == null || !plan.by.containsKey(i)) continue;
-        if (e.value is Map) plan.by[i] = AdhanChoice.fromJson(Map<String, dynamic>.from(e.value as Map));
+        if (e.value is Map) {
+          plan.by[i] = AdhanChoice.fromJson(Map<String, dynamic>.from(e.value as Map), migrate: !m.containsKey('cat'));
+        }
       }
     } catch (_) {}
     return plan;
@@ -107,7 +153,10 @@ class AdhanPlan {
     final prefs = await SharedPreferences.getInstance();
     await prefs.setString(
       key,
-      jsonEncode(<String, dynamic>{for (final e in by.entries) '${e.key}': e.value.toJson()}),
+      jsonEncode(<String, dynamic>{
+        'cat': kMuezzinin.length,
+        for (final e in by.entries) '${e.key}': e.value.toJson(),
+      }),
     );
   }
 }

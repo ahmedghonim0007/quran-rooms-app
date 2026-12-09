@@ -20,6 +20,16 @@ class AdhanService : Service() {
         const val ACTION_STOP = "com.quranrooms.app.ADHAN_STOP"
         const val ACTION_PREVIEW = "com.quranrooms.app.ADHAN_PREVIEW"
 
+        /// True while a voice is actually coming out of the phone, so a screen
+        /// that opens mid-adhan can point the volume keys at the right stream.
+        @Volatile var playing = false
+
+        /// The open screen, when there is one. The player runs in this service
+        /// and a service cannot tell Android which stream the hardware volume
+        /// keys should move, so the screen does it on our behalf for as long as
+        /// the voice lasts.
+        @Volatile var keysFollow: ((Boolean) -> Unit)? = null
+
         fun start(ctx: Context, a: AdhanAlarm) {
             val i = Intent(ctx, AdhanService::class.java).setAction(ACTION_START)
             a.put(i)
@@ -157,6 +167,7 @@ class AdhanService : Service() {
                 prepare()
                 boost(key, this)
                 start()
+                started()
             }
         } catch (e: Exception) {
             finish()
@@ -194,6 +205,7 @@ class AdhanService : Service() {
                 setOnPreparedListener { p ->
                     boost(url, p)
                     p.start()
+                    started()
                 }
                 setOnCompletionListener { finish() }
                 setOnErrorListener { _, _, _ ->
@@ -205,6 +217,12 @@ class AdhanService : Service() {
         } catch (e: Exception) {
             finish()
         }
+    }
+
+    /// The voice is out: from here the keys move the alarm stream.
+    private fun started() {
+        playing = true
+        keysFollow?.invoke(true)
     }
 
     /// Levels this recording to the shared loudness with the gain measured for
@@ -223,6 +241,8 @@ class AdhanService : Service() {
     }
 
     private fun release() {
+        playing = false
+        keysFollow?.invoke(false)
         try {
             enhancer?.release()
         } catch (e: Exception) {

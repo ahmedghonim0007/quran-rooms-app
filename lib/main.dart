@@ -18,6 +18,7 @@ import 'api.dart';
 import 'countries.dart';
 import 'i18n.dart';
 import 'lighting.dart';
+import 'prayer_header.dart';
 import 'langs.dart';
 import 'data.dart';
 import 'adhan_plan.dart';
@@ -1732,8 +1733,15 @@ class _HomePageState extends State<HomePage> {
         onRefresh: _boot,
         color: p.accent,
         child: ListView(padding: const EdgeInsets.only(bottom: 20), children: [
+          // The same header as the prayer-times screen, from the same
+          // component: the masjid art, the slow clouds, the birds, the day sun
+          // and the night moon, all following the real clock.
+          const Padding(
+            padding: EdgeInsets.fromLTRB(16, 14, 16, 0),
+            child: PrayerHeader(height: 190),
+          ),
           Padding(
-            padding: const EdgeInsets.fromLTRB(20, 22, 16, 4),
+            padding: const EdgeInsets.fromLTRB(20, 18, 16, 4),
             child: Row(children: [
               Container(
                 width: 46,
