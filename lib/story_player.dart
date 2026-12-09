@@ -5,7 +5,7 @@ import 'package:flutter/material.dart';
 
 import 'data.dart' show Track, kSurahsVowelled;
 import 'i18n.dart';
-import 'main.dart' show app;
+import 'main.dart' as app;
 import 'quran_text.dart';
 import 'stories.dart';
 import 'theme.dart';

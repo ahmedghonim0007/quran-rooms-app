@@ -115,6 +115,9 @@ class _PrayerTimesPageState extends State<PrayerTimesPage> with TickerProviderSt
     });
     if (s.place != null) {
       _compute();
+      // A reader who has never chosen anything gets the five prayers on, which
+      // is what he asked for; anyone who has chosen keeps his own choices.
+      if (adhan.defaultsOnIfUntouched()) await adhan.save();
       _afterPlace();
     } else {
       // First open: ask the system for the location straight away. The chooser

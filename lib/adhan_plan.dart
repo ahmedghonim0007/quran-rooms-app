@@ -129,6 +129,11 @@ class AdhanPlan {
 
   static const String key = 'adhan_v1';
 
+  /// False once a saved plan has been read, which is how the app tells a reader
+  /// who has never chosen anything from one who has chosen and then switched
+  /// things off. The default only ever touches the first kind.
+  bool fresh = true;
+
   final Map<int, AdhanChoice> by = <int, AdhanChoice>{
     for (final i in kAdhanPrayers) i: AdhanChoice(),
   };
@@ -143,6 +148,7 @@ class AdhanPlan {
       final prefs = await SharedPreferences.getInstance();
       final raw = prefs.getString(key);
       if (raw == null || raw.isEmpty) return plan;
+      plan.fresh = false;
       final m = jsonDecode(raw) as Map<String, dynamic>;
       for (final e in m.entries) {
         final i = int.tryParse(e.key);
@@ -153,6 +159,20 @@ class AdhanPlan {
       }
     } catch (_) {}
     return plan;
+  }
+
+  /// The five prayers on, for a reader who has never chosen anything: he asked
+  /// for the adhan to play at the prayer, so the first build he opens must not
+  /// arrive with all five silently switched off. A reader who has chosen, even
+  /// if he chose everything off, is left exactly as he left it.
+  bool defaultsOnIfUntouched() {
+    if (!fresh) return false;
+    for (final i in kAdhanPrayers) {
+      if (i == kSunrise) continue;
+      by[i]?.on = true;
+    }
+    fresh = false;
+    return true;
   }
 
   Future<void> save() async {
