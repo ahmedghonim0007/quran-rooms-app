@@ -2866,7 +2866,7 @@ class _TrackListPageState extends State<TrackListPage> {
     final p = context.p;
     final list = q.isEmpty ? widget.tracks : widget.tracks.where((x) => _norm('${x.title} ${x.alias ?? ''}').contains(_norm(q))).toList();
     return Scaffold(
-      bottomNavigationBar: const SafeArea(child: MiniPlayer()),
+      bottomNavigationBar: _open == null ? const SafeArea(child: MiniPlayer()) : null,
       body: Backdrop(
         child: Column(children: [
           TopBar(
@@ -2929,7 +2929,7 @@ class _TrackListPageState extends State<TrackListPage> {
     return TrackRow(
       title: tr.title,
       open: open,
-      number: '${i + 1}',
+      number: digitsOf('${i + 1}'),
       onButton: () {
         if (open) {
           _close();
@@ -3129,7 +3129,9 @@ class _QariPageState extends State<QariPage> {
     final p = context.p;
     final surahs = m.surahs;
     return Scaffold(
-      bottomNavigationBar: const SafeArea(child: MiniPlayer()),
+      // While a row is open its own bar carries the controls, so the player at
+      // the bottom steps aside instead of showing a second set.
+      bottomNavigationBar: _open == null ? const SafeArea(child: MiniPlayer()) : null,
       body: Backdrop(
         child: SafeArea(
           child: Column(children: [
@@ -3185,7 +3187,7 @@ class _QariPageState extends State<QariPage> {
                   return TrackRow(
                     title: tp('سورة {name}', {'name': kSurahs[n - 1]}),
                     open: open,
-                    number: '$n',
+                    number: digitsOf('$n'),
                     onButton: () {
                       if (open) {
                         audio.stop();

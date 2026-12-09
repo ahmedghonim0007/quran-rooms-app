@@ -4,6 +4,7 @@ import 'dart:ui' as ui;
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter_test/flutter_test.dart' show TestDefaultBinaryMessengerBinding;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:quran_rooms/adhan_bar.dart';
 import 'package:quran_rooms/api.dart';
@@ -53,6 +54,12 @@ void main() {
       await l.load();
     }
     SharedPreferences.setMockInitialValues(<String, Object>{});
+    // There is no audio service in the test process. The player's channel is
+    // answered with nothing so a tap can open a row for its render instead of
+    // failing the test.
+    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+        .setMockMethodCallHandler(const MethodChannel('com.ryanheise.just_audio.methods'),
+            (call) async => <String, dynamic>{});
   });
 
   testWidgets('a track list, and its row open', (tester) async {
