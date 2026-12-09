@@ -51,7 +51,7 @@ Widget _card(bool day, String title, String body, String count, ui.Image mark, {
         ),
       ),
       const SizedBox(width: 8),
-      Text(body, style: TextStyle(fontSize: 11.5, color: ink.withValues(alpha: .62))),
+      Text(body, style: TextStyle(fontSize: 11.5, color: ink)),
       const SizedBox(width: 12),
       Text(
         _ar(count),
@@ -66,20 +66,27 @@ Widget _card(bool day, String title, String body, String count, ui.Image mark, {
   );
 }
 
-Widget _header(ui.Image icon, bool day) => Padding(
-      padding: const EdgeInsets.fromLTRB(6, 0, 6, 6),
-      child: Row(children: [
-        Container(
-          width: 18,
-          height: 18,
-          padding: const EdgeInsets.all(2),
-          decoration: BoxDecoration(shape: BoxShape.circle, color: day ? const Color(0xFF8A6A32) : const Color(0xFF3A4F66)),
-          child: RawImage(image: icon),
-        ),
-        const SizedBox(width: 8),
-        const Text('سكون · الآن', style: TextStyle(fontSize: 11, color: Color(0xFFD7DEE5))),
-      ]),
-    );
+Widget _header(ui.Image icon, bool day) {
+  // The app name line is drawn by the phone, not by the app; this is how it
+  // comes out: about 70% of the surface's ink, light on dark, dark on light.
+  final name = day
+      ? const Color(0xFF2A2118).withValues(alpha: .70)
+      : const Color(0xFFF1EBE1).withValues(alpha: .70);
+  return Padding(
+    padding: const EdgeInsets.fromLTRB(6, 0, 6, 6),
+    child: Row(children: [
+      Container(
+        width: 18,
+        height: 18,
+        padding: const EdgeInsets.all(2),
+        decoration: BoxDecoration(shape: BoxShape.circle, color: day ? const Color(0xFF8A6A32) : const Color(0xFF3A4F66)),
+        child: RawImage(image: icon),
+      ),
+      const SizedBox(width: 8),
+      Text('سكون · الآن', style: TextStyle(fontSize: 11, color: name)),
+    ]),
+  );
+}
 
 Widget _bar(ui.Image icon) => Container(
       height: 30,
@@ -113,7 +120,7 @@ void main() {
   });
 
   testWidgets('next-prayer card, day and night, three status-bar icons', (tester) async {
-    tester.view.physicalSize = const Size(1116, 2000);
+    tester.view.physicalSize = const Size(1116, 900);
     tester.view.devicePixelRatio = 3;
     final key = GlobalKey();
     late ui.Image white, gDay, gNight;
@@ -142,29 +149,17 @@ void main() {
         child: Material(
           color: const Color(0xFF6E7B86),
           child: ListView(padding: const EdgeInsets.fromLTRB(12, 8, 12, 12), children: [
-            const Padding(padding: EdgeInsets.only(top: 8, bottom: 6), child: Text('ليل — بلا لوحة (المختار)', style: TextStyle(fontSize: 13, color: Colors.white))),
+            const Padding(padding: EdgeInsets.only(top: 8, bottom: 6), child: Text('ليل', style: TextStyle(fontSize: 13, color: Colors.white))),
             panel(false, [
               _header(white, false),
               const SizedBox(height: 4),
               _card(false, 'الصلاة القادمة · المغرب', '٤:٠٠ م', '1:12:40', gNight, variant: 1),
             ]),
-            const Padding(padding: EdgeInsets.only(top: 4, bottom: 6), child: Text('ليل — شريط بلون واحد', style: TextStyle(fontSize: 13, color: Colors.white))),
-            panel(false, [
-              _header(white, false),
-              const SizedBox(height: 4),
-              _card(false, 'الصلاة القادمة · المغرب', '٤:٠٠ م', '1:12:40', gNight),
-            ]),
-            const Padding(padding: EdgeInsets.only(top: 10, bottom: 6), child: Text('نهار — بلا لوحة (المختار)', style: TextStyle(fontSize: 13, color: Colors.white))),
+            const Padding(padding: EdgeInsets.only(top: 10, bottom: 6), child: Text('نهار', style: TextStyle(fontSize: 13, color: Colors.white))),
             panel(true, [
               _header(white, true),
               const SizedBox(height: 4),
               _card(true, 'الصلاة القادمة · العصر', '٣:١٠ م', '24:05', gDay, variant: 1),
-            ]),
-            const Padding(padding: EdgeInsets.only(top: 4, bottom: 6), child: Text('نهار — شريط بلون واحد', style: TextStyle(fontSize: 13, color: Colors.white))),
-            panel(true, [
-              _header(white, true),
-              const SizedBox(height: 4),
-              _card(true, 'الصلاة القادمة · العصر', '٣:١٠ م', '24:05', gDay),
             ]),
           ]),
         ),
