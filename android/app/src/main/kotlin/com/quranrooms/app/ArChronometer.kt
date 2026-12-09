@@ -3,6 +3,7 @@ package com.quranrooms.app
 import android.content.Context
 import android.util.AttributeSet
 import android.widget.Chronometer
+import android.widget.RemoteViews
 
 /**
  * The countdown with Arabic-Indic digits, whatever language the phone is in.
@@ -12,6 +13,7 @@ import android.widget.Chronometer
  * Chronometer would otherwise take the device locale and could print 1:12:40
  * next to ٤:٠٠ م in the same row.
  */
+@RemoteViews.RemoteView
 class ArChronometer @JvmOverloads constructor(
     context: Context,
     attrs: AttributeSet? = null,

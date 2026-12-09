@@ -1,0 +1,531 @@
+{
+ "file": "ep1_v6_full.mp3",
+ "duration_ms": 1796810,
+ "episode": "الحلقة الأولى: جزيرة العرب قبل البعثة",
+ "reciter_note": "كل تلاوة لعبد الباسط عبد الصمد المرتل من everyayah.com",
+ "segments": [
+  {
+   "id": "N02A",
+   "type": "narration",
+   "label": "الأرض (١)",
+   "start_ms": 4750,
+   "end_ms": 50360,
+   "sources": [
+    "صحيح البخاري ٣٠٥٣"
+   ],
+   "index": 0
+  },
+  {
+   "id": "R06",
+   "type": "ayah",
+   "label": "النحل ٨٠",
+   "reciter": "عبد الباسط عبد الصمد (مرتل)",
+   "reciter_source": "everyayah.com/data/Abdul_Basit_Murattal_64kbps",
+   "start_ms": 50360,
+   "end_ms": 97420,
+   "surah": 16,
+   "ayah_from": 80,
+   "ayah_to": 80,
+   "ayah_end_hint": 96640,
+   "index": 1
+  },
+  {
+   "id": "N02B",
+   "type": "narration",
+   "label": "الأرض (٢)",
+   "start_ms": 97420,
+   "end_ms": 116780,
+   "index": 2
+  },
+  {
+   "id": "N03",
+   "type": "hadith",
+   "label": "هاجر وإبراهيم",
+   "start_ms": 116780,
+   "end_ms": 188770,
+   "sources": [
+    "صحيح البخاري ٣٣٦٤"
+   ],
+   "index": 3
+  },
+  {
+   "id": "R01",
+   "type": "ayah",
+   "label": "إبراهيم ٣٧",
+   "reciter": "عبد الباسط عبد الصمد (مرتل)",
+   "reciter_source": "everyayah.com/data/Abdul_Basit_Murattal_64kbps",
+   "start_ms": 188770,
+   "end_ms": 227430,
+   "surah": 14,
+   "ayah_from": 37,
+   "ayah_to": 37,
+   "ayah_end_hint": 226780,
+   "index": 4
+  },
+  {
+   "id": "N04",
+   "type": "narration",
+   "label": "العطش والسعي",
+   "start_ms": 227430,
+   "end_ms": 286130,
+   "sources": [
+    "صحيح البخاري ٣٣٦٤"
+   ],
+   "prophets": [
+    "محمد ﷺ"
+   ],
+   "index": 5
+  },
+  {
+   "id": "N05",
+   "type": "report",
+   "label": "زمزم بروايتين",
+   "start_ms": 286130,
+   "end_ms": 384780,
+   "sources": [
+    "صحيح البخاري",
+    "سيرة ابن هشام"
+   ],
+   "prophets": [
+    "محمد ﷺ"
+   ],
+   "index": 6
+  },
+  {
+   "id": "N06",
+   "type": "narration",
+   "label": "جرهم",
+   "start_ms": 384780,
+   "end_ms": 470130,
+   "sources": [
+    "صحيح البخاري ٣٣٦٤"
+   ],
+   "prophets": [
+    "محمد ﷺ"
+   ],
+   "index": 7
+  },
+  {
+   "id": "N07",
+   "type": "narration",
+   "label": "بناء البيت",
+   "start_ms": 470130,
+   "end_ms": 533860,
+   "sources": [
+    "صحيح البخاري ٣٣٦٤"
+   ],
+   "index": 8
+  },
+  {
+   "id": "R02",
+   "type": "ayah",
+   "label": "البقرة ١٢٧",
+   "reciter": "عبد الباسط عبد الصمد (مرتل)",
+   "reciter_source": "everyayah.com/data/Abdul_Basit_Murattal_64kbps",
+   "start_ms": 533860,
+   "end_ms": 557450,
+   "surah": 2,
+   "ayah_from": 127,
+   "ayah_to": 127,
+   "ayah_end_hint": 556450,
+   "index": 9
+  },
+  {
+   "id": "N08",
+   "type": "narration",
+   "label": "خاتمة المشهد",
+   "start_ms": 557450,
+   "end_ms": 575670,
+   "index": 10
+  },
+  {
+   "id": "N08A",
+   "type": "narration",
+   "label": "أصل البيت (١)",
+   "start_ms": 575670,
+   "end_ms": 590070,
+   "index": 11
+  },
+  {
+   "id": "R07",
+   "type": "ayah",
+   "label": "آل عمران ٩٦-٩٧",
+   "reciter": "عبد الباسط عبد الصمد (مرتل)",
+   "reciter_source": "everyayah.com/data/Abdul_Basit_Murattal_64kbps",
+   "start_ms": 590070,
+   "end_ms": 607480,
+   "surah": 3,
+   "ayah_from": 96,
+   "ayah_to": 96,
+   "ayah_end_hint": 607270,
+   "index": 12
+  },
+  {
+   "id": "R07",
+   "type": "ayah",
+   "label": "آل عمران ٩٦-٩٧",
+   "reciter": "عبد الباسط عبد الصمد (مرتل)",
+   "reciter_source": "everyayah.com/data/Abdul_Basit_Murattal_64kbps",
+   "start_ms": 607480,
+   "end_ms": 646730,
+   "surah": 3,
+   "ayah_from": 97,
+   "ayah_to": 97,
+   "ayah_end_hint": 645900,
+   "index": 13
+  },
+  {
+   "id": "N08B",
+   "type": "hadith",
+   "label": "أصل البيت (٢)",
+   "start_ms": 646730,
+   "end_ms": 715630,
+   "sources": [
+    "صحيح البخاري ٣٣٦٦"
+   ],
+   "prophets": [
+    "محمد ﷺ"
+   ],
+   "index": 14
+  },
+  {
+   "id": "N09",
+   "type": "report",
+   "label": "بقايا من عهد إبراهيم",
+   "start_ms": 715630,
+   "end_ms": 764040,
+   "sources": [
+    "سيرة ابن هشام"
+   ],
+   "index": 15
+  },
+  {
+   "id": "N10",
+   "type": "hadith",
+   "label": "عمرو بن لحي",
+   "start_ms": 764040,
+   "end_ms": 799460,
+   "sources": [
+    "صحيح البخاري"
+   ],
+   "prophets": [
+    "محمد ﷺ"
+   ],
+   "index": 16
+  },
+  {
+   "id": "N11",
+   "type": "hadith",
+   "label": "ود وسواع ويغوث ويعوق ونسر",
+   "start_ms": 799460,
+   "end_ms": 855250,
+   "sources": [
+    "صحيح البخاري"
+   ],
+   "index": 17
+  },
+  {
+   "id": "N12",
+   "type": "report",
+   "label": "الكعبة والأصنام",
+   "start_ms": 855250,
+   "end_ms": 943950,
+   "sources": [
+    "سيرة ابن هشام"
+   ],
+   "index": 18
+  },
+  {
+   "id": "R03",
+   "type": "ayah",
+   "label": "النجم ١٩-٢٠",
+   "reciter": "عبد الباسط عبد الصمد (مرتل)",
+   "reciter_source": "everyayah.com/data/Abdul_Basit_Murattal_64kbps",
+   "start_ms": 943950,
+   "end_ms": 949725,
+   "surah": 53,
+   "ayah_from": 19,
+   "ayah_to": 19,
+   "ayah_end_hint": 949510,
+   "index": 19
+  },
+  {
+   "id": "R03",
+   "type": "ayah",
+   "label": "النجم ١٩-٢٠",
+   "reciter": "عبد الباسط عبد الصمد (مرتل)",
+   "reciter_source": "everyayah.com/data/Abdul_Basit_Murattal_64kbps",
+   "start_ms": 949725,
+   "end_ms": 955470,
+   "surah": 53,
+   "ayah_from": 20,
+   "ayah_to": 20,
+   "ayah_end_hint": 954710,
+   "index": 20
+  },
+  {
+   "id": "N13A",
+   "type": "hadith",
+   "label": "طعن الأصنام (١)",
+   "start_ms": 955470,
+   "end_ms": 999340,
+   "sources": [
+    "صحيح البخاري"
+   ],
+   "index": 21
+  },
+  {
+   "id": "R08",
+   "type": "ayah",
+   "label": "الإسراء ٨١",
+   "reciter": "عبد الباسط عبد الصمد (مرتل)",
+   "reciter_source": "everyayah.com/data/Abdul_Basit_Murattal_64kbps",
+   "start_ms": 999340,
+   "end_ms": 1011880,
+   "surah": 17,
+   "ayah_from": 81,
+   "ayah_to": 81,
+   "ayah_end_hint": 1011110,
+   "index": 22
+  },
+  {
+   "id": "N13B",
+   "type": "narration",
+   "label": "طعن الأصنام (٢)",
+   "start_ms": 1011880,
+   "end_ms": 1015280,
+   "index": 23
+  },
+  {
+   "id": "N14A",
+   "type": "narration",
+   "label": "الأنعام والنصيب (١)",
+   "start_ms": 1015280,
+   "end_ms": 1046930,
+   "index": 24
+  },
+  {
+   "id": "R09",
+   "type": "ayah",
+   "label": "المائدة ١٠٣",
+   "reciter": "عبد الباسط عبد الصمد (مرتل)",
+   "reciter_source": "everyayah.com/data/Abdul_Basit_Murattal_64kbps",
+   "start_ms": 1046930,
+   "end_ms": 1082630,
+   "surah": 5,
+   "ayah_from": 103,
+   "ayah_to": 103,
+   "ayah_end_hint": 1081850,
+   "index": 25
+  },
+  {
+   "id": "N14B",
+   "type": "narration",
+   "label": "الأنعام والنصيب (٢)",
+   "start_ms": 1082630,
+   "end_ms": 1107130,
+   "index": 26
+  },
+  {
+   "id": "N15",
+   "type": "hadith",
+   "label": "زيد بن عمرو بن نفيل",
+   "start_ms": 1107130,
+   "end_ms": 1204950,
+   "sources": [
+    "صحيح البخاري"
+   ],
+   "index": 27
+  },
+  {
+   "id": "N16",
+   "type": "hadith",
+   "label": "وصف النبي لحال الأرض",
+   "start_ms": 1204950,
+   "end_ms": 1239950,
+   "sources": [
+    "صحيح مسلم"
+   ],
+   "prophets": [
+    "محمد ﷺ"
+   ],
+   "index": 28
+  },
+  {
+   "id": "N17",
+   "type": "hadith",
+   "label": "الأشهر الحرم والنسيء",
+   "start_ms": 1239950,
+   "end_ms": 1312710,
+   "sources": [
+    "صحيح البخاري"
+   ],
+   "index": 29
+  },
+  {
+   "id": "R10",
+   "type": "ayah",
+   "label": "التوبة ٣٧",
+   "reciter": "عبد الباسط عبد الصمد (مرتل)",
+   "reciter_source": "everyayah.com/data/Abdul_Basit_Murattal_64kbps",
+   "start_ms": 1312710,
+   "end_ms": 1356110,
+   "surah": 9,
+   "ayah_from": 37,
+   "ayah_to": 37,
+   "ayah_end_hint": 1355460,
+   "index": 30
+  },
+  {
+   "id": "N18",
+   "type": "hadith",
+   "label": "الحج والأسواق والحمس",
+   "start_ms": 1356110,
+   "end_ms": 1422350,
+   "sources": [
+    "صحيح البخاري"
+   ],
+   "index": 31
+  },
+  {
+   "id": "N19",
+   "type": "hadith",
+   "label": "الزواج والأبناء",
+   "start_ms": 1422350,
+   "end_ms": 1585090,
+   "sources": [
+    "صحيح البخاري ٥١٢٧"
+   ],
+   "index": 32
+  },
+  {
+   "id": "R04",
+   "type": "ayah",
+   "label": "التكوير ٨-٩",
+   "reciter": "عبد الباسط عبد الصمد (مرتل)",
+   "reciter_source": "everyayah.com/data/Abdul_Basit_Murattal_64kbps",
+   "start_ms": 1585090,
+   "end_ms": 1588855,
+   "surah": 81,
+   "ayah_from": 8,
+   "ayah_to": 8,
+   "ayah_end_hint": 1588660,
+   "index": 33
+  },
+  {
+   "id": "R04",
+   "type": "ayah",
+   "label": "التكوير ٨-٩",
+   "reciter": "عبد الباسط عبد الصمد (مرتل)",
+   "reciter_source": "everyayah.com/data/Abdul_Basit_Murattal_64kbps",
+   "start_ms": 1588855,
+   "end_ms": 1594250,
+   "surah": 81,
+   "ayah_from": 9,
+   "ayah_to": 9,
+   "ayah_end_hint": 1593600,
+   "index": 34
+  },
+  {
+   "id": "N20",
+   "type": "hadith",
+   "label": "عاشوراء",
+   "start_ms": 1594250,
+   "end_ms": 1616590,
+   "sources": [
+    "صحيح البخاري",
+    "صحيح مسلم"
+   ],
+   "index": 35
+  },
+  {
+   "id": "N20A",
+   "type": "report",
+   "label": "من إسماعيل إلى قريش",
+   "start_ms": 1616590,
+   "end_ms": 1677560,
+   "sources": [
+    "سيرة ابن هشام"
+   ],
+   "index": 36
+  },
+  {
+   "id": "N21",
+   "type": "report",
+   "label": "قريش والتجارة وعبد المطلب",
+   "start_ms": 1677560,
+   "end_ms": 1707840,
+   "sources": [
+    "سيرة ابن هشام"
+   ],
+   "index": 37
+  },
+  {
+   "id": "R05",
+   "type": "ayah",
+   "label": "قريش ١-٤",
+   "reciter": "عبد الباسط عبد الصمد (مرتل)",
+   "reciter_source": "everyayah.com/data/Abdul_Basit_Murattal_64kbps",
+   "start_ms": 1707840,
+   "end_ms": 1711210,
+   "surah": 106,
+   "ayah_from": 1,
+   "ayah_to": 1,
+   "ayah_end_hint": 1710980,
+   "index": 38
+  },
+  {
+   "id": "R05",
+   "type": "ayah",
+   "label": "قريش ١-٤",
+   "reciter": "عبد الباسط عبد الصمد (مرتل)",
+   "reciter_source": "everyayah.com/data/Abdul_Basit_Murattal_64kbps",
+   "start_ms": 1711210,
+   "end_ms": 1718400,
+   "surah": 106,
+   "ayah_from": 2,
+   "ayah_to": 2,
+   "ayah_end_hint": 1718170,
+   "index": 39
+  },
+  {
+   "id": "R05",
+   "type": "ayah",
+   "label": "قريش ١-٤",
+   "reciter": "عبد الباسط عبد الصمد (مرتل)",
+   "reciter_source": "everyayah.com/data/Abdul_Basit_Murattal_64kbps",
+   "start_ms": 1718400,
+   "end_ms": 1723000,
+   "surah": 106,
+   "ayah_from": 3,
+   "ayah_to": 3,
+   "ayah_end_hint": 1722770,
+   "index": 40
+  },
+  {
+   "id": "R05",
+   "type": "ayah",
+   "label": "قريش ١-٤",
+   "reciter": "عبد الباسط عبد الصمد (مرتل)",
+   "reciter_source": "everyayah.com/data/Abdul_Basit_Murattal_64kbps",
+   "start_ms": 1723000,
+   "end_ms": 1734360,
+   "surah": 106,
+   "ayah_from": 4,
+   "ayah_to": 4,
+   "ayah_end_hint": 1733700,
+   "index": 41
+  },
+  {
+   "id": "N22",
+   "type": "report",
+   "label": "اليمن وأبرهة",
+   "start_ms": 1734360,
+   "end_ms": 1796810,
+   "sources": [
+    "سيرة ابن هشام"
+   ],
+   "index": 42
+  }
+ ]
+}

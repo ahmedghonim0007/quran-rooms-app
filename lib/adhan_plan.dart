@@ -343,6 +343,14 @@ class AdhanAlarms {
     }
   }
 
+  /// The phone's own notification switch for the app, for when the ask has
+  /// already been answered no and the system will not show the dialog again.
+  static Future<void> openNotifSettings() async {
+    try {
+      await ch.invokeMethod<void>('openNotifSettings');
+    } catch (_) {}
+  }
+
   /// The screen where the phone lets the app schedule exact alarms.
   static Future<void> openExactSettings() async {
     try {

@@ -56,6 +56,13 @@ class MainActivity : AudioServiceActivity() {
                         result.success(null)
                         openExact()
                     }
+                    // Where the phone keeps the app's notification switch, for
+                    // the case where the ask was answered no and the system
+                    // will not show the dialog again.
+                    "openNotifSettings" -> {
+                        result.success(null)
+                        openNotifSettings()
+                    }
                     "sync" -> {
                         sync(call)
                         result.success(null)
@@ -129,6 +136,26 @@ class MainActivity : AudioServiceActivity() {
             val r = waiting
             waiting = null
             r?.success(notifAllowed())
+        }
+    }
+
+    private fun openNotifSettings() {
+        try {
+            val i = if (Build.VERSION.SDK_INT >= 26) {
+                Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS)
+                    .putExtra(Settings.EXTRA_APP_PACKAGE, packageName)
+            } else {
+                Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:$packageName"))
+            }
+            i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            startActivity(i)
+        } catch (e: Exception) {
+            try {
+                startActivity(
+                    Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:$packageName"))
+                )
+            } catch (ignored: Exception) {
+            }
         }
     }
 

@@ -161,7 +161,25 @@ object AdhanNotifier {
             .setOnlyAlertOnce(true)
             .setPriority(NotificationCompat.PRIORITY_LOW)
             .build()
-        nm.notify(ID_NEXT, n)
+        try {
+            nm.notify(ID_NEXT, n)
+        } catch (e: Exception) {
+            // A RemoteViews the system refuses must never leave him with no
+            // strip at all: the same words go out as a plain notification,
+            // with no custom view of any kind to refuse.
+            val plain = NotificationCompat.Builder(ctx, CH_NEXT)
+                .setSmallIcon(if (dayLook) R.drawable.ic_stat_day else R.drawable.ic_stat_night)
+                .setContentTitle(a.title)
+                .setContentText(a.body)
+                .setOngoing(true)
+                .setAutoCancel(false)
+                .setOnlyAlertOnce(true)
+                .setShowWhen(false)
+                .setPriority(NotificationCompat.PRIORITY_LOW)
+                .build()
+            open(ctx)?.let { plain.contentIntent = it }
+            nm.notify(ID_NEXT, plain)
+        }
     }
 
     fun cancelAdhan(ctx: Context) {

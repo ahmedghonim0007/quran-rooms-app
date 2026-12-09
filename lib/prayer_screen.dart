@@ -671,7 +671,13 @@ class _PrayerTimesPageState extends State<PrayerTimesPage> with TickerProviderSt
           onTap: () async {
             final ok = await AdhanAlarms.askNotifications();
             if (mounted) setState(() => allow = <String, bool>{'notif': ok, 'exact': allow['exact'] ?? true});
-            if (ok) _syncAlarms();
+            if (ok) {
+              _syncAlarms();
+            } else {
+              // The dialog does not come back once it has been answered no, so
+              // the switch itself is the only way left.
+              await AdhanAlarms.openNotifSettings();
+            }
           },
         ),
       if (needExact)
