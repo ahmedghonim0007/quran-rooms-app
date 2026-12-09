@@ -31,6 +31,7 @@ import 'prayer.dart';
 import 'prayer_screen.dart';
 import 'prayer_styles.dart';
 import 'photo_check.dart';
+import 'stories_view.dart';
 import 'reels.dart';
 import 'theme.dart';
 
@@ -1904,6 +1905,9 @@ class _HomePageState extends State<HomePage> {
               ),
             ]),
           ),
+          // The stories section, its own plate under the tiles: the one place
+          // on the home page that is a cover rather than a tile.
+          const StoryEntryPlate(),
         ]),
       ),
     );

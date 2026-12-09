@@ -87,9 +87,19 @@ class Story {
   final String mapAsset;
   final int durationMs;
   final List<String> prophets;
+
+  /// Whether the episode can be played today. An episode is listed as soon as
+  /// it is known, with its status, so the section shows what is coming and not
+  /// only what is finished.
+  bool get ready => audioUrl.isNotEmpty && mapAsset.isNotEmpty;
+
+  Duration get length => Duration(milliseconds: durationMs);
 }
 
-/// The episode he has, and the shape every later one will arrive in.
+/// The episodes, in the order he asked for: the Prophet's life first, starting
+/// with Muhammad ﷺ, then back through the prophets one by one down to Adam.
+/// Every later episode drops into this list in its place; an episode with no
+/// audio yet is still listed, marked as coming.
 const List<Story> kStories = <Story>[
   Story(
     id: 'anbiya-01',
@@ -99,6 +109,16 @@ const List<Story> kStories = <Story>[
     audioUrl: 'https://github.com/ahmedghonim0007/quran-rooms-app/releases/download/audio-stories/story-anbiya-01-v6.mp3',
     mapAsset: 'assets/stories/anbiya-01.json',
     durationMs: 1796810,
+    prophets: <String>['محمد ﷺ'],
+  ),
+  Story(
+    id: 'anbiya-02',
+    title: 'عام الفيل',
+    episode: 'الحلقة الثانية',
+    emblem: 'عام الفيل',
+    audioUrl: '',
+    mapAsset: '',
+    durationMs: 0,
     prophets: <String>['محمد ﷺ'],
   ),
 ];

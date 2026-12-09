@@ -345,6 +345,13 @@ const Map<String, String> kEn = <String, String>{
   'القارئ في كل القصص': 'Reciter for all stories',
   'الآية تُتلى بصوته في أي قصة، والحكاية تظل كما هي':
       'The ayah is recited in his voice in every story, and the story stays as it is',
+  'قصص الأنبياء': 'Stories of the Prophets',
+  'السيرة النبوية': 'The life of the Prophet',
+  'الحلقات': 'Episodes',
+  'جاهزة': 'Ready',
+  'قريبًا': 'Coming soon',
+  'من سيدنا محمد ﷺ إلى آدم': 'From our Prophet Muhammad ﷺ back to Adam',
+  'الحلقات الجاهزة: {n}': 'Episodes ready: {n}',
   'سورة {name}': 'Surah {name}',
   'فهرس الأجزاء': 'Juz index',
   'فهرس السور': 'Surah index',
