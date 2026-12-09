@@ -82,13 +82,13 @@ object AdhanNotifier {
         return rv
     }
 
-    private fun builder(ctx: Context, a: AdhanAlarm, channel: String, withStop: Boolean): NotificationCompat.Builder {
+    private fun builder(ctx: Context, a: AdhanAlarm, channel: String, withStop: Boolean, custom: RemoteViews? = null): NotificationCompat.Builder {
         val b = NotificationCompat.Builder(ctx, channel)
             .setSmallIcon(if (a.day) R.drawable.ic_stat_day else R.drawable.ic_stat_night)
             .setContentTitle(a.title)
             .setContentText(a.body)
-            .setCustomContentView(view(ctx, a, withStop))
-            .setCustomBigContentView(view(ctx, a, withStop))
+            .setCustomContentView(custom ?: view(ctx, a, withStop))
+            .setCustomBigContentView(custom ?: view(ctx, a, withStop))
             .setStyle(NotificationCompat.DecoratedCustomViewStyle())
             .setPriority(NotificationCompat.PRIORITY_HIGH)
             .setAutoCancel(!withStop)
@@ -124,7 +124,23 @@ object AdhanNotifier {
             }
             nm.createNotificationChannel(ch)
         }
-        val n = builder(ctx, a, CH_NEXT, false)
+        // The remaining time counts down by itself, drawn by the system, so it
+        // ticks with the app closed. When it reaches the prayer the alarm swaps
+        // in the next one; the timeout is the backstop that takes this one away
+        // a second later if that swap ever fails, so a stale count never stays.
+        val left = (a.at - System.currentTimeMillis()).coerceAtLeast(0L)
+        val rv = RemoteViews(ctx.packageName, R.layout.notif_next)
+        rv.setInt(R.id.card, "setBackgroundResource", if (a.day) R.drawable.nbg_day else R.drawable.nbg_night)
+        rv.setImageViewResource(R.id.ic, if (a.day) R.drawable.ic_bell_day else R.drawable.ic_bell_night)
+        rv.setTextViewText(R.id.title, a.title)
+        rv.setTextColor(R.id.title, if (a.day) DAY_TITLE else NIGHT_TITLE)
+        rv.setTextViewText(R.id.body, a.body)
+        rv.setTextColor(R.id.body, if (a.day) DAY_BODY else NIGHT_BODY)
+        rv.setTextColor(R.id.count, if (a.day) DAY_TITLE else NIGHT_TITLE)
+        rv.setChronometer(R.id.count, android.os.SystemClock.elapsedRealtime() + left, null, true)
+        if (Build.VERSION.SDK_INT >= 24) rv.setChronometerCountDown(R.id.count, true)
+        val n = builder(ctx, a, CH_NEXT, false, rv)
+            .setTimeoutAfter(left + 1000L)
             .setOngoing(true)
             .setAutoCancel(false)
             .setOnlyAlertOnce(true)

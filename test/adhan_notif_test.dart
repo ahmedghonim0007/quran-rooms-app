@@ -24,7 +24,7 @@ const Color _dayTitle = Color(0xFF2A2118);
 const Color _dayBody = Color(0xFF6B5B45);
 const Color _dayInk = Color(0xFF8A6A32);
 
-Widget _card({required bool day, required bool playing, required String title, required String body}) {
+Widget _card({required bool day, required bool playing, required String title, required String body, String? count}) {
   final ink = day ? _dayInk : _nightInk;
   return Container(
     padding: const EdgeInsets.fromLTRB(14, 12, 12, 12),
@@ -53,6 +53,10 @@ Widget _card({required bool day, required bool playing, required String title, r
               style: TextStyle(fontSize: 12, color: day ? _dayBody : _nightBody)),
         ]),
       ),
+      if (count != null) ...[
+        const SizedBox(width: 10),
+        Text(count, style: TextStyle(fontSize: 18, fontWeight: FontWeight.w500, color: day ? _dayTitle : _nightTitle)),
+      ],
       if (playing) ...[
         const SizedBox(width: 10),
         Container(
@@ -125,9 +129,9 @@ void main() {
               const SizedBox(height: 10),
               _card(day: true, playing: true, title: 'الأذان الآن · الظهر', body: 'سيد النقشبندي · ١١:٥٣ ص'),
               _label('الصلاة القادمة — دائمة وهادئة', false),
-              _card(day: false, playing: false, title: 'الصلاة القادمة · المغرب', body: '٤:٥٥ م'),
+              _card(day: false, playing: false, title: 'الصلاة القادمة · المغرب', body: '٤:٥٥ م', count: '1:12:40'),
               const SizedBox(height: 10),
-              _card(day: true, playing: false, title: 'الصلاة القادمة · العصر', body: '٣:١٥ م'),
+              _card(day: true, playing: false, title: 'الصلاة القادمة · العصر', body: '٣:١٥ م', count: '24:05'),
             ]),
           ),
         ),
