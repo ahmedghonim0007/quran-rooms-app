@@ -188,7 +188,7 @@ class _AyahTranslation extends StatelessWidget {
           context: context,
           backgroundColor: p.surface,
           shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(22))),
-          builder: (_) => _NotesSheet(notes: notes, surah: surah, ayah: ayah),
+          builder: (_) => _NotesSheet(notes: notes, surah: surah, ayah: ayah, rtl: rtl),
         );
     return Container(
       margin: const EdgeInsets.only(bottom: 10),
@@ -232,6 +232,7 @@ class _AyahTranslation extends StatelessWidget {
                     child: Padding(
                       padding: const EdgeInsetsDirectional.only(start: 5),
                       child: InkWell(
+                        key: const ValueKey<String>('notes-mark'),
                         onTap: open,
                         borderRadius: BorderRadius.circular(7),
                         child: Container(
@@ -259,9 +260,20 @@ class _AyahTranslation extends StatelessWidget {
 }
 
 class _NotesSheet extends StatelessWidget {
-  const _NotesSheet({required this.notes, required this.surah, required this.ayah});
+  const _NotesSheet({
+    required this.notes,
+    required this.surah,
+    required this.ayah,
+    required this.rtl,
+  });
+
   final List<String> notes;
   final int surah, ayah;
+
+  /// The footnotes are the edition's own words, so they read the way that
+  /// edition reads: left to right for English and French, right to left for
+  /// Urdu.
+  final bool rtl;
 
   @override
   Widget build(BuildContext context) {
@@ -278,13 +290,20 @@ class _NotesSheet extends StatelessWidget {
           ]),
           const SizedBox(height: 10),
           Flexible(
-            child: ListView(children: [
-              for (final n in notes)
-                Padding(
-                  padding: const EdgeInsets.only(bottom: 10),
-                  child: Text(n, style: TextStyle(fontSize: 13, height: 1.8, color: p.text2)),
-                ),
-            ]),
+            child: Directionality(
+              textDirection: rtl ? TextDirection.rtl : TextDirection.ltr,
+              child: ListView(children: [
+                for (final n in notes)
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: 10),
+                    child: Text(
+                      n,
+                      textAlign: TextAlign.start,
+                      style: TextStyle(fontSize: 13, height: 1.8, color: p.text2),
+                    ),
+                  ),
+              ]),
+            ),
           ),
         ]),
       ),

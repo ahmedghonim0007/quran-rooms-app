@@ -70,16 +70,22 @@ void main() {
     tester.view.physicalSize = const Size(393 * 3, 852 * 3);
     tester.view.devicePixelRatio = 3;
     addTearDown(tester.view.reset);
-    SharedPreferences.setMockInitialValues(<String, Object>{Translations.prefsKey: 'en'});
-    await tester.runAsync(() async {
-      await Translations.i.loadSaved();
-      await Translations.i.ensure('en');
-    });
+    SharedPreferences.setMockInitialValues(<String, Object>{});
     final key = GlobalKey();
     await tester.pumpWidget(_wrap(key, const TranslationScreen(surah: 2, ayah: 255)));
     await _settle(tester);
     await _settle(tester);
+
+    // The way he does it: open on Arabic, then tap English in the row above.
+    await tester.tap(find.text('English'));
+    await _settle(tester);
+    await _settle(tester);
     await _shot(tester, key, '/downloads/translation_en.png');
+
+    // The footnote mark at the end of the translation opens the footnotes.
+    await tester.tap(find.byKey(const ValueKey<String>('notes-mark')).first);
+    await _settle(tester);
+    await _shot(tester, key, '/downloads/translation_notes.png');
   });
 
   testWidgets('about the translation', (tester) async {
