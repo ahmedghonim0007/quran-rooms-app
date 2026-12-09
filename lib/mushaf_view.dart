@@ -2892,8 +2892,10 @@ class _MushafTabState extends State<MushafTab> {
       page = saved.clamp(1, kPageCount);
       reciter = picked;
       pc = PageController(initialPage: page - 1);
-      vertical = true;
-      _vNeedJump = true;
+      // The mushaf is read page by page: one whole printed page fills the
+      // screen and the next one comes in on a swipe. It never scrolls from one
+      // page into the next, so a page can never be cut in half at the edge.
+      vertical = false;
       loading = false;
     });
   }

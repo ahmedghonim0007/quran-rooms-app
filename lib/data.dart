@@ -547,7 +547,9 @@ const List<Mubtahil> kMubtahilin = [
     Track('https://github.com/ahmedghonim0007/quran-rooms-app/releases/download/audio-ibtihal/ibtihal-naqshbandi-ilahi-la-tuadhdhibni-clean.mp3', 'إلهي لا تعذبني', 'ابتهال · تسجيلات الإذاعة المصرية', alias: 'وما لي حيلة إلا رجائي · وما لي حيلة إلا الرجاء · يظن الناس بي خيرا وإني لشر الناس'),
   ]),
   Mubtahil('محمد عمران', 'مبتهل مصري', 'https://archive.org/details/3emran_20250909', [
-    Track('https://github.com/ahmedghonim0007/quran-rooms-app/releases/download/audio-ibtihal/ibtihal-omran-gaa-fatabat-al-ayam-clean.mp3', 'رمضان رمضان جاء فطابت الأيام', 'مبتهل مصري'),
+    // The full performance from where the dhikr ends to the last note, so the
+    // piece is heard complete without the long prologue in front of it.
+    Track('https://github.com/ahmedghonim0007/quran-rooms-app/releases/download/audio-ibtihal/ibtihal-omran-ramadan-jaa.mp3', 'رمضان جاء فطابت الأيام', 'مبتهل مصري'),
     Track('https://archive.org/download/3emran_20250909/02%20%D8%A5%D9%86%20%D9%8A%D9%83%D9%86%20%D8%B0%D9%86%D8%A8%D9%8A%20%D8%B9%D8%B8%D9%8A%D9%85%D8%A7.mp3', 'إن يكن ذنبي عظيما', 'مبتهل مصري'),
     Track('https://archive.org/download/3emran_20250909/21%20%D9%82%D8%B5%D8%AF%D8%AA%20%D8%A8%D8%A7%D8%A8%20%D8%A7%D9%84%D8%B1%D8%AC%D8%A7.mp3', 'قصدت باب الرجا', 'مبتهل مصري'),
     Track('https://archive.org/download/3emran_20250909/26%20%D9%85%D9%86%20%D8%B0%D8%A7%20%D8%B3%D9%88%D8%A7%D9%83.mp3', 'من ذا سواك', 'مبتهل مصري'),

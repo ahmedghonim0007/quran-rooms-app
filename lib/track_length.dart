@@ -1,6 +1,7 @@
 /// Length of every adhan recording in seconds, measured from the files, so the
 /// picker can tell two recordings with the same title apart.
 const Map<String, int> kTrackSeconds = <String, int>{
+  'https://github.com/ahmedghonim0007/quran-rooms-app/releases/download/audio-ibtihal/ibtihal-omran-ramadan-jaa.mp3': 512,
   'https://github.com/ahmedghonim0007/quran-rooms-app/releases/download/audio-ibtihal/adhan-naqshabandi-clean.mp3': 157,
   'https://archive.org/download/www.arabp-2p.net_20240615_1050/%D8%A7%D9%84%D9%85%D9%83%D8%AA%D8%A8%D8%A9%20%D8%A7%D9%84%D8%B4%D8%A7%D9%85%D9%84%D8%A9%20%20%D9%84%D8%A7%D8%A8%D8%AA%D9%87%D8%A7%D9%84%D8%A7%D8%AA%20%D8%A7%D9%84%D8%B4%D9%8A%D8%AE%20%D9%86%D8%B5%D8%B1%20%D8%A7%D9%84%D8%AF%D9%8A%D9%86%20%D8%B7%D9%88%D8%A8%D8%A7%D8%B1%20%D8%B1%D8%AD%D9%85%D9%87%20%D8%A7%D9%84%D9%84%D9%87/%D8%A7%D9%84%D8%A7%D8%A8%D8%AA%D9%87%D8%A7%D9%84%D8%A7%D8%AA%20%D8%A7%D9%84%D8%AE%D8%A7%D8%B1%D8%AC%D9%8A%D8%A9/%D8%A7%D8%A8%D8%AA%D9%87%D8%A7%D9%84%20%D9%88%D8%A3%D8%B0%D8%A7%D9%86%20%D8%A7%D9%84%D9%81%D8%AC%D8%B1%20%D8%B9%D8%A7%D9%85%201968%D9%85.mp3': 576,
   'https://archive.org/download/Mustafa_Azan/01-Azan_Royalpalace_1948.mp3': 414,
