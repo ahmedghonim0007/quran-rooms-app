@@ -16,6 +16,7 @@ import 'data.dart';
 import 'i18n.dart';
 import 'main.dart' as app;
 import 'mushaf_pages.dart';
+import 'mushaf_quarters.dart';
 import 'quran_text.dart';
 import 'tafsir.dart';
 import 'theme.dart';
@@ -887,6 +888,7 @@ class _MushafPainter extends CustomPainter {
     required this.orn,
     required this.paper,
     this.highlight,
+    this.markAlpha = 1,
     this.marks = const <String, int>{},
     this.range = const <String>[],
     this.rangeEnds = const <String>{},
@@ -900,6 +902,10 @@ class _MushafPainter extends CustomPainter {
   /// The ayah to lay a translucent marker over, as '3:176'. It is drawn under
   /// the letters, so the text stays fully legible through it.
   final String? highlight;
+
+  /// How strong the marker under [highlight] is drawn, 0 to 1. The index fades
+  /// the line it landed him on away instead of cutting it off.
+  final double markAlpha;
 
   /// Saved ayahs and the colour each was marked with, as ARGB.
   final Map<String, int> marks;
@@ -1172,7 +1178,7 @@ class _MushafPainter extends CustomPainter {
       final marker = Paint()
         ..style = PaintingStyle.fill
         ..color = warm.withValues(
-          alpha: paper.computeLuminance() < 0.45 ? .26 : .34,
+          alpha: (paper.computeLuminance() < 0.45 ? .26 : .34) * markAlpha.clamp(0, 1),
         );
       // One continuous band per line the ayah runs on, the way a highlighter
       // crosses a line, instead of a block behind each word.
@@ -1394,6 +1400,7 @@ class _MushafPainter extends CustomPainter {
       old.orn != orn ||
       old.paper != paper ||
       old.highlight != highlight ||
+      old.markAlpha != markAlpha ||
       old.playAt != playAt ||
       old.accent != accent ||
       !listEquals(old.range, range) ||
@@ -1558,6 +1565,7 @@ class MushafSheet extends StatelessWidget {
     required this.page,
     required this.quran,
     this.highlight,
+    this.markAlpha = 1,
     this.marks = const <String, int>{},
     this.range = const <String>[],
     this.rangeEnds = const <String>{},
@@ -1572,6 +1580,9 @@ class MushafSheet extends StatelessWidget {
 
   /// The ayah being recited, as '3:176', drawn as a marker under the words.
   final String? highlight;
+
+  /// How strong that marker is, 1 by default.
+  final double markAlpha;
 
   /// Saved ayahs and their colours.
   final Map<String, int> marks;
@@ -1881,6 +1892,7 @@ class MushafSheet extends StatelessWidget {
                               orn: p.icon,
                               paper: p.bg,
                               highlight: highlight,
+                              markAlpha: markAlpha,
                               marks: marks,
                               range: range,
                               rangeEnds: rangeEnds,
@@ -2295,24 +2307,39 @@ class _ReaderBar extends StatelessWidget {
   );
 }
 
-/// The index of the mushaf: every juz with its eight quarters, by page. Tapping
-/// a page jumps there.
+/// The index of the mushaf: the surahs, and the quarters, under juz headings.
+/// Every row says which juz it sits in, the page it starts on and how many
+/// pages it spans; a quarter also says where it opens, and tapping one lands
+/// the reader on that ayah rather than on the page it happens to sit in.
 class _PageIndex extends StatefulWidget {
-  const _PageIndex({required this.current, required this.onPick});
+  const _PageIndex({required this.current, required this.onPick, required this.onLand});
 
   final int current;
-  final ValueChanged<int> onPick;
+  final void Function(int page) onPick;
+  final void Function(int page, int surah, int ayah) onLand;
 
   @override
   State<_PageIndex> createState() => _PageIndexState();
 }
 
 class _PageIndexState extends State<_PageIndex> {
-  /// The juz whose quarters are open. Nothing is open by default: the list he
-  /// opens is the thirty ajza and nothing else.
+  /// 0: the surahs, 1: the quarters.
+  int tab = 0;
   int? open;
 
-  /// Pages of each juz, in order.
+  /// The juz he is reading, so the index opens on it instead of on the top.
+  final GlobalKey _hereKey = GlobalKey();
+
+  @override
+  void initState() {
+    super.initState();
+    open = kPageJuz[widget.current - 1];
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      final c = _hereKey.currentContext;
+      if (c != null && mounted) Scrollable.ensureVisible(c, alignment: .12);
+    });
+  }
+
   static final List<List<int>> _pages = () {
     final out = <List<int>>[];
     for (var j = 1; j <= 30; j++) {
@@ -2324,60 +2351,175 @@ class _PageIndexState extends State<_PageIndex> {
     return out;
   }();
 
-  /// The page each of a juz's eight quarters starts on.
-  static List<int> _quarters(List<int> pages) => [
-    for (var k = 0; k < 8; k++)
-      pages[((k * pages.length) / 8).round().clamp(0, pages.length - 1)],
-  ];
+  static int _qPage(int i) => kQuarterStart[i * 3 + 2];
+  static int _qSurah(int i) => kQuarterStart[i * 3];
+  static int _qAyah(int i) => kQuarterStart[i * 3 + 1];
+
+  static int _surahLast(int s) => s < 114 ? kSurahPage[s] - 1 : kPageCount;
+
+  /// The juz a surah sits in, as a range when it runs over more than one.
+  String _juzOf(int s) {
+    final a = kPageJuz[kSurahPage[s - 1] - 1];
+    final b = kPageJuz[_surahLast(s) - 1];
+    return a == b ? arDigits(a) : '${arDigits(a)}–${arDigits(b)}';
+  }
+
+  String _span(int from, int to) => from == to ? arDigits(from) : '${arDigits(from)}–${arDigits(to)}';
+
+  /// The pages a quarter sits on, down to the page the next one opens on.
+  int _quarterLast(int qi) => qi + 1 < 240 ? _qPage(qi + 1) : kPageCount;
+
+  void _pick(int page) {
+    Navigator.of(context).pop();
+    widget.onPick(page);
+  }
+
+  void _land(int page, int surah, int ayah) {
+    Navigator.of(context).pop();
+    widget.onLand(page, surah, ayah);
+  }
+
+  Widget _tabChip(Pal p, int i, String label) {
+    final on = tab == i;
+    return Expanded(
+      child: InkWell(
+        onTap: () => setState(() => tab = i),
+        borderRadius: BorderRadius.circular(12),
+        child: Container(
+          height: 34,
+          alignment: Alignment.center,
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(12),
+            color: on ? p.tint(.18) : Colors.transparent,
+            border: Border.all(color: on ? p.tint(.60) : p.line(.14)),
+          ),
+          child: Text(label,
+              style: TextStyle(
+                  fontSize: 12.5,
+                  fontWeight: on ? FontWeight.w800 : FontWeight.w600,
+                  color: on ? p.icon : p.text2)),
+        ),
+      ),
+    );
+  }
+
+  Widget _row(Pal p,
+      {required String title,
+      required String under,
+      required bool here,
+      required VoidCallback onTap}) {
+    return InkWell(
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(12),
+      child: Container(
+        margin: const EdgeInsets.only(bottom: 5),
+        padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 8),
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(12),
+          color: here ? p.tint(.12) : p.line(.04),
+          border: Border.all(color: here ? p.tint(.50) : p.line(.09)),
+        ),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          Text(title,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(
+                  fontSize: 12.5,
+                  fontWeight: here ? FontWeight.w800 : FontWeight.w600,
+                  color: here ? p.icon : p.text)),
+          const SizedBox(height: 2),
+          Text(under,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(fontSize: 10, color: p.dim)),
+        ]),
+      ),
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
     final p = context.p;
+    final hereJuz = kPageJuz[widget.current - 1];
     return Drawer(
-      backgroundColor: p.surface,
+      backgroundColor: p.bg,
       child: SafeArea(
         child: Column(
           children: [
             Padding(
-              padding: const EdgeInsets.fromLTRB(16, 14, 16, 4),
+              padding: const EdgeInsets.fromLTRB(16, 14, 16, 6),
               child: Row(
                 children: [
-                  Text(
-                    isArabic ? 'الفهرس' : 'Index',
-                    style: TextStyle(
-                      fontSize: 15,
-                      fontWeight: FontWeight.w700,
-                      color: p.icon,
-                    ),
-                  ),
+                  Text(isArabic ? 'الفهرس' : 'Index',
+                      style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: p.icon)),
                   const Spacer(),
-                  Text(
-                    isArabic ? 'صفحة ${arDigits(widget.current)}' : 'Page ${widget.current}',
-                    style: TextStyle(fontSize: 11.5, color: p.dim),
-                  ),
+                  Text(isArabic ? 'صفحة ${arDigits(widget.current)}' : 'Page ${widget.current}',
+                      style: TextStyle(fontSize: 11.5, color: p.dim)),
                 ],
               ),
             ),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(12, 2, 12, 8),
+              child: Row(children: [
+                _tabChip(p, 0, isArabic ? 'السور' : 'Surahs'),
+                const SizedBox(width: 8),
+                _tabChip(p, 1, isArabic ? 'الأرباع' : 'Quarters'),
+              ]),
+            ),
             Expanded(
               child: ListView.builder(
-                padding: const EdgeInsets.fromLTRB(12, 6, 12, 18),
-                itemCount: _pages.length,
+                padding: const EdgeInsets.fromLTRB(10, 2, 10, 18),
+                itemCount: 30,
                 itemBuilder: (_, i) {
                   final juz = i + 1;
                   final pages = _pages[i];
                   if (pages.isEmpty) return const SizedBox.shrink();
-                  final here = kPageJuz[widget.current - 1] == juz;
+                  final here = hereJuz == juz;
                   final shown = open == juz;
+                  final names = kJuzSurahs[i].map((s) => kSurahs[s - 1]).join(' و');
+                  final rows = <Widget>[];
+                  if (shown) {
+                    if (tab == 0) {
+                      for (final s in kJuzSurahs[i]) {
+                        final pg = kSurahPage[s - 1];
+                        rows.add(_row(p,
+                            title: kSurahs[s - 1],
+                            under: isArabic
+                                ? 'الجزء ${_juzOf(s)} · صفحة ${_span(pg, _surahLast(s))} · آياتها ${arDigits(kSurahAyahCount[s - 1])}'
+                                : 'Juz ${_juzOf(s)} · page ${_span(pg, _surahLast(s))} · ${kSurahAyahCount[s - 1]} ayahs',
+                            here: pg == widget.current,
+                            onTap: () => _pick(pg)));
+                      }
+                    } else {
+                      for (var k = 0; k < 8; k++) {
+                        final qi = (juz - 1) * 8 + k;
+                        if (qi >= 240) break;
+                        final qp = _qPage(qi);
+                        final qs = _qSurah(qi);
+                        final qa = _qAyah(qi);
+                        rows.add(_row(p,
+                            title: isArabic
+                                ? 'الربع ${arDigits(k + 1)} · من أول ${kSurahs[qs - 1]} ${arDigits(qa)}'
+                                : 'Quarter ${k + 1} · from ${kSurahs[qs - 1]} $qa',
+                            under: isArabic
+                                ? 'الجزء ${arDigits(juz)} · صفحة ${_span(qp, _quarterLast(qi))}'
+                                : 'Juz $juz · page ${_span(qp, _quarterLast(qi))}',
+                            here: qp == widget.current,
+                            onTap: () => _land(qp, qs, qa)));
+                      }
+                    }
+                  }
                   return Padding(
                     padding: const EdgeInsets.only(bottom: 6),
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
                         InkWell(
-                          onTap: () => widget.onPick(pages.first),
+                          key: here ? _hereKey : null,
+                          onTap: () => setState(() => open = shown ? null : juz),
                           borderRadius: BorderRadius.circular(14),
                           child: Container(
-                            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+                            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
                             decoration: BoxDecoration(
                               borderRadius: BorderRadius.circular(14),
                               color: here ? p.tint(.14) : p.line(.05),
@@ -2385,75 +2527,33 @@ class _PageIndexState extends State<_PageIndex> {
                             ),
                             child: Row(
                               children: [
-                                Text(
-                                  isArabic ? 'الجزء ${arDigits(juz)}' : 'Juz $juz',
-                                  style: TextStyle(
-                                    fontSize: 13,
-                                    fontWeight: FontWeight.w700,
-                                    color: here ? p.icon : p.text,
+                                Expanded(
+                                  child: Column(
+                                    crossAxisAlignment: CrossAxisAlignment.start,
+                                    children: [
+                                      Text(isArabic ? 'الجزء ${arDigits(juz)}' : 'Juz $juz',
+                                          style: TextStyle(
+                                              fontSize: 13,
+                                              fontWeight: FontWeight.w800,
+                                              color: here ? p.icon : p.text)),
+                                      const SizedBox(height: 2),
+                                      Text(names,
+                                          maxLines: 1,
+                                          overflow: TextOverflow.ellipsis,
+                                          style: TextStyle(fontSize: 10.5, color: p.dim)),
+                                    ],
                                   ),
                                 ),
-                                const SizedBox(width: 8),
-                                Text(
-                                  isArabic ? 'صفحة ${arDigits(pages.first)}' : 'page ${pages.first}',
-                                  style: TextStyle(fontSize: 11, color: p.dim),
-                                ),
-                                const Spacer(),
-                                InkWell(
-                                  onTap: () => setState(() => open = shown ? null : juz),
-                                  borderRadius: BorderRadius.circular(10),
-                                  child: Padding(
-                                    padding: const EdgeInsets.all(4),
-                                    child: Icon(
-                                      shown ? Icons.expand_less_rounded : Icons.expand_more_rounded,
-                                      size: 18,
-                                      color: p.dim,
-                                    ),
-                                  ),
-                                ),
+                                Icon(shown ? Icons.expand_less_rounded : Icons.expand_more_rounded,
+                                    size: 18, color: p.dim),
                               ],
                             ),
                           ),
                         ),
-                        if (shown)
-                          Padding(
-                            padding: const EdgeInsets.fromLTRB(6, 8, 6, 2),
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Text(
-                                  isArabic ? 'أرباع الجزء' : 'quarters of the juz',
-                                  style: TextStyle(fontSize: 9.5, color: p.dim),
-                                ),
-                                const SizedBox(height: 5),
-                                Wrap(
-                                  spacing: 5,
-                                  runSpacing: 5,
-                                  children: [
-                                    for (var k = 0; k < 8; k++)
-                                      InkWell(
-                                        onTap: () => widget.onPick(_quarters(pages)[k]),
-                                        borderRadius: BorderRadius.circular(9),
-                                        child: Container(
-                                          width: 34,
-                                          height: 28,
-                                          alignment: Alignment.center,
-                                          decoration: BoxDecoration(
-                                            borderRadius: BorderRadius.circular(9),
-                                            color: p.line(.05),
-                                            border: Border.all(color: p.line(.12)),
-                                          ),
-                                          child: Text(
-                                            arDigits(_quarters(pages)[k]),
-                                            style: TextStyle(fontSize: 10.5, color: p.text2),
-                                          ),
-                                        ),
-                                      ),
-                                  ],
-                                ),
-                              ],
-                            ),
-                          ),
+                        if (shown) ...[
+                          const SizedBox(height: 4),
+                          ...rows,
+                        ],
                       ],
                     ),
                   );
@@ -2634,6 +2734,12 @@ class _MushafTabState extends State<MushafTab> {
   /// The ayah being recited, so only a change of ayah rebuilds the page.
   final ValueNotifier<String?> _sounding = ValueNotifier<String?>(null);
 
+  /// The line the index landed him on, and how strong its marker still is.
+  String? _arrival;
+  double _arrivalAlpha = 1;
+  int? _arrivalPage;
+  Timer? _arrivalTimer;
+
   /// How far the voice has walked into that ayah, 0 to 1. The painter listens
   /// to this one, so the line moves without the reader rebuilding at all.
   final ValueNotifier<double> _voice = ValueNotifier<double>(0);
@@ -2755,6 +2861,39 @@ class _MushafTabState extends State<MushafTab> {
     _savePage(t);
   }
 
+  /// The index sent him to a quarter: land on its page and put a marker on the
+  /// ayah it opens with, then let the marker fade out on its own.
+  void _landOnQuarter(int target, int surah, int ayah) {
+
+    _goTo(target);
+
+    _arrivalTimer?.cancel();
+    setState(() {
+      _arrival = '$surah:$ayah';
+      _arrivalPage = target;
+      _arrivalAlpha = 1;
+    });
+    _arrivalTimer = Timer(const Duration(seconds: 6), () {
+      var k = 0;
+      _arrivalTimer = Timer.periodic(const Duration(milliseconds: 160), (t) {
+        k++;
+        if (!mounted) {
+          t.cancel();
+          return;
+        }
+        setState(() => _arrivalAlpha = (1 - k / 50).clamp(0.0, 1.0));
+        if (k >= 50) {
+          t.cancel();
+          setState(() {
+            _arrival = null;
+            _arrivalPage = null;
+            _arrivalAlpha = 1;
+          });
+        }
+      });
+    });
+  }
+
   void _savePage(int t) {
     SharedPreferences.getInstance().then((p) => p.setInt('ms_page', t));
   }
@@ -2788,6 +2927,7 @@ class _MushafTabState extends State<MushafTab> {
     final first = _surahFirstPage(page);
     final last = _surahLastPage(page);
     _vFirst = first;
+
     return LayoutBuilder(
       builder: (context, box) {
         _vExtent = box.maxHeight;
@@ -2830,20 +2970,24 @@ class _MushafTabState extends State<MushafTab> {
           cacheExtent: box.maxHeight,
           // One layer per page, so a drag moves rasterised pages instead of
           // repainting every glyph on screen.
-          itemBuilder: (_, i) => RepaintBoundary(
+          itemBuilder: (_, i) {
+
+            return RepaintBoundary(
             child: MushafSheet(
               page: first + i,
               quran: q,
               showFrame: false,
               endRef: first + i == last ? _surahLastRef(first + i) : null,
-              highlight: sounding,
+              highlight: sounding ?? (first + i == _arrivalPage ? _arrival : null),
+              markAlpha: first + i == _arrivalPage ? _arrivalAlpha : 1,
               marks: _marksOn(first + i),
               range: _rangeRefs(first + i),
               rangeEnds: _rangeEnds(),
               playAt: _voice,
               onAyahLongPress: _openAyah,
             ),
-          ),
+          );
+          },
         );
       },
     );
@@ -2856,6 +3000,7 @@ class _MushafTabState extends State<MushafTab> {
     if (e == null || e <= 0 || !_vctl.hasClients) return;
     final i = _vFirst + (_vctl.offset / e).round();
     if (i < 1 || i > kPageCount || i == page) return;
+
     setState(() => page = i);
     _savePage(i);
   }
@@ -2943,6 +3088,7 @@ class _MushafTabState extends State<MushafTab> {
       drawerEnableOpenDragGesture: false,
       backgroundColor: Colors.transparent,
       drawer: _PageIndex(
+        onLand: _landOnQuarter,
         current: page,
         onPick: (t) {
           Navigator.of(context).pop();
