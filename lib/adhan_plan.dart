@@ -299,12 +299,17 @@ class AdhanPlay {
     required this.dur,
     required this.playing,
     required this.seekable,
+    this.loading = false,
     this.key = '',
   });
   final Duration pos;
   final Duration dur;
   final bool playing;
   final bool seekable;
+
+  /// True while the phone is still fetching the recording: the bar is up and the
+  /// voice is coming, but there is nothing to move yet.
+  final bool loading;
 
   /// The address of the recording this belongs to, so a bar can tell whether
   /// what is playing is still the piece it started.
@@ -345,19 +350,25 @@ class AdhanAlarms {
     } catch (_) {}
   }
 
-  /// A rehearsal of the adhan: the same notification and the same player, with
-  /// the voice streamed from the catalogue. Nothing is saved and nothing is
-  /// scheduled, and starting one stops whatever was playing.
+  /// A rehearsal of the adhan: the same player, with the voice streamed from the
+  /// catalogue. Nothing is saved and nothing is scheduled, and starting one stops
+  /// whatever was playing.
+  ///
+  /// [notify] puts the adhan's own notification up with it. The prayer screen
+  /// wants that, because the rehearsal is showing what the prayer will look
+  /// like. The adhan lists do not: there he is only listening to a recording.
   static Future<void> preview({
     required String url,
     required String name,
     required bool day,
+    bool notify = true,
   }) async {
     try {
       await ch.invokeMethod<void>('preview', <String, dynamic>{
         'url': url,
         'name': name,
         'day': day,
+        'notify': notify,
       });
     } catch (_) {}
   }
@@ -381,6 +392,7 @@ class AdhanAlarms {
         dur: Duration(milliseconds: n('dur')),
         playing: r['playing'] == true,
         seekable: r['seekable'] == true,
+        loading: r['loading'] == true,
         key: (r['key'] as String?) ?? '',
       );
     } catch (_) {

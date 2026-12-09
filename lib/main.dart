@@ -2392,7 +2392,12 @@ class AdhanBar extends StatelessWidget {
             BoxShadow(color: Colors.black.withValues(alpha: .20), blurRadius: 6, offset: const Offset(0, 2)),
           ],
         ),
-        child: Icon(a.playing ? Icons.pause_rounded : Icons.play_arrow_rounded, color: p.onAccent, size: 27),
+        child: a.loading
+            ? Padding(
+                padding: const EdgeInsets.all(13),
+                child: CircularProgressIndicator(strokeWidth: 2.4, color: p.onAccent),
+              )
+            : Icon(a.playing ? Icons.pause_rounded : Icons.play_arrow_rounded, color: p.onAccent, size: 27),
       ),
     );
     return Container(
@@ -2881,6 +2886,9 @@ class _TrackListPageState extends State<TrackListPage> {
                                 title: tr.title,
                                 sub: widget.title,
                                 day: !p.dark,
+                                // Auditioning from the adhan list is just
+                                // listening: no adhan card in the shade for it.
+                                notify: false,
                               );
                               return;
                             }

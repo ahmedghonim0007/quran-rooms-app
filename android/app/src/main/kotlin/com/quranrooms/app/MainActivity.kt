@@ -64,7 +64,10 @@ class MainActivity : AudioServiceActivity() {
                         val url = call.argument<String>("url") ?: ""
                         val name = call.argument<String>("name") ?: ""
                         val day = call.argument<Boolean>("day") ?: true
-                        AdhanService.preview(this, url, name, day)
+                        // The adhan lists audition a recording; only the prayer
+                        // screen's rehearsal wears the adhan's own notification.
+                        val notify = call.argument<Boolean>("notify") ?: true
+                        AdhanService.preview(this, url, name, day, notify)
                         result.success(null)
                     }
                     "stop" -> {

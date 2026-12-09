@@ -44,16 +44,33 @@ class AdhanService : Service() {
             }
         }
 
-        /// A rehearsal: the same notification and the same player, but the voice
-        /// comes from the catalogue over the network and nothing is scheduled or
-        /// saved. Starting one stops whatever was playing.
-        fun preview(ctx: Context, url: String, name: String, day: Boolean) {
+        /// A rehearsal: the same player, but the voice comes from the catalogue
+        /// over the network and nothing is scheduled or saved. Starting one stops
+        /// whatever was playing.
+        ///
+        /// [notify] says whether this rehearsal wears the adhan's own
+        /// notification. The prayer screen's rehearsal does, because it is
+        /// showing him what the prayer will look like. The adhan lists do not:
+        /// there he is only listening to a recording, and an "adhan is playing"
+        /// card on top of it is noise. Without it the service runs as a plain
+        /// started service for as long as the app is on screen, which is exactly
+        /// how long the bar under the list is there.
+        fun preview(ctx: Context, url: String, name: String, day: Boolean, notify: Boolean = true) {
             val i = Intent(ctx, AdhanService::class.java).setAction(ACTION_PREVIEW)
             i.putExtra("url", url)
             i.putExtra("name", name)
             i.putExtra("day", day)
+            i.putExtra("notify", notify)
             try {
-                if (Build.VERSION.SDK_INT >= 26) ctx.startForegroundService(i) else ctx.startService(i)
+                // A service that will never post a notification must not be
+                // started through startForegroundService: the system would
+                // demand the notification within seconds and kill it when it
+                // did not arrive.
+                if (notify && Build.VERSION.SDK_INT >= 26) {
+                    ctx.startForegroundService(i)
+                } else {
+                    ctx.startService(i)
+                }
             } catch (e: Exception) {
             }
         }
@@ -88,31 +105,36 @@ class AdhanService : Service() {
     /// move. `active` is false the moment there is nothing to control.
     fun snapshot(): Map<String, Any?> {
         val p = mp
-        if (p == null || !prepared) return mapOf("active" to false)
+        // Nothing loaded at all: there is no rehearsal to control.
+        if (p == null) return mapOf("active" to false)
         var pos = 0L
         var dur = 0L
         var playing = false
-        try {
-            pos = p.currentPosition.toLong()
-        } catch (e: Exception) {
+        if (prepared) {
+            try {
+                pos = p.currentPosition.toLong()
+            } catch (e: Exception) {
+            }
+            try {
+                dur = p.duration.toLong()
+            } catch (e: Exception) {
+            }
+            try {
+                playing = p.isPlaying
+            } catch (e: Exception) {
+            }
         }
-        try {
-            dur = p.duration.toLong()
-        } catch (e: Exception) {
-        }
-        try {
-            playing = p.isPlaying
-        } catch (e: Exception) {
-        }
+        // A voice that is still being fetched is a live rehearsal: the bar is
+        // up from the moment he taps, and the seek line simply waits for the
+        // phone to know the recording's length. Reporting it as gone is what
+        // made the bar flash and disappear.
         return mapOf(
             "active" to true,
             "pos" to pos,
             "dur" to dur,
             "playing" to playing,
-            // A source whose length the phone does not know is one it will not
-            // jump inside, so the bar hides the seek line instead of offering a
-            // control that does nothing.
-            "seekable" to (dur > 0),
+            "seekable" to (prepared && dur > 0),
+            "loading" to !prepared,
             "key" to key
         )
     }
@@ -158,25 +180,33 @@ class AdhanService : Service() {
             val url = intent.getStringExtra("url") ?: ""
             val name = intent.getStringExtra("name") ?: ""
             val day = intent.getBooleanExtra("day", true)
-            // The notification is the alarm's own, so the rehearsal shows him
-            // exactly what he will see when the time comes.
-            val a = AdhanAlarm(
-                at = System.currentTimeMillis(),
-                kind = 0,
-                title = name,
-                body = "",
-                day = day,
-                path = url,
-                rtl = true
-            )
-            val n = AdhanNotifier.showAdhan(this, a)
-            try {
-                if (Build.VERSION.SDK_INT >= 29) {
-                    startForeground(AdhanNotifier.ID_ADHAN, n, ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PLAYBACK)
-                } else {
-                    startForeground(AdhanNotifier.ID_ADHAN, n)
+            val notify = intent.getBooleanExtra("notify", true)
+            if (notify) {
+                // The notification is the alarm's own, so the prayer screen's
+                // rehearsal shows him exactly what he will see when the time
+                // comes.
+                val a = AdhanAlarm(
+                    at = System.currentTimeMillis(),
+                    kind = 0,
+                    title = name,
+                    body = "",
+                    day = day,
+                    path = url,
+                    rtl = true
+                )
+                val n = AdhanNotifier.showAdhan(this, a)
+                try {
+                    if (Build.VERSION.SDK_INT >= 29) {
+                        startForeground(AdhanNotifier.ID_ADHAN, n, ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PLAYBACK)
+                    } else {
+                        startForeground(AdhanNotifier.ID_ADHAN, n)
+                    }
+                } catch (e: Exception) {
                 }
-            } catch (e: Exception) {
+            } else {
+                // The adhan list's audition: no card, and no stale one from an
+                // earlier prayer left behind either.
+                AdhanNotifier.cancelAdhan(this)
             }
             if (url.isEmpty()) {
                 finish()

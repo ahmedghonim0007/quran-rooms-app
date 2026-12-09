@@ -63,10 +63,53 @@ class _Line {
   final int slot;
 }
 
-/// The face the reading page is set in: KFGQPC Uthmanic Hafs, bundled whole
-/// and unmodified, which is the digitization of the Madani print the reference
-/// page comes from. One constant so a different face is one line to change.
-const String kMushafFont = 'AmiriQuran';
+/// One hand the reading page can be set in. The text never changes: every hand
+/// sets the same Uthmani text of the Madani print, word for word, so switching
+/// hand can never alter a letter, a mark or an ayah.
+class MushafHand {
+  const MushafHand(this.id, this.label, this.family);
+
+  /// Stored in the app's settings under `ms_hand`.
+  final String id;
+
+  /// The name shown in the reading options, in the app's own language.
+  final String label;
+
+  /// The bundled font family.
+  final String family;
+}
+
+/// The hands on offer, in the order they are shown. Two are naskh hands of the
+/// Madani print, one is manuscript Kufic, the old hand of the earliest Qurans.
+const List<MushafHand> kMushafHands = <MushafHand>[
+  MushafHand('amiri', 'أميري', 'AmiriQuran'),
+  MushafHand('madani', 'عثماني', 'KFGQPCHafs'),
+  MushafHand('kufi', 'كوفي', 'KFGQPCKufi'),
+];
+
+/// The face the reading page is set in right now. The page is measured with the
+/// same face it is drawn in, so a change of hand re-measures the page instead of
+/// squeezing numbers measured for another typeface into this one.
+String mushafFont = kMushafHands.first.family;
+
+/// Which hand the page is set in, so the header and the page can both follow a
+/// change made in the reading options.
+final ValueNotifier<String> mushafHandId = ValueNotifier<String>(kMushafHands.first.id);
+
+MushafHand handFor(String id) =>
+    kMushafHands.firstWhere((h) => h.id == id, orElse: () => kMushafHands.first);
+
+/// Switches the hand and drops every measurement taken in the old one: the
+/// layouts, the word widths, the shaped words and their recorded pictures all
+/// belong to the face they were made with.
+void setMushafHand(String id) {
+  final hand = handFor(id);
+  if (hand.family == mushafFont && hand.id == mushafHandId.value) return;
+  mushafFont = hand.family;
+  mushafHandId.value = hand.id;
+  MushafLayout.forgetMeasurements();
+  SharedPreferences.getInstance().then((sp) => sp.setString('ms_hand', hand.id));
+}
 
 /// The one type size the mushaf is set in, as a fraction of the text width:
 /// 18.5 dp at the 358 dp of text width a 393 dp phone gives. The print sets
@@ -423,7 +466,7 @@ class MushafLayout {
   static double wordWidth(String w, double size) => _wordWidth(w, size);
 
   static double _wordWidth(String w, double size) {
-    final key = '$size|$w';
+    final key = '$mushafFont|$size|$w';
     final hit = _widths[key];
     if (hit != null) return hit;
     final tp = _painter(w, size, const Color(0xFF000000));
@@ -438,7 +481,7 @@ class MushafLayout {
         text: TextSpan(
           text: w,
           style: TextStyle(
-            fontFamily: kMushafFont,
+            fontFamily: mushafFont,
             fontSize: size,
             height: 1.0,
             color: color,
@@ -450,7 +493,7 @@ class MushafLayout {
       )..layout();
 
   static MushafLayout of(List<Ayah> ayahs, double width, double height) {
-    final key =
+    final key = '$mushafFont|'
         '${ayahs.isEmpty ? 0 : ayahs.first.surah}:${ayahs.isEmpty ? 0 : ayahs.first.number}|'
         '${ayahs.isEmpty ? 0 : ayahs.last.number}|${width.round()}|${height.round()}';
     final hit = _cache[key];
@@ -478,8 +521,25 @@ class MushafLayout {
   static final Map<String, MushafLayout> _pageCache = <String, MushafLayout>{};
 
   static String _key(int page, double width, double height, int? slots) =>
-      '$page|${width.toStringAsFixed(1)}|${height.toStringAsFixed(1)}|'
+      '$mushafFont|$page|${width.toStringAsFixed(1)}|${height.toStringAsFixed(1)}|'
       '${slots ?? -1}';
+
+  /// Drops every measurement taken in the current face: the page layouts, the
+  /// word widths, the shaped words and their recorded pictures. Called when the
+  /// reader switches hand, so nothing measured in one typeface is ever drawn in
+  /// another.
+  static void forgetMeasurements() {
+    _cache.clear();
+    _pageCache.clear();
+    _sizes.clear();
+    _widths.clear();
+    _warmScheduled.clear();
+    _MushafPainter._wordCache.clear();
+    for (final p in _MushafPainter._pics.values) {
+      p.dispose();
+    }
+    _MushafPainter._pics.clear();
+  }
 
   /// Warms both neighbours of [page] once, after the current frame.
   ///
@@ -969,7 +1029,7 @@ class _MushafPainter extends CustomPainter {
                   text: TextSpan(
                     text: t.word,
                     style: TextStyle(
-                      fontFamily: kMushafFont,
+                      fontFamily: mushafFont,
                       fontSize: layout.size,
                       height: 1.0,
                       color: colour,
@@ -1027,7 +1087,7 @@ class _MushafPainter extends CustomPainter {
         text: TextSpan(
           text: k.substring(0, k.length - 1),
           style: TextStyle(
-            fontFamily: kMushafFont,
+            fontFamily: mushafFont,
             fontSize: layout.size,
             height: 1.0,
             color: text,
@@ -1055,7 +1115,7 @@ class _MushafPainter extends CustomPainter {
           text: TextSpan(
             text: stripped,
             style: TextStyle(
-              fontFamily: kMushafFont,
+              fontFamily: mushafFont,
               fontSize: layout.size,
               height: 1.0,
               color: text,
@@ -1074,7 +1134,7 @@ class _MushafPainter extends CustomPainter {
     text: TextSpan(
       text: kLowMeem,
       style: TextStyle(
-        fontFamily: kMushafFont,
+        fontFamily: mushafFont,
         fontSize: layout.size * kMeemScale,
         height: 1.0,
         color: text,
@@ -1567,13 +1627,17 @@ Pal paperPal(Pal p) => Pal(
       icon: kPaperOrn,
     );
 
-/// The page at night: near-black paper, cream ink, gold ornament. Chosen from
-/// the reading screen and kept apart from the app's theme, so the same surah
+/// The page at night: a true black page, pure white ink, gold ornament. Chosen
+/// from the reading screen and kept apart from the app's theme, so the same surah
 /// can be read on paper in the morning and at night without changing the app.
-const Color kNightPaper = Color(0xFF0A0F14);
-const Color kNightInk = Color(0xFFEEE3CA);
-const Color kNightInkSoft = Color(0xFFB6A988);
-const Color kNightOrn = Color(0xFFC9A45F);
+///
+/// The black is true black and the ink is true white, which is what he asked for
+/// and what reads most comfortably in a dark room: the page has no grey cast of
+/// its own, and the letters have the full contrast of the print.
+const Color kNightPaper = Color(0xFF000000);
+const Color kNightInk = Color(0xFFFFFFFF);
+const Color kNightInkSoft = Color(0xFFC9C4BA);
+const Color kNightOrn = Color(0xFFD2AD68);
 const Color kNightAccent = Color(0xFF8FB6A0);
 
 /// Whether the reading screen is wearing its night look, so the bar under it
@@ -2078,7 +2142,7 @@ class _Band extends StatelessWidget {
                     overflow: TextOverflow.ellipsis,
                     textDirection: TextDirection.rtl,
                     style: TextStyle(
-                      fontFamily: kMushafFont,
+                      fontFamily: mushafFont,
                       fontSize: fs,
                       color: gold,
                       height: 1.35,
@@ -2120,7 +2184,7 @@ class _BasmalaBand extends StatelessWidget {
         .where((w) => w.isNotEmpty)
         .toList();
     final style = TextStyle(
-      fontFamily: kMushafFont,
+      fontFamily: mushafFont,
       fontSize: 20,
       color: p.text,
       height: 1.0,
@@ -2204,7 +2268,7 @@ class _BasmalaRun extends CustomPainter {
       text: TextSpan(
         text: text,
         style: TextStyle(
-          fontFamily: kMushafFont,
+          fontFamily: mushafFont,
           fontSize: size,
           height: 1.0,
           color: color,
@@ -2368,7 +2432,7 @@ class _ReaderBar extends StatelessWidget {
                                   overflow: TextOverflow.ellipsis,
                                   textAlign: TextAlign.center,
                                   style: TextStyle(
-                                    fontFamily: kMushafFont,
+                                    fontFamily: mushafFont,
                                     fontSize: 13.5,
                                     height: 1.2,
                                     color: p.text,
@@ -3699,7 +3763,7 @@ class _AyahSheetState extends State<_AyahSheet> {
                       overflow: TextOverflow.ellipsis,
                       textDirection: TextDirection.rtl,
                       style: TextStyle(
-                        fontFamily: kMushafFont,
+                        fontFamily: mushafFont,
                         fontSize: 15,
                         height: 1.5,
                         color: c.text,
@@ -4089,7 +4153,7 @@ class _AyahSheetState extends State<_AyahSheet> {
               overflow: TextOverflow.ellipsis,
               textDirection: TextDirection.rtl,
               style: TextStyle(
-                fontFamily: kMushafFont,
+                fontFamily: mushafFont,
                 fontSize: 11.5,
                 height: 1.5,
                 color: c.text2,
@@ -4175,7 +4239,7 @@ class _AyahSheetState extends State<_AyahSheet> {
           overflow: TextOverflow.ellipsis,
           textDirection: TextDirection.rtl,
           style: TextStyle(
-            fontFamily: kMushafFont,
+            fontFamily: mushafFont,
             fontSize: 13,
             height: 1.3,
             color: c.text2,
@@ -4441,7 +4505,7 @@ class _SurahSheetState extends State<_SurahSheet> {
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
                               textDirection: TextDirection.rtl,
-                              style: TextStyle(fontSize: 13.5, height: 1.5, color: c.text, fontFamily: kMushafFont),
+                              style: TextStyle(fontSize: 13.5, height: 1.5, color: c.text, fontFamily: mushafFont),
                             ),
                           ),
                           const SizedBox(width: 8),
@@ -4571,7 +4635,7 @@ class _SavedSheet extends StatelessWidget {
                                           maxLines: 1,
                                           overflow: TextOverflow.ellipsis,
                                           style: TextStyle(
-                                            fontFamily: kMushafFont,
+                                            fontFamily: mushafFont,
                                             fontSize: 15,
                                             height: 1.5,
                                             color: c.text2,

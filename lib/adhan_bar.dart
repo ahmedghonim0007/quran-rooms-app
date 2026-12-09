@@ -33,6 +33,15 @@ class AdhanPreview extends ChangeNotifier {
   /// True while the phone says a voice is loaded. This is what the bar draws.
   bool active = false;
 
+  /// True while the phone is still fetching the recording. The bar stays up and
+  /// the controls wait, instead of the bar vanishing because the voice has not
+  /// arrived yet.
+  bool loading = false;
+
+  /// When this rehearsal was started, so the first polls do not read the moment
+  /// before the service is up as "nothing is playing".
+  DateTime _since = DateTime.fromMillisecondsSinceEpoch(0);
+
   Timer? _tick;
 
   /// Starts a rehearsal of one recording and puts the bar on it.
@@ -41,6 +50,7 @@ class AdhanPreview extends ChangeNotifier {
     required String title,
     String sub = '',
     bool day = true,
+    bool notify = true,
   }) async {
     this.url = url;
     this.title = title;
@@ -50,10 +60,12 @@ class AdhanPreview extends ChangeNotifier {
     // has a real total to draw before the phone has said anything.
     dur = Duration(seconds: kTrackSeconds[url] ?? 0);
     playing = true;
-    seekable = dur > Duration.zero;
+    loading = true;
+    seekable = false;
     active = true;
+    _since = DateTime.now();
     notifyListeners();
-    await AdhanAlarms.preview(url: url, name: title, day: day);
+    await AdhanAlarms.preview(url: url, name: title, day: day, notify: notify);
     _listen();
   }
 
@@ -103,13 +115,17 @@ class AdhanPreview extends ChangeNotifier {
   Future<void> _read() async {
     final s = await AdhanAlarms.playback();
     if (s == null) {
-      // Nothing on the phone any more: the recording ended, or was stopped from
-      // the notification. The bar goes with it.
+      // Nothing on the phone. For the first few seconds that can simply mean the
+      // service has not come up yet, and the bar must not blink away because of
+      // it; after that it means the recording ended or was stopped, and the bar
+      // goes with it.
+      if (active && DateTime.now().difference(_since) < const Duration(seconds: 4)) return;
       if (active) {
         _tick?.cancel();
         _tick = null;
         active = false;
         playing = false;
+        loading = false;
         notifyListeners();
       }
       return;
@@ -117,6 +133,7 @@ class AdhanPreview extends ChangeNotifier {
     if (s.key.isNotEmpty && url.isNotEmpty && s.key != url) return;
     pos = s.pos;
     playing = s.playing;
+    loading = s.loading;
     seekable = s.seekable;
     if (s.dur > Duration.zero) dur = s.dur;
     notifyListeners();
@@ -133,6 +150,7 @@ class AdhanPreview extends ChangeNotifier {
     Duration dur = Duration.zero,
     bool playing = true,
     bool seekable = true,
+    bool loading = false,
     bool active = true,
   }) {
     this.url = url;
@@ -142,6 +160,7 @@ class AdhanPreview extends ChangeNotifier {
     this.dur = dur;
     this.playing = playing;
     this.seekable = seekable;
+    this.loading = loading;
     this.active = active;
     notifyListeners();
   }
