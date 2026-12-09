@@ -122,14 +122,20 @@ void main() {
     await AdhanAlarms.sync(place: place, method: PMethod.egyptian, hanafi: false, plan: AdhanPlan(), now: now);
     expect(sent, isEmpty, reason: 'nothing is set, so no alarms');
     expect(times, isNotEmpty);
-    expect(times.length, greaterThan(5 * (kAdhanDays - 1)));
-    final first = times.first;
+    final marks = times.where((e) => e['kind'] == 2).toList();
+    final prayers = times.where((e) => e['kind'] != 2).toList();
+    expect(prayers.length, greaterThan(5 * (kAdhanDays - 1)));
+    // a day mark at sunrise and a night mark at maghrib, every day
+    expect(marks.length, greaterThan(2 * (kAdhanDays - 1)));
+    expect(marks.where((e) => e['day'] == true).length, greaterThan(kAdhanDays - 2));
+    expect(marks.where((e) => e['day'] == false).length, greaterThan(kAdhanDays - 2));
+    final first = prayers.first;
     expect(first['title'], startsWith('الصلاة القادمة · '));
     expect((first['at']! as int) > now.millisecondsSinceEpoch, isTrue);
     // sunrise never appears as a prayer
-    expect(times.any((e) => (e['title']! as String).contains('الشروق')), isFalse);
+    expect(prayers.any((e) => (e['title']! as String).contains('الشروق')), isFalse);
     // in time order, five a day
-    final ats = times.map((e) => e['at']! as int).toList();
+    final ats = prayers.map((e) => e['at']! as int).toList();
     expect(ats, orderedEquals([...ats]..sort()));
   });
 }
