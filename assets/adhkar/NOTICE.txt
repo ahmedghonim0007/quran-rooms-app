@@ -1,0 +1,9 @@
+Adhkar audio
+============
+
+Morning and evening adhkar: recitation by Muhammad Jumah for OpenDua.
+Source: OpenDua audio release v0.0.3 (2026-11-21), chapter 27.
+Licence: CC BY 4.0 - https://creativecommons.org/licenses/by/4.0/
+Terms: https://opendua.org/licence/audio
+
+Hisn al-Muslim adhkar audio: recorded for this app.

@@ -94,6 +94,7 @@ flutter:
 
   assets:
     - assets/cities.json
+    - assets/adhkar/
     - assets/quran/uthmani.txt
     - assets/stories/anbiya-01.json
     - assets/quran/translations/english.json
