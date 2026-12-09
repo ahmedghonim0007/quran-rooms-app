@@ -1548,6 +1548,30 @@ Pal paperPal(Pal p) => Pal(
       icon: kPaperOrn,
     );
 
+/// The page at night: near-black paper, cream ink, gold ornament. Chosen from
+/// the reading screen and kept apart from the app's theme, so the same surah
+/// can be read on paper in the morning and at night without changing the app.
+const Color kNightPaper = Color(0xFF0A0F14);
+const Color kNightInk = Color(0xFFEEE3CA);
+const Color kNightInkSoft = Color(0xFFB6A988);
+const Color kNightOrn = Color(0xFFC9A45F);
+const Color kNightAccent = Color(0xFF8FB6A0);
+
+Pal nightPaperPal(Pal p) => Pal(
+      key: p.key,
+      name: p.name,
+      dark: true,
+      bg: kNightPaper,
+      surface: kNightPaper,
+      raised: Color.alphaBlend(kNightOrn.withValues(alpha: .10), kNightPaper),
+      text: kNightInk,
+      text2: kNightInkSoft,
+      dim: kNightInkSoft,
+      accent: kNightAccent,
+      onAccent: kNightPaper,
+      icon: kNightOrn,
+    );
+
 class MushafSheet extends StatelessWidget {
   /// How many times a page widget has been built. Read by the turn test, so a
   /// page turn can be shown to build nothing once the gesture has ended.
@@ -1570,6 +1594,7 @@ class MushafSheet extends StatelessWidget {
     this.range = const <String>[],
     this.rangeEnds = const <String>{},
     this.showFrame = true,
+    this.night = false,
     this.playAt,
     this.onAyahLongPress,
     this.endRef,
@@ -1599,6 +1624,9 @@ class MushafSheet extends StatelessWidget {
   /// down the screen: he wants the text open on itself there, with no border
   /// round each page and no rule between one page and the next.
   final bool showFrame;
+
+  /// The page at night, near-black paper and cream ink. Paper is the default.
+  final bool night;
 
   /// How far the voice has walked into [highlight].
   final ValueListenable<double>? playAt;
@@ -1735,7 +1763,9 @@ class MushafSheet extends StatelessWidget {
   Widget build(BuildContext context) => Theme(
         // Everything inside the page reads its colours from this palette, so a
         // theme change can never re-ink the sheet.
-        data: Theme.of(context).copyWith(extensions: <ThemeExtension<dynamic>>[paperPal(context.p)]),
+        data: Theme.of(context).copyWith(extensions: <ThemeExtension<dynamic>>[
+          night ? nightPaperPal(context.p) : paperPal(context.p),
+        ]),
         child: ValueListenableBuilder<int>(
           valueListenable: MushafLines.tick,
           builder: (_, __, ___) => _build(context),
@@ -1744,7 +1774,7 @@ class MushafSheet extends StatelessWidget {
 
   Widget _build(BuildContext context) {
     MushafSheet.builds++;
-    final p = paperPal(context.p);
+    final p = night ? nightPaperPal(context.p) : paperPal(context.p);
     final ayahs = quran.page(page);
     final surah = ayahs.isEmpty ? 1 : ayahs.first.surah;
     final starts = ayahs.isNotEmpty && ayahs.first.number == 1;
@@ -1759,10 +1789,8 @@ class MushafSheet extends StatelessWidget {
     final basmala = _BasmalaBand(text: quran.basmala);
     // The sheet itself: the print sits on its own paper, never on whatever the
     // app's background happens to be.
-    // The sheet itself: the print sits on its own paper, never on whatever the
-    // app's background happens to be.
     return Container(
-      color: kPaper,
+      color: p.bg,
       padding: const EdgeInsets.symmetric(horizontal: 6),
       child: Column(
         children: [
@@ -2592,6 +2620,9 @@ class _MushafTabState extends State<MushafTab> {
   /// height is the viewport's, the same box a page is set to when the pages turn
   /// sideways, so a page cannot change between the two modes.
   final ScrollController _vctl = ScrollController();
+
+  /// The page at night, off until he turns it on; the choice is remembered.
+  bool _night = false;
   double? _vExtent;
   bool _vNeedJump = false;
 
@@ -2671,6 +2702,7 @@ class _MushafTabState extends State<MushafTab> {
     final q = await QuranText.load();
     final p = await SharedPreferences.getInstance();
     final saved = p.getInt('ms_page') ?? 1;
+    _night = p.getBool('ms_night') ?? false;
     final folder = p.getString('ms_ayah_edition');
     var picked = kAyahReciters.first;
     for (final r in kAyahReciters) {
@@ -2977,6 +3009,7 @@ class _MushafTabState extends State<MushafTab> {
               page: first + i,
               quran: q,
               showFrame: false,
+              night: _night,
               endRef: first + i == last ? _surahLastRef(first + i) : null,
               highlight: sounding ?? (first + i == _arrivalPage ? _arrival : null),
               markAlpha: first + i == _arrivalPage ? _arrivalAlpha : 1,
@@ -3076,7 +3109,9 @@ class _MushafTabState extends State<MushafTab> {
 
   @override
   Widget build(BuildContext context) {
-    final p = context.p;
+    // At night the whole reading screen goes to the page's own night, bar and
+    // all, so a black page never sits on a lit desk.
+    final p = _night ? nightPaperPal(context.p) : context.p;
     final q = quran;
     if (loading || q == null || pc == null) {
       return Center(child: CircularProgressIndicator(color: p.accent));
@@ -3086,7 +3121,7 @@ class _MushafTabState extends State<MushafTab> {
       // The index opens from its button only: a swipe in from the edge used to
       // pull it open while he was reading.
       drawerEnableOpenDragGesture: false,
-      backgroundColor: Colors.transparent,
+      backgroundColor: _night ? kNightPaper : Colors.transparent,
       drawer: _PageIndex(
         onLand: _landOnQuarter,
         current: page,
@@ -3128,6 +3163,15 @@ class _MushafTabState extends State<MushafTab> {
                       ),
                     ),
                   ),
+                ),
+                IconButton(
+                  onPressed: () {
+                    setState(() => _night = !_night);
+                    SharedPreferences.getInstance().then((sp) => sp.setBool('ms_night', _night));
+                  },
+                  icon: Icon(_night ? Icons.light_mode_rounded : Icons.dark_mode_rounded, color: p.icon),
+                  tooltip: t('المظهر'),
+                  visualDensity: VisualDensity.compact,
                 ),
                 IconButton(
                   onPressed: () => _scaf.currentState?.openDrawer(),
@@ -3212,6 +3256,7 @@ class _MushafTabState extends State<MushafTab> {
                           child: MushafSheet(
                             page: i + 1,
                             quran: q,
+                            night: _night,
                             highlight: sounding,
                             marks: _marksOn(i + 1),
                             range: _rangeRefs(i + 1),
