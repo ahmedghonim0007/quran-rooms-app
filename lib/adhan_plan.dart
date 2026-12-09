@@ -290,6 +290,27 @@ Map<String, dynamic> _alarm({
       'fb': fallback,
     };
 
+/// One reading of the phone's own player: where the voice is, how long the
+/// recording runs, whether it is coming out right now, and whether it can be
+/// moved. Reported by the service that is actually playing, never guessed.
+class AdhanPlay {
+  const AdhanPlay({
+    required this.pos,
+    required this.dur,
+    required this.playing,
+    required this.seekable,
+    this.key = '',
+  });
+  final Duration pos;
+  final Duration dur;
+  final bool playing;
+  final bool seekable;
+
+  /// The address of the recording this belongs to, so a bar can tell whether
+  /// what is playing is still the piece it started.
+  final String key;
+}
+
 /// The bridge to the alarm, notification and playback code on the phone.
 class AdhanAlarms {
   AdhanAlarms._();
@@ -346,6 +367,39 @@ class AdhanAlarms {
     try {
       await ch.invokeMethod<void>('stop');
     } catch (_) {}
+  }
+
+  /// Where the rehearsal's voice is right now, straight from the phone that is
+  /// playing it. Null when nothing is playing.
+  static Future<AdhanPlay?> playback() async {
+    try {
+      final r = await ch.invokeMethod<Map<Object?, Object?>>('playback');
+      if (r == null || r['active'] != true) return null;
+      int n(String k) => (r[k] as num?)?.toInt() ?? 0;
+      return AdhanPlay(
+        pos: Duration(milliseconds: n('pos')),
+        dur: Duration(milliseconds: n('dur')),
+        playing: r['playing'] == true,
+        seekable: r['seekable'] == true,
+        key: (r['key'] as String?) ?? '',
+      );
+    } catch (_) {
+      return null;
+    }
+  }
+
+  /// Moves the rehearsal's voice. Returns false when the phone would not do it,
+  /// so the bar never shows a jump that did not happen.
+  static Future<bool> control(String what, {Duration? at}) async {
+    try {
+      return await ch.invokeMethod<bool>('control', <String, dynamic>{
+            'what': what,
+            'ms': at?.inMilliseconds ?? 0,
+          }) ??
+          false;
+    } catch (_) {
+      return false;
+    }
   }
 
   /// Writes the coming days' alarms for every prayer that has something set.

@@ -1,0 +1,157 @@
+/// The adhan rehearsal's transport state: which recording is being auditioned
+/// from the adhan lists, where it is, and how to move it.
+///
+/// The voice does not come from the app's own player. It comes from the phone's
+/// adhan service, which plays on the alarm stream at the level measured for that
+/// recording, so what he hears while choosing is what he will hear at the time.
+/// That means the bar cannot own the player; it asks the service where it is and
+/// tells it what to do, and the service's answer is what the bar shows.
+import 'dart:async';
+
+import 'package:flutter/foundation.dart';
+
+import 'adhan_plan.dart';
+import 'track_length.dart';
+
+class AdhanPreview extends ChangeNotifier {
+  AdhanPreview._();
+
+  /// One state for the whole app: the adhan lists, the prayer sheet and the bar
+  /// all point at the same rehearsal.
+  static final AdhanPreview i = AdhanPreview._();
+
+  /// What is being auditioned, as the list names it.
+  String url = '';
+  String title = '';
+  String sub = '';
+
+  Duration pos = Duration.zero;
+  Duration dur = Duration.zero;
+  bool playing = false;
+  bool seekable = false;
+
+  /// True while the phone says a voice is loaded. This is what the bar draws.
+  bool active = false;
+
+  Timer? _tick;
+
+  /// Starts a rehearsal of one recording and puts the bar on it.
+  Future<void> start({
+    required String url,
+    required String title,
+    String sub = '',
+    bool day = true,
+  }) async {
+    this.url = url;
+    this.title = title;
+    this.sub = sub;
+    pos = Duration.zero;
+    // The catalogue carries a measured length for every recording, so the bar
+    // has a real total to draw before the phone has said anything.
+    dur = Duration(seconds: kTrackSeconds[url] ?? 0);
+    playing = true;
+    seekable = dur > Duration.zero;
+    active = true;
+    notifyListeners();
+    await AdhanAlarms.preview(url: url, name: title, day: day);
+    _listen();
+  }
+
+  /// Stops the voice and takes the bar away.
+  Future<void> stop() async {
+    _tick?.cancel();
+    _tick = null;
+    active = false;
+    playing = false;
+    notifyListeners();
+    await AdhanAlarms.stop();
+  }
+
+  /// The play/pause button. Asks the phone, then shows what the phone says.
+  Future<void> toggle() async {
+    final want = !playing;
+    final ok = await AdhanAlarms.control(want ? 'resume' : 'pause');
+    if (!ok) return;
+    playing = want;
+    notifyListeners();
+    await _read();
+  }
+
+  /// Jumps to a point in the recording. Does nothing when the phone refuses, so
+  /// the position on screen never jumps ahead of the voice.
+  Future<void> seek(Duration to) async {
+    final at = to < Duration.zero ? Duration.zero : (dur > Duration.zero && to > dur ? dur : to);
+    final ok = await AdhanAlarms.control('seek', at: at);
+    if (!ok) return;
+    pos = at;
+    notifyListeners();
+    await _read();
+  }
+
+  Future<void> restart() => seek(Duration.zero);
+
+  /// Ten seconds either way, on the same rule as the rest of the app.
+  Future<void> skip(int seconds) => seek(pos + Duration(seconds: seconds));
+
+  /// Keeps the bar in step with the phone. Reading the service is cheap and
+  /// local, so this is the real position rather than a timer guessing at it.
+  void _listen() {
+    _tick?.cancel();
+    _tick = Timer.periodic(const Duration(milliseconds: 500), (_) => _read());
+  }
+
+  Future<void> _read() async {
+    final s = await AdhanAlarms.playback();
+    if (s == null) {
+      // Nothing on the phone any more: the recording ended, or was stopped from
+      // the notification. The bar goes with it.
+      if (active) {
+        _tick?.cancel();
+        _tick = null;
+        active = false;
+        playing = false;
+        notifyListeners();
+      }
+      return;
+    }
+    if (s.key.isNotEmpty && url.isNotEmpty && s.key != url) return;
+    pos = s.pos;
+    playing = s.playing;
+    seekable = s.seekable;
+    if (s.dur > Duration.zero) dur = s.dur;
+    notifyListeners();
+  }
+
+  /// Test hook: the bar is drawn from this state, and a widget test has no phone
+  /// to ask, so a test can put the state where a playing phone would.
+  @visibleForTesting
+  void debugSet({
+    required String url,
+    required String title,
+    String sub = '',
+    Duration pos = Duration.zero,
+    Duration dur = Duration.zero,
+    bool playing = true,
+    bool seekable = true,
+    bool active = true,
+  }) {
+    this.url = url;
+    this.title = title;
+    this.sub = sub;
+    this.pos = pos;
+    this.dur = dur;
+    this.playing = playing;
+    this.seekable = seekable;
+    this.active = active;
+    notifyListeners();
+  }
+
+  @visibleForTesting
+  void debugClear() {
+    _tick?.cancel();
+    _tick = null;
+    active = false;
+    playing = false;
+    notifyListeners();
+  }
+}

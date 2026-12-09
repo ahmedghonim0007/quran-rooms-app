@@ -30,6 +30,11 @@ class AdhanService : Service() {
         /// the voice lasts.
         @Volatile var keysFollow: ((Boolean) -> Unit)? = null
 
+        /// The service that is running right now, so the screen that started the
+        /// rehearsal can read where the voice is and move it. Null when nothing
+        /// is playing.
+        @Volatile var live: AdhanService? = null
+
         fun start(ctx: Context, a: AdhanAlarm) {
             val i = Intent(ctx, AdhanService::class.java).setAction(ACTION_START)
             a.put(i)
@@ -66,7 +71,83 @@ class AdhanService : Service() {
     private var enhancer: android.media.audiofx.LoudnessEnhancer? = null
     private var focus: AudioManager? = null
 
+    /// True once the player has a voice in it and will accept commands.
+    private var prepared = false
+
+    /// What is playing, so the screen can tell its own track from another one.
+    private var key: String = ""
+
     override fun onBind(intent: Intent?): IBinder? = null
+
+    override fun onCreate() {
+        super.onCreate()
+        live = this
+    }
+
+    /// Where the voice is, how long it runs, and whether the phone will let it
+    /// move. `active` is false the moment there is nothing to control.
+    fun snapshot(): Map<String, Any?> {
+        val p = mp
+        if (p == null || !prepared) return mapOf("active" to false)
+        var pos = 0L
+        var dur = 0L
+        var playing = false
+        try {
+            pos = p.currentPosition.toLong()
+        } catch (e: Exception) {
+        }
+        try {
+            dur = p.duration.toLong()
+        } catch (e: Exception) {
+        }
+        try {
+            playing = p.isPlaying
+        } catch (e: Exception) {
+        }
+        return mapOf(
+            "active" to true,
+            "pos" to pos,
+            "dur" to dur,
+            "playing" to playing,
+            // A source whose length the phone does not know is one it will not
+            // jump inside, so the bar hides the seek line instead of offering a
+            // control that does nothing.
+            "seekable" to (dur > 0),
+            "key" to key
+        )
+    }
+
+    /// Jumps inside the recording. False when the phone refuses, so the screen
+    /// knows the button did nothing rather than assuming it worked.
+    fun seekTo(ms: Long): Boolean {
+        val p = mp ?: return false
+        if (!prepared) return false
+        return try {
+            val at = ms.coerceAtLeast(0L)
+            if (Build.VERSION.SDK_INT >= 26) {
+                p.seekTo(at, MediaPlayer.SEEK_CLOSEST)
+            } else {
+                p.seekTo(at.toInt())
+            }
+            true
+        } catch (e: Exception) {
+            false
+        }
+    }
+
+    /// Pauses or resumes the voice. False when there is nothing to pause.
+    fun setPaused(pause: Boolean): Boolean {
+        val p = mp ?: return false
+        if (!prepared) return false
+        return try {
+            if (pause) p.pause() else p.start()
+            playing = true
+            keysFollow?.invoke(true)
+            true
+        } catch (e: Exception) {
+            false
+        }
+    }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         if (intent == null || intent.action == ACTION_STOP) {
@@ -135,6 +216,7 @@ class AdhanService : Service() {
 
     private fun play(path: String, key: String?) {
         release()
+        this.key = key ?: path
         val attrs = AudioAttributes.Builder()
             .setUsage(AudioAttributes.USAGE_ALARM)
             .setContentType(AudioAttributes.CONTENT_TYPE_SPEECH)
@@ -166,6 +248,7 @@ class AdhanService : Service() {
                 }
                 prepare()
                 boost(key, this)
+                prepared = true
                 start()
                 started()
             }
@@ -178,6 +261,7 @@ class AdhanService : Service() {
     /// voice is fetched over the network instead of read from the phone.
     private fun stream(url: String, fallback: String? = null) {
         release()
+        key = url
         val attrs = AudioAttributes.Builder()
             .setUsage(AudioAttributes.USAGE_ALARM)
             .setContentType(AudioAttributes.CONTENT_TYPE_SPEECH)
@@ -204,6 +288,7 @@ class AdhanService : Service() {
                 setVolume(1f, 1f)
                 setOnPreparedListener { p ->
                     boost(url, p)
+                    prepared = true
                     p.start()
                     started()
                 }
@@ -248,6 +333,7 @@ class AdhanService : Service() {
 
     private fun release() {
         playing = false
+        prepared = false
         keysFollow?.invoke(false)
         try {
             enhancer?.release()
@@ -277,6 +363,7 @@ class AdhanService : Service() {
 
     override fun onDestroy() {
         release()
+        if (live === this) live = null
         super.onDestroy()
     }
 }

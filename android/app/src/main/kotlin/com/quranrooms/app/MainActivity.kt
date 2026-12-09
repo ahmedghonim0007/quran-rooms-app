@@ -71,6 +71,25 @@ class MainActivity : AudioServiceActivity() {
                         AdhanService.stop(this)
                         result.success(null)
                     }
+                    // The bar on the screen: where the rehearsal's voice is, and
+                    // the four things it can do to it. Everything is answered by
+                    // the service, so a button never lies about having worked.
+                    "playback" -> result.success(
+                        AdhanService.live?.snapshot() ?: mapOf("active" to false)
+                    )
+                    "control" -> {
+                        val what = call.argument<String>("what") ?: ""
+                        val ms = (call.argument<Number>("ms") ?: 0).toLong()
+                        val svc = AdhanService.live
+                        val ok = when (what) {
+                            "seek" -> svc?.seekTo(ms) ?: false
+                            "pause" -> svc?.setPaused(true) ?: false
+                            "resume" -> svc?.setPaused(false) ?: false
+                            "restart" -> svc?.seekTo(0L) ?: false
+                            else -> false
+                        }
+                        result.success(ok)
+                    }
                     else -> result.notImplemented()
                 }
             }

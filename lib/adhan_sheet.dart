@@ -7,10 +7,11 @@
 import 'track_length.dart';
 import 'package:flutter/material.dart';
 
+import 'adhan_bar.dart';
 import 'adhan_plan.dart';
 import 'data.dart';
 import 'i18n.dart';
-import 'main.dart' show normAr, searchHit;
+import 'main.dart' show normAr, searchHit, audio;
 import 'prayer.dart';
 import 'theme.dart';
 
@@ -65,8 +66,25 @@ class AdhanSheet extends StatefulWidget {
 }
 
 class _AdhanSheetState extends State<AdhanSheet> {
-  /// The muezzin being rehearsed right now, if any.
-  int? _previewing;
+  /// The muezzin being rehearsed right now, read from the one rehearsal state
+  /// the bar also draws, so the two never disagree about what is playing.
+  int? get _previewing {
+    final a = AdhanPreview.i;
+    if (!a.active || a.url.isEmpty) return null;
+    final i = kMuezzinin.indexWhere((m) => m.tracks.any((x) => x.url == a.url));
+    return i < 0 ? null : i;
+  }
+
+  void _onPreview() {
+    if (mounted) setState(() {});
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    AdhanPreview.i.addListener(_onPreview);
+  }
+
   late AdhanChoice c = (widget.plan.by[widget.prayer] ?? AdhanChoice()).copy();
   late final TextEditingController _lead =
       TextEditingController(text: c.lead == 0 ? '' : '${c.lead}');
@@ -77,6 +95,7 @@ class _AdhanSheetState extends State<AdhanSheet> {
 
   @override
   void dispose() {
+    AdhanPreview.i.removeListener(_onPreview);
     _lead.dispose();
     super.dispose();
   }
@@ -321,13 +340,19 @@ class _AdhanSheetState extends State<AdhanSheet> {
                 onTap: () async {
                   final idx = kMuezzinin.indexOf(m);
                   if (_previewing == idx) {
-                    await AdhanAlarms.stop();
-                    if (mounted) setState(() => _previewing = null);
+                    await AdhanPreview.i.stop();
                     return;
                   }
-                  setState(() => _previewing = idx);
-                  final t = m.tracks[idx == c.mu ? c.ti : 0];
-                  await AdhanAlarms.preview(url: t.url, name: m.name, day: !p.dark);
+                  final tr = m.tracks[idx == c.mu ? c.ti : 0];
+                  // The recitation player and the adhan player would otherwise
+                  // both be heard at once.
+                  audio.stop();
+                  await AdhanPreview.i.start(
+                    url: tr.url,
+                    title: tr.title,
+                    sub: m.name,
+                    day: !p.dark,
+                  );
                 },
                 borderRadius: BorderRadius.circular(20),
                 child: Padding(

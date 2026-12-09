@@ -21,6 +21,7 @@ import 'lighting.dart';
 import 'prayer_header.dart';
 import 'langs.dart';
 import 'data.dart';
+import 'adhan_bar.dart';
 import 'adhan_plan.dart';
 import 'downloads.dart';
 import 'mushaf_view.dart';
@@ -2230,11 +2231,16 @@ class MiniPlayer extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => ListenableBuilder(
-        listenable: audio,
+        // Two players can put a bar here: the recitation player, and the adhan
+        // rehearsal the phone plays. Only one is ever running, and the adhan bar
+        // steps in when there is no recitation to show.
+        listenable: Listenable.merge(<Listenable>[audio, AdhanPreview.i]),
         builder: (_, __) {
           final p = context.p;
           final t = audio.track;
-          if (t == null) return const SizedBox.shrink();
+          if (t == null) {
+            return AdhanPreview.i.active ? const AdhanBar() : const SizedBox.shrink();
+          }
           final total = audio.dur ?? Duration.zero;
           final maxMs = total.inMilliseconds.toDouble();
           return Container(
@@ -2350,6 +2356,141 @@ class MiniPlayer extends StatelessWidget {
           );
         },
       );
+}
+
+// ---------------- adhan rehearsal bar ----------------
+/// The bar that comes up while an adhan is being auditioned from the adhan
+/// lists: the same shape as the recitation bar, driven by the phone's own adhan
+/// player. Every control here is wired to the service, and a control the
+/// recording cannot honour is not drawn at all.
+class AdhanBar extends StatelessWidget {
+  const AdhanBar({super.key});
+
+  static String _clock(Duration d) {
+    final m = d.inMinutes;
+    final sec = d.inSeconds.remainder(60).toString().padLeft(2, '0');
+    return '$m:$sec';
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final p = context.p;
+    final a = AdhanPreview.i;
+    final total = a.dur;
+    final maxMs = total.inMilliseconds.toDouble();
+    final canSeek = a.seekable && maxMs > 0;
+    final big = GestureDetector(
+      onTap: a.toggle,
+      child: Container(
+        width: 46,
+        height: 46,
+        decoration: BoxDecoration(
+          color: p.accent,
+          shape: BoxShape.circle,
+          boxShadow: [
+            BoxShadow(color: p.accent.withValues(alpha: .34), blurRadius: 18, spreadRadius: 1),
+            BoxShadow(color: Colors.black.withValues(alpha: .20), blurRadius: 6, offset: const Offset(0, 2)),
+          ],
+        ),
+        child: Icon(a.playing ? Icons.pause_rounded : Icons.play_arrow_rounded, color: p.onAccent, size: 27),
+      ),
+    );
+    return Container(
+      margin: const EdgeInsets.fromLTRB(12, 0, 12, 8),
+      decoration: BoxDecoration(
+        gradient: LinearGradient(
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+          colors: [p.raised, Color.alphaBlend(p.bg.withValues(alpha: .35), p.raised)],
+        ),
+        borderRadius: BorderRadius.circular(24),
+        border: Border.all(color: p.line(.13)),
+        boxShadow: [
+          BoxShadow(color: Colors.black.withValues(alpha: .26), blurRadius: 26, offset: const Offset(0, 10)),
+          BoxShadow(color: Colors.black.withValues(alpha: .12), blurRadius: 4, offset: const Offset(0, 1)),
+        ],
+      ),
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(13, 11, 11, 10),
+        child: Column(mainAxisSize: MainAxisSize.min, children: [
+          Row(crossAxisAlignment: CrossAxisAlignment.center, children: [
+            IconButton(
+              onPressed: a.stop,
+              visualDensity: VisualDensity.compact,
+              padding: EdgeInsets.zero,
+              constraints: const BoxConstraints(minWidth: 26, minHeight: 26),
+              icon: Icon(Icons.close_rounded, color: p.dim, size: 17),
+            ),
+            const SizedBox(width: 4),
+            Expanded(
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
+                MarqueeText(
+                  a.title,
+                  style: TextStyle(fontWeight: FontWeight.w700, fontSize: 14, height: 1.18, color: p.text),
+                ),
+                const SizedBox(height: 3),
+                Text(
+                  a.sub.isEmpty ? t('الأذان') : '${a.sub} · ${t('الأذان')}',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(fontSize: 11.5, height: 1.15, fontWeight: FontWeight.w500, color: p.text2.withValues(alpha: .92)),
+                ),
+              ]),
+            ),
+            const SizedBox(width: 12),
+            SpinDisc(
+              spinning: a.playing,
+              disc: Color.alphaBlend(Colors.black.withValues(alpha: .62), p.raised),
+              label: p.accent,
+              groove: p.line(.10),
+              hole: p.bg,
+              size: 48,
+            ),
+          ]),
+          if (canSeek) ...[
+            const SizedBox(height: 5),
+            Row(children: [
+              Text(_clock(a.pos),
+                  style: TextStyle(
+                      fontSize: 10.5,
+                      fontWeight: FontWeight.w600,
+                      color: p.text2,
+                      fontFeatures: const [ui.FontFeature.tabularFigures()])),
+              const SizedBox(width: 10),
+              Expanded(
+                child: _SeekBar(
+                  value: a.pos.inMilliseconds.toDouble().clamp(0.0, maxMs),
+                  max: maxMs,
+                  color: p.accent,
+                  track: p.line(.16),
+                  onSeek: (v) => a.seek(Duration(milliseconds: v.round())),
+                ),
+              ),
+              const SizedBox(width: 10),
+              Text(_clock(total),
+                  style: TextStyle(
+                      fontSize: 10.5,
+                      fontWeight: FontWeight.w600,
+                      color: p.text2,
+                      fontFeatures: const [ui.FontFeature.tabularFigures()])),
+            ]),
+          ],
+          const SizedBox(height: 9),
+          // Only controls the recording can honour: a voice the phone cannot
+          // move gets play/pause and close, and nothing that would do nothing.
+          if (canSeek)
+            Row(mainAxisAlignment: MainAxisAlignment.spaceEvenly, children: [
+              _BarIcon(icon: Icons.replay_rounded, color: p.icon, size: 21, onTap: a.restart),
+              _BarIcon(icon: Icons.replay_10_rounded, color: p.icon, size: 20, onTap: () => a.skip(-10)),
+              big,
+              _BarIcon(icon: Icons.forward_10_rounded, color: p.icon, size: 20, onTap: () => a.skip(10)),
+            ])
+          else
+            big,
+        ]),
+      ),
+    );
+  }
 }
 
 /// A slim progress bar with a soft thumb, so the times read at both ends.
@@ -2729,9 +2870,18 @@ class _TrackListPageState extends State<TrackListPage> {
                             // An adhan is auditioned on the same player as the
                             // prayer: the alarm stream, at the level measured
                             // for this recording. What he hears here is what he
-                            // will hear when the time comes.
+                            // will hear when the time comes, and the bar below
+                            // carries its controls.
                             if (widget.unit == t('أذان')) {
-                              AdhanAlarms.preview(url: tr.url, name: tr.title, day: !p.dark);
+                              // The recitation player and the adhan player would
+                              // otherwise both be heard at once.
+                              audio.stop();
+                              AdhanPreview.i.start(
+                                url: tr.url,
+                                title: tr.title,
+                                sub: widget.title,
+                                day: !p.dark,
+                              );
                               return;
                             }
                             audio.playQueue(tracksForList(dlId, widget.tracks, only: list), i);
