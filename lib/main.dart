@@ -883,6 +883,23 @@ class _GoogleGatePageState extends State<GoogleGatePage> {
 
 
 // ---------------- 0.a قص الصورة ----------------
+/// The dimming outside the avatar's circle, and the circle's own edge.
+class _CropCircle extends CustomPainter {
+  const _CropCircle({required this.color});
+  final Color color;
+  @override
+  void paint(Canvas c, Size s) {
+    final r = s.width / 2;
+    final all = Path()..addRect(Offset.zero & s);
+    final hole = Path()..addOval(Rect.fromCircle(center: Offset(r, s.height / 2), radius: r - 0.5));
+    c.drawPath(Path.combine(PathOperation.difference, all, hole), Paint()..color = Colors.black.withValues(alpha: .55));
+    c.drawPath(hole, Paint()..style = PaintingStyle.stroke..strokeWidth = 1.5..color = color);
+  }
+
+  @override
+  bool shouldRepaint(covariant _CropCircle old) => old.color != color;
+}
+
 /// Pick the part of a photo that shows in the avatar: drag and pinch, then save.
 class PhotoCropPage extends StatefulWidget {
   const PhotoCropPage({super.key, required this.path, this.aspect});
@@ -997,6 +1014,10 @@ class _PhotoCropPageState extends State<PhotoCropPage> {
       ),
       body: Center(
         child: Column(mainAxisSize: MainAxisSize.min, children: [
+          SizedBox(
+            width: _box,
+            height: _box,
+            child: Stack(children: [
           RepaintBoundary(
             key: _k,
             child: ClipRect(
@@ -1021,6 +1042,16 @@ class _PhotoCropPageState extends State<PhotoCropPage> {
                 ),
               ),
             ),
+          ),
+          // The avatar is round, and the hint says round, so the page shows the
+          // same circle: outside it is dimmed, and the saved picture keeps its
+          // square so the corners are not thrown away.
+          Positioned.fill(
+            child: IgnorePointer(
+              child: CustomPaint(painter: _CropCircle(color: p.tint(.75))),
+            ),
+          ),
+            ]),
           ),
           const SizedBox(height: 14),
           Text(t('اسحب وقرّب لحد ما الجزء اللي عايزه يبان في الدايرة'),
