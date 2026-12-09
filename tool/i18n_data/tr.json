@@ -156,5 +156,6 @@
   "{sub} · {n} recitations": "{sub} · {n} tilavet",
   "{sub} · {n} supplications": "{sub} · {n} münacat",
   "• {name} — {n} adhan, {url}": "• {name} — {n} ezan, {url}",
-  "• {name} — {n} supplications, {url}": "• {name} — {n} münacat, {url}"
+  "• {name} — {n} supplications, {url}": "• {name} — {n} münacat, {url}",
+  "Try the next-prayer card": "Sonraki namaz kartını dene"
 }

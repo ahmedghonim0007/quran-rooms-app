@@ -170,5 +170,6 @@
   "{sub} · {n} recitations": "{sub} · {n} 段诵读",
   "{sub} · {n} supplications": "{sub} · {n} 段祈祷",
   "• {name} — {n} adhan, {url}": "• {name} — {n} 段宣礼，{url}",
-  "• {name} — {n} supplications, {url}": "• {name} — {n} 段祈祷，{url}"
+  "• {name} — {n} supplications, {url}": "• {name} — {n} 段祈祷，{url}",
+  "Try the next-prayer card": "测试下次礼拜卡片"
 }

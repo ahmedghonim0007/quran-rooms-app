@@ -119,10 +119,10 @@ object AdhanNotifier {
     /// When the next-prayer card last went out, and how it ended. The card is
     /// the one thing he asked for by hand, so the screen says when it last
     /// tried instead of leaving him to guess.
-    private fun stripNote(ctx: Context, text: String) {
+    private fun stripNote(ctx: Context, why: String, text: String) {
         val at = java.text.SimpleDateFormat("HH:mm", java.util.Locale.US).format(java.util.Date())
         ctx.getSharedPreferences("adhan_diag", Context.MODE_PRIVATE).edit()
-            .putString("strip_last", "$at $text")
+            .putString("strip_last", "$at $why $text")
             .apply()
     }
 
@@ -203,20 +203,11 @@ object AdhanNotifier {
 
     /// The standing line: which prayer is next and when. Quiet, always there,
     /// wearing the day or night look of the prayer it names.
-    fun showNext(ctx: Context, a: AdhanAlarm, dayLook: Boolean) {
-        val nm = ctx.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
-        if (Build.VERSION.SDK_INT >= 26) {
-            // Default, not low: low lands the card in the phone's silent
-            // section, which is collapsed and unread. Sound and vibration stay
-            // off, so it arrives quietly in the ordinary shade.
-            val ch = NotificationChannel(CH_NEXT, "الصلاة القادمة", NotificationManager.IMPORTANCE_DEFAULT).apply {
-                description = "الصلاة القادمة"
-                setSound(null, null)
-                enableVibration(false)
-                lockscreenVisibility = android.app.Notification.VISIBILITY_PUBLIC
-            }
-            nm.createNotificationChannel(ch)
-        }
+    ///
+    /// It goes out on the reminder channel, through the same builder the button
+    /// he saw arrive uses, because that is the one path his phone has proved it
+    /// will show. Only the words and the card differ.
+    fun showNext(ctx: Context, a: AdhanAlarm, dayLook: Boolean, why: String = "-") {
         // The remaining time counts down by itself, drawn by the system, so it
         // ticks with the app closed. It is his to swipe away: it comes back the
         // next time he opens the app, and nothing brings it back before that.
@@ -239,41 +230,52 @@ object AdhanNotifier {
         rv.setTextColor(R.id.count, if (dayLook) DAY_TITLE else NIGHT_TITLE)
         rv.setChronometer(R.id.count, android.os.SystemClock.elapsedRealtime() + left, null, true)
         if (Build.VERSION.SDK_INT >= 24) rv.setChronometerCountDown(R.id.count, true)
-        val n = builder(ctx, a, CH_NEXT, false, rv)
+        val n = builder(ctx, a, CH_PRE, false, rv)
             .setOngoing(false)
             .setAutoCancel(false)
             .setOnlyAlertOnce(true)
             .setSilent(true)
             .setPriority(NotificationCompat.PRIORITY_LOW)
             .build()
-        try {
-            nm.notify(ID_NEXT, n)
-            note(ctx, "ok $ID_NEXT strip")
-            stripNote(ctx, "ok")
+        val card = postCard(ctx, CH_PRE, ID_NEXT, n)
+        if (card == null) {
+            stripNote(ctx, why, "ok $ID_NEXT $CH_PRE")
+            return
+        }
+        // A card the phone refuses must never leave him with no line at all: the
+        // same words go out again as a plain notification, with no custom view
+        // of any kind to refuse, on the same channel.
+        val plain = NotificationCompat.Builder(ctx, CH_PRE)
+            .setSmallIcon(if (dayLook) R.drawable.ic_stat_day else R.drawable.ic_stat_night)
+            .setContentTitle(a.title)
+            .setContentText(a.body)
+            .setOngoing(false)
+            .setAutoCancel(false)
+            .setOnlyAlertOnce(true)
+            .setSilent(true)
+            .setShowWhen(false)
+            .setPriority(NotificationCompat.PRIORITY_LOW)
+            .build()
+        open(ctx)?.let { plain.contentIntent = it }
+        val again = postCard(ctx, CH_PRE, ID_NEXT, plain)
+        stripNote(
+            ctx,
+            why,
+            if (again == null) "ok plain $ID_NEXT $CH_PRE" else "fail $ID_NEXT $CH_PRE $card / $again"
+        )
+    }
+
+    /// The post itself, with the channel made again if the phone lost it, and
+    /// the phone's own sentence back when it refuses. Null means it landed.
+    private fun postCard(ctx: Context, channel: String, id: Int, n: android.app.Notification): String? {
+        ensure(ctx, channel)
+        return try {
+            val nm = ctx.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
+            nm.notify(id, n)
+            null
         } catch (e: Exception) {
-            // A RemoteViews the system refuses must never leave him with no
-            // strip at all: the same words go out as a plain notification,
-            // with no custom view of any kind to refuse.
-            val plain = NotificationCompat.Builder(ctx, CH_NEXT)
-                .setSmallIcon(if (dayLook) R.drawable.ic_stat_day else R.drawable.ic_stat_night)
-                .setContentTitle(a.title)
-                .setContentText(a.body)
-                .setOngoing(false)
-                .setAutoCancel(false)
-                .setOnlyAlertOnce(true)
-                .setSilent(true)
-                .setShowWhen(false)
-                .setPriority(NotificationCompat.PRIORITY_LOW)
-                .build()
-            open(ctx)?.let { plain.contentIntent = it }
-            try {
-                nm.notify(ID_NEXT, plain)
-                note(ctx, "ok $ID_NEXT plain")
-                stripNote(ctx, "ok plain")
-            } catch (e2: Exception) {
-                note(ctx, "fail $ID_NEXT plain ${e2.javaClass.simpleName}: ${e2.message}")
-                stripNote(ctx, "fail ${e2.javaClass.simpleName}: ${e2.message}")
-            }
+            val why = e.message ?: e.cause?.let { "${it.javaClass.simpleName}: ${it.message}" } ?: "no message"
+            "${e.javaClass.simpleName}: $why"
         }
     }
 

@@ -72,13 +72,43 @@ object NextPrayer {
         ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putBoolean(ON, on).apply()
     }
 
-    fun setEnabled(ctx: Context, on: Boolean) {
+    fun setEnabled(ctx: Context, on: Boolean, why: String = "switch") {
         ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putBoolean(ON, on).apply()
-        refresh(ctx)
+        refresh(ctx, why)
+    }
+
+    /// The button on the adhan screen: the card itself, posted now through the
+    /// same path the standing line uses, so a card that does not arrive is a
+    /// fact he can see instead of a guess.
+    fun testNow(ctx: Context) {
+        val ahead = upcoming(ctx)
+        val a = ahead.next ?: AdhanAlarm(
+            at = System.currentTimeMillis() + 60L * 60L * 1000L,
+            kind = 0,
+            title = "الصلاة القادمة · المغرب",
+            body = clock(System.currentTimeMillis() + 60L * 60L * 1000L),
+            day = ahead.dayNow,
+            path = null,
+            rtl = true
+        )
+        AdhanNotifier.showNext(ctx, a, ahead.dayNow, "test")
+    }
+
+    private fun arDigits(s: String): String =
+        s.map { if (it in '0'..'9') ('\u0660' + (it - '0')) else it }.joinToString("")
+
+    private fun clock(at: Long): String {
+        val c = java.util.Calendar.getInstance().apply { timeInMillis = at }
+        val h = c.get(java.util.Calendar.HOUR).let { if (it == 0) 12 else it }
+        val m = c.get(java.util.Calendar.MINUTE)
+        val am = if (c.get(java.util.Calendar.AM_PM) == java.util.Calendar.AM) "ص" else "م"
+        return arDigits("$h:${if (m < 10) "0$m" else "$m"}") + " $am"
     }
 
     /// Shows the next prayer and arms the moment to move on to the one after.
-    fun refresh(ctx: Context) {
+    /// [why] is written down with the card, so the screen can say which of the
+    /// five doors it came through.
+    fun refresh(ctx: Context, why: String = "-") {
         val nm = ctx.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
         val am = ctx.getSystemService(Context.ALARM_SERVICE) as AlarmManager
         val ahead = upcoming(ctx)
@@ -89,7 +119,7 @@ object NextPrayer {
             nm.cancel(AdhanNotifier.ID_NEXT)
             if (next == null) return
         } else {
-            AdhanNotifier.showNext(ctx, next, ahead.dayNow)
+            AdhanNotifier.showNext(ctx, next, ahead.dayNow, why)
         }
         val wake = if (ahead.mark != null && ahead.mark.at < next.at) ahead.mark.at else next.at
         try {

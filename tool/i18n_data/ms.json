@@ -158,5 +158,6 @@
   "{sub} · {n} recitations": "{sub} · {n} bacaan",
   "{sub} · {n} supplications": "{sub} · {n} doa",
   "• {name} — {n} adhan, {url}": "• {name} — {n} azan, {url}",
-  "• {name} — {n} supplications, {url}": "• {name} — {n} doa, {url}"
+  "• {name} — {n} supplications, {url}": "• {name} — {n} doa, {url}",
+  "Try the next-prayer card": "Cuba kad solat seterusnya"
 }

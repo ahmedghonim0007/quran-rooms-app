@@ -157,5 +157,6 @@
   "{sub} · {n} recitations": "{sub} · 낭송 {n}개",
   "{sub} · {n} supplications": "{sub} · 두아 {n}개",
   "• {name} — {n} adhan, {url}": "• {name} — 아잔 {n}개, {url}",
-  "• {name} — {n} supplications, {url}": "• {name} — 두아 {n}개, {url}"
+  "• {name} — {n} supplications, {url}": "• {name} — 두아 {n}개, {url}",
+  "Try the next-prayer card": "다음 예배 카드 테스트"
 }

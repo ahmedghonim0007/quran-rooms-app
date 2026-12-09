@@ -696,14 +696,28 @@ class _PrayerTimesPageState extends State<PrayerTimesPage>
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Text(
           tp('إشعارات: {p} · القناة: {c} · القادم: {n} · آخر إرسال: {l}',
-              {'p': permWord, 'c': v('chPre'), 'n': next, 'l': v('last')}),
+              {'p': permWord, 'c': '${v('chPre')} | ${v('chNext')}', 'n': next, 'l': v('last')}),
           style: TextStyle(fontSize: 10.5, height: 1.55, color: p.text2),
         ),
         const SizedBox(height: 3),
-        Text(
-          tp('الصلاة القادمة: {s}', {'s': v('strip')}),
-          style: TextStyle(fontSize: 10.5, height: 1.55, color: p.text2),
-        ),
+        Row(children: [
+          Expanded(
+            child: Text(tp('الصلاة القادمة: {s}', {'s': v('strip')}),
+                style: TextStyle(fontSize: 10.5, height: 1.55, color: p.text2)),
+          ),
+          InkWell(
+            onTap: () async {
+              final d = await AdhanAlarms.testNext();
+              if (mounted) setState(() => diag = d);
+            },
+            borderRadius: BorderRadius.circular(10),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+              child: Text(t('جرّب إشعار الصلاة القادمة'),
+                  style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.w800, color: p.icon)),
+            ),
+          ),
+        ]),
         const SizedBox(height: 5),
         Row(children: [
           Expanded(

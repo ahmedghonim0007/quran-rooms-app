@@ -11,7 +11,7 @@ class AdhanReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
         val app = context.applicationContext
         if (intent.action == NextPrayer.ACTION) {
-            NextPrayer.refresh(app)
+            NextPrayer.refresh(app, "tick")
             return
         }
         val a = AdhanAlarm.of(intent) ?: return
@@ -28,7 +28,7 @@ class AdhanReceiver : BroadcastReceiver() {
             AdhanNotifier.showReminder(app, a)
         }
         AdhanScheduler.afterFire(app)
-        NextPrayer.refresh(app)
+        NextPrayer.refresh(app, "fire")
     }
 }
 
@@ -42,7 +42,7 @@ class AdhanBootReceiver : BroadcastReceiver() {
             action == "android.intent.action.QUICKBOOT_POWERON"
         ) {
             AdhanScheduler.rearm(context.applicationContext)
-            NextPrayer.refresh(context.applicationContext)
+            NextPrayer.refresh(context.applicationContext, "boot")
         }
     }
 }

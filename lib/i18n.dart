@@ -392,6 +392,7 @@ const Map<String, String> kEn = <String, String>{
   'أذكار إضافية': 'Additional adhkar',
   'إشعار الصلاة القادمة': 'Next prayer notification',
   'الصلاة القادمة: {s}': 'Next prayer card: {s}',
+  'جرّب إشعار الصلاة القادمة': 'Try the next-prayer card',
   'في شريط الإشعارات طول اليوم': 'In the notification shade all day',
   'أذكار المساء': 'Evening adhkar',
   'افتح إعدادات الإشعارات': 'Open notification settings',

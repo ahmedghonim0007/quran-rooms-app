@@ -61,6 +61,14 @@ class MainActivity : AudioServiceActivity() {
                         AdhanNotifier.test(this)
                         result.success(AdhanDiag.read(this))
                     }
+                    // The next-prayer card itself, posted now through the same
+                    // path the standing line uses. If this one arrives and the
+                    // standing one does not, the card is fine and the timing is
+                    // what needs looking at.
+                    "testNext" -> {
+                        NextPrayer.testNow(this)
+                        result.success(AdhanDiag.read(this))
+                    }
                     // Where the phone keeps the battery setting that kills
                     // alarms: the list of apps allowed to run without it.
                     "openBatterySettings" -> {
@@ -89,12 +97,12 @@ class MainActivity : AudioServiceActivity() {
                     // shade; it was his to swipe away, and this is what brings
                     // it back.
                     "stripNow" -> {
-                        NextPrayer.refresh(this)
+                        NextPrayer.refresh(this, "open")
                         result.success(null)
                     }
                     "nextPrayer" -> {
                         val on = call.argument<Boolean>("on") ?: true
-                        NextPrayer.setEnabled(this, on)
+                        NextPrayer.setEnabled(this, on, "switch")
                         result.success(NextPrayer.enabled(this))
                     }
                     "preview" -> {
@@ -261,6 +269,6 @@ class MainActivity : AudioServiceActivity() {
         }
         NextPrayer.store(this, times)
         NextPrayer.putEnabled(this, call.argument<Boolean>("next") ?: NextPrayer.enabled(this))
-        NextPrayer.refresh(this)
+        NextPrayer.refresh(this, "sync")
     }
 }

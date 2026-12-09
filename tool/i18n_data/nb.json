@@ -168,5 +168,6 @@
   "{sub} · {n} recitations": "{sub} · {n} resitasjoner",
   "{sub} · {n} supplications": "{sub} · {n} bønner",
   "• {name} — {n} adhan, {url}": "• {name} — {n} adhaner, {url}",
-  "• {name} — {n} supplications, {url}": "• {name} — {n} bønner, {url}"
+  "• {name} — {n} supplications, {url}": "• {name} — {n} bønner, {url}",
+  "Try the next-prayer card": "Prøv kortet for neste bønn"
 }

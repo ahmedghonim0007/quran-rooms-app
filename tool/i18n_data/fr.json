@@ -158,5 +158,6 @@
   "{sub} · {n} recitations": "{sub} · {n} récitations",
   "{sub} · {n} supplications": "{sub} · {n} invocations",
   "• {name} — {n} adhan, {url}": "• {name} — {n} adhans, {url}",
-  "• {name} — {n} supplications, {url}": "• {name} — {n} invocations, {url}"
+  "• {name} — {n} supplications, {url}": "• {name} — {n} invocations, {url}",
+  "Try the next-prayer card": "Tester la carte de la prochaine prière"
 }

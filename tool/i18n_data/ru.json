@@ -157,5 +157,6 @@
   "{sub} · {n} recitations": "{sub} · {n} читок",
   "{sub} · {n} supplications": "{sub} · {n} мольб",
   "• {name} — {n} adhan, {url}": "• {name} — {n} азанов, {url}",
-  "• {name} — {n} supplications, {url}": "• {name} — {n} мольб, {url}"
+  "• {name} — {n} supplications, {url}": "• {name} — {n} мольб, {url}",
+  "Try the next-prayer card": "Проверить карточку следующего намаза"
 }

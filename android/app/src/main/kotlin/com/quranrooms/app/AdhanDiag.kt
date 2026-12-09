@@ -43,6 +43,7 @@ object AdhanDiag {
             "enabled" to NotificationManagerCompat.from(ctx).areNotificationsEnabled(),
             "chPre" to channel(AdhanNotifier.CH_PRE),
             "chAdhan" to channel(AdhanNotifier.CH_ADHAN),
+            "chNext" to channel(AdhanNotifier.CH_NEXT),
             "exact" to (Build.VERSION.SDK_INT < 31 || am.canScheduleExactAlarms()),
             "battery" to pm.isIgnoringBatteryOptimizations(ctx.packageName),
             "nextAt" to next,

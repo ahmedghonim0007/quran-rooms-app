@@ -379,6 +379,18 @@ class AdhanAlarms {
     }
   }
 
+  /// Posts the next-prayer card itself, right now, through the same path the
+  /// standing line uses. If this one arrives and the standing one does not, the
+  /// card is fine and the timing is what needs looking at.
+  static Future<Map<String, Object?>> testNext() async {
+    try {
+      final r = await ch.invokeMethod<Map<Object?, Object?>>('testNext');
+      return <String, Object?>{for (final e in (r ?? const <Object?, Object?>{}).entries) '${e.key}': e.value};
+    } catch (_) {
+      return <String, Object?>{};
+    }
+  }
+
   /// Asks for the notification permission. Returns whether it is allowed after
   /// the answer.
   static Future<bool> askNotifications() async {
