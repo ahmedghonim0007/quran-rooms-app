@@ -53,6 +53,7 @@ class AdhanService : Service() {
     }
 
     private var mp: MediaPlayer? = null
+    private var enhancer: android.media.audiofx.LoudnessEnhancer? = null
     private var focus: AudioManager? = null
 
     override fun onBind(intent: Intent?): IBinder? = null
@@ -110,7 +111,7 @@ class AdhanService : Service() {
         }
         val path = a.path
         if (path != null && File(path).exists()) {
-            play(path)
+            play(path, a.url)
             return START_NOT_STICKY
         }
         val url = a.url
@@ -122,7 +123,7 @@ class AdhanService : Service() {
         return START_NOT_STICKY
     }
 
-    private fun play(path: String) {
+    private fun play(path: String, key: String?) {
         release()
         val attrs = AudioAttributes.Builder()
             .setUsage(AudioAttributes.USAGE_ALARM)
@@ -147,12 +148,14 @@ class AdhanService : Service() {
                 setAudioAttributes(attrs)
                 setWakeMode(applicationContext, PowerManager.PARTIAL_WAKE_LOCK)
                 setDataSource(path)
+                setVolume(1f, 1f)
                 setOnCompletionListener { finish() }
                 setOnErrorListener { _, _, _ ->
                     finish()
                     true
                 }
                 prepare()
+                boost(key, this)
                 start()
             }
         } catch (e: Exception) {
@@ -187,7 +190,11 @@ class AdhanService : Service() {
                 setAudioAttributes(attrs)
                 setWakeMode(applicationContext, PowerManager.PARTIAL_WAKE_LOCK)
                 setDataSource(url)
-                setOnPreparedListener { start() }
+                setVolume(1f, 1f)
+                setOnPreparedListener { p ->
+                    boost(url, p)
+                    p.start()
+                }
                 setOnCompletionListener { finish() }
                 setOnErrorListener { _, _, _ ->
                     finish()
@@ -200,7 +207,27 @@ class AdhanService : Service() {
         }
     }
 
+    /// Levels this recording to the shared loudness with the gain measured for
+    /// it. Best effort: a phone without the effect just plays it as it is.
+    private fun boost(key: String?, p: MediaPlayer) {
+        val g = AdhanGain.mb(key)
+        if (g == 0) return
+        try {
+            enhancer = android.media.audiofx.LoudnessEnhancer(p.audioSessionId).apply {
+                setTargetGain(g)
+                enabled = true
+            }
+        } catch (e: Exception) {
+            enhancer = null
+        }
+    }
+
     private fun release() {
+        try {
+            enhancer?.release()
+        } catch (e: Exception) {
+        }
+        enhancer = null
         try {
             mp?.stop()
         } catch (e: Exception) {

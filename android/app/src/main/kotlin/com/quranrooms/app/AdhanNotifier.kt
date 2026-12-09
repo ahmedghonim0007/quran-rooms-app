@@ -126,8 +126,7 @@ object AdhanNotifier {
         }
         // The remaining time counts down by itself, drawn by the system, so it
         // ticks with the app closed. When it reaches the prayer the alarm swaps
-        // in the next one; the timeout is the backstop that takes this one away
-        // a second later if that swap ever fails, so a stale count never stays.
+        // in the next one. No timeout: the bar must never be left empty.
         val left = (a.at - System.currentTimeMillis()).coerceAtLeast(0L)
         val rv = RemoteViews(ctx.packageName, R.layout.notif_next)
         rv.setInt(R.id.card, "setBackgroundResource", if (a.day) R.drawable.nbg_day else R.drawable.nbg_night)
@@ -140,7 +139,6 @@ object AdhanNotifier {
         rv.setChronometer(R.id.count, android.os.SystemClock.elapsedRealtime() + left, null, true)
         if (Build.VERSION.SDK_INT >= 24) rv.setChronometerCountDown(R.id.count, true)
         val n = builder(ctx, a, CH_NEXT, false, rv)
-            .setTimeoutAfter(left + 1000L)
             .setOngoing(true)
             .setAutoCancel(false)
             .setOnlyAlertOnce(true)
