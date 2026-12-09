@@ -70,6 +70,27 @@ class _PrayerTimesPageState extends State<PrayerTimesPage> with SingleTickerProv
   late final AnimationController _anim =
       AnimationController(vsync: this, duration: const Duration(seconds: 18))..repeat();
 
+  /// The clouds and the birds: one slow loop of two minutes.
+  late final AnimationController _drift =
+      AnimationController(vsync: this, duration: const Duration(seconds: 120))..repeat();
+  bool _still = false;
+
+  /// Reduce-motion: the sky is drawn once and nothing moves.
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final still = MediaQuery.maybeDisableAnimationsOf(context) ?? false;
+    if (still == _still) return;
+    _still = still;
+    if (still) {
+      _anim.stop();
+      _drift.stop();
+    } else {
+      _anim.repeat();
+      _drift.repeat();
+    }
+  }
+
   final PrayerSettings s = PrayerSettings();
   PrayerDay? today;
   PrayerDay? tomorrow;
@@ -100,6 +121,7 @@ class _PrayerTimesPageState extends State<PrayerTimesPage> with SingleTickerProv
   void dispose() {
     _tick?.cancel();
     _anim.dispose();
+    _drift.dispose();
     super.dispose();
   }
 
@@ -345,8 +367,14 @@ class _PrayerTimesPageState extends State<PrayerTimesPage> with SingleTickerProv
         child: Stack(children: [
           Positioned.fill(
             child: AnimatedBuilder(
-              animation: _anim,
-              builder: (_, _) => PrayerScene(style: widget.style, pal: p, light: _light, t: _anim.value),
+              animation: Listenable.merge(<Listenable>[_anim, _drift]),
+              builder: (_, _) => PrayerScene(
+                style: widget.style,
+                pal: p,
+                light: _light,
+                t: _still ? .25 : _anim.value,
+                drift: _still ? 0 : _drift.value,
+              ),
             ),
           ),
           if (nx != null)

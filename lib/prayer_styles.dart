@@ -193,24 +193,29 @@ void crescent(Canvas canvas, Offset centre, double r, Color color) {
 
 /// The animated scene at the top of the screen.
 class PrayerScene extends StatelessWidget {
-  const PrayerScene({super.key, required this.style, required this.pal, required this.light, required this.t});
+  const PrayerScene({super.key, required this.style, required this.pal, required this.light, required this.t, this.drift = 0});
   final PrayerStyle style;
   final Pal pal;
   final SkyLight light;
   final double t; // 0..1, looping
 
+  /// 0..1 on a much longer loop (two minutes): clouds and the flock of birds.
+  /// Zero keeps the sky still, which is what reduce-motion gets.
+  final double drift;
+
   @override
   Widget build(BuildContext context) {
-    return CustomPaint(painter: _ScenePainter(style: style, pal: pal, light: light, t: t), size: Size.infinite);
+    return CustomPaint(painter: _ScenePainter(style: style, pal: pal, light: light, t: t, drift: drift), size: Size.infinite);
   }
 }
 
 class _ScenePainter extends CustomPainter {
-  _ScenePainter({required this.style, required this.pal, required this.light, required this.t});
+  _ScenePainter({required this.style, required this.pal, required this.light, required this.t, this.drift = 0});
   final PrayerStyle style;
   final Pal pal;
   final SkyLight light;
   final double t;
+  final double drift;
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -266,6 +271,9 @@ class _ScenePainter extends CustomPainter {
       }
     }
 
+    _clouds(canvas, w, h, tone, day);
+    _birds(canvas, w, h, tone, sunAlpha);
+
     // Gold dust, drifting up.
     if (style != PrayerStyle.night) {
       for (var i = 0; i < 11; i++) {
@@ -281,6 +289,67 @@ class _ScenePainter extends CustomPainter {
     _mosque(canvas, w, h, tone, a);
     if (style == PrayerStyle.gold) _goldBand(canvas, w, h, tone);
     if (style == PrayerStyle.ornament) _rosettes(canvas, w, h, tone);
+  }
+
+  /// A few thin clouds, each crossing the sky once every two minutes, far
+  /// slower than anything else in the scene. Pale in daylight, a faint blue
+  /// haze at night. A still sky (drift 0) draws them in place.
+  void _clouds(Canvas canvas, double w, double h, SkyTone tone, double day) {
+    final base = Color.lerp(const Color(0xFF7F95AD), Colors.white, day)!;
+    final alpha = .10 + .14 * day;
+    const spec = <List<double>>[
+      // offset, y (of h), width (of w), thickness (of h)
+      [.05, .20, .34, .050],
+      [.42, .34, .26, .040],
+      [.74, .13, .30, .036],
+    ];
+    for (var i = 0; i < spec.length; i++) {
+      final s = spec[i];
+      final cw = w * s[2], ch = h * s[3];
+      final x = ((s[0] + drift) % 1.0) * (w + cw * 2) - cw * 1.5;
+      final y = h * s[1];
+      final paint = Paint()
+        ..color = base.withValues(alpha: alpha)
+        ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 5);
+      canvas.drawOval(Rect.fromCenter(center: Offset(x, y), width: cw, height: ch), paint);
+      canvas.drawOval(Rect.fromCenter(center: Offset(x - cw * .22, y - ch * .35), width: cw * .55, height: ch * 1.1), paint);
+      canvas.drawOval(Rect.fromCenter(center: Offset(x + cw * .2, y - ch * .25), width: cw * .5, height: ch * .95), paint);
+    }
+  }
+
+  /// A small flock that crosses once in a while, in daylight only: during a
+  /// quarter of every two minutes it flies from one side to the other, then
+  /// the sky is empty again. Faint, so it stays in the background.
+  void _birds(Canvas canvas, double w, double h, SkyTone tone, double sunAlpha) {
+    const from = .22, span = .20;
+    if (sunAlpha <= 0 || drift < from || drift > from + span) return;
+    final u = (drift - from) / span;
+    final fade = math.sin(u * math.pi).clamp(0.0, 1.0);
+    final flap = drift * 120 * 2 * math.pi * 1.7; // seconds * wingbeats
+    const formation = <List<double>>[
+      [0, 0, 1.0],
+      [-16, 7, .9],
+      [-18, -8, .85],
+      [-34, 13, .8],
+      [-36, -14, .75],
+    ];
+    final paint = Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeCap = StrokeCap.round
+      ..strokeWidth = 1.3
+      ..color = Color.lerp(tone.silhouette, Colors.black, .2)!.withValues(alpha: .38 * fade * sunAlpha);
+    final lead = Offset(-20 + u * (w + 60), h * (.24 + .05 * math.sin(u * 5)));
+    for (var i = 0; i < formation.length; i++) {
+      final f = formation[i];
+      final c = lead + Offset(f[0], f[1] + 2 * math.sin(u * 7 + i));
+      final k = 5.5 * f[2];
+      final lift = math.sin(flap + i * .9) * .55;
+      final path = Path()
+        ..moveTo(c.dx - k, c.dy - k * lift)
+        ..quadraticBezierTo(c.dx - k * .45, c.dy - k * (lift - .35), c.dx, c.dy)
+        ..quadraticBezierTo(c.dx + k * .45, c.dy - k * (lift - .35), c.dx + k, c.dy - k * lift);
+      canvas.drawPath(path, paint);
+    }
   }
 
   /// The mosque itself. Detail and lighting follow the style.
@@ -454,7 +523,7 @@ class _ScenePainter extends CustomPainter {
 
   @override
   bool shouldRepaint(covariant _ScenePainter old) =>
-      old.t != t || old.light.day != light.day || old.light.warm != light.warm || old.light.arc != light.arc || old.style != style || old.pal.key != pal.key;
+      old.t != t || old.drift != drift || old.light.day != light.day || old.light.warm != light.warm || old.light.arc != light.arc || old.style != style || old.pal.key != pal.key;
 }
 
 /// The moving arabesque behind the whole page, for the ornament look.
