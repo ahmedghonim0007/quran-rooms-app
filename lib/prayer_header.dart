@@ -1,3 +1,5 @@
+import 'dart:async';
+import 'dart:ui' show FontFeature;
 import 'package:flutter/material.dart';
 
 import 'i18n.dart';
@@ -101,11 +103,30 @@ class _PrayerHeaderState extends State<PrayerHeader> with TickerProviderStateMix
 /// The next-prayer line that sits on the header: a gold pill naming the line,
 /// then the prayer and its clock time. One widget, so the prayer-times header
 /// and the home header carry the same chip and not two that nearly match.
-class NextPrayerChip extends StatelessWidget {
-  const NextPrayerChip(this.next, {super.key, this.align = Alignment.bottomCenter});
+class NextPrayerChip extends StatefulWidget {
+  const NextPrayerChip(
+    this.next, {
+    super.key,
+    this.align = Alignment.bottomCenter,
+    this.countdown = false,
+    this.onArt = true,
+    this.onRollover,
+  });
 
   final NextTime next;
   final Alignment align;
+
+  /// Shows how long is left, ticking every second. Off where the screen already
+  /// carries the countdown in full, so the same number never appears twice.
+  final bool countdown;
+
+  /// True when the row is drawn on the header art and needs its own dark bar to
+  /// stay readable; false when it sits on the page just below the picture.
+  final bool onArt;
+
+  /// Called once when the countdown runs out, so the screen can name the next
+  /// prayer instead of sitting on a zero.
+  final VoidCallback? onRollover;
 
   /// Arabic-Indic digits in Arabic, plain digits everywhere else.
   static String _digits(String s) {
@@ -128,31 +149,103 @@ class NextPrayerChip extends StatelessWidget {
     return '${_digits('$h:$m')} $suffix';
   }
 
+  /// The countdown in the same shape the always-on notification shows: hours
+  /// only when there are any, so the two never disagree.
+  static String left(Duration d) {
+    final s = d.inSeconds < 0 ? 0 : d.inSeconds;
+    final h = s ~/ 3600;
+    final m = (s % 3600) ~/ 60;
+    final sec = s % 60;
+    String two(int v) => v.toString().padLeft(2, '0');
+    return _digits(h > 0 ? '$h:${two(m)}:${two(sec)}' : '$m:${two(sec)}');
+  }
+
+  @override
+  State<NextPrayerChip> createState() => _NextPrayerChipState();
+}
+
+class _NextPrayerChipState extends State<NextPrayerChip> {
+  Timer? _tick;
+  bool _fired = false;
+
+  @override
+  void initState() {
+    super.initState();
+    if (widget.countdown) {
+      _tick = Timer.periodic(const Duration(seconds: 1), (_) {
+        if (!mounted) return;
+        setState(() {});
+        if (!_fired && DateTime.now().isAfter(widget.next.time)) {
+          _fired = true;
+          widget.onRollover?.call();
+        }
+      });
+    }
+  }
+
+  @override
+  void didUpdateWidget(NextPrayerChip old) {
+    super.didUpdateWidget(old);
+    if (old.next.time != widget.next.time) _fired = false;
+  }
+
+  @override
+  void dispose() {
+    _tick?.cancel();
+    super.dispose();
+  }
+
   @override
   Widget build(BuildContext context) {
     final p = context.p;
-    return Align(
-      alignment: align,
-      child: Row(mainAxisSize: MainAxisSize.min, children: [
-        Container(
-          padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(10),
-            color: p.tint(.15),
-            border: Border.all(color: p.tint(.34)),
-          ),
-          child: Row(mainAxisSize: MainAxisSize.min, children: [
-            Icon(Icons.schedule_rounded, size: 12, color: p.icon),
-            const SizedBox(width: 4),
-            Text(t('الصلاة القادمة'), style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.w700, color: p.icon)),
-          ]),
+    final row = Row(mainAxisSize: MainAxisSize.min, children: [
+      Container(
+        padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(10),
+          color: p.tint(.15),
+          border: Border.all(color: p.tint(.34)),
         ),
+        child: Row(mainAxisSize: MainAxisSize.min, children: [
+          Icon(Icons.schedule_rounded, size: 12, color: p.icon),
+          const SizedBox(width: 4),
+          Text(t('الصلاة القادمة'), style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.w700, color: p.icon)),
+        ]),
+      ),
+      const SizedBox(width: 8),
+      Text(
+        '${t(kPrayerKeys[widget.next.index])} · ${NextPrayerChip.clock(widget.next.time)}',
+        style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w800, color: p.text),
+      ),
+      if (widget.countdown) ...[
         const SizedBox(width: 8),
         Text(
-          '${t(kPrayerKeys[next.index])} · ${clock(next.time)}',
-          style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w800, color: p.text),
+          NextPrayerChip.left(widget.next.time.difference(DateTime.now())),
+          style: TextStyle(
+            fontSize: 12.5,
+            fontWeight: FontWeight.w800,
+            color: p.icon,
+            fontFeatures: const [FontFeature.tabularFigures()],
+          ),
         ),
-      ]),
+      ],
+    ]);
+
+    return Align(
+      alignment: widget.align,
+      child: widget.onArt
+          ? Container(
+              // A dark bar under the line, so it sits on the header's base and
+              // not on the lit arches: the art never shows through.
+              padding: const EdgeInsets.fromLTRB(7, 5, 10, 5),
+              decoration: BoxDecoration(
+                borderRadius: BorderRadius.circular(15),
+                color: Colors.black.withValues(alpha: .42),
+                border: Border.all(color: Colors.white.withValues(alpha: .10)),
+              ),
+              child: row,
+            )
+          : row,
     );
   }
 }

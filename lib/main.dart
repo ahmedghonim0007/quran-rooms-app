@@ -1780,18 +1780,23 @@ class _HomePageState extends State<HomePage> {
           // The same header as the prayer-times screen, from the same
           // component: the masjid art, the slow clouds, the birds, the day sun
           // and the night moon, all following the real clock.
-          Padding(
-            padding: const EdgeInsets.fromLTRB(16, 14, 16, 0),
-            child: PrayerHeader(
-              height: 190,
-              overlay: next == null
-                  ? null
-                  : Padding(
-                      padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
-                      child: NextPrayerChip(next),
-                    ),
-            ),
+          const Padding(
+            padding: EdgeInsets.fromLTRB(16, 14, 16, 0),
+            child: PrayerHeader(height: 190),
           ),
+          // The next prayer, a little below the picture: its name, its clock
+          // time and how long is left, ticking. One calm row, not three chips.
+          if (next != null)
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
+              child: NextPrayerChip(
+                next,
+                align: Alignment.center,
+                onArt: false,
+                countdown: true,
+                onRollover: _computePrayerDays,
+              ),
+            ),
           Padding(
             padding: const EdgeInsets.fromLTRB(20, 18, 16, 4),
             child: Row(children: [
