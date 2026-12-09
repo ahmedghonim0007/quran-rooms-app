@@ -13,6 +13,18 @@ import 'package:quran_rooms/langs.dart';
 /// Text that is correctly the same as the English in that language: proper
 /// nouns, brand names and loanwords the country itself uses.
 const Set<String> _sameOk = <String>{
+  // Prayer names, schools and country names a language writes the same way.
+  "Fajr",
+  "Dhuhr",
+  "Asr",
+  "Maghrib",
+  "Isha",
+  "Madhab",
+  "Manual",
+  "Shafi'i",
+  "Hanafi",
+  "Tunisia",
+  "Algeria",
   '?', 'OK', 'Sakin', 'Quran', 'Surah', 'Adhan', 'Bio', 'Audio', 'Version',
   'Name', 'Page', 'Home', 'Egypt', 'Kuwait', 'Qatar', 'Makkah', 'Madinah',
   'UAE', 'Saudi Arabia', 'Turquoise', 'clip', 'Reels',

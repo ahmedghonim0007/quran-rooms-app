@@ -21,8 +21,9 @@ import 'langs.dart';
 import 'data.dart';
 import 'downloads.dart';
 import 'mushaf_view.dart';
-
 import 'player.dart';
+
+import 'prayer_screen.dart';
 import 'photo_check.dart';
 import 'reels.dart';
 import 'theme.dart';
@@ -1589,9 +1590,14 @@ class _HomePageState extends State<HomePage> {
         ]),
       );
 
+  /// The four home tiles share the row evenly, so the art shrinks with the
+  /// screen instead of overflowing on a narrow phone.
+  double _art(BuildContext c) => ((MediaQuery.sizeOf(c).width - 56) / 4 - 24).clamp(46.0, 84.0);
+
   @override
   Widget build(BuildContext context) {
     final p = context.p;
+    final art = _art(context);
     return Backdrop(
       child: RefreshIndicator(
         onRefresh: _boot,
@@ -1660,23 +1666,40 @@ class _HomePageState extends State<HomePage> {
           Padding(
             padding: const EdgeInsets.fromLTRB(16, 16, 16, 0),
             child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              _tile(p, ThemeIcon('adhan', size: 84), t('الأذان'),
-                  () => Navigator.push(context, MaterialPageRoute(builder: (_) => const AdhanPage())), height: 138),
-              const SizedBox(width: 10),
-              _tile(p, ThemeIcon('ibtihal', size: 84), t('الابتهالات'),
-                  () => Navigator.push(context, MaterialPageRoute(builder: (_) => const IbtihalPage())), height: 138),
-              const SizedBox(width: 10),
               _tile(
                 p,
                 Container(
-                  width: 84,
-                  height: 84,
+                  width: art,
+                  height: art,
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    gradient: RadialGradient(colors: [Color.alphaBlend(p.tint(.55), p.raised), Color.alphaBlend(p.tint(.2), p.bg)]),
+                    border: Border.all(color: p.tint(.45), width: 1.5),
+                  ),
+                  child: Icon(Icons.mosque_rounded, size: art * .5, color: p.icon),
+                ),
+                t('مواقيت الصلاة'),
+                () => Navigator.push(context, MaterialPageRoute(builder: (_) => const PrayerTimesPage())),
+                height: 138,
+              ),
+              const SizedBox(width: 8),
+              _tile(p, ThemeIcon('adhan', size: art), t('الأذان'),
+                  () => Navigator.push(context, MaterialPageRoute(builder: (_) => const AdhanPage())), height: 138),
+              const SizedBox(width: 8),
+              _tile(p, ThemeIcon('ibtihal', size: art), t('الابتهالات'),
+                  () => Navigator.push(context, MaterialPageRoute(builder: (_) => const IbtihalPage())), height: 138),
+              const SizedBox(width: 8),
+              _tile(
+                p,
+                Container(
+                  width: art,
+                  height: art,
                   decoration: BoxDecoration(
                     shape: BoxShape.circle,
                     gradient: RadialGradient(colors: [Color.alphaBlend(p.tint(.55), p.raised), Color.alphaBlend(p.tint(.2), p.bg)]),
                     border: Border.all(color: p.tint(.4), width: 1.5),
                   ),
-                  child: Icon(Icons.headphones_rounded, size: 42, color: p.icon),
+                  child: Icon(Icons.headphones_rounded, size: art * .5, color: p.icon),
                 ),
                 t('القرآن الصوتي'),
                 () => Navigator.push(context, MaterialPageRoute(builder: (_) => const QuranAudioPage())),
