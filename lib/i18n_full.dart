@@ -8,6 +8,7 @@ const Map<String, Map<String, String>> kFull =
   'es': <String, String>{
     '?': '?',
     'A notification at sunrise, with no adhan.': 'Un aviso al amanecer, sin adhan.',
+    'A translation is not available for this language yet': 'Todavía no hay una traducción para este idioma',
     'AM': 'a. m.',
     'About the app': 'Acerca de la app',
     'About the translation': 'Acerca de la traducción',
@@ -297,6 +298,7 @@ const Map<String, Map<String, String>> kFull =
   'pt_BR': <String, String>{
     '?': '?',
     'A notification at sunrise, with no adhan.': 'Um aviso ao amanhecer, sem adhan.',
+    'A translation is not available for this language yet': 'Ainda não há tradução para este idioma',
     'AM': 'a.m.',
     'About the app': 'Sobre o app',
     'About the translation': 'Sobre a tradução',
@@ -586,6 +588,7 @@ const Map<String, Map<String, String>> kFull =
   'pt_PT': <String, String>{
     '?': '?',
     'A notification at sunrise, with no adhan.': 'Um aviso ao nascer do sol, sem adhan.',
+    'A translation is not available for this language yet': 'Ainda não há tradução para este idioma',
     'AM': 'a.m.',
     'About the app': 'Sobre a app',
     'About the translation': 'Sobre a tradução',
@@ -875,6 +878,7 @@ const Map<String, Map<String, String>> kFull =
   'ru': <String, String>{
     '?': '?',
     'A notification at sunrise, with no adhan.': 'Уведомление на рассвете, без азана.',
+    'A translation is not available for this language yet': 'Перевода для этого языка пока нет',
     'AM': 'утра',
     'About the app': 'О приложении',
     'About the translation': 'О переводе',
@@ -1164,6 +1168,7 @@ const Map<String, Map<String, String>> kFull =
   'id': <String, String>{
     '?': '?',
     'A notification at sunrise, with no adhan.': 'Pemberitahuan saat matahari terbit, tanpa azan.',
+    'A translation is not available for this language yet': 'Terjemahan untuk bahasa ini belum tersedia',
     'AM': 'a.m.',
     'About the app': 'Tentang aplikasi',
     'About the translation': 'Tentang terjemahan',
@@ -1453,6 +1458,7 @@ const Map<String, Map<String, String>> kFull =
   'ms': <String, String>{
     '?': '?',
     'A notification at sunrise, with no adhan.': 'Pemberitahuan semasa matahari terbit, tanpa azan.',
+    'A translation is not available for this language yet': 'Terjemahan untuk bahasa ini belum tersedia',
     'AM': 'a.m.',
     'About the app': 'Tentang aplikasi',
     'About the translation': 'Tentang terjemahan',
@@ -1742,6 +1748,7 @@ const Map<String, Map<String, String>> kFull =
   'ur': <String, String>{
     '?': '؟',
     'A notification at sunrise, with no adhan.': 'طلوع آفتاب پر اطلاع، اذان کے بغیر۔',
+    'A translation is not available for this language yet': 'اس زبان کے لیے ابھی ترجمہ دستیاب نہیں',
     'AM': 'صبح',
     'About the app': 'ایپ کے بارے میں',
     'About the translation': 'ترجمے کے بارے میں',
@@ -2031,6 +2038,7 @@ const Map<String, Map<String, String>> kFull =
   'uk': <String, String>{
     '?': '?',
     'A notification at sunrise, with no adhan.': 'Сповіщення на світанку, без азану.',
+    'A translation is not available for this language yet': 'Перекладу для цієї мови ще немає',
     'AM': 'ранку',
     'About the app': 'Про застосунок',
     'About the translation': 'Про переклад',
@@ -2320,6 +2328,7 @@ const Map<String, Map<String, String>> kFull =
   'nb': <String, String>{
     '?': '?',
     'A notification at sunrise, with no adhan.': 'Et varsel ved soloppgang, uten adhan.',
+    'A translation is not available for this language yet': 'Det finnes ingen oversettelse for dette språket ennå',
     'AM': 'a.m.',
     'About the app': 'Om appen',
     'About the translation': 'Om oversettelsen',
@@ -2609,6 +2618,7 @@ const Map<String, Map<String, String>> kFull =
   'tr': <String, String>{
     '?': '?',
     'A notification at sunrise, with no adhan.': 'Gün doğumunda bildirim, ezan yok.',
+    'A translation is not available for this language yet': 'Bu dil için henüz bir çeviri yok',
     'AM': 'ÖÖ',
     'About the app': 'Uygulama hakkında',
     'About the translation': 'Çeviri hakkında',
@@ -2898,6 +2908,7 @@ const Map<String, Map<String, String>> kFull =
   'fr': <String, String>{
     '?': '?',
     'A notification at sunrise, with no adhan.': 'Une notification au lever du soleil, sans adhan.',
+    'A translation is not available for this language yet': 'Aucune traduction n’est encore disponible pour cette langue',
     'AM': 'am',
     'About the app': 'À propos de l\'application',
     'About the translation': 'À propos de la traduction',
@@ -3187,6 +3198,7 @@ const Map<String, Map<String, String>> kFull =
   'de': <String, String>{
     '?': '?',
     'A notification at sunrise, with no adhan.': 'Eine Benachrichtigung bei Sonnenaufgang, ohne Adhan.',
+    'A translation is not available for this language yet': 'Für diese Sprache gibt es noch keine Übersetzung',
     'AM': 'vorm.',
     'About the app': 'Über die App',
     'About the translation': 'Über die Übersetzung',
@@ -3476,6 +3488,7 @@ const Map<String, Map<String, String>> kFull =
   'fa': <String, String>{
     '?': '?',
     'A notification at sunrise, with no adhan.': 'اعلان در طلوع آفتاب، بدون اذان.',
+    'A translation is not available for this language yet': 'برای این زبان هنوز ترجمه‌ای موجود نیست',
     'AM': 'ق.ظ',
     'About the app': 'درباره برنامه',
     'About the translation': 'درباره ترجمه',
@@ -3765,6 +3778,7 @@ const Map<String, Map<String, String>> kFull =
   'hi': <String, String>{
     '?': '?',
     'A notification at sunrise, with no adhan.': 'सूर्योदय पर सूचना, अज़ान के बिना।',
+    'A translation is not available for this language yet': 'इस भाषा के लिए अभी कोई अनुवाद उपलब्ध नहीं है',
     'AM': 'पूर्वाह्न',
     'About the app': 'ऐप के बारे में',
     'About the translation': 'अनुवाद के बारे में',
@@ -4054,6 +4068,7 @@ const Map<String, Map<String, String>> kFull =
   'bn': <String, String>{
     '?': '?',
     'A notification at sunrise, with no adhan.': 'সূর্যোদয়ে বিজ্ঞপ্তি, আজান ছাড়া।',
+    'A translation is not available for this language yet': 'এই ভাষার জন্য অনুবাদ এখনো নেই',
     'AM': 'পূর্বাহ্ণ',
     'About the app': 'অ্যাপ সম্পর্কে',
     'About the translation': 'অনুবাদ সম্পর্কে',
@@ -4343,6 +4358,7 @@ const Map<String, Map<String, String>> kFull =
   'zh': <String, String>{
     '?': '?',
     'A notification at sunrise, with no adhan.': '日出时通知，不播放宣礼。',
+    'A translation is not available for this language yet': '该语言目前还没有译文',
     'AM': '上午',
     'About the app': '关于应用',
     'About the translation': '关于译本',
@@ -4632,6 +4648,7 @@ const Map<String, Map<String, String>> kFull =
   'ja': <String, String>{
     '?': '?',
     'A notification at sunrise, with no adhan.': '日の出に通知します。アザーンは流れません。',
+    'A translation is not available for this language yet': 'この言語の翻訳はまだありません',
     'AM': '午前',
     'About the app': 'アプリについて',
     'About the translation': '翻訳について',
@@ -4921,6 +4938,7 @@ const Map<String, Map<String, String>> kFull =
   'sw': <String, String>{
     '?': '?',
     'A notification at sunrise, with no adhan.': 'Taarifa wakati wa kuchomoza jua, bila adhana.',
+    'A translation is not available for this language yet': 'Tafsiri ya lugha hii haipatikani bado',
     'AM': 'asubuhi',
     'About the app': 'Kuhusu programu',
     'About the translation': 'Kuhusu tafsiri',
@@ -5210,6 +5228,7 @@ const Map<String, Map<String, String>> kFull =
   'ha': <String, String>{
     '?': '?',
     'A notification at sunrise, with no adhan.': 'Sanarwa a lokacin fitowar rana, ba adhan ba.',
+    'A translation is not available for this language yet': 'Babu fassarar da ta ke don wannan harshe tukuna',
     'AM': 'safe',
     'About the app': 'Game da manhajar',
     'About the translation': 'Game da fassarar',
@@ -5499,6 +5518,7 @@ const Map<String, Map<String, String>> kFull =
   'it': <String, String>{
     '?': '?',
     'A notification at sunrise, with no adhan.': 'Una notifica all\'alba, senza adhan.',
+    'A translation is not available for this language yet': 'Non è ancora disponibile una traduzione per questa lingua',
     'AM': 'a.m.',
     'About the app': 'Informazioni sull\'app',
     'About the translation': 'Informazioni sulla traduzione',
@@ -5788,6 +5808,7 @@ const Map<String, Map<String, String>> kFull =
   'ko': <String, String>{
     '?': '?',
     'A notification at sunrise, with no adhan.': '해 뜰 때 알림만, 아잔은 없습니다.',
+    'A translation is not available for this language yet': '이 언어의 번역은 아직 없습니다',
     'AM': '오전',
     'About the app': '앱 정보',
     'About the translation': '번역 정보',
@@ -6077,6 +6098,7 @@ const Map<String, Map<String, String>> kFull =
   'nl': <String, String>{
     '?': '?',
     'A notification at sunrise, with no adhan.': 'Een melding bij zonsopgang, zonder adhan.',
+    'A translation is not available for this language yet': 'Er is nog geen vertaling voor deze taal',
     'AM': 'a.m.',
     'About the app': 'Over de app',
     'About the translation': 'Over de vertaling',

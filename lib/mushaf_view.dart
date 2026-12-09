@@ -21,6 +21,7 @@ import 'mushaf_quarters.dart';
 import 'quran_text.dart';
 import 'tafsir.dart';
 import 'translation_screen.dart';
+import 'translations.dart';
 import 'theme.dart';
 
 /// True while the reading page owns the whole screen: the app's nav bar and
@@ -2821,6 +2822,14 @@ class _MushafTabState extends State<MushafTab> {
 
   /// The page at night, off until he turns it on; the choice is remembered.
   bool _night = false;
+
+  /// Which reading the mushaf opens on: the 15-line page, or ayah by ayah with
+  /// the translation of the app's language under it. Null until the saved
+  /// choice is read; with nothing saved it follows the app's language.
+  String? _readMode;
+
+  /// One automatic switch per visit, so leaving the reading mode is respected.
+  bool _autoOpened = false;
   double? _vExtent;
   bool _vNeedJump = false;
 
@@ -2877,6 +2886,27 @@ class _MushafTabState extends State<MushafTab> {
     }
   }
 
+  /// Opens the ayah-by-ayah reading with the translation of the app's language
+  /// under each ayah, at the ayah the column is carrying, and remembers the
+  /// choice. Coming back from it means he wants the page, and that is
+  /// remembered too.
+  Future<void> _openReading() async {
+    if (!mounted) return;
+    _saveReadMode('ayah');
+    await Navigator.of(context).push(MaterialPageRoute(
+      builder: (_) => TranslationScreen(surah: _surah, ayah: _jumpAyah),
+    ));
+    if (mounted) _saveReadMode('page');
+  }
+
+  Future<void> _saveReadMode(String mode) async {
+    _readMode = mode;
+    try {
+      final p = await SharedPreferences.getInstance();
+      await p.setString('ms_read_mode', mode);
+    } catch (_) {}
+  }
+
   @override
   void initState() {
     super.initState();
@@ -2901,6 +2931,14 @@ class _MushafTabState extends State<MushafTab> {
     final saved = p.getInt('ms_page') ?? 1;
     _night = p.getBool('ms_night') ?? false;
     mushafNight.value = _night;
+    // Nothing saved yet: a language with a translation opens on the reading
+    // that shows it, and Arabic opens on the page itself.
+    _readMode = p.getString('ms_read_mode') ??
+        (Translations.isoFor(gLang) == Translations.none ? 'page' : 'ayah');
+    if (_readMode == 'ayah' && !_autoOpened && mounted) {
+      _autoOpened = true;
+      WidgetsBinding.instance.addPostFrameCallback((_) => _openReading());
+    }
     final folder = p.getString('ms_ayah_edition');
     var picked = kAyahReciters.first;
     for (final r in kAyahReciters) {
@@ -3730,6 +3768,24 @@ class _AyahSheet extends StatefulWidget {
 }
 
 class _AyahSheetState extends State<_AyahSheet> {
+  /// The reading mode, opened from the menu at the ayah in hand. It follows the
+  /// app's language, so the choice here is the mode, not the language.
+  Future<void> _openReadingFromSheet() async {
+    try {
+      final p = await SharedPreferences.getInstance();
+      await p.setString('ms_read_mode', 'ayah');
+    } catch (_) {}
+    if (!mounted) return;
+    await Navigator.of(context).push(MaterialPageRoute(
+      builder: (_) => TranslationScreen(surah: _s, ayah: widget.ayah),
+    ));
+    try {
+      final p = await SharedPreferences.getInstance();
+      await p.setString('ms_read_mode', 'page');
+    } catch (_) {}
+  }
+
+
   late int from = widget.from0 ?? widget.ayah;
   late int to = widget.to0 ?? widget.ayah;
   int repeat = 1;
@@ -3984,15 +4040,10 @@ class _AyahSheetState extends State<_AyahSheet> {
                 c,
                 t('الترجمة'),
                 Icons.translate_rounded,
-                () {
+                () async {
                   final nav = Navigator.of(context);
                   nav.pop();
-                  nav.push(MaterialPageRoute(
-                    builder: (_) => TranslationScreen(
-                      surah: _s,
-                      ayah: widget.ayah,
-                    ),
-                  ));
+                  await _openReadingFromSheet();
                 },
               ),
               _divider(c),

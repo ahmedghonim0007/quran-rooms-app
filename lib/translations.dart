@@ -1,7 +1,8 @@
 import 'dart:convert';
 
 import 'package:flutter/services.dart' show rootBundle;
-import 'package:shared_preferences/shared_preferences.dart';
+
+import 'i18n.dart' show gLang;
 
 /// One published translation, exactly as QuranEnc.com issued it: its own
 /// metadata, and the ayah text keyed «سورة:آية» the way the mushaf's lines are.
@@ -54,8 +55,6 @@ class Translations {
   Translations._();
   static final Translations i = Translations._();
 
-  static const String prefsKey = 'mushaf_translation_lang';
-
   /// Arabic means «no translation», which is the app's own reading.
   static const String none = 'ar';
 
@@ -93,37 +92,45 @@ class Translations {
     'fa': 'فارسی',
   };
 
+  /// The app language is the only thing that picks the translation: every
+  /// language that has an edition here follows it, and the two codes that are
+  /// not one to one are written out, so nothing has to be guessed.
+  static const Map<String, String> appToEdition = <String, String>{
+    'en': 'en',
+    'fr': 'fr',
+    'ur': 'ur',
+    'id': 'id',
+    'tr': 'tr',
+    'de': 'de',
+    'es': 'es',
+    'nl': 'nl',
+    'pt': 'pt',
+    'pt_BR': 'pt',
+    'pt_PT': 'pt',
+    'fa': 'fa',
+  };
+
+  /// The edition that belongs to a language of the app, or [none] when the
+  /// language has no published translation inside the app.
+  static String isoFor(String appLang) => appToEdition[appLang] ?? none;
+
   final Map<String, TranslationEdition> _loaded = <String, TranslationEdition>{};
 
-  String _current = none;
-  String get current => _current;
-  bool get showing => _current != none;
-  TranslationEdition? get edition => _loaded[_current];
+  /// The edition of the language the app is in right now.
+  String get current => isoFor(gLang);
+  bool get showing => current != none;
+  TranslationEdition? get edition => _loaded[current];
 
-  /// Reads the saved choice. Called once at startup.
-  Future<void> loadSaved() async {
-    try {
-      final p = await SharedPreferences.getInstance();
-      final v = p.getString(prefsKey);
-      if (v == null) return;
-      if (v == none || asset.containsKey(v)) _current = v;
-    } catch (_) {}
-  }
+  /// The edition of any language that has one, loaded or not.
+  TranslationEdition? editionOf(String iso) => _loaded[iso];
 
-  /// Chooses a language and remembers it. Loading is separate so the screen can
-  /// show its own short indicator the first time a file is read.
-  Future<void> pick(String iso) async {
-    if (iso != none && !asset.containsKey(iso)) return;
-    _current = iso;
-    try {
-      final p = await SharedPreferences.getInstance();
-      await p.setString(prefsKey, iso);
-    } catch (_) {}
-    if (iso != none) await ensure(iso);
-  }
+  /// Reads the edition of the current app language into memory, once. Nothing
+  /// is read while the app is in Arabic: Arabic is the reading itself.
+  Future<TranslationEdition?> ensureCurrent() async => ensure(current);
 
   /// Reads one edition into memory, once.
   Future<TranslationEdition?> ensure(String iso) async {
+    if (iso == none) return null;
     final hit = _loaded[iso];
     if (hit != null) return hit;
     final path = asset[iso];
@@ -145,13 +152,7 @@ class Translations {
 
   /// The translation for one ayah in the chosen language, or null when the
   /// reading is Arabic or the ayah has none.
-  String? ayah(String key) {
-    if (_current == none) return null;
-    return _loaded[_current]?.text(key);
-  }
+  String? ayah(String key) => _loaded[current]?.text(key);
 
-  List<String> notes(String key) {
-    if (_current == none) return const <String>[];
-    return _loaded[_current]?.notes(key) ?? const <String>[];
-  }
+  List<String> notes(String key) => _loaded[current]?.notes(key) ?? const <String>[];
 }

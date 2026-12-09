@@ -35,7 +35,6 @@ import 'photo_check.dart';
 import 'stories_view.dart';
 import 'reels.dart';
 import 'theme.dart';
-import 'translations.dart';
 
 /// The stories section is built and parked: the voice it would play is still
 /// the old cut, so its door on the home page stays shut until the final mix
@@ -290,8 +289,6 @@ Future<void> main() async {
     // A language the app no longer offers goes back to Arabic instead of
     // leaving the screens half translated.
     gLang = kReadyLangs.contains(saved) ? saved : 'ar';
-    // The mushaf translation he chose last time, so the screen opens on it.
-    await Translations.i.loadSaved();
   } catch (_) {}
   Dl.i.prime();
   startSkyClock();

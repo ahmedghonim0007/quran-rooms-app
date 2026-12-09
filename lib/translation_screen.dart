@@ -7,10 +7,11 @@ import 'quran_text.dart';
 import 'theme.dart';
 import 'translations.dart';
 
-/// الترجمة: the same shape as التفسير الميسر, one card per ayah, the ayah in the
-/// mushaf's own hand and the translation under it in the system font. Every
-/// word comes from the edition as QuranEnc.com issued it; nothing here edits,
-/// shortens or rewords it.
+/// وضع القراءة بالترجمة: آية آية، الآية بخط المصحف والترجمة تحتها بلغة
+/// التطبيق. الصفحة اللي ١٥ سطر ما بتتحطش فيها ترجمة، فده وضع لوحده.
+///
+/// الترجمة بتتبع لغة التطبيق، مفيش اختيار تاني. العربي يعني من غير ترجمة،
+/// واللغة اللي ملهاش ترجمة منشورة في البرنامج بتقرا الآية لوحدها.
 class TranslationScreen extends StatefulWidget {
   const TranslationScreen({super.key, this.surah = 1, this.ayah = 1});
 
@@ -26,15 +27,30 @@ class _TranslationScreenState extends State<TranslationScreen> {
   QuranText? _quran;
   List<({int surah, int ayah})> _all = const <({int surah, int ayah})>[];
   int _start = 0;
-  String _iso = Translations.i.current;
 
-  /// True only while a language's file is being read for the first time.
+  /// True only while an edition's file is being read for the first time.
   bool _loading = false;
+
+  /// Reading in English for this visit, offered when the app's own language
+  /// has no published translation. It is never saved and never automatic.
+  bool _english = false;
+
+  String get _iso => _english ? 'en' : Translations.i.current;
 
   @override
   void initState() {
     super.initState();
+    langTick.addListener(_onLang);
     _boot();
+  }
+
+  /// The app's language changed while this screen was open: the translation
+  /// under the ayah changes with it, and the English fallback belongs to the
+  /// language that had none.
+  void _onLang() {
+    if (!mounted) return;
+    setState(() => _english = false);
+    _read();
   }
 
   Future<void> _boot() async {
@@ -53,25 +69,21 @@ class _TranslationScreenState extends State<TranslationScreen> {
       _all = all;
       _start = i < 0 ? 0 : i;
     });
-    if (_iso != Translations.none) await _readEdition(_iso);
+    await _read();
   }
 
-  Future<void> _readEdition(String iso) async {
-    if (Translations.i.edition?.iso == iso) return;
+  Future<void> _read() async {
+    final iso = _iso;
+    if (iso == Translations.none) return;
+    if (Translations.i.editionOf(iso) != null) return;
     setState(() => _loading = true);
     await Translations.i.ensure(iso);
     if (mounted) setState(() => _loading = false);
   }
 
-  Future<void> _pick(String iso) async {
-    if (iso == _iso) return;
-    setState(() => _iso = iso);
-    await Translations.i.pick(iso);
-    if (mounted) setState(() {});
-  }
-
   @override
   void dispose() {
+    langTick.removeListener(_onLang);
     _scroll.dispose();
     super.dispose();
   }
@@ -79,6 +91,8 @@ class _TranslationScreenState extends State<TranslationScreen> {
   @override
   Widget build(BuildContext context) {
     final p = context.p;
+    final iso = _iso;
+    final missing = Translations.i.current == Translations.none && !_english;
     return Directionality(
       textDirection: TextDirection.rtl,
       child: Scaffold(
@@ -89,22 +103,21 @@ class _TranslationScreenState extends State<TranslationScreen> {
           title: Text(t('الترجمة'), style: TextStyle(fontSize: 16, color: p.text)),
           iconTheme: IconThemeData(color: p.icon),
           actions: [
-            // The way to the source and its terms is always here, in Arabic
-            // too: the page says what Arabic means and where the translations
-            // come from.
-            IconButton(
-              icon: const Icon(Icons.info_outline_rounded, size: 20),
-              tooltip: t('عن الترجمة'),
-              onPressed: () => Navigator.push(
-                context,
-                MaterialPageRoute(builder: (_) => AboutTranslationPage(iso: _iso)),
+            if (iso != Translations.none)
+              IconButton(
+                icon: const Icon(Icons.info_outline_rounded, size: 20),
+                tooltip: t('عن الترجمة'),
+                onPressed: () => Navigator.push(
+                  context,
+                  MaterialPageRoute(builder: (_) => AboutTranslationPage(iso: iso)),
+                ),
               ),
-            ),
           ],
         ),
         body: Column(children: [
-          _languages(p),
-          if (_loading) LinearProgressIndicator(minHeight: 2, color: p.icon, backgroundColor: p.line(.08)),
+          if (missing) _noTranslation(p),
+          if (_loading)
+            LinearProgressIndicator(minHeight: 2, color: p.icon, backgroundColor: p.line(.08)),
           Expanded(
             child: _quran == null
                 ? const SizedBox.shrink()
@@ -114,13 +127,12 @@ class _TranslationScreenState extends State<TranslationScreen> {
                     itemCount: _all.length - _start,
                     itemBuilder: (_, i) {
                       final at = _all[_start + i];
-                      final key = '${at.surah}:${at.ayah}';
                       return _AyahTranslation(
                         surah: at.surah,
                         ayah: at.ayah,
-                        key_: key,
+                        key_: '${at.surah}:${at.ayah}',
                         text: _quran!.ayah(at.surah, at.ayah),
-                        iso: _iso,
+                        iso: iso,
                       );
                     },
                   ),
@@ -130,83 +142,49 @@ class _TranslationScreenState extends State<TranslationScreen> {
     );
   }
 
-  /// The language control: one button carrying the language in hand, opening
-  /// the whole list. It is fed by [Translations.isos], so a language added to
-  /// that list shows up here on its own, however long the list grows.
-  Widget _languages(Pal p) {
-    final codes = <String>[Translations.none, ...Translations.isos];
-    final here = Translations.nativeName[_iso] ?? _iso;
+  /// The app's language has no published translation inside the app. Nothing is
+  /// invented and nothing is machine translated: the ayah stands alone, and
+  /// English is one tap away if he wants it.
+  Widget _noTranslation(Pal p) {
     return Padding(
-      padding: const EdgeInsets.fromLTRB(14, 6, 14, 4),
-      child: Align(
-        alignment: AlignmentDirectional.centerStart,
-        child: InkWell(
-          onTap: () => _pickSheet(codes),
+      padding: const EdgeInsets.fromLTRB(14, 8, 14, 4),
+      child: Container(
+        padding: const EdgeInsetsDirectional.fromSTEB(12, 10, 12, 10),
+        decoration: BoxDecoration(
+          color: p.surface,
           borderRadius: BorderRadius.circular(14),
-          child: Container(
-            padding: const EdgeInsetsDirectional.fromSTEB(12, 8, 10, 8),
-            decoration: BoxDecoration(
-              color: p.tint(.16),
-              borderRadius: BorderRadius.circular(14),
-              border: Border.all(color: p.tint(.55)),
-            ),
-            child: Row(mainAxisSize: MainAxisSize.min, children: [
-              Icon(Icons.translate_rounded, size: 16, color: p.icon),
-              const SizedBox(width: 8),
-              Text(here, style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: p.icon)),
-              const SizedBox(width: 6),
-              Icon(Icons.expand_more_rounded, size: 18, color: p.icon),
-            ]),
-          ),
+          border: Border.all(color: p.line(.1)),
         ),
-      ),
-    );
-  }
-
-  /// The list of every language the app carries, as a sheet: this is a choice,
-  /// not playback, so it is the one place a sheet belongs.
-  Future<void> _pickSheet(List<String> codes) async {
-    final p = context.p;
-    final chosen = await showModalBottomSheet<String>(
-      context: context,
-      backgroundColor: p.surface,
-      shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(22))),
-      builder: (_) => SafeArea(
-        child: Column(mainAxisSize: MainAxisSize.min, children: [
-          Padding(
-            padding: const EdgeInsets.fromLTRB(18, 16, 18, 8),
-            child: Row(children: [
-              Text(t('اللغة'), style: TextStyle(fontSize: 13, fontWeight: FontWeight.w800, color: p.text)),
-            ]),
+        child: Row(children: [
+          Expanded(
+            child: Text(
+              t('الترجمة مش متاحة للغة دي بعد'),
+              style: TextStyle(fontSize: 12.5, height: 1.6, color: p.text2),
+            ),
           ),
-          Flexible(
-            child: ListView(shrinkWrap: true, children: [
-              for (final c in codes)
-                InkWell(
-                  onTap: () => Navigator.pop(context, c),
-                  child: Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 13),
-                    child: Row(children: [
-                      Expanded(
-                        child: Text(
-                          Translations.nativeName[c] ?? c,
-                          style: TextStyle(
-                            fontSize: 13.5,
-                            fontWeight: c == _iso ? FontWeight.w800 : FontWeight.w500,
-                            color: c == _iso ? p.icon : p.text,
-                          ),
-                        ),
-                      ),
-                      if (c == _iso) Icon(Icons.check_rounded, size: 18, color: p.icon),
-                    ]),
-                  ),
-                ),
-            ]),
+          const SizedBox(width: 10),
+          InkWell(
+            onTap: () async {
+              setState(() => _english = true);
+              await _read();
+            },
+            borderRadius: BorderRadius.circular(10),
+            child: Container(
+              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+              decoration: BoxDecoration(
+                color: p.tint(.16),
+                borderRadius: BorderRadius.circular(10),
+                border: Border.all(color: p.tint(.45)),
+              ),
+              child: Text(
+                Translations.nativeName['en'] ?? 'English',
+                style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700, color: p.icon),
+              ),
+            ),
           ),
         ]),
       ),
     );
-    if (chosen != null) await _pick(chosen);
   }
 }
 
@@ -227,9 +205,9 @@ class _AyahTranslation extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final p = context.p;
-    final ed = Translations.i.edition;
-    final shown = iso == Translations.none ? null : ed?.text(key_);
-    final notes = iso == Translations.none ? const <String>[] : (ed?.notes(key_) ?? const <String>[]);
+    final ed = iso == Translations.none ? null : Translations.i.editionOf(iso);
+    final shown = ed?.text(key_);
+    final notes = ed?.notes(key_) ?? const <String>[];
     final rtl = ed?.isRtl ?? false;
     void open() => showModalBottomSheet<void>(
           context: context,
@@ -319,7 +297,7 @@ class _NotesSheet extends StatelessWidget {
 
   /// The footnotes are the edition's own words, so they read the way that
   /// edition reads: left to right for English and French, right to left for
-  /// Urdu.
+  /// Urdu and Persian.
   final bool rtl;
 
   @override
@@ -359,7 +337,7 @@ class _NotesSheet extends StatelessWidget {
 }
 
 /// «عن الترجمة»: the translator, the publisher, the source and the version, as
-/// the licence requires. Nothing on this page is optional.
+/// the licence requires. Every name here comes from the edition's own file.
 class AboutTranslationPage extends StatelessWidget {
   const AboutTranslationPage({super.key, required this.iso});
   final String iso;
@@ -368,7 +346,7 @@ class AboutTranslationPage extends StatelessWidget {
   Widget build(BuildContext context) {
     final p = context.p;
     // Arabic means no edition, whatever was read before.
-    final ed = iso == Translations.none ? null : Translations.i.edition;
+    final ed = iso == Translations.none ? null : Translations.i.editionOf(iso);
     final url = (ed?.sourceUrl.isNotEmpty ?? false) ? ed!.sourceUrl : 'https://quranenc.com';
     return Directionality(
       textDirection: TextDirection.rtl,
@@ -400,8 +378,7 @@ class AboutTranslationPage extends StatelessWidget {
                   t('اللغة'),
                   [for (final c in Translations.isos) Translations.nativeName[c] ?? c].join(' · '),
                 ),
-              ]
-              else ...[
+              ] else ...[
                 _line(p, t('المترجم'), ed.credit.isEmpty ? ed.translator : ed.credit),
                 if (ed.publisher.isNotEmpty) ...[
                   const SizedBox(height: 12),
