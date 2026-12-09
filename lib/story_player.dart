@@ -34,6 +34,17 @@ class _StoryPlayerPageState extends State<StoryPlayerPage> {
   Duration _at = Duration.zero;
   Timer? _tick;
   StoryReciter _voice = StoryVoice.current;
+
+  /// The reciter pill stays hidden until the hand-over is heard working on the
+  /// phone; the hand-over itself is on.
+  static const bool _showVoicePill = false;
+
+  /// True while the ayah belongs to the chosen reciter and the episode's own
+  /// voice is paused, so nothing on the clock moves until it comes back.
+  bool _swapping = false;
+
+  /// The ayah stretch already handed over, so it is handed over once.
+  String? _handedOver;
   QuranText? _quran;
 
   // The stories panel is its own surface: a deep green-black, a warm parchment
@@ -50,15 +61,16 @@ class _StoryPlayerPageState extends State<StoryPlayerPage> {
   void initState() {
     super.initState();
     _pos = app.audio.pos.listen((d) {
-      if (mounted) setState(() => _at = d);
+      if (mounted && !_swapping) setState(() => _at = d);
     });
     // The player reports position a few times a second; the segment boundary
     // can fall between two reports, so the clock is carried forward each frame
     // while it is running instead of stepping.
     _tick = Timer.periodic(const Duration(milliseconds: 120), (_) {
-      if (!mounted) return;
+      if (!mounted || _swapping) return;
       final live = app.audio.livePosition;
       if (live != _at) setState(() => _at = live);
+      _maybeHandOver();
     });
     _boot();
   }
@@ -99,7 +111,76 @@ class _StoryPlayerPageState extends State<StoryPlayerPage> {
     setState(() {});
   }
 
+  /// When the episode reaches an ayah, the chosen reciter takes over: the
+  /// narration stops at the moment the ayah begins, the ayah is played from his
+  /// own recordings (one file per ayah, nothing seeked), and the narration comes
+  /// back at the moment the recitation ends in the episode, so nothing is
+  /// repeated and nothing is skipped.
+  void _maybeHandOver() {
+    if (_swapping) return;
+    final seg = _script?.at(_at);
+    if (seg == null || !seg.isAyah || seg.surah == null) return;
+    if (_handedOver == seg.id) return;
+    // Only once the narration has actually reached the ayah, never on a seek
+    // that lands inside it.
+    if (_at > seg.start + const Duration(milliseconds: 600)) return;
+    _handedOver = seg.id;
+    _handOver(seg);
+  }
+
+  Track _voiceAyah(int surah, int ayah) => Track(
+        _voice.url(surah, ayah),
+        '${kSurahsVowelled[surah - 1]} · ${arDigits(ayah)}',
+        _voice.name,
+      );
+
+  Future<void> _handOver(StorySegment seg) async {
+    final surah = seg.surah;
+    if (surah == null) return;
+    final from = seg.ayahFrom ?? 1;
+    final to = seg.ayahTo ?? from;
+    setState(() => _swapping = true);
+    try {
+      await app.audio.pause();
+      await app.audio.playPlaylist([for (var a = from; a <= to; a++) _voiceAyah(surah, a)], 0);
+      // The recitation ends when the player stops playing; the loading window
+      // at the start is not the end, so it is waited out first.
+      final start = DateTime.now();
+      var began = false;
+      while (mounted) {
+        await Future<void>.delayed(const Duration(milliseconds: 140));
+        if (app.audio.playing) {
+          began = true;
+        } else if (began || DateTime.now().difference(start) > const Duration(seconds: 6)) {
+          break;
+        }
+        if (DateTime.now().difference(start) > const Duration(minutes: 4)) break;
+      }
+    } catch (_) {
+      // A reciter file that will not load must never leave the episode silent:
+      // the narration is restored in the finally below either way.
+    } finally {
+      if (mounted) {
+        _swapping = false;
+        await _backToNarration(seg.voiceEnd);
+      }
+    }
+  }
+
+  Future<void> _backToNarration(Duration at) async {
+    try {
+      await app.audio.playOne(Track(
+        widget.story.audioUrl,
+        'قصص الأنبياء · ${widget.story.title}',
+        widget.story.episode,
+      ));
+      await app.audio.seek(at);
+    } catch (_) {}
+    if (mounted) setState(() => _at = at);
+  }
+
   Future<void> _seekTo(Duration d) async {
+    _handedOver = null;
     if (app.audio.track?.url != widget.story.audioUrl) {
       await _play();
       await app.audio.seek(d);
@@ -240,25 +321,30 @@ class _StoryPlayerPageState extends State<StoryPlayerPage> {
                 ],
               ),
             ),
-            InkWell(
-              onTap: _pickVoice,
-              borderRadius: BorderRadius.circular(30),
-              child: Container(
-                padding: const EdgeInsets.fromLTRB(10, 7, 10, 7),
-                decoration: BoxDecoration(
-                  color: _card,
-                  borderRadius: BorderRadius.circular(30),
-                  border: Border.all(color: _gold.withValues(alpha: 0.35)),
-                ),
-                child: Row(
-                  children: [
-                    const Icon(Icons.record_voice_over_rounded, size: 15, color: _gold),
-                    const SizedBox(width: 6),
-                    Text(_voice.name, style: const TextStyle(fontSize: 11.5, color: _ink)),
-                  ],
+            // The reciter pill is off the screen until the hand-over below is
+            // heard working on his phone: a button that opens a list and
+            // changes nothing he can hear is worse than no button. One flag
+            // brings it back.
+            if (_showVoicePill)
+              InkWell(
+                onTap: _pickVoice,
+                borderRadius: BorderRadius.circular(30),
+                child: Container(
+                  padding: const EdgeInsets.fromLTRB(10, 7, 10, 7),
+                  decoration: BoxDecoration(
+                    color: _card,
+                    borderRadius: BorderRadius.circular(30),
+                    border: Border.all(color: _gold.withValues(alpha: 0.35)),
+                  ),
+                  child: Row(
+                    children: [
+                      const Icon(Icons.record_voice_over_rounded, size: 15, color: _gold),
+                      const SizedBox(width: 6),
+                      Text(_voice.name, style: const TextStyle(fontSize: 11.5, color: _ink)),
+                    ],
+                  ),
                 ),
               ),
-            ),
           ],
         ),
       );
