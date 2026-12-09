@@ -61,6 +61,59 @@ Widget _card({required bool day, required bool playing, required String title, r
   );
 }
 
+/// The always-on next-prayer card at the metrics of res/layout/notif_next.xml:
+/// the masjid badge on a circular ground, and the countdown in a pill.
+Widget _next(bool day, String title, String body, String count, ui.Image mark) {
+  final titleC = day ? const Color(0xFF2A2118) : const Color(0xFFF3EDE3);
+  final bodyC = day ? const Color(0xFF6B5B45) : const Color(0xFFB9C6D4);
+  return Container(
+    padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
+    decoration: BoxDecoration(
+      borderRadius: BorderRadius.circular(24),
+      gradient: LinearGradient(
+        begin: Alignment.topRight,
+        end: Alignment.bottomLeft,
+        colors: day ? const [Color(0xFFFFFAEE), Color(0xFFF6E3BF)] : const [Color(0xFF1E2F45), Color(0xFF0A1019)],
+      ),
+      border: Border.all(color: day ? const Color(0xFFE2C98F) : const Color(0xFF34495F)),
+    ),
+    child: Row(children: [
+      Container(
+        width: 38,
+        height: 38,
+        decoration: BoxDecoration(
+          shape: BoxShape.circle,
+          gradient: LinearGradient(
+            begin: Alignment.topCenter,
+            end: Alignment.bottomCenter,
+            colors: day ? const [Color(0xFFFFE9A8), Color(0xFFF2C25B)] : const [Color(0xFF2C4059), Color(0xFF1A2A3D)],
+          ),
+          border: Border.all(color: day ? const Color(0xFFD9A93A) : const Color(0xFF4D6580)),
+        ),
+        child: Padding(padding: const EdgeInsets.all(8), child: RawImage(image: mark)),
+      ),
+      const SizedBox(width: 12),
+      Expanded(
+        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Text(title, style: TextStyle(fontSize: 15, fontWeight: FontWeight.w500, color: titleC)),
+          const SizedBox(height: 2),
+          Text(body, style: TextStyle(fontSize: 12, color: bodyC)),
+        ]),
+      ),
+      Container(
+        margin: const EdgeInsets.only(right: 10),
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 5),
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(16),
+          color: day ? const Color(0xFFF1D99A) : const Color(0xFF2A3F57),
+        ),
+        child: Text(count,
+            style: TextStyle(fontSize: 17, fontWeight: FontWeight.w500, color: day ? const Color(0xFF5A3E08) : const Color(0xFFF0DDA8))),
+      ),
+    ]),
+  );
+}
+
 Future<void> _shot(WidgetTester tester, GlobalKey key, String path) async {
   if (!Directory('/downloads').existsSync()) return;
   await tester.runAsync(() async {
@@ -98,6 +151,15 @@ void main() {
     tester.view.physicalSize = const Size(1116, 1700);
     tester.view.devicePixelRatio = 3;
     final key = GlobalKey();
+    late ui.Image mDay, mNight;
+    await tester.runAsync(() async {
+      Future<ui.Image> load(String n) async {
+        final c = await ui.instantiateImageCodec(File('/tmp/ico/$n.png').readAsBytesSync());
+        return (await c.getNextFrame()).image;
+      }
+      mDay = await load('m_day');
+      mNight = await load('m_night');
+    });
     await tester.pumpWidget(RepaintBoundary(
       key: key,
       child: Directionality(
@@ -116,9 +178,9 @@ void main() {
               const SizedBox(height: 10),
               _card(day: true, playing: true, title: 'الأذان الآن · الظهر', body: 'سيد النقشبندي · ١١:٥٣ ص'),
               _label('الصلاة القادمة — دائمة وهادئة', false),
-              _card(day: false, playing: false, title: 'الصلاة القادمة · المغرب', body: '٤:٥٥ م', count: '1:12:40'),
+              _next(false, 'الصلاة القادمة · المغرب', '٤:٥٥ م', '1:12:40', mNight),
               const SizedBox(height: 10),
-              _card(day: true, playing: false, title: 'الصلاة القادمة · العصر', body: '٣:١٥ م', count: '24:05'),
+              _next(true, 'الصلاة القادمة · العصر', '٣:١٥ م', '24:05', mDay),
             ]),
           ),
         ),
