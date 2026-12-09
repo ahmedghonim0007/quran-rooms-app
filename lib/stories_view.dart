@@ -40,7 +40,10 @@ class _StoryListPageState extends State<StoryListPage> {
 
   /// One key per episode, so the list can bring the open one to the top of the
   /// screen and the player under it into view.
-  final Map<String, GlobalKey> _keys = {for (final s in kStories) s.id: GlobalKey()};
+  final Map<String, GlobalKey> _keys = <String, GlobalKey>{};
+
+  /// One key per episode, made the first time its row is drawn.
+  GlobalKey _keyFor(String id) => _keys.putIfAbsent(id, () => GlobalKey());
 
   /// The one player open in the list, so the row's own button can start and
   /// stop it.
@@ -50,7 +53,18 @@ class _StoryListPageState extends State<StoryListPage> {
   final ValueNotifier<bool> _playing = ValueNotifier<bool>(false);
 
   @override
+  void initState() {
+    super.initState();
+    StoryFeed.episodes.addListener(_onFeed);
+  }
+
+  void _onFeed() {
+    if (mounted) setState(() {});
+  }
+
+  @override
   void dispose() {
+    StoryFeed.episodes.removeListener(_onFeed);
     _playing.dispose();
     super.dispose();
   }
@@ -82,7 +96,8 @@ class _StoryListPageState extends State<StoryListPage> {
 
   @override
   Widget build(BuildContext context) {
-    final ready = kStories.where((s) => s.ready).length;
+    final eps = StoryFeed.episodes.value;
+    final ready = eps.where((s) => s.ready).length;
     final open = _open;
     return Scaffold(
       backgroundColor: StoryListPage.paper,
@@ -100,11 +115,11 @@ class _StoryListPageState extends State<StoryListPage> {
                 const Expanded(child: _Rule()),
               ]),
             ),
-            for (final s in kStories) ...[
+            for (final s in eps) ...[
               ValueListenableBuilder<bool>(
                 valueListenable: _playing,
                 builder: (_, playing, __) => _EpisodePlate(
-                  key: _keys[s.id],
+                  key: _keyFor(s.id),
                   story: s,
                   open: s.id == open,
                   playing: s.id == open && playing,
@@ -381,6 +396,7 @@ class _InlinePlayerState extends State<_InlinePlayer> {
         _reported = _playing;
         widget.onPlaying(_playing);
       }
+      if (_playing && _at.inSeconds % 5 == 0) _remember();
       _maybeHandOver();
     });
     _boot();
@@ -400,6 +416,7 @@ class _InlinePlayerState extends State<_InlinePlayer> {
 
   @override
   void dispose() {
+    _remember();
     _pos?.cancel();
     _tick?.cancel();
     try {
@@ -408,9 +425,26 @@ class _InlinePlayerState extends State<_InlinePlayer> {
     super.dispose();
   }
 
+  /// Where he stopped in this episode last time, remembered on the phone.
+  Duration get _remembered =>
+      Duration(milliseconds: app.prefs?.getInt('story_at_${widget.story.id}') ?? 0);
+
+  void _remember() {
+    final ms = _at.inMilliseconds;
+    if (ms <= 0) return;
+    app.prefs?.setInt('story_at_${widget.story.id}', ms);
+  }
+
   Future<void> _play() async {
     try {
       await app.audio.playOne(Track(_url, 'قصص الأنبياء · ${widget.story.title}', widget.story.episode));
+      // Pick the episode up where he left it, unless that is the last few
+      // seconds of it, where starting over is what he means.
+      final from = _remembered;
+      if (from > const Duration(seconds: 5) && from < _total - const Duration(seconds: 10)) {
+        await app.audio.seek(from);
+        if (mounted) setState(() => _at = from);
+      }
     } catch (_) {}
   }
 

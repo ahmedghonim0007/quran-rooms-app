@@ -33,6 +33,7 @@ import 'prayer.dart';
 import 'prayer_screen.dart';
 import 'prayer_styles.dart';
 import 'photo_check.dart';
+import 'stories.dart';
 import 'stories_view.dart';
 import 'reels.dart';
 import 'theme.dart';
@@ -40,7 +41,7 @@ import 'theme.dart';
 /// The stories section is built and parked: the voice it would play is still
 /// the old cut, so its door on the home page stays shut until the final mix
 /// and its segment map arrive. Flipping this opens it; nothing else changes.
-const bool kStoriesLive = false;
+const bool kStoriesLive = true;
 
 final PlayerState2 audio = PlayerState2();
 final ValueNotifier<int> themeIdx = ValueNotifier(kDefaultThemeIdx);
@@ -292,6 +293,8 @@ Future<void> main() async {
     gLang = kReadyLangs.contains(saved) ? saved : 'ar';
   } catch (_) {}
   Dl.i.prime();
+  // The episode list: the copy in the APK at once, the repo copy after it.
+  StoryFeed.load();
   startSkyClock();
   // The prayer alarms are written for the coming days, so they are rewritten
   // whenever the app comes back to the front: a phone that is only opened once

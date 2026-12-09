@@ -1,5 +1,8 @@
 import 'dart:convert';
 
+import 'package:flutter/foundation.dart' show ValueNotifier;
+import 'package:http/http.dart' as http;
+
 import 'story_art.dart';
 
 import 'package:flutter/services.dart' show rootBundle;
@@ -97,39 +100,10 @@ class Story {
   /// Whether the episode can be played today. An episode is listed as soon as
   /// it is known, with its status, so the section shows what is coming and not
   /// only what is finished.
-  bool get ready => audioUrl.isNotEmpty && mapAsset.isNotEmpty;
+  bool get ready => audioUrl.isNotEmpty;
 
   Duration get length => Duration(milliseconds: durationMs);
 }
-
-/// The episodes, in the order he asked for: the Prophet's life first, starting
-/// with Muhammad ﷺ, then back through the prophets one by one down to Adam.
-/// Every later episode drops into this list in its place; an episode with no
-/// audio yet is still listed, marked as coming.
-const List<Story> kStories = <Story>[
-  Story(
-    id: 'anbiya-01',
-    title: 'جزيرة العرب قبل البعثة',
-    episode: 'الحلقة الأولى',
-    emblem: 'جزيرة العرب',
-    audioUrl: 'https://github.com/ahmedghonim0007/quran-rooms-app/releases/download/audio-stories/story-anbiya-01-v6.mp3',
-    mapAsset: 'assets/stories/anbiya-01.json',
-    durationMs: 1796810,
-    prophets: <String>['محمد ﷺ'],
-    art: StoryArt.dunes,
-  ),
-  Story(
-    id: 'anbiya-02',
-    title: 'عام الفيل',
-    episode: 'الحلقة الثانية',
-    emblem: 'عام الفيل',
-    audioUrl: '',
-    mapAsset: '',
-    durationMs: 0,
-    prophets: <String>['محمد ﷺ'],
-    art: StoryArt.kaaba,
-  ),
-];
 
 /// An episode's segments, read once and shared.
 class StoryScript {
@@ -142,7 +116,15 @@ class StoryScript {
   static Future<StoryScript> load(Story story) async {
     final hit = _cache[story.id];
     if (hit != null) return hit;
-    final raw = await rootBundle.loadString(story.mapAsset);
+    // An episode can be published before its segment map is cut: the voice
+    // still plays and the row still opens, with nothing on the timeline.
+    if (story.mapAsset.isEmpty) return _cache[story.id] = StoryScript(const <StorySegment>[]);
+    final String raw;
+    try {
+      raw = await rootBundle.loadString(story.mapAsset);
+    } catch (_) {
+      return _cache[story.id] = StoryScript(const <StorySegment>[]);
+    }
     final m = jsonDecode(raw) as Map<String, dynamic>;
     final list = <StorySegment>[];
     for (final e in (m['segments'] as List<dynamic>)) {
@@ -242,4 +224,77 @@ String storyClock(Duration d) {
   final m = d.inMinutes;
   final s = d.inSeconds % 60;
   return '$m:${s.toString().padLeft(2, '0')}';
+}
+
+/// The episode list as the app reads it.
+///
+/// The same small file ships inside the APK and sits in the repo: the bundled
+/// copy is what a phone with no internet opens, and the repo copy wins the
+/// moment it answers, so a finished episode goes out by uploading its audio to
+/// the `audio-stories` release and adding one line to that file. No new build,
+/// no code change.
+class StoryFeed {
+  static const String bundled = 'assets/stories/episodes.json';
+  static const String remote = 'https://raw.githubusercontent.com/ahmedghonim0007/quran-rooms-app/main/assets/stories/episodes.json';
+
+  /// What the list draws: the bundled episodes first, then the fresh ones.
+  static final ValueNotifier<List<Story>> episodes = ValueNotifier<List<Story>>(const <Story>[]);
+
+  static bool _started = false;
+
+  /// Reads the bundled copy at once and the repo copy after it, in the
+  /// background, so the list never waits on the network.
+  static Future<void> load() async {
+    if (_started) return;
+    _started = true;
+    final local = await _read(bundled);
+    if (local.isNotEmpty) episodes.value = local;
+    final fresh = await _fetch(remote);
+    if (fresh.isNotEmpty) episodes.value = fresh;
+  }
+
+  static Future<List<Story>> _read(String asset) async {
+    try {
+      return parse(await rootBundle.loadString(asset));
+    } catch (_) {
+      return const <Story>[];
+    }
+  }
+
+  static Future<List<Story>> _fetch(String url) async {
+    try {
+      final r = await http.get(Uri.parse(url)).timeout(const Duration(seconds: 8));
+      if (r.statusCode != 200) return const <Story>[];
+      return parse(utf8.decode(r.bodyBytes));
+    } catch (_) {
+      return const <Story>[];
+    }
+  }
+
+  /// One episode per line: number, title, length and file, nothing else.
+  static List<Story> parse(String raw) {
+    final m = jsonDecode(raw) as Map<String, dynamic>;
+    final base = (m['base'] as String?) ?? '';
+    final out = <Story>[];
+    for (final e in (m['episodes'] as List<dynamic>? ?? const <dynamic>[])) {
+      final j = e as Map<String, dynamic>;
+      final file = (j['audio'] as String?) ?? '';
+      final url = (j['audio_url'] as String?) ??
+          (file.isEmpty ? '' : (file.startsWith('http') ? file : '$base$file'));
+      out.add(Story(
+        id: (j['id'] as String?) ?? '',
+        title: (j['title'] as String?) ?? '',
+        episode: (j['episode'] as String?) ?? '',
+        emblem: (j['emblem'] as String?) ?? '',
+        audioUrl: url,
+        mapAsset: (j['map'] as String?) ?? '',
+        durationMs: (j['duration_ms'] as num?)?.toInt() ?? 0,
+        prophets: <String>[
+          for (final x in (j['prophets'] as List<dynamic>? ?? const <dynamic>[])) x.toString(),
+        ],
+        art: (j['art'] as String?) == 'dunes' ? StoryArt.dunes : StoryArt.kaaba,
+      ));
+    }
+    return out;
+  }
 }
