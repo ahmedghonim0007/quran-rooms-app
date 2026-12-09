@@ -17,7 +17,6 @@ import 'package:package_info_plus/package_info_plus.dart';
 import 'api.dart';
 import 'countries.dart';
 import 'i18n.dart';
-import 'inline_track.dart';
 import 'lighting.dart';
 import 'prayer_header.dart';
 import 'langs.dart';
@@ -1837,9 +1836,36 @@ class _HomePageState extends State<HomePage> {
             Sect(title: t('تابع الاستماع')),
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 16),
-              // The card plays in place: its own bar opens inside it, the same
-              // way every other row in the app plays.
-              child: ContinueCard(track: last!),
+              child: Card(
+                pad: 14,
+                child: Row(children: [
+                  Container(
+                    width: 46,
+                    height: 46,
+                    decoration: BoxDecoration(borderRadius: BorderRadius.circular(16), color: p.tint(.14), border: Border.all(color: p.tint(.3))),
+                    child: Icon(Icons.play_circle_outline_rounded, color: p.icon, size: 22),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                      Text(last!.title, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w700, color: p.text)),
+                      const SizedBox(height: 4),
+                      Text(last!.sub, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 11, color: p.text2)),
+                    ]),
+                  ),
+                  const SizedBox(width: 8),
+                  InkWell(
+                    onTap: () => audio.playOne(last!),
+                    customBorder: const CircleBorder(),
+                    child: Container(
+                      width: 42,
+                      height: 42,
+                      decoration: BoxDecoration(shape: BoxShape.circle, color: p.accent),
+                      child: Icon(Icons.play_arrow_rounded, color: p.onAccent, size: 26),
+                    ),
+                  ),
+                ]),
+              ),
             ),
           ],
           Padding(
@@ -2845,12 +2871,6 @@ class TrackListPage extends StatefulWidget {
 class _TrackListPageState extends State<TrackListPage> {
   String q = '';
 
-  /// The row whose player is open in this list, by its index in the set. One at
-  /// a time: opening another closes the one before it.
-  int? _open;
-
-  bool get _adhan => widget.unit == t('أذان');
-
   /// The set this page downloads and plays: one id per list, so the button and
   /// the player agree on which files are on the device.
   String get dlId => 't${widget.title.hashCode}';
@@ -2863,7 +2883,7 @@ class _TrackListPageState extends State<TrackListPage> {
     final p = context.p;
     final list = q.isEmpty ? widget.tracks : widget.tracks.where((x) => _norm('${x.title} ${x.alias ?? ''}').contains(_norm(q))).toList();
     return Scaffold(
-      bottomNavigationBar: _open == null ? const SafeArea(child: MiniPlayer()) : null,
+      bottomNavigationBar: const SafeArea(child: MiniPlayer()),
       body: Backdrop(
         child: Column(children: [
           TopBar(
@@ -2909,137 +2929,64 @@ class _TrackListPageState extends State<TrackListPage> {
                 : ListView.builder(
                     padding: const EdgeInsets.fromLTRB(16, 6, 16, 16),
                     itemCount: list.length,
-                    itemBuilder: (_, i) => _trackRow(p, list, i),
+                    itemBuilder: (_, i) {
+                      final tr = list[i];
+                      return Padding(
+                        padding: const EdgeInsets.only(bottom: 8),
+                        child: InkWell(
+                          onTap: () {
+                            // An adhan is auditioned on the same player as the
+                            // prayer: the alarm stream, at the level measured
+                            // for this recording. What he hears here is what he
+                            // will hear when the time comes, and the bar below
+                            // carries its controls.
+                            if (widget.unit == t('أذان')) {
+                              // The recitation player and the adhan player would
+                              // otherwise both be heard at once.
+                              audio.stop();
+                              AdhanPreview.i.start(
+                                url: tr.url,
+                                title: tr.title,
+                                sub: widget.title,
+                                day: !p.dark,
+                                // Auditioning from the adhan list is just
+                                // listening: no adhan card in the shade for it.
+                                notify: false,
+                              );
+                              return;
+                            }
+                            audio.playQueue(tracksForList(dlId, widget.tracks, only: list), i);
+                          },
+                          borderRadius: BorderRadius.circular(16),
+                          child: Container(
+                            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+                            decoration: BoxDecoration(color: p.surface, borderRadius: BorderRadius.circular(16), border: Border.all(color: p.line(.1))),
+                            child: Row(children: [
+                              Container(
+                                width: 34,
+                                height: 34,
+                                alignment: Alignment.center,
+                                decoration: BoxDecoration(shape: BoxShape.circle, color: p.tint(.16), border: Border.all(color: p.tint(.35))),
+                                child: Icon(Icons.play_arrow_rounded, size: 19, color: p.icon),
+                              ),
+                              const SizedBox(width: 12),
+                              Expanded(child: Text(tr.title, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w700, color: p.text))),
+                              DlRowButton(
+                                id: dlId,
+                                index: widget.tracks.indexOf(tr),
+                                items: [for (final x in widget.tracks) DlItem(x.url, x.title)],
+                                total: widget.tracks.length,
+                              ),
+                              const SizedBox(width: 4),
+                              Text('${i + 1}', style: TextStyle(fontSize: 11, color: p.dim)),
+                            ]),
+                          ),
+                        ),
+                      );
+                    },
                   ),
           ),
         ]),
-      ),
-    );
-  }
-
-  /// One row of the list: the row is the card, and the player of the open row
-  /// lives inside it beside the icon. The button opens and closes it.
-  Widget _trackRow(Pal p, List<Track> list, int i) {
-    final tr = list[i];
-    final index = widget.tracks.indexOf(tr);
-    final open = _open == index;
-    return TrackRow(
-      title: tr.title,
-      open: open,
-      number: digitsOf('${i + 1}'),
-      onButton: () {
-        if (open) {
-          _close();
-          return;
-        }
-        setState(() => _open = index);
-        if (_adhan) {
-          // An adhan is auditioned on the prayer's own player, at the level
-          // measured for this recording: what he hears here is what he will
-          // hear when the time comes.
-          audio.stop();
-          AdhanPreview.i.start(
-            url: tr.url,
-            title: tr.title,
-            sub: widget.title,
-            day: !p.dark,
-            // Auditioning from the adhan list is just listening: no adhan card
-            // in the shade for it.
-            notify: false,
-          );
-        } else {
-          audio.playQueue(tracksForList(dlId, widget.tracks, only: list), i);
-        }
-      },
-      trailing: DlRowButton(
-        id: dlId,
-        index: index,
-        items: [for (final x in widget.tracks) DlItem(x.url, x.title)],
-        total: widget.tracks.length,
-      ),
-      bar: _adhan
-          ? AnimatedBuilder(
-              animation: AdhanPreview.i,
-              builder: (_, _) => TrackBar(
-                pos: AdhanPreview.i.pos,
-                total: AdhanPreview.i.dur,
-                playing: AdhanPreview.i.playing,
-                onToggle: () {
-                  if (AdhanPreview.i.playing) {
-                    AdhanPreview.i.stop();
-                  } else {
-                    AdhanPreview.i.start(
-                      url: tr.url,
-                      title: tr.title,
-                      sub: widget.title,
-                      day: !p.dark,
-                      notify: false,
-                    );
-                  }
-                },
-              ),
-            )
-          : AnimatedBuilder(
-              animation: audio,
-              builder: (_, _) => TrackBar(
-                pos: audio.livePosition,
-                total: audio.duration ?? Duration.zero,
-                playing: audio.playing,
-                onToggle: audio.toggle,
-                onSeek: audio.seek,
-              ),
-            ),
-    );
-  }
-
-  /// Closes the open row and silences whatever it was playing.
-  void _close() {
-    if (_adhan) {
-      AdhanPreview.i.stop();
-    } else {
-      audio.stop();
-    }
-    if (mounted) setState(() => _open = null);
-  }
-}
-
-/// «تابع الاستماع» on the home page: the last thing he heard, with its player
-/// inside the card. The button opens it and plays, and closes it again.
-class ContinueCard extends StatefulWidget {
-  const ContinueCard({super.key, required this.track});
-  final Track track;
-
-  @override
-  State<ContinueCard> createState() => _ContinueCardState();
-}
-
-class _ContinueCardState extends State<ContinueCard> {
-  bool _open = false;
-
-  @override
-  Widget build(BuildContext context) {
-    return TrackRow(
-      title: widget.track.title,
-      sub: widget.track.sub,
-      open: _open,
-      onButton: () {
-        if (_open) {
-          audio.stop();
-          setState(() => _open = false);
-          return;
-        }
-        setState(() => _open = true);
-        audio.playOne(widget.track);
-      },
-      bar: AnimatedBuilder(
-        animation: audio,
-        builder: (_, _) => TrackBar(
-          pos: audio.livePosition,
-          total: audio.duration ?? Duration.zero,
-          playing: audio.playing,
-          onToggle: audio.toggle,
-          onSeek: audio.seek,
-        ),
       ),
     );
   }
@@ -3118,17 +3065,12 @@ class QariPage extends StatefulWidget {
 class _QariPageState extends State<QariPage> {
   late Moshaf m = widget.qari.moshafs.first;
 
-  /// The surah whose player is open in this list, by its place in the moshaf.
-  int? _open;
-
   @override
   Widget build(BuildContext context) {
     final p = context.p;
     final surahs = m.surahs;
     return Scaffold(
-      // While a row is open its own bar carries the controls, so the player at
-      // the bottom steps aside instead of showing a second set.
-      bottomNavigationBar: _open == null ? const SafeArea(child: MiniPlayer()) : null,
+      bottomNavigationBar: const SafeArea(child: MiniPlayer()),
       body: Backdrop(
         child: SafeArea(
           child: Column(children: [
@@ -3155,10 +3097,7 @@ class _QariPageState extends State<QariPage> {
                       Padding(
                         padding: const EdgeInsetsDirectional.only(end: 8),
                         child: InkWell(
-                          onTap: () => setState(() {
-                            m = mm;
-                            _open = null;
-                          }),
+                          onTap: () => setState(() => m = mm),
                           borderRadius: BorderRadius.circular(12),
                           child: Container(
                             padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
@@ -3180,42 +3119,43 @@ class _QariPageState extends State<QariPage> {
                 itemCount: surahs.length,
                 itemBuilder: (_, i) {
                   final n = surahs[i];
-                  final open = _open == i;
-                  return TrackRow(
-                    title: tp('سورة {name}', {'name': kSurahs[n - 1]}),
-                    open: open,
-                    number: digitsOf('$n'),
-                    onButton: () {
-                      if (open) {
-                        audio.stop();
-                        setState(() => _open = null);
-                        return;
-                      }
-                      final tracks = [
-                        for (var k = 0; k < surahs.length; k++)
-                          Track(Dl.i.localPath('m${m.id}', k) ?? m.url(surahs[k]),
-                              tp('سورة {name}', {'name': kSurahs[surahs[k] - 1]}), widget.qari.name)
-                      ];
-                      setState(() => _open = i);
-                      audio.playQueue(tracks, i);
-                    },
-                    trailing: DlRowButton(
-                      id: 'm${m.id}',
-                      index: i,
-                      items: [
-                        for (final x in m.surahs)
-                          DlItem(m.url(x), tp('سورة {name}', {'name': kSurahs[x - 1]}))
-                      ],
-                      total: m.surahs.length,
-                    ),
-                    bar: AnimatedBuilder(
-                      animation: audio,
-                      builder: (_, _) => TrackBar(
-                        pos: audio.livePosition,
-                        total: audio.duration ?? Duration.zero,
-                        playing: audio.playing,
-                        onToggle: audio.toggle,
-                        onSeek: audio.seek,
+                  return Padding(
+                    padding: const EdgeInsets.only(bottom: 6),
+                    child: InkWell(
+                      onTap: () {
+                        final tracks = [
+                          for (var k = 0; k < surahs.length; k++)
+                            Track(Dl.i.localPath('m${m.id}', k) ?? m.url(surahs[k]),
+                                tp('سورة {name}', {'name': kSurahs[surahs[k] - 1]}), widget.qari.name)
+                        ];
+                        audio.playQueue(tracks, i);
+                      },
+                      borderRadius: BorderRadius.circular(16),
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+                        decoration: BoxDecoration(color: p.surface, borderRadius: BorderRadius.circular(16), border: Border.all(color: p.line(.09))),
+                        child: Row(children: [
+                          Container(
+                            width: 36,
+                            height: 36,
+                            alignment: Alignment.center,
+                            decoration: BoxDecoration(color: p.tint(.14), borderRadius: BorderRadius.circular(12)),
+                            child: Text('$n', style: TextStyle(color: p.icon, fontWeight: FontWeight.w700, fontSize: 12)),
+                          ),
+                          const SizedBox(width: 12),
+                          Expanded(child: Text(tp('سورة {name}', {'name': kSurahs[n - 1]}), style: TextStyle(color: p.text, fontSize: 14))),
+                          DlRowButton(
+                            id: 'm${m.id}',
+                            index: i,
+                            items: [
+                              for (final s in m.surahs)
+                                DlItem(m.url(s), tp('سورة {name}', {'name': kSurahs[s - 1]}))
+                            ],
+                            total: m.surahs.length,
+                          ),
+                          const SizedBox(width: 4),
+                          Icon(Icons.play_arrow_rounded, color: p.icon),
+                        ]),
                       ),
                     ),
                   );

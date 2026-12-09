@@ -7,7 +7,6 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:quran_rooms/lighting.dart';
 import 'package:quran_rooms/main.dart' as app;
-import 'package:quran_rooms/prayer.dart';
 import 'package:quran_rooms/theme.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -19,23 +18,6 @@ Future<void> _shot(WidgetTester tester, GlobalKey key, String path) async {
     final png = await img.toByteData(format: ui.ImageByteFormat.png);
     File(path).writeAsBytesSync(png!.buffer.asUint8List());
   });
-}
-
-Future<void> _settle(WidgetTester tester) async {
-  await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 350)));
-  for (var i = 0; i < 8; i++) {
-    await tester.pump(const Duration(milliseconds: 100));
-  }
-}
-
-const String _cairo =
-    '{"label":"القاهرة، مصر","lat":30.0626,"lon":31.2497,"tz":"Africa/Cairo","auto":false,"country":"EG"}';
-
-SkyLight _lightAt(int h, int m) {
-  final place = PrayerPlace.fromJson(_cairo)!;
-  final times = computeDay(place, DateTime(2026, 12, 9), PMethod.egyptian);
-  final prev = computeDay(place, DateTime(2026, 12, 8), PMethod.egyptian);
-  return lightAt(DateTime(2026, 12, 9, h, m), times, yesterday: prev);
 }
 
 void main() {
@@ -50,19 +32,17 @@ void main() {
       final l = FontLoader(e.key)..addFont(Future.value(ByteData.sublistView(f.readAsBytesSync())));
       await l.load();
     }
+    // A saved place, so the home page has a next prayer to count down to.
     SharedPreferences.setMockInitialValues(<String, Object>{
-      'last_track': '{"u":"https://server8.mp3quran.net/afs/002.mp3","t":"سورة البقرة","s":"مشاري راشد العفاسي"}',
+      'prayer_v1': '{"place":{"label":"القاهرة، مصر","lat":30.0626,"lon":31.2497,"tz":"Africa/Cairo","auto":false,"country":"EG"},"method":4,"hanafi":false}',
     });
-    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(
-        const MethodChannel('com.ryanheise.just_audio.methods'), (call) async => <String, dynamic>{});
   });
 
-  testWidgets('the home card, and its player open', (tester) async {
+  testWidgets('the home page with a place set', (tester) async {
     tester.view.physicalSize = const Size(393 * 3, 852 * 3);
     tester.view.devicePixelRatio = 3;
     addTearDown(tester.view.reset);
     final key = GlobalKey();
-    skyLight.value = _lightAt(20, 30);
     final p = lightedPal(kPalettes[0], skyLight.value);
     await tester.pumpWidget(RepaintBoundary(
       key: key,
@@ -78,18 +58,10 @@ void main() {
         builder: (c, w) => Directionality(textDirection: TextDirection.rtl, child: w!),
       ),
     ));
-    await _settle(tester);
-    await _settle(tester);
-    await _shot(tester, key, '/downloads/home_continue.png');
-
-    try {
-      await tester.tap(find.descendant(
-        of: find.byType(app.ContinueCard),
-        matching: find.byIcon(Icons.play_arrow_rounded),
-      ));
-    } catch (_) {}
-    await _settle(tester);
-    while (tester.takeException() != null) {}
-    await _shot(tester, key, '/downloads/home_continue_open.png');
+    await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 600)));
+    for (var i = 0; i < 12; i++) {
+      await tester.pump(const Duration(milliseconds: 100));
+    }
+    await _shot(tester, key, '/downloads/home_countdown.png');
   });
 }
