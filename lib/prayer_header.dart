@@ -1,7 +1,10 @@
 import 'package:flutter/material.dart';
 
+import 'i18n.dart';
 import 'lighting.dart';
+import 'prayer.dart';
 import 'prayer_styles.dart';
+import 'theme.dart';
 
 /// The prayer-times header: the masjid art with its slow sky, the clouds, the
 /// occasional flock, the day sun and the night moon. One component, used by the
@@ -91,6 +94,65 @@ class _PrayerHeaderState extends State<PrayerHeader> with TickerProviderStateMix
           },
         ),
       ),
+    );
+  }
+}
+
+/// The next-prayer line that sits on the header: a gold pill naming the line,
+/// then the prayer and its clock time. One widget, so the prayer-times header
+/// and the home header carry the same chip and not two that nearly match.
+class NextPrayerChip extends StatelessWidget {
+  const NextPrayerChip(this.next, {super.key, this.align = Alignment.bottomCenter});
+
+  final NextTime next;
+  final Alignment align;
+
+  /// Arabic-Indic digits in Arabic, plain digits everywhere else.
+  static String _digits(String s) {
+    if (gLang != 'ar') return s;
+    const ar = '٠١٢٣٤٥٦٧٨٩';
+    final b = StringBuffer();
+    for (final ch in s.split('')) {
+      final v = int.tryParse(ch);
+      b.write(v == null ? ch : ar[v]);
+    }
+    return b.toString();
+  }
+
+  /// The clock time as the app writes it everywhere: ١٢-hour with ص or م.
+  static String clock(DateTime at) {
+    final h24 = at.hour;
+    final h = h24 % 12 == 0 ? 12 : h24 % 12;
+    final m = at.minute.toString().padLeft(2, '0');
+    final suffix = h24 < 12 ? t('ص') : t('م');
+    return '${_digits('$h:$m')} $suffix';
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final p = context.p;
+    return Align(
+      alignment: align,
+      child: Row(mainAxisSize: MainAxisSize.min, children: [
+        Container(
+          padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(10),
+            color: p.tint(.15),
+            border: Border.all(color: p.tint(.34)),
+          ),
+          child: Row(mainAxisSize: MainAxisSize.min, children: [
+            Icon(Icons.schedule_rounded, size: 12, color: p.icon),
+            const SizedBox(width: 4),
+            Text(t('الصلاة القادمة'), style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.w700, color: p.icon)),
+          ]),
+        ),
+        const SizedBox(width: 8),
+        Text(
+          '${t(kPrayerKeys[next.index])} · ${clock(next.time)}',
+          style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w800, color: p.text),
+        ),
+      ]),
     );
   }
 }

@@ -345,17 +345,7 @@ class _PrayerTimesPageState extends State<PrayerTimesPage> with TickerProviderSt
           ? null
           : Padding(
               padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
-              child: Align(
-                alignment: Alignment.bottomCenter,
-                child: Row(children: [
-                  Pill(t('الصلاة القادمة'), gold: true, icon: Icons.schedule_rounded),
-                  const SizedBox(width: 8),
-                  Text(
-                    '${t(kPrayerKeys[nx.index])} · ${_clock(nx.time)}',
-                    style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w800, color: p.text),
-                  ),
-                ]),
-              ),
+              child: NextPrayerChip(nx),
             ),
     );
   }

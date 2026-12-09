@@ -26,6 +26,7 @@ import 'downloads.dart';
 import 'mushaf_view.dart';
 import 'player.dart';
 
+import 'prayer.dart';
 import 'prayer_screen.dart';
 import 'prayer_styles.dart';
 import 'photo_check.dart';
@@ -1680,16 +1681,58 @@ class HomePage extends StatefulWidget {
 class _HomePageState extends State<HomePage> {
   Track? last;
 
+  /// The saved place and method, and the two days the next prayer is picked
+  /// from, so the header can carry the same next-prayer chip as the
+  /// prayer-times screen.
+  PrayerSettings? _prayer;
+  PrayerDay? _today;
+  PrayerDay? _tomorrow;
+  Timer? _tick;
+
   @override
   void initState() {
     super.initState();
     _boot();
+    // The chip rolls over to the next prayer on its own, without a rebuild
+    // every second: the header only shows a name and a clock time.
+    _tick = Timer.periodic(const Duration(seconds: 30), (_) {
+      if (mounted && _prayer?.place != null) _computePrayerDays();
+    });
+  }
+
+  @override
+  void dispose() {
+    _tick?.cancel();
+    super.dispose();
   }
 
   Future<void> _boot() async {
     final l = await PlayerState2.lastPlayed();
+    final settings = await PrayerSettings.load();
     if (!mounted) return;
     setState(() => last = l);
+    if (settings.place != null) {
+      _prayer = settings;
+      _computePrayerDays();
+    }
+  }
+
+  void _computePrayerDays() {
+    final place = _prayer?.place;
+    if (place == null) return;
+    final now = DateTime.now();
+    final method = _prayer!.effectiveMethod();
+    setState(() {
+      _today = computeDay(place, now, method, hanafi: _prayer!.hanafi);
+      _tomorrow = computeDay(place, now.add(const Duration(days: 1)), method, hanafi: _prayer!.hanafi);
+    });
+  }
+
+  /// The prayer the header names, or null until a place is set.
+  NextTime? _next() {
+    final t0 = _today, t1 = _tomorrow;
+    if (t0 == null || t1 == null) return null;
+    return nextAfter(t0, t1, DateTime.now());
   }
 
   /// One home tile: the palette's own metal icon on a raised card, label under it.
@@ -1728,6 +1771,7 @@ class _HomePageState extends State<HomePage> {
   Widget build(BuildContext context) {
     final p = context.p;
     final art = _art(context);
+    final next = _next();
     return Backdrop(
       child: RefreshIndicator(
         onRefresh: _boot,
@@ -1736,9 +1780,17 @@ class _HomePageState extends State<HomePage> {
           // The same header as the prayer-times screen, from the same
           // component: the masjid art, the slow clouds, the birds, the day sun
           // and the night moon, all following the real clock.
-          const Padding(
-            padding: EdgeInsets.fromLTRB(16, 14, 16, 0),
-            child: PrayerHeader(height: 190),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 14, 16, 0),
+            child: PrayerHeader(
+              height: 190,
+              overlay: next == null
+                  ? null
+                  : Padding(
+                      padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
+                      child: NextPrayerChip(next),
+                    ),
+            ),
           ),
           Padding(
             padding: const EdgeInsets.fromLTRB(20, 18, 16, 4),

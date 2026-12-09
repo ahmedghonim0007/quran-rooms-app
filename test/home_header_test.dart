@@ -54,6 +54,11 @@ void main() {
       i18n.gLang = 'ar';
       SharedPreferences.setMockInitialValues(<String, Object>{
         'name': 'أحمد',
+        'prayer_v1': jsonEncode(<String, dynamic>{
+          'place': <String, dynamic>{'label': 'المنوفية', 'lat': 30.5972, 'lon': 30.9876, 'tz': 'Africa/Cairo', 'auto': false, 'country': 'EG'},
+          'method': 0,
+          'hanafi': false,
+        }),
         'last_track': jsonEncode(<String, String>{'u': 'https://example.test/a.mp3', 't': 'سورة الرحمن', 's': 'محمد رفعت'}),
       });
       app.prefs = await SharedPreferences.getInstance();
