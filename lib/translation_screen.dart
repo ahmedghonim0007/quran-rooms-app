@@ -130,42 +130,83 @@ class _TranslationScreenState extends State<TranslationScreen> {
     );
   }
 
-  /// The languages, each in its own tongue, with Arabic meaning no
-  /// translation. Six of them do not fit one row at a readable size, so they
-  /// sit on two rows and every one of them is whole and visible: nothing to
-  /// scroll, nothing cut at the edge.
+  /// The language control: one button carrying the language in hand, opening
+  /// the whole list. It is fed by [Translations.isos], so a language added to
+  /// that list shows up here on its own, however long the list grows.
   Widget _languages(Pal p) {
     final codes = <String>[Translations.none, ...Translations.isos];
+    final here = Translations.nativeName[_iso] ?? _iso;
     return Padding(
       padding: const EdgeInsets.fromLTRB(14, 6, 14, 4),
-      child: Wrap(
-        spacing: 8,
-        runSpacing: 6,
-        children: [
-          for (final c in codes)
-            InkWell(
-              onTap: () => _pick(c),
+      child: Align(
+        alignment: AlignmentDirectional.centerStart,
+        child: InkWell(
+          onTap: () => _pickSheet(codes),
+          borderRadius: BorderRadius.circular(14),
+          child: Container(
+            padding: const EdgeInsetsDirectional.fromSTEB(12, 8, 10, 8),
+            decoration: BoxDecoration(
+              color: p.tint(.16),
               borderRadius: BorderRadius.circular(14),
-              child: Container(
-                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
-                decoration: BoxDecoration(
-                  color: c == _iso ? p.tint(.16) : p.line(.06),
-                  borderRadius: BorderRadius.circular(14),
-                  border: Border.all(color: c == _iso ? p.tint(.55) : p.line(.1)),
-                ),
-                child: Text(
-                  Translations.nativeName[c] ?? c,
-                  style: TextStyle(
-                    fontSize: 12,
-                    fontWeight: FontWeight.w700,
-                    color: c == _iso ? p.icon : p.text2,
-                  ),
-                ),
-              ),
+              border: Border.all(color: p.tint(.55)),
             ),
-        ],
+            child: Row(mainAxisSize: MainAxisSize.min, children: [
+              Icon(Icons.translate_rounded, size: 16, color: p.icon),
+              const SizedBox(width: 8),
+              Text(here, style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: p.icon)),
+              const SizedBox(width: 6),
+              Icon(Icons.expand_more_rounded, size: 18, color: p.icon),
+            ]),
+          ),
+        ),
       ),
     );
+  }
+
+  /// The list of every language the app carries, as a sheet: this is a choice,
+  /// not playback, so it is the one place a sheet belongs.
+  Future<void> _pickSheet(List<String> codes) async {
+    final p = context.p;
+    final chosen = await showModalBottomSheet<String>(
+      context: context,
+      backgroundColor: p.surface,
+      shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(22))),
+      builder: (_) => SafeArea(
+        child: Column(mainAxisSize: MainAxisSize.min, children: [
+          Padding(
+            padding: const EdgeInsets.fromLTRB(18, 16, 18, 8),
+            child: Row(children: [
+              Text(t('اللغة'), style: TextStyle(fontSize: 13, fontWeight: FontWeight.w800, color: p.text)),
+            ]),
+          ),
+          Flexible(
+            child: ListView(shrinkWrap: true, children: [
+              for (final c in codes)
+                InkWell(
+                  onTap: () => Navigator.pop(context, c),
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 13),
+                    child: Row(children: [
+                      Expanded(
+                        child: Text(
+                          Translations.nativeName[c] ?? c,
+                          style: TextStyle(
+                            fontSize: 13.5,
+                            fontWeight: c == _iso ? FontWeight.w800 : FontWeight.w500,
+                            color: c == _iso ? p.icon : p.text,
+                          ),
+                        ),
+                      ),
+                      if (c == _iso) Icon(Icons.check_rounded, size: 18, color: p.icon),
+                    ]),
+                  ),
+                ),
+            ]),
+          ),
+        ]),
+      ),
+    );
+    if (chosen != null) await _pick(chosen);
   }
 }
 

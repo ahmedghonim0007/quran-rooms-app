@@ -60,7 +60,9 @@ class Translations {
   static const String none = 'ar';
 
   /// The editions in the order the picker shows them.
-  static const List<String> isos = <String>['en', 'fr', 'ur', 'id', 'tr'];
+  static const List<String> isos = <String>[
+    'en', 'fr', 'ur', 'id', 'tr', 'de', 'es', 'nl', 'pt', 'fa',
+  ];
 
   static const Map<String, String> asset = <String, String>{
     'en': 'assets/quran/translations/english.json',
@@ -68,6 +70,11 @@ class Translations {
     'ur': 'assets/quran/translations/urdu.json',
     'id': 'assets/quran/translations/indonesian.json',
     'tr': 'assets/quran/translations/turkish.json',
+    'de': 'assets/quran/translations/german.json',
+    'es': 'assets/quran/translations/spanish.json',
+    'nl': 'assets/quran/translations/dutch.json',
+    'pt': 'assets/quran/translations/portuguese.json',
+    'fa': 'assets/quran/translations/persian.json',
   };
 
   /// The name each language carries in its own tongue, so the picker needs no
@@ -79,6 +86,11 @@ class Translations {
     'ur': 'اردو',
     'id': 'Bahasa Indonesia',
     'tr': 'Türkçe',
+    'de': 'Deutsch',
+    'es': 'Español',
+    'nl': 'Nederlands',
+    'pt': 'Português',
+    'fa': 'فارسی',
   };
 
   final Map<String, TranslationEdition> _loaded = <String, TranslationEdition>{};

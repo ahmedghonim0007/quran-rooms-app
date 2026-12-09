@@ -78,8 +78,11 @@ void main() {
     await _settle(tester);
     await _settle(tester);
 
-    // The way he does it: open on Arabic, then tap English in the row above.
-    await tester.tap(find.text('English'));
+    // The way he does it: open on Arabic, open the language list, pick English.
+    await tester.tap(find.byIcon(Icons.translate_rounded));
+    await _settle(tester);
+    await _shot(tester, key, '/downloads/translation_langs.png');
+    await tester.tap(find.text('English').last);
     await _settle(tester);
     await _settle(tester);
     await _shot(tester, key, '/downloads/translation_en.png');
