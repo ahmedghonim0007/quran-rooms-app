@@ -103,16 +103,16 @@ void main() {
     await _shot(tester, key, '/downloads/stories_home.png');
   });
 
-  testWidgets('the ready episode opens from its plate', (tester) async {
+  testWidgets('the player opens inside the list', (tester) async {
     tester.view.physicalSize = const Size(393 * 3, 852 * 3);
     tester.view.devicePixelRatio = 3;
     addTearDown(tester.view.reset);
     final key = GlobalKey();
     await tester.pumpWidget(_wrap(key, const StoryListPage()));
     await _settle(tester);
-    await tester.tap(find.text('جزيرة العرب قبل البعثة'));
+    await tester.tap(find.byIcon(Icons.play_arrow_rounded).first);
     await _settle(tester);
     await _settle(tester);
-    await _shot(tester, key, '/downloads/stories_player.png');
+    await _shot(tester, key, '/downloads/stories_inline.png');
   });
 }

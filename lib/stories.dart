@@ -1,5 +1,7 @@
 import 'dart:convert';
 
+import 'story_art.dart';
+
 import 'package:flutter/services.dart' show rootBundle;
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -74,6 +76,7 @@ class Story {
     required this.mapAsset,
     required this.durationMs,
     required this.prophets,
+    required this.art,
   });
 
   final String id;
@@ -87,6 +90,9 @@ class Story {
   final String mapAsset;
   final int durationMs;
   final List<String> prophets;
+
+  /// The picture in the row's medallion: the place the episode is about.
+  final StoryArt art;
 
   /// Whether the episode can be played today. An episode is listed as soon as
   /// it is known, with its status, so the section shows what is coming and not
@@ -110,6 +116,7 @@ const List<Story> kStories = <Story>[
     mapAsset: 'assets/stories/anbiya-01.json',
     durationMs: 1796810,
     prophets: <String>['محمد ﷺ'],
+    art: StoryArt.dunes,
   ),
   Story(
     id: 'anbiya-02',
@@ -120,6 +127,7 @@ const List<Story> kStories = <Story>[
     mapAsset: '',
     durationMs: 0,
     prophets: <String>['محمد ﷺ'],
+    art: StoryArt.kaaba,
   ),
 ];
 

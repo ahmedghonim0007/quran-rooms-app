@@ -1,18 +1,22 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 
-import 'adhan_plan.dart' show arDigits;
+import 'data.dart' show Track, kSurahsVowelled;
 import 'i18n.dart';
+import 'main.dart' as app;
+import 'quran_text.dart' show QuranText, arDigits;
 import 'stories.dart';
-import 'story_player.dart';
+import 'story_art.dart';
 
-/// The stories section: its own surface, the same deep green-black and warm
-/// parchment as the player, so the list and the episode read as one book. The
-/// episodes are laid out as large plates with the prophet's own word in the
-/// drawn medallion, not as rows in a list.
-class StoryListPage extends StatelessWidget {
+/// The stories section: its own surface, a deep green-black with gold, so it
+/// reads as one book rather than another list. The episodes are large plates
+/// with the episode's own word in the drawn medallion, and the player opens
+/// inside the list, under the plate he pressed, with the rest of the list
+/// closed around it.
+class StoryListPage extends StatefulWidget {
   const StoryListPage({super.key});
 
-  // The section's own ink, taken from the player so the two agree.
   static const Color paper = Color(0xFF0B1512);
   static const Color card = Color(0xFF12201B);
   static const Color ink = Color(0xFFF2EDE2);
@@ -20,48 +24,69 @@ class StoryListPage extends StatelessWidget {
   static const Color gold = Color(0xFFD8B778);
 
   @override
+  State<StoryListPage> createState() => _StoryListPageState();
+}
+
+class _StoryListPageState extends State<StoryListPage> {
+  /// The episode whose player is open in the list, if any. One at a time: the
+  /// list closes around it.
+  String? _open;
+
+  @override
   Widget build(BuildContext context) {
     final ready = kStories.where((s) => s.ready).length;
+    final open = _open;
+    final shown = open == null ? kStories : kStories.where((s) => s.id == open).toList();
     return Scaffold(
-      backgroundColor: paper,
+      backgroundColor: StoryListPage.paper,
       body: SafeArea(
         child: ListView(
           padding: const EdgeInsets.only(bottom: 28),
           children: [
             _head(context),
-            _Hero(ready: ready),
-            Padding(
-              padding: const EdgeInsets.fromLTRB(20, 24, 20, 10),
-              child: Row(children: [
-                Text(t('الحلقات'), style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w800, color: gold, letterSpacing: .6)),
-                const SizedBox(width: 12),
-                const Expanded(child: _Rule()),
-              ]),
-            ),
-            for (final s in kStories) _EpisodePlate(story: s),
-            // The page closes on an ornament rather than on a bare stretch: the
-            // section's promise, set small under a gold rule.
-            Padding(
-              padding: const EdgeInsets.fromLTRB(24, 26, 24, 0),
-              child: Column(children: [
-                Row(mainAxisAlignment: MainAxisAlignment.center, children: [
-                  Container(width: 34, height: 1, color: gold.withValues(alpha: .3)),
-                  const SizedBox(width: 8),
-                  Transform.rotate(
-                    angle: 0.7854,
-                    child: Container(width: 5, height: 5, color: gold.withValues(alpha: .55)),
-                  ),
-                  const SizedBox(width: 8),
-                  Container(width: 34, height: 1, color: gold.withValues(alpha: .3)),
+            if (open == null) _Hero(ready: ready),
+            if (open == null)
+              Padding(
+                padding: const EdgeInsets.fromLTRB(20, 24, 20, 10),
+                child: Row(children: [
+                  Text(t('الحلقات'), style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w800, color: StoryListPage.gold, letterSpacing: .6)),
+                  const SizedBox(width: 12),
+                  const Expanded(child: _Rule()),
                 ]),
-                const SizedBox(height: 14),
-                Text(
-                  t('من سيدنا محمد ﷺ إلى آدم'),
-                  textAlign: TextAlign.center,
-                  style: const TextStyle(fontSize: 11.5, color: dim, height: 1.7),
-                ),
-              ]),
-            ),
+              ),
+            if (open != null) const SizedBox(height: 10),
+            for (final s in shown) ...[
+              _EpisodePlate(
+                story: s,
+                open: s.id == open,
+                onPlay: () => setState(() => _open = s.id),
+                onClose: () => setState(() => _open = null),
+              ),
+              if (s.id == open)
+                _InlinePlayer(story: s, onClose: () => setState(() => _open = null)),
+            ],
+            if (open == null)
+              Padding(
+                padding: const EdgeInsets.fromLTRB(24, 26, 24, 0),
+                child: Column(children: [
+                  Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+                    Container(width: 34, height: 1, color: StoryListPage.gold.withValues(alpha: .3)),
+                    const SizedBox(width: 8),
+                    Transform.rotate(
+                      angle: 0.7854,
+                      child: Container(width: 5, height: 5, color: StoryListPage.gold.withValues(alpha: .55)),
+                    ),
+                    const SizedBox(width: 8),
+                    Container(width: 34, height: 1, color: StoryListPage.gold.withValues(alpha: .3)),
+                  ]),
+                  const SizedBox(height: 14),
+                  Text(
+                    t('من سيدنا محمد ﷺ إلى آدم'),
+                    textAlign: TextAlign.center,
+                    style: const TextStyle(fontSize: 11.5, color: StoryListPage.dim, height: 1.7),
+                  ),
+                ]),
+              ),
           ],
         ),
       ),
@@ -82,29 +107,31 @@ class StoryListPage extends StatelessWidget {
                 color: Colors.white.withValues(alpha: .05),
                 border: Border.all(color: Colors.white.withValues(alpha: .09)),
               ),
-              child: const Icon(Icons.arrow_forward_rounded, color: ink, size: 20),
+              child: const Icon(Icons.arrow_forward_rounded, color: StoryListPage.ink, size: 20),
             ),
           ),
           const SizedBox(width: 12),
           Expanded(
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text(t('قصص الأنبياء'), style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800, color: ink)),
+              Text(t('قصص الأنبياء'), style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800, color: StoryListPage.ink)),
               const SizedBox(height: 2),
-              Text(t('السيرة النبوية'), style: const TextStyle(fontSize: 11.5, color: dim)),
+              Text(t('السيرة النبوية'), style: const TextStyle(fontSize: 11.5, color: StoryListPage.dim)),
             ]),
           ),
         ]),
       );
 }
 
+/// Numbers the way the app writes them, for the clocks and lengths here.
+String _digits(String s) =>
+    s.replaceAllMapped(RegExp(r'[0-9]'), (m) => '٠١٢٣٤٥٦٧٨٩'[int.parse(m[0]!)]);
+
 /// The gold hairline that closes a row, a diamond at its end.
 class _Rule extends StatelessWidget {
   const _Rule();
   @override
   Widget build(BuildContext context) => Row(children: [
-        Expanded(
-          child: Container(height: 1, color: StoryListPage.gold.withValues(alpha: .18)),
-        ),
+        Expanded(child: Container(height: 1, color: StoryListPage.gold.withValues(alpha: .18))),
         const SizedBox(width: 8),
         Transform.rotate(
           angle: 0.7854,
@@ -135,7 +162,6 @@ class _Hero extends StatelessWidget {
         boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: .18), blurRadius: 20, offset: const Offset(0, 10))],
       ),
       child: Stack(children: [
-        // A warm light behind the name, so the plate has a centre.
         Positioned(
           top: -40,
           left: 0,
@@ -154,7 +180,6 @@ class _Hero extends StatelessWidget {
             ),
           ),
         ),
-        // The inset rule, a frame inside the plate.
         Positioned.fill(
           child: Padding(
             padding: const EdgeInsets.all(10),
@@ -169,8 +194,6 @@ class _Hero extends StatelessWidget {
         Padding(
           padding: const EdgeInsets.fromLTRB(20, 26, 20, 20),
           child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
-            // His name large, the honour small beside it: the ﷺ ligature in
-            // this hand is drawn as one tall word, so it is set a size down.
             RichText(
               textAlign: TextAlign.center,
               text: const TextSpan(children: [
@@ -194,7 +217,7 @@ class _Hero extends StatelessWidget {
             ]),
             const SizedBox(height: 12),
             Text(
-              tp('الحلقات الجاهزة: {n}', {'n': arDigits('$ready')}),
+              tp('الحلقات الجاهزة: {n}', {'n': arDigits(ready)}),
               style: const TextStyle(fontSize: 11.5, color: StoryListPage.dim, letterSpacing: .3),
             ),
           ]),
@@ -204,111 +227,387 @@ class _Hero extends StatelessWidget {
   }
 }
 
-/// One episode: its medallion, its number and name, how long it runs and
-/// whether it can be played yet.
+/// One episode: its medallion, its number and name, how long it runs, whether
+/// it can be played yet, and the button that opens the player under it.
 class _EpisodePlate extends StatelessWidget {
-  const _EpisodePlate({required this.story});
+  const _EpisodePlate({required this.story, required this.open, required this.onPlay, required this.onClose});
   final Story story;
+  final bool open;
+  final VoidCallback onPlay;
+  final VoidCallback onClose;
 
   @override
   Widget build(BuildContext context) {
     final ready = story.ready;
     return Padding(
       padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
-      child: InkWell(
-        onTap: ready ? () => Navigator.push(context, MaterialPageRoute(builder: (_) => StoryPlayerPage(story: story))) : null,
-        borderRadius: BorderRadius.circular(22),
-        child: Container(
-          padding: const EdgeInsets.all(14),
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(22),
-            color: StoryListPage.card,
-            border: Border.all(color: StoryListPage.gold.withValues(alpha: ready ? .26 : .12)),
-          ),
-          child: Row(children: [
-            _Medallion(word: story.emblem, lit: ready),
-            const SizedBox(width: 14),
-            Expanded(
-              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Text(story.episode, style: const TextStyle(fontSize: 10.5, color: StoryListPage.dim, letterSpacing: .8)),
-                const SizedBox(height: 4),
-                Text(
-                  story.title,
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(fontSize: 16.5, fontWeight: FontWeight.w800, color: StoryListPage.ink, height: 1.35),
-                ),
-                const SizedBox(height: 9),
-                Row(children: [
-                  _Pill(
-                    text: ready ? t('جاهزة') : t('قريبًا'),
-                    lit: ready,
+      child: Container(
+        padding: const EdgeInsets.all(14),
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(22),
+          color: StoryListPage.card,
+          border: Border.all(color: StoryListPage.gold.withValues(alpha: open ? .45 : (ready ? .26 : .12))),
+        ),
+        child: Row(children: [
+          _Medallion(art: story.art, lit: ready),
+          const SizedBox(width: 14),
+          Expanded(
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Text(story.episode, style: const TextStyle(fontSize: 10.5, color: StoryListPage.dim, letterSpacing: .8)),
+              const SizedBox(height: 4),
+              Text(
+                story.title,
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+                style: const TextStyle(fontSize: 16.5, fontWeight: FontWeight.w800, color: StoryListPage.ink, height: 1.35),
+              ),
+              const SizedBox(height: 9),
+              Row(children: [
+                _Pill(text: ready ? t('جاهزة') : t('قريبًا'), lit: ready),
+                if (ready) ...[
+                  const SizedBox(width: 8),
+                  Text(
+                    _digits(storyClock(story.length)),
+                    style: const TextStyle(fontSize: 11.5, color: StoryListPage.dim, letterSpacing: .4),
                   ),
-                  if (ready) ...[
-                    const SizedBox(width: 8),
-                    Text(
-                      arDigits(storyClock(story.length)),
-                      style: const TextStyle(fontSize: 11.5, color: StoryListPage.dim, letterSpacing: .4),
-                    ),
-                  ],
-                ]),
+                ],
               ]),
-            ),
-            const SizedBox(width: 8),
-            Container(
-              width: 44,
-              height: 44,
+            ]),
+          ),
+          const SizedBox(width: 8),
+          InkWell(
+            onTap: open ? onClose : (ready ? onPlay : null),
+            customBorder: const CircleBorder(),
+            child: Container(
+              width: 46,
+              height: 46,
               decoration: BoxDecoration(
                 shape: BoxShape.circle,
                 color: ready ? StoryListPage.gold : Colors.transparent,
                 border: Border.all(color: StoryListPage.gold.withValues(alpha: ready ? .9 : .3)),
               ),
               child: Icon(
-                ready ? Icons.play_arrow_rounded : Icons.hourglass_empty_rounded,
-                size: ready ? 26 : 18,
+                open
+                    ? Icons.expand_less_rounded
+                    : (ready ? Icons.play_arrow_rounded : Icons.hourglass_empty_rounded),
+                size: open ? 24 : (ready ? 27 : 18),
                 color: ready ? const Color(0xFF10201A) : StoryListPage.gold.withValues(alpha: .6),
               ),
             ),
-          ]),
-        ),
+          ),
+        ]),
       ),
     );
   }
 }
 
+/// The player that lives inside the list: the bar, the clock, play and pause,
+/// back and forward, and nothing that leaves the page. The ayahs are handed to
+/// the chosen reciter and the narration comes back where the recitation ended.
+class _InlinePlayer extends StatefulWidget {
+  const _InlinePlayer({required this.story, required this.onClose});
+  final Story story;
+  final VoidCallback onClose;
+
+  @override
+  State<_InlinePlayer> createState() => _InlinePlayerState();
+}
+
+class _InlinePlayerState extends State<_InlinePlayer> {
+  StoryScript? _script;
+  QuranText? _quran;
+  StreamSubscription<Duration>? _pos;
+  Timer? _tick;
+  Duration _at = Duration.zero;
+  StoryReciter _voice = StoryVoice.current;
+  bool _swapping = false;
+  String? _handedOver;
+
+  String get _url => widget.story.audioUrl;
+  Duration get _total => widget.story.length;
+  bool get _mine => app.audio.track?.url == _url;
+  bool get _playing => _mine && app.audio.playing;
+
+  @override
+  void initState() {
+    super.initState();
+    _pos = app.audio.pos.listen((d) {
+      if (mounted && !_swapping) setState(() => _at = d);
+    });
+    _tick = Timer.periodic(const Duration(milliseconds: 120), (_) {
+      if (!mounted || _swapping) return;
+      final live = app.audio.livePosition;
+      if (_mine && live != _at) setState(() => _at = live);
+      _maybeHandOver();
+    });
+    _boot();
+  }
+
+  Future<void> _boot() async {
+    try {
+      final s = await StoryScript.load(widget.story);
+      final q = await QuranText.load();
+      if (!mounted) return;
+      setState(() {
+        _script = s;
+        _quran = q;
+      });
+    } catch (_) {}
+  }
+
+  @override
+  void dispose() {
+    _pos?.cancel();
+    _tick?.cancel();
+    if (_mine) app.audio.pause();
+    super.dispose();
+  }
+
+  Future<void> _play() async {
+    try {
+      await app.audio.playOne(Track(_url, 'قصص الأنبياء · ${widget.story.title}', widget.story.episode));
+    } catch (_) {}
+  }
+
+  void _toggle() {
+    if (app.audio.playing && _mine) {
+      app.audio.pause();
+    } else if (_mine) {
+      app.audio.play();
+    } else {
+      _play();
+    }
+    setState(() {});
+  }
+
+  Future<void> _seek(Duration d) async {
+    final at = d < Duration.zero ? Duration.zero : (d > _total ? _total : d);
+    _handedOver = null;
+    try {
+      if (!_mine) {
+        await _play();
+      }
+      await app.audio.seek(at);
+    } catch (_) {}
+    if (mounted) setState(() => _at = at);
+  }
+
+  /// Forward and back move a segment at a time, the way the episode is cut.
+  void _step(int dir) {
+    final segs = _script?.segments ?? const <StorySegment>[];
+    if (segs.isEmpty) {
+      _seek(_at + Duration(seconds: dir > 0 ? 15 : -15));
+      return;
+    }
+    final now = _script!.at(_at);
+    final i = now == null ? -1 : segs.indexOf(now);
+    if (i < 0) return;
+    final j = (i + dir).clamp(0, segs.length - 1);
+    _seek(segs[j].start);
+  }
+
+  /// When the episode reaches an ayah, the chosen reciter takes over: the
+  /// narration stops at the moment the ayah begins, the ayah is played from his
+  /// own recordings (one file per ayah, nothing seeked), and the narration comes
+  /// back at the moment the recitation ends in the episode.
+  void _maybeHandOver() {
+    if (_swapping) return;
+    final seg = _script?.at(_at);
+    if (seg == null || !seg.isAyah || seg.surah == null) return;
+    if (_handedOver == seg.id) return;
+    if (_at > seg.start + const Duration(milliseconds: 600)) return;
+    _handedOver = seg.id;
+    _handOver(seg);
+  }
+
+  Track _voiceAyah(int surah, int ayah) => Track(
+        _voice.url(surah, ayah),
+        '${kSurahsVowelled[surah - 1]} · ${arDigits(ayah)}',
+        _voice.name,
+      );
+
+  Future<void> _handOver(StorySegment seg) async {
+    final surah = seg.surah;
+    if (surah == null) return;
+    final from = seg.ayahFrom ?? 1;
+    final to = seg.ayahTo ?? from;
+    setState(() => _swapping = true);
+    try {
+      await app.audio.pause();
+      await app.audio.playPlaylist([for (var a = from; a <= to; a++) _voiceAyah(surah, a)], 0);
+      final start = DateTime.now();
+      var began = false;
+      while (mounted) {
+        await Future<void>.delayed(const Duration(milliseconds: 140));
+        if (app.audio.playing) {
+          began = true;
+        } else if (began || DateTime.now().difference(start) > const Duration(seconds: 6)) {
+          break;
+        }
+        if (DateTime.now().difference(start) > const Duration(minutes: 4)) break;
+      }
+    } catch (_) {
+      // A reciter file that will not load must never leave the episode silent.
+    } finally {
+      if (mounted) {
+        _swapping = false;
+        await _backToNarration(seg.voiceEnd);
+      }
+    }
+  }
+
+  Future<void> _backToNarration(Duration at) async {
+    try {
+      await _play();
+      await app.audio.seek(at);
+    } catch (_) {}
+    if (mounted) setState(() => _at = at);
+  }
+
+  /// 29:52 with the app's own digits.
+  String _clock(Duration d) => _digits(storyClock(d < Duration.zero ? Duration.zero : d));
+
+  @override
+  Widget build(BuildContext context) {
+    final total = _total.inMilliseconds <= 0 ? 1 : _total.inMilliseconds;
+    final progress = (_at.inMilliseconds / total).clamp(0.0, 1.0);
+    final seg = _script?.at(_at);
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+      child: Container(
+        padding: const EdgeInsets.fromLTRB(16, 14, 16, 16),
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(22),
+          gradient: const LinearGradient(
+            begin: Alignment.topRight,
+            end: Alignment.bottomLeft,
+            colors: [Color(0xFF1B3830), Color(0xFF0E1A16)],
+          ),
+          border: Border.all(color: StoryListPage.gold.withValues(alpha: .35)),
+        ),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          Row(children: [
+            const Icon(Icons.graphic_eq_rounded, size: 15, color: StoryListPage.gold),
+            const SizedBox(width: 8),
+            Expanded(
+              child: Text(
+                seg?.label ?? widget.story.title,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: const TextStyle(fontSize: 12, color: StoryListPage.ink, fontWeight: FontWeight.w600),
+              ),
+            ),
+            InkWell(
+              onTap: widget.onClose,
+              borderRadius: BorderRadius.circular(12),
+              child: const Padding(
+                padding: EdgeInsets.all(4),
+                child: Icon(Icons.close_rounded, size: 18, color: StoryListPage.dim),
+              ),
+            ),
+          ]),
+          const SizedBox(height: 12),
+          // The bar: filled to where the voice is, draggable to any moment.
+          LayoutBuilder(builder: (c, box) {
+            final w = box.maxWidth;
+            void at(double x) {
+              final ms = (x / w * total).round();
+              _seek(Duration(milliseconds: ms));
+            }
+
+            return GestureDetector(
+              behavior: HitTestBehavior.opaque,
+              onTapDown: (d) => at(d.localPosition.dx),
+              onHorizontalDragUpdate: (d) => at(d.localPosition.dx),
+              child: SizedBox(
+                height: 22,
+                child: Stack(alignment: Alignment.centerRight, children: [
+                  Container(height: 5, decoration: BoxDecoration(color: Colors.white.withValues(alpha: .14), borderRadius: BorderRadius.circular(3))),
+                  FractionallySizedBox(
+                    widthFactor: progress,
+                    child: Container(height: 5, decoration: BoxDecoration(color: StoryListPage.gold, borderRadius: BorderRadius.circular(3))),
+                  ),
+                  Align(
+                    alignment: Alignment(progress * 2 - 1, 0),
+                    child: Container(
+                      width: 12,
+                      height: 12,
+                      decoration: const BoxDecoration(shape: BoxShape.circle, color: StoryListPage.gold),
+                    ),
+                  ),
+                ]),
+              ),
+            );
+          }),
+          const SizedBox(height: 6),
+          Row(children: [
+            Text(_clock(_at), style: const TextStyle(fontSize: 11, color: StoryListPage.dim)),
+            const Spacer(),
+            Text(_clock(_total), style: const TextStyle(fontSize: 11, color: StoryListPage.dim)),
+          ]),
+          const SizedBox(height: 6),
+          Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+            _Btn(icon: Icons.fast_rewind_rounded, onTap: () => _step(-1), size: 24, box: 40),
+            const SizedBox(width: 18),
+            InkWell(
+              onTap: _toggle,
+              customBorder: const CircleBorder(),
+              child: Container(
+                width: 58,
+                height: 58,
+                decoration: const BoxDecoration(shape: BoxShape.circle, color: StoryListPage.gold),
+                child: Icon(_playing ? Icons.pause_rounded : Icons.play_arrow_rounded,
+                    size: 32, color: const Color(0xFF10201A)),
+              ),
+            ),
+            const SizedBox(width: 18),
+            _Btn(icon: Icons.fast_forward_rounded, onTap: () => _step(1), size: 24, box: 40),
+          ]),
+        ]),
+      ),
+    );
+  }
+}
+
+class _Btn extends StatelessWidget {
+  const _Btn({required this.icon, required this.onTap, required this.size, required this.box});
+  final IconData icon;
+  final VoidCallback onTap;
+  final double size;
+  final double box;
+
+  @override
+  Widget build(BuildContext context) => InkWell(
+        onTap: onTap,
+        customBorder: const CircleBorder(),
+        child: SizedBox(
+          width: box,
+          height: box,
+          child: Icon(icon, size: size, color: StoryListPage.ink),
+        ),
+      );
+}
+
 /// The drawn medallion: the episode's own word inside a gold ring, in the
 /// mushaf's hand. Lit when the episode is ready, dimmed while it is coming.
 class _Medallion extends StatelessWidget {
-  const _Medallion({required this.word, required this.lit});
-  final String word;
+  const _Medallion({required this.art, required this.lit});
+  final StoryArt art;
   final bool lit;
 
   @override
   Widget build(BuildContext context) => Container(
-        width: 64,
-        height: 64,
-        alignment: Alignment.center,
+        width: 68,
+        height: 68,
         decoration: BoxDecoration(
           shape: BoxShape.circle,
-          gradient: RadialGradient(colors: [
-            StoryListPage.gold.withValues(alpha: lit ? .20 : .07),
-            Colors.transparent,
-          ]),
-          border: Border.all(color: StoryListPage.gold.withValues(alpha: lit ? .55 : .22), width: 1.2),
+          border: Border.all(color: StoryListPage.gold.withValues(alpha: lit ? .60 : .26), width: 1.2),
+          boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: .35), blurRadius: 10, offset: const Offset(0, 4))],
         ),
-        child: Padding(
-          padding: const EdgeInsets.all(7),
-          child: Text(
-            word,
-            textAlign: TextAlign.center,
-            maxLines: 2,
-            overflow: TextOverflow.ellipsis,
-            style: TextStyle(
-              fontFamily: 'AmiriQuran',
-              fontSize: 13,
-              height: 1.2,
-              color: StoryListPage.gold.withValues(alpha: lit ? 1 : .6),
-            ),
+        child: ClipOval(
+          child: Opacity(
+            opacity: lit ? 1 : .55,
+            child: CustomPaint(painter: StoryArtPainter(art), size: const Size(68, 68)),
           ),
         ),
       );

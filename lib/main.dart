@@ -1926,15 +1926,8 @@ class _HomePageState extends State<HomePage> {
                             : const [Color(0xFFEBD8AC), Color(0xFFC9A566)]),
                     border: Border.all(color: p.dark ? p.tint(.4) : const Color(0xFF8A6A2E), width: 1.5),
                   ),
-                  child: Center(
-                    child: Text('ﷺ',
-                        style: TextStyle(
-                          fontFamily: 'AmiriQuran',
-                          fontSize: art * .46,
-                          height: 1.25,
-                          color: p.dark ? p.icon : const Color(0xFF5E4413),
-                        )),
-                  ),
+                  child: Icon(Icons.auto_stories_rounded,
+                      size: art * .5, color: p.dark ? p.icon : const Color(0xFF5E4413)),
                 ),
                 t('قصص الأنبياء'),
                 () => Navigator.push(context, MaterialPageRoute(builder: (_) => const StoryListPage())),
