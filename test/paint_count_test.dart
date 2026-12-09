@@ -17,8 +17,10 @@ import 'package:shared_preferences/shared_preferences.dart';
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
-  for (final vertical in const [false, true]) {
-    testWidgets('paints while ${vertical ? 'going down' : 'turning'}', (tester) async {
+  // The sideways turn is gone: the reader only goes down now, so the only
+  // paint budget worth guarding is the one for the column.
+  for (final vertical in const [true]) {
+    testWidgets('paints while going down', (tester) async {
       i18n.gLang = 'ar';
       for (final f in const ['assets/fonts/KFGQPCHafs.otf', 'assets/fonts/AmiriQuran.ttf']) {
         final b = File(f).readAsBytesSync();
