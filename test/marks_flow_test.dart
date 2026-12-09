@@ -110,4 +110,33 @@ void main() {
     await tester.pump();
     expect(AyahMarks.i.all, isEmpty);
   });
+
+  testWidgets('the long press still opens its sheet with the same colours',
+      (tester) async {
+    await boot(tester);
+    final box = tester.getRect(find.byType(SurahFlow));
+    await tester.longPressAt(Offset(box.center.dx, 430));
+    for (var i = 0; i < 16; i++) {
+      await tester.pump(const Duration(milliseconds: 40));
+    }
+
+    // The full ayah sheet, with the colours row inside it.
+    expect(find.text(i18n.t('علامة الحفظ')), findsOneWidget);
+    final dots = find.descendant(
+      of: find.byType(BottomSheet),
+      matching: find.byWidgetPredicate(
+        (w) => w is InkWell && w.customBorder is CircleBorder,
+      ),
+    );
+    expect(dots, findsNWidgets(kAyahColours.length));
+
+    await tester.tap(dots.at(5));
+    await tester.pump();
+    final marks = AyahMarks.i.all;
+    expect(marks.length, 1);
+    expect(marks.first.colour, 5);
+    // The tick moved on the tap, with the sheet still open.
+    expect(find.byIcon(Icons.check_rounded), findsOneWidget);
+    expect(find.text(i18n.t('إزالة')), findsOneWidget);
+  });
 }

@@ -69,6 +69,11 @@ class SurahFlow extends StatefulWidget {
   final int jumpToAyah;
   final int jumpNonce;
 
+  /// How a saved ayah's colour is laid on: word by word, or one run per line
+  /// from the ayah's first glyph to its last. Temporary: it exists so both can
+  /// be rendered and looked at side by side before one is kept.
+  static bool marksPerWord = true;
+
   /// The type size of the column, and its leading as a multiple of the size.
   static const double size = 25;
   static const double leading = 2.6;
@@ -338,6 +343,54 @@ class _Composed {
     return math.max(0, textTop + dy - 8);
   }
 
+  /// The ayah's own words, one rect each, in the column's own coordinates: the
+  /// colour sits on the words and the ayah number, never across the page. Two
+  /// pieces of the same word (a letter cluster the shaper split) are joined, so
+  /// a word is one piece of colour.
+  List<Rect> wordBoxes(int ayah) {
+    final span = spanOf(ayah);
+    if (span == null) return const <Rect>[];
+    final plain = body.text?.toPlainText() ?? '';
+    final out = <Rect>[];
+    var i = span.start;
+    while (i < span.end && i < plain.length) {
+      while (i < span.end && plain[i] == ' ') {
+        i++;
+      }
+      final start = i;
+      while (i < span.end && i < plain.length && plain[i] != ' ') {
+        i++;
+      }
+      if (i <= start) break;
+      final boxes = body.getBoxesForSelection(
+        TextSelection(baseOffset: start, extentOffset: i),
+      );
+      for (final b in boxes) {
+        final r = b.toRect();
+        if (r.width <= 0.5 || r.height <= 0.5) continue;
+        if (out.isNotEmpty) {
+          final p = out.last;
+          final sameLine = (p.center.dy - r.center.dy).abs() < 1;
+          if (sameLine && (r.left - p.right).abs() < 1.5) {
+            out[out.length - 1] = p.expandToInclude(r);
+            continue;
+          }
+        }
+        out.add(r);
+      }
+    }
+    return [
+      for (final r in out) r.shift(Offset(SurahFlow.margin, textTop)),
+    ];
+  }
+
+  _Span? spanOf(int ayah) {
+    for (final s in spans) {
+      if (s.ayah == ayah) return s;
+    }
+    return null;
+  }
+
   /// The boxes of the ayah being recited, so it can be lit behind its ink.
   List<Rect> boxesOf(int surahNo, String? ref) {
     if (ref == null) return const <Rect>[];
@@ -387,37 +440,50 @@ class _FlowPainter extends CustomPainter {
   void _paintMarks(Canvas canvas) {
     if (marks.isEmpty) return;
     const size = SurahFlow.size;
-    final lineH = size * SurahFlow.leading;
     final darkPaper = ink.computeLuminance() > 0.5;
     for (final e in marks.entries) {
-      final boxes = made.boxesOf(surah, '$surah:${e.key}');
-      if (boxes.isEmpty) continue;
-      final col = Color(e.value);
-      // One band per printed line the ayah fills, never one band across the
-      // gap between lines.
-      final byLine = <int, Rect>{};
-      for (final b in boxes) {
-        final k = (b.center.dy / lineH).round();
-        final r = byLine[k];
-        byLine[k] = r == null ? b : r.expandToInclude(b);
+      var rects = made.wordBoxes(e.key);
+      if (rects.isEmpty) continue;
+      if (!SurahFlow.marksPerWord) {
+        // One piece per line: the ayah's first glyph to its last on that line.
+        final byLine = <int, Rect>{};
+        for (final r in rects) {
+          final k = (r.center.dy / (size * SurahFlow.leading)).round();
+          final cur = byLine[k];
+          byLine[k] = cur == null ? r : cur.expandToInclude(r);
+        }
+        rects = byLine.values.toList();
       }
-      for (final r in byLine.values) {
-        final band = Rect.fromLTRB(
-          r.left - size * 0.07,
-          r.top - size * 0.03,
-          r.right + size * 0.07,
-          r.bottom + size * 0.06,
-        );
-        canvas.drawRRect(
-          RRect.fromRectAndRadius(band, Radius.circular(size * 0.12)),
-          Paint()..color = col.withValues(alpha: darkPaper ? .26 : .32),
-        );
+      final col = Color(e.value);
+      final wash = Paint()..color = col.withValues(alpha: darkPaper ? .30 : .34);
+      final rule = Paint()..color = col.withValues(alpha: .95);
+      // The colour is laid on each word of the ayah, the way a highlighter
+      // follows the words: the gaps between them stay paper, and nothing is
+      // painted out to the page's edge.
+      for (final r in rects) {
         canvas.drawRRect(
           RRect.fromRectAndRadius(
-            Rect.fromLTRB(band.left + 2, band.bottom - 2, band.right - 2, band.bottom),
+            Rect.fromLTRB(r.left - 0.8, r.top + 3.0, r.right + 0.8, r.bottom - 0.4),
+            Radius.circular(size * 0.16),
+          ),
+          wash,
+        );
+      }
+      // One hairline under the ayah's words on each line, starting and ending
+      // where the words do.
+      final ruleLine = <int, Rect>{};
+      for (final r in rects) {
+        final k = (r.center.dy / (size * SurahFlow.leading)).round();
+        final cur = ruleLine[k];
+        ruleLine[k] = cur == null ? r : cur.expandToInclude(r);
+      }
+      for (final r in ruleLine.values) {
+        canvas.drawRRect(
+          RRect.fromRectAndRadius(
+            Rect.fromLTRB(r.left - 0.8, r.bottom + 0.4, r.right + 0.8, r.bottom + 2.4),
             const Radius.circular(1),
           ),
-          Paint()..color = col.withValues(alpha: .9),
+          rule,
         );
       }
     }

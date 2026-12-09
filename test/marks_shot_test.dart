@@ -8,6 +8,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:quran_rooms/ayah_marks.dart';
 import 'package:quran_rooms/i18n.dart' as i18n;
 import 'package:quran_rooms/main.dart' show AppNavBar;
+import 'package:quran_rooms/mushaf_flow.dart';
 import 'package:quran_rooms/mushaf_view.dart';
 import 'package:quran_rooms/quran_text.dart';
 import 'package:quran_rooms/theme.dart';
@@ -89,7 +90,7 @@ void main() {
 
   testWidgets('marks on the column', (tester) async {
     await boot(tester, night: false, theme: 'ivory');
-    await shot(tester, 'marks_column');
+    await shot(tester, 'marks_words');
 
     // The bar, opened by a single tap on the column.
     await tester.tapAt(const Offset(196, 300));
@@ -112,6 +113,13 @@ void main() {
     // ignore: avoid_print
     print('bar after saved-ayah tap: ${find.text(i18n.t('علامة الحفظ')).evaluate().length}');
     await shot(tester, 'marks_bar_saved');
+  });
+
+  testWidgets('marks one run per line', (tester) async {
+    SurahFlow.marksPerWord = false;
+    await boot(tester, night: false, theme: 'ivory');
+    await shot(tester, 'marks_line');
+    SurahFlow.marksPerWord = true;
   });
 
   testWidgets('marks on the night column', (tester) async {
