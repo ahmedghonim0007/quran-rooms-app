@@ -441,67 +441,6 @@ class _AdhkarListPageState extends State<AdhkarListPage> {
     });
   }
 
-  /// The one recording that carries the whole of the morning or the evening in
-  /// Muhammad Jibril's voice. The two timed lists have it; the chapters do not.
-  static const Map<String, String> _fullVoice = <String, String>{
-    'morning': 'assets/adhkar/jibril_sabah.mp3',
-    'evening': 'assets/adhkar/jibril_masa.mp3',
-  };
-
-  String? get _fullUrl => _fullVoice[widget.listId];
-
-  /// Plays the whole recording, or pauses it if it is already the thing
-  /// playing. The texts and the counters are not touched either way.
-  Future<void> _playFull(String url, String title) async {
-    if (audio.track?.url == url) {
-      if (audio.playing) {
-        await audio.pause();
-      } else {
-        await audio.play();
-      }
-      return;
-    }
-    await audio.playOne(Track(url, title, t('تسجيل كامل')));
-  }
-
-  /// The full recording, offered above the list it covers.
-  Widget _fullCard(Pal p, String url) {
-    final on = audio.track?.url == url;
-    final playing = on && audio.playing;
-    return Container(
-      margin: const EdgeInsets.fromLTRB(16, 4, 16, 12),
-      padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
-      decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(18),
-        color: Color.alphaBlend(p.tint(.07), p.raised),
-        border: Border.all(color: p.tint(.30)),
-      ),
-      child: Row(children: [
-        InkWell(
-          onTap: () => _playFull(url, t('تسجيل كامل بصوت محمد جبريل')),
-          customBorder: const CircleBorder(),
-          child: Container(
-            width: 40,
-            height: 40,
-            decoration: BoxDecoration(shape: BoxShape.circle, color: p.accent),
-            child: Icon(playing ? Icons.pause_rounded : Icons.play_arrow_rounded,
-                color: p.onAccent, size: 23),
-          ),
-        ),
-        const SizedBox(width: 12),
-        Expanded(
-          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text(t('تسجيل كامل بصوت محمد جبريل'),
-                style: TextStyle(color: p.text, fontSize: 13.5, fontWeight: FontWeight.w700)),
-            const SizedBox(height: 3),
-            Text(t('النصوص والعدادات تفضل زي ما هي'),
-                style: TextStyle(color: p.dim, fontSize: 11, height: 1.4)),
-          ]),
-        ),
-      ]),
-    );
-  }
-
   /// Plays the whole list in order, or starts it again from the top.
   Future<void> _play(AdhkarList l, bool restart) async {
     final q = <Track>[];
@@ -567,7 +506,6 @@ class _AdhkarListPageState extends State<AdhkarListPage> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
-                      if (_fullUrl != null) _fullCard(p, _fullUrl!),
                       ClipRRect(
                         borderRadius: BorderRadius.circular(4),
                         child: LinearProgressIndicator(
