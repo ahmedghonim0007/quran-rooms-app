@@ -3385,10 +3385,10 @@ class _MushafTabState extends State<MushafTab> {
       body: ValueListenableBuilder<bool>(
         valueListenable: mushafImmersive,
         builder: (_, immersed, __) => Padding(
+          // The bars under the page are laid out, not laid over it, so the page
+          // only has to clear the phone's own gesture inset when they are away.
           padding: EdgeInsets.only(
-            bottom: immersed
-                ? 0
-                : kAppNavBarHeight + MediaQuery.paddingOf(context).bottom,
+            bottom: immersed ? MediaQuery.paddingOf(context).bottom : 0,
           ),
           child: Column(
         children: [
@@ -3565,75 +3565,38 @@ class _MushafTabState extends State<MushafTab> {
                       ),
                     ),
                   ),
-                ValueListenableBuilder<bool>(
-                  valueListenable: mushafImmersive,
-                  builder: (_, hidden, __) {
-                    if (hidden) return const SizedBox.shrink();
-                    // The bar floats over the page. The paper fades to the page
-                    // colour behind it, so the last ayah line never reads through
-                    // or around the bar; it just goes quiet under it.
-                    return Positioned(
-                      left: 0,
-                      right: 0,
-                      bottom: MediaQuery.paddingOf(context).bottom,
-                      child: IgnorePointer(
-                        child: Container(
-                          height: 86,
-                          decoration: BoxDecoration(
-                            gradient: LinearGradient(
-                              begin: Alignment.bottomCenter,
-                              end: Alignment.topCenter,
-                              colors: [p.bg, p.bg.withValues(alpha: 0)],
-                            ),
-                          ),
-                        ),
-                      ),
-                    );
-                  },
-                ),
-                ValueListenableBuilder<bool>(
-                  valueListenable: mushafImmersive,
-                  builder: (_, hidden, __) {
-                    if (hidden) return const SizedBox.shrink();
-                    return Positioned(
-                    left: 0,
-                    right: 0,
-                    // The reading page runs under the app's nav bar; the reciter bar
-                    // must not. The app's Scaffold already reports the nav bar (and
-                    // the phone's own inset) as this body's bottom padding, so
-                    // clearing that padding puts the bar exactly on top of it.
-                    bottom: MediaQuery.paddingOf(context).bottom,
-                    child: Listener(
-                      // Touching the bar keeps it up: the hide timer starts again.
-                      onPointerDown: (_) => _showChrome(),
-                      child: AnimatedBuilder(
-                      animation: app.audio,
-                      builder: (_, __) => _ReaderBar(
-                        name: '${t('القارئ')}: ${reciter.name}',
-                        edition: reciter.edition,
-                        playing: app.audio.playing,
-                        onPlay: () => setState(() {
-                          if (app.audio.playing) {
-                            app.audio.pause();
-                          } else {
-                            final t2 = app.audio.track;
-                            if (t2 != null && app.audio.tracks.length == 1) {
-                              app.audio.play();
-                            } else {
-                              _playPage();
-                            }
-                          }
-                        }),
-                        onSkip: _skip,
-                        onPick: _pickQari,
-                      ),
-                    ),
-                    ),
-                    );
-                  },
-                ),
               ],
             ),
+          ),
+          ValueListenableBuilder<bool>(
+            valueListenable: mushafImmersive,
+            builder: (_, hidden, __) {
+              if (hidden) return const SizedBox.shrink();
+              // The reciter bar is part of the page's own layout, sitting under
+              // the last line of the page, so no ayah is ever behind it.
+              return AnimatedBuilder(
+                animation: app.audio,
+                builder: (_, __) => _ReaderBar(
+                  name: '${t('القارئ')}: ${reciter.name}',
+                  edition: reciter.edition,
+                  playing: app.audio.playing,
+                  onPlay: () => setState(() {
+                    if (app.audio.playing) {
+                      app.audio.pause();
+                    } else {
+                      final t2 = app.audio.track;
+                      if (t2 != null && app.audio.tracks.length == 1) {
+                        app.audio.play();
+                      } else {
+                        _playPage();
+                      }
+                    }
+                  }),
+                  onSkip: _skip,
+                  onPick: _pickQari,
+                ),
+              );
+            },
           ),
         ],
           ),

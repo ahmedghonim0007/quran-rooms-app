@@ -1631,36 +1631,30 @@ class _ShellState extends State<Shell> {
       child: Scaffold(
       body: Material(color: Colors.transparent, child: SafeArea(bottom: false, child: IndexedStack(index: tab, children: pages))),
       // The mushaf page runs to the bottom edge of the screen and the bar sits
-      // over it, so only the reading tab extends its body under the bar.
-      extendBody: tab == 1,
+      // Nothing floats over the mushaf page: the bars below it take their room
+      // in the layout, so no ayah ever sits behind them.
+      extendBody: false,
       bottomNavigationBar: AnimatedBuilder(
         animation: Listenable.merge([reelsImmersive, mushafImmersive, mushafNight]),
         builder: (_, __) {
           if (reelsImmersive.value) return const SizedBox.shrink();
-          // Reading mode: the bar slides off the page so no ayah sits under it.
-          final hidden = tab == 1 && mushafImmersive.value;
-          return AnimatedSlide(
-            offset: hidden ? const Offset(0, 1) : Offset.zero,
-            duration: const Duration(milliseconds: 220),
-            curve: Curves.easeOutCubic,
-            child: IgnorePointer(
-              ignoring: hidden,
-              // Over the mushaf the bar is solid, so no ayah line ever reads
-              // through the icons; every other tab keeps it clear.
-              child: ColoredBox(
+          // Reading mode: the bars leave the screen and the page takes their
+          // room back, so no ayah is ever covered.
+          if (tab == 1 && mushafImmersive.value) return const SizedBox.shrink();
+          // The bars are laid out under the page, never over it, so no ayah
+          // line reads behind the mini player or the icons.
+          return ColoredBox(
                 // Over a night page the bar follows the page down to black.
                 color: tab == 1 ? (mushafNight.value ? kNightPaper : p.bg) : Colors.transparent,
                 child: Column(mainAxisSize: MainAxisSize.min, children: [
-        const MiniPlayer(),
-        AppNavBar(
-          p: tab == 1 && mushafNight.value ? nightPaperPal(p) : p,
-          tab: tab,
-          onTap: _select,
-        ),
-      ]),
-              ),
-            ),
-          );
+                  const MiniPlayer(),
+                  AppNavBar(
+                    p: tab == 1 && mushafNight.value ? nightPaperPal(p) : p,
+                    tab: tab,
+                    onTap: _select,
+                  ),
+                ]),
+              );
         },
       ),
       ),
