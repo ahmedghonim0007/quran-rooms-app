@@ -1932,7 +1932,8 @@ class _HomePageState extends State<HomePage> {
               ),
             ]),
           ),
-          // الأذكار: تايل لوحده تحت الأربعة، بنفس عرض الواحد منهم.
+          // الأذكار والقصص: صف واحد تحت الأربعة، كل تايل بنفس عرض الواحد منهم،
+          // والقصص جنب الأذكار مباشرة زي ما طلب.
           Padding(
             padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
             child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -1955,45 +1956,35 @@ class _HomePageState extends State<HomePage> {
                 () => Navigator.push(context, MaterialPageRoute(builder: (_) => const AdhkarPage())),
                 height: 138,
               ),
-              for (var i = 0; i < 3; i++) ...[
+              if (kStoriesLive) ...[
                 const SizedBox(width: 8),
-                const Expanded(child: SizedBox()),
-              ],
-            ]),
-          ),
-          // The fifth tile, the same size and shape as the four above it, on
-          // the row under them and starting from the right like they do, so the
-          // five read as one group rather than four plus something else.
-          if (kStoriesLive)
-          Padding(
-            padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
-            child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              _tile(
-                p,
-                Container(
-                  width: art,
-                  height: art,
-                  decoration: BoxDecoration(
-                    shape: BoxShape.circle,
-                    // The same metal as the audio tile beside it, so the row
-                    // stays one family on the pale themes too.
-                    gradient: RadialGradient(
-                        colors: p.dark
-                            ? [Color.alphaBlend(p.tint(.55), p.raised), Color.alphaBlend(p.tint(.2), p.bg)]
-                            : const [Color(0xFFEBD8AC), Color(0xFFC9A566)]),
-                    border: Border.all(color: p.dark ? p.tint(.4) : const Color(0xFF8A6A2E), width: 1.5),
+                _tile(
+                  p,
+                  Container(
+                    width: art,
+                    height: art,
+                    decoration: BoxDecoration(
+                      shape: BoxShape.circle,
+                      // The same metal as the adhkar tile beside it, so the row
+                      // stays one family on the pale themes too.
+                      gradient: RadialGradient(
+                          colors: p.dark
+                              ? [Color.alphaBlend(p.tint(.55), p.raised), Color.alphaBlend(p.tint(.2), p.bg)]
+                              : const [Color(0xFFEBD8AC), Color(0xFFC9A566)]),
+                      border: Border.all(color: p.dark ? p.tint(.4) : const Color(0xFF8A6A2E), width: 1.5),
+                    ),
+                    child: Icon(Icons.auto_stories_rounded,
+                        size: art * .5, color: p.dark ? p.icon : const Color(0xFF5E4413)),
                   ),
-                  child: Icon(Icons.auto_stories_rounded,
-                      size: art * .5, color: p.dark ? p.icon : const Color(0xFF5E4413)),
+                  t('قصص الأنبياء'),
+                  () => Navigator.push(context, MaterialPageRoute(builder: (_) => const StoryListPage())),
+                  height: 138,
+                  sub: t('كأنك معهم'),
                 ),
-                t('قصص الأنبياء'),
-                () => Navigator.push(context, MaterialPageRoute(builder: (_) => const StoryListPage())),
-                height: 138,
-                sub: t('كأنك معهم'),
-              ),
-              // The other three slots stay empty: the tile keeps exactly the
+              ],
+              // The rest of the row stays empty: each tile keeps exactly the
               // width of one of the four above.
-              for (var i = 0; i < 3; i++) ...[
+              for (var i = 0; i < (kStoriesLive ? 2 : 3); i++) ...[
                 const SizedBox(width: 8),
                 const Expanded(child: SizedBox()),
               ],
