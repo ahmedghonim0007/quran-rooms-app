@@ -79,6 +79,38 @@ String tp(String ar, Map<String, String> vars) {
 }
 
 const Map<String, String> kEn = <String, String>{
+  'انتهى وقت الفجر':
+      'The Fajr time is over',
+  'إشعار بوقت الشروق، من غير أذان.':
+      'A notification at sunrise, with no adhan.',
+  'إشعار':
+      'Alert',
+  'الأذان الآن':
+      'The adhan is now',
+  'فاضل {n} على {p}':
+      '{n} left until {p}',
+  'دقيقة':
+      'minute',
+  'دقائق':
+      'minutes',
+  'التنبيه قبل الصلاة':
+      'Reminder before the prayer',
+  'المؤذن':
+      'Muezzin',
+  'الأذان مقفول لهذا الوقت. تقدر تفتحه في أي وقت.':
+      'The adhan is off for this prayer. You can turn it on any time.',
+  'بدون تنبيه':
+      'No reminder',
+  'قبل {n}':
+      '{n} before',
+  'الإشعارات مقفولة. عشان تسمع الأذان في وقته، لازم تسمح بيها للتطبيق.':
+      'Notifications are off. To hear the adhan on time, allow them for the app.',
+  'اسمح':
+      'Allow',
+  'الموبايل بيمنع التنبيهات الدقيقة، فالأذان ممكن يتأخر. افتح الإعدادات واسمح بالتطبيق.':
+      'The phone blocks exact alarms, so the adhan may be late. Open the settings and allow the app.',
+  'افتح الإعدادات':
+      'Open settings',
   'نزول مستمر بالصفحات': 'Continuous scrolling',
   'تقليب الصفحات جانبًا': 'Turn pages sideways',
   'سكون': 'Sakin',

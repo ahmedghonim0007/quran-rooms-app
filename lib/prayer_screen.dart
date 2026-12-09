@@ -14,6 +14,8 @@ import 'package:flutter_timezone/flutter_timezone.dart';
 import 'package:geolocator/geolocator.dart';
 import 'package:timezone/timezone.dart' as tz;
 
+import 'adhan_plan.dart';
+import 'adhan_sheet.dart';
 import 'i18n.dart';
 import 'main.dart';
 import 'prayer.dart';
@@ -77,6 +79,14 @@ class _PrayerTimesPageState extends State<PrayerTimesPage> with SingleTickerProv
   String? error;
   Timer? _tick;
 
+  /// What each prayer does at its time: whose adhan, and how long before it to
+  /// warn. Sunrise has no adhan, so it is not in the map.
+  AdhanPlan adhan = AdhanPlan();
+
+  /// What the phone currently allows, so the screen can say what to switch on
+  /// instead of failing quietly.
+  Map<String, bool> allow = <String, bool>{'notif': true, 'exact': true};
+
   @override
   void initState() {
     super.initState();
@@ -94,6 +104,7 @@ class _PrayerTimesPageState extends State<PrayerTimesPage> with SingleTickerProv
   }
 
   Future<void> _boot() async {
+    adhan = await AdhanPlan.load();
     final loaded = await PrayerSettings.load();
     if (!mounted) return;
     setState(() {
@@ -104,10 +115,64 @@ class _PrayerTimesPageState extends State<PrayerTimesPage> with SingleTickerProv
     });
     if (s.place != null) {
       _compute();
+      _afterPlace();
     } else {
       // First open: ask the system for the location straight away. The chooser
       // is already on screen underneath, so a "no" leaves somewhere to go.
       if (prayerAskOnOpen) WidgetsBinding.instance.addPostFrameCallback((_) => _useMyLocation(silent: true));
+    }
+  }
+
+  /// Everything that needs the place: the alarms for the coming days, and the
+  /// one friendly ask for the notification permission.
+  Future<void> _afterPlace() async {
+    await _syncAlarms();
+    final st = await AdhanAlarms.status();
+    if (!mounted) return;
+    setState(() => allow = st);
+    if (st['notif'] == false && !await AdhanAlarms.asked()) {
+      await AdhanAlarms.markAsked();
+      final ok = await AdhanAlarms.askNotifications();
+      if (mounted) setState(() => allow = <String, bool>{'notif': ok, 'exact': allow['exact'] ?? true});
+    }
+  }
+
+  /// Writes the coming days' alarms again: what the phone needs to fire the
+  /// warning and the adhan with the app closed.
+  Future<void> _syncAlarms() async {
+    final place = s.place;
+    if (place == null) return;
+    await AdhanAlarms.sync(
+      place: place,
+      method: s.effectiveMethod(),
+      hanafi: s.hanafi,
+      plan: adhan,
+      now: _now(),
+    );
+  }
+
+  Future<void> _openAdhan(int i, DateTime time) async {
+    if (s.place == null) return;
+    final pal = lightedPal(skinOf(widget.style), _light);
+    final ok = await showAdhanSheet(
+      context,
+      pal: pal,
+      prayer: i,
+      time: time,
+      plan: adhan,
+      withAudio: i != kSunrise,
+      onSaved: () async {
+        final c = adhan.by[i];
+        if (c != null && c.on) await AdhanAudio.ensure(c);
+        await adhan.save();
+        await _syncAlarms();
+      },
+    );
+    if (!mounted) return;
+    setState(() {});
+    if (ok && adhan.by[i]?.quiet == false) {
+      final st = await AdhanAlarms.status();
+      if (mounted) setState(() => allow = st);
     }
   }
 
@@ -156,6 +221,7 @@ class _PrayerTimesPageState extends State<PrayerTimesPage> with SingleTickerProv
       if (!mounted) return;
       now = _now();
       _compute();
+      _afterPlace();
     } catch (_) {
       if (mounted) setState(() => error = t('تعذر تحديد الموقع، جرّب تاني أو اختار مدينة يدويًا'));
     } finally {
@@ -186,6 +252,7 @@ class _PrayerTimesPageState extends State<PrayerTimesPage> with SingleTickerProv
     if (!mounted) return;
     now = _now();
     _compute();
+    _afterPlace();
   }
 
   Future<void> _openSettings() async {
@@ -256,6 +323,7 @@ class _PrayerTimesPageState extends State<PrayerTimesPage> with SingleTickerProv
                 _placeRow(p),
                 const SizedBox(height: 14),
                 _timesList(p, t0, nx),
+                _permission(p),
                 const SizedBox(height: 12),
                 _methodNote(p),
                 PrayerFooter(pal: p, style: widget.style),
@@ -512,12 +580,23 @@ class _PrayerTimesPageState extends State<PrayerTimesPage> with SingleTickerProv
       for (var i = 0; i < list.length; i++)
         Padding(
           padding: const EdgeInsets.only(bottom: 8),
-          child: _timeRow(p, i, list[i], nx != null && !nx.tomorrow && nx.index == i),
+          child: kAdhanPrayers.contains(i)
+            ? InkWell(
+                onTap: () => _openAdhan(i, list[i]),
+                borderRadius: BorderRadius.circular(20),
+                child: _timeRow(p, i, list[i], nx != null && !nx.tomorrow && nx.index == i),
+              )
+            : _timeRow(p, i, list[i], nx != null && !nx.tomorrow && nx.index == i),
         ),
     ]);
   }
 
   Widget _timeRow(Pal p, int i, DateTime time, bool isNext) {
+    final choice = adhan.by[i];
+    // Sunrise has no adhan, so its row says only that it will tell him.
+    final note = choice == null
+        ? ''
+        : (i == kSunrise ? (choice.on ? t('إشعار') : '') : adhanRowNote(choice));
     final icon = switch (i) {
       0 => Icons.nightlight_round,
       1 => Icons.wb_twilight_rounded,
@@ -543,6 +622,13 @@ class _PrayerTimesPageState extends State<PrayerTimesPage> with SingleTickerProv
       const SizedBox(width: 8),
       if (isNext && widget.style != PrayerStyle.night) Pill(t('الصلاة القادمة'), gold: true),
       const Spacer(),
+      if (note.isNotEmpty) ...[
+        Flexible(
+          child: Text(note, maxLines: 1, overflow: TextOverflow.ellipsis,
+              style: TextStyle(fontSize: 9.5, color: p.dim)),
+        ),
+        const SizedBox(width: 8),
+      ],
       Text(_clock(time), style: _num(p, 15, strong: isNext)),
     ]);
 
@@ -561,6 +647,74 @@ class _PrayerTimesPageState extends State<PrayerTimesPage> with SingleTickerProv
       ),
       child: row,
     );
+  }
+
+  /// Only when a prayer actually has an adhan or a warning set, and only when
+  /// the phone is holding something back: what it is, and the one tap that
+  /// fixes it. Nothing here fails silently.
+  Widget _permission(Pal p) {
+    if (adhan.quiet) return const SizedBox.shrink();
+    final needNotif = allow['notif'] == false;
+    final needExact = allow['exact'] == false;
+    if (!needNotif && !needExact) return const SizedBox.shrink();
+    Widget card({required IconData icon, required String text, required String action, required VoidCallback onTap}) {
+      return Container(
+        margin: const EdgeInsets.only(top: 10),
+        padding: const EdgeInsets.all(13),
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(18),
+          color: p.tint(.10),
+          border: Border.all(color: p.tint(.45)),
+        ),
+        child: Row(children: [
+          Icon(icon, size: 18, color: p.icon),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Text(text, style: TextStyle(fontSize: 11, height: 1.45, color: p.text2)),
+          ),
+          const SizedBox(width: 8),
+          InkWell(
+            onTap: onTap,
+            borderRadius: BorderRadius.circular(12),
+            child: Container(
+              padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 7),
+              decoration: BoxDecoration(
+                borderRadius: BorderRadius.circular(12),
+                color: p.tint(.2),
+                border: Border.all(color: p.tint(.55)),
+              ),
+              child: Text(action, style: TextStyle(fontSize: 11, fontWeight: FontWeight.w800, color: p.icon)),
+            ),
+          ),
+        ]),
+      );
+    }
+
+    return Column(children: [
+      if (needNotif)
+        card(
+          icon: Icons.notifications_off_outlined,
+          text: t('الإشعارات مقفولة. عشان تسمع الأذان في وقته، لازم تسمح بيها للتطبيق.'),
+          action: t('اسمح'),
+          onTap: () async {
+            final ok = await AdhanAlarms.askNotifications();
+            if (mounted) setState(() => allow = <String, bool>{'notif': ok, 'exact': allow['exact'] ?? true});
+            if (ok) _syncAlarms();
+          },
+        ),
+      if (needExact)
+        card(
+          icon: Icons.alarm_off_rounded,
+          text: t('الموبايل بيمنع التنبيهات الدقيقة، فالأذان ممكن يتأخر. افتح الإعدادات واسمح بالتطبيق.'),
+          action: t('افتح الإعدادات'),
+          onTap: () async {
+            await AdhanAlarms.openExactSettings();
+            final st = await AdhanAlarms.status();
+            if (mounted) setState(() => allow = st);
+            if (st['exact'] == true) _syncAlarms();
+          },
+        ),
+    ]);
   }
 
   Widget _methodNote(Pal p) {

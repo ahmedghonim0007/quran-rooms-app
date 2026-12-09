@@ -1,0 +1,118 @@
+package com.quranrooms.app
+
+import android.app.NotificationChannel
+import android.app.NotificationManager
+import android.app.PendingIntent
+import android.content.Context
+import android.content.Intent
+import android.os.Build
+import android.view.View
+import android.widget.RemoteViews
+import androidx.core.app.NotificationCompat
+
+/// The two notifications: the warning before the prayer, and the adhan itself.
+/// Both wear the app's own look, and both know whether it is day or night.
+object AdhanNotifier {
+    const val CH_PRE = "adhan_reminder"
+    const val CH_ADHAN = "adhan_play"
+    const val ID_PRE = 7300
+    const val ID_ADHAN = 7301
+
+    private const val NIGHT_TITLE = 0xFFF3EDE3.toInt()
+    private const val NIGHT_BODY = 0xFFB9C6D4.toInt()
+    private const val DAY_TITLE = 0xFF2A2118.toInt()
+    private const val DAY_BODY = 0xFF6B5B45.toInt()
+
+    /// The channels are created once, with the names the app shows in its own
+    /// language at the moment they are first made.
+    fun channels(ctx: Context, pre: String, adhan: String) {
+        if (Build.VERSION.SDK_INT < 26) return
+        val nm = ctx.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
+        val a = NotificationChannel(CH_ADHAN, adhan, NotificationManager.IMPORTANCE_HIGH).apply {
+            description = adhan
+            setSound(null, null)
+            enableVibration(false)
+            lockscreenVisibility = android.app.Notification.VISIBILITY_PUBLIC
+        }
+        val b = NotificationChannel(CH_PRE, pre, NotificationManager.IMPORTANCE_HIGH).apply {
+            description = pre
+            enableVibration(true)
+            lockscreenVisibility = android.app.Notification.VISIBILITY_PUBLIC
+        }
+        nm.createNotificationChannel(a)
+        nm.createNotificationChannel(b)
+    }
+
+    private fun open(ctx: Context): PendingIntent? {
+        val i = ctx.packageManager.getLaunchIntentForPackage(ctx.packageName) ?: return null
+        i.flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
+        var flags = PendingIntent.FLAG_UPDATE_CURRENT
+        if (Build.VERSION.SDK_INT >= 23) flags = flags or PendingIntent.FLAG_IMMUTABLE
+        return PendingIntent.getActivity(ctx, 91, i, flags)
+    }
+
+    private fun stop(ctx: Context): PendingIntent {
+        val i = Intent(ctx, AdhanService::class.java).setAction(AdhanService.ACTION_STOP)
+        var flags = PendingIntent.FLAG_UPDATE_CURRENT
+        if (Build.VERSION.SDK_INT >= 23) flags = flags or PendingIntent.FLAG_IMMUTABLE
+        return PendingIntent.getService(ctx, 92, i, flags)
+    }
+
+    private fun view(ctx: Context, a: AdhanAlarm, withStop: Boolean): RemoteViews {
+        val rv = RemoteViews(ctx.packageName, if (withStop) R.layout.notif_adhan else R.layout.notif_reminder)
+        rv.setInt(R.id.card, "setBackgroundResource", if (a.day) R.drawable.nbg_day else R.drawable.nbg_night)
+        rv.setInt(R.id.card, "setLayoutDirection", if (a.rtl) View.LAYOUT_DIRECTION_RTL else View.LAYOUT_DIRECTION_LTR)
+        rv.setImageViewResource(
+            R.id.ic,
+            when {
+                withStop && a.day -> R.drawable.ic_adhan_day
+                withStop -> R.drawable.ic_adhan_night
+                a.day -> R.drawable.ic_bell_day
+                else -> R.drawable.ic_bell_night
+            }
+        )
+        rv.setTextViewText(R.id.title, a.title)
+        rv.setTextColor(R.id.title, if (a.day) DAY_TITLE else NIGHT_TITLE)
+        rv.setTextViewText(R.id.body, a.body)
+        rv.setTextColor(R.id.body, if (a.day) DAY_BODY else NIGHT_BODY)
+        if (withStop) {
+            rv.setImageViewResource(R.id.stop, if (a.day) R.drawable.ic_stop_day else R.drawable.ic_stop_night)
+            rv.setOnClickPendingIntent(R.id.stop, stop(ctx))
+        }
+        return rv
+    }
+
+    private fun builder(ctx: Context, a: AdhanAlarm, channel: String, withStop: Boolean): NotificationCompat.Builder {
+        val b = NotificationCompat.Builder(ctx, channel)
+            .setSmallIcon(if (a.day) R.drawable.ic_stat_day else R.drawable.ic_stat_night)
+            .setContentTitle(a.title)
+            .setContentText(a.body)
+            .setCustomContentView(view(ctx, a, withStop))
+            .setCustomBigContentView(view(ctx, a, withStop))
+            .setStyle(NotificationCompat.DecoratedCustomViewStyle())
+            .setPriority(NotificationCompat.PRIORITY_HIGH)
+            .setAutoCancel(!withStop)
+            .setShowWhen(false)
+        open(ctx)?.let { b.setContentIntent(it) }
+        return b
+    }
+
+    fun showReminder(ctx: Context, a: AdhanAlarm) {
+        val nm = ctx.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
+        nm.notify(ID_PRE, builder(ctx, a, CH_PRE, false).build())
+    }
+
+    /// The adhan's own notification: it stays while the voice plays and carries
+    /// the button that stops it.
+    fun showAdhan(ctx: Context, a: AdhanAlarm): android.app.Notification {
+        val n = builder(ctx, a, CH_ADHAN, true).setOngoing(true).build()
+        val nm = ctx.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
+        nm.notify(ID_ADHAN, n)
+        return n
+    }
+
+    fun cancelAdhan(ctx: Context) {
+        val nm = ctx.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
+        nm.cancel(ID_ADHAN)
+    }
+}

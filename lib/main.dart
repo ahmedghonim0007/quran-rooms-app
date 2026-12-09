@@ -20,6 +20,7 @@ import 'i18n.dart';
 import 'lighting.dart';
 import 'langs.dart';
 import 'data.dart';
+import 'adhan_plan.dart';
 import 'downloads.dart';
 import 'mushaf_view.dart';
 import 'player.dart';
@@ -281,6 +282,10 @@ Future<void> main() async {
   } catch (_) {}
   Dl.i.prime();
   startSkyClock();
+  // The prayer alarms are written for the coming days, so they are rewritten
+  // whenever the app comes back to the front: a phone that is only opened once
+  // a week still has every prayer covered.
+  AdhanAlarms.watchLifecycle();
   runApp(const App());
   // Measure the mushaf's standard type size once, after the first frame, so
   // the first open of the mushaf tab does not pay for it.
@@ -1695,55 +1700,7 @@ class _HomePageState extends State<HomePage> {
                 // cool moon-glow at night.
                 ValueListenableBuilder<SkyLight>(
                   valueListenable: skyLight,
-                  builder: (_, l, __) {
-                    final day = l.day.clamp(0.0, 1.0);
-                    final warm = l.warm.clamp(0.0, 1.0);
-                    // On a dark tile the hour arrives as light; on a light
-                    // tile it has to arrive as colour, because white on white
-                    // shows nothing.
-                    final glow = p.dark
-                        ? Color.lerp(Colors.white, const Color(0xFFFFB27A), warm)!
-                        : Color.lerp(Color.lerp(p.accent, Colors.black, .12)!, const Color(0xFFC4642B), warm)!;
-                    final strength = p.dark ? 1.0 : .55;
-                    final lit = (day * .85 + warm * .5).clamp(0.0, 1.0);
-                    return Container(
-                      width: art,
-                      height: art,
-                      decoration: BoxDecoration(
-                        shape: BoxShape.circle,
-                        gradient: RadialGradient(
-                          // The highlight tracks the sun: high at noon, off to
-                          // the side as it rises and sets.
-                          center: Alignment(-.25 + .5 * day, -.85 + .7 * day),
-                          radius: 1.1,
-                          colors: [
-                            Color.alphaBlend(
-                              glow.withValues(alpha: (.10 + .42 * day + .22 * warm) * strength),
-                              Color.alphaBlend(p.tint(.55), p.raised),
-                            ),
-                            Color.alphaBlend(p.tint(.2), p.bg),
-                          ],
-                        ),
-                        border: Border.all(
-                          color: Color.alphaBlend(glow.withValues(alpha: .30 * lit * strength), p.tint(.45)),
-                          width: 1.5,
-                        ),
-                        boxShadow: [
-                          if (lit > .12 && p.dark) BoxShadow(color: glow.withValues(alpha: .20 * lit), blurRadius: 20, spreadRadius: 2),
-                        ],
-                      ),
-                      // The glyph itself follows the hour: a sun with rays at
-                      // noon, a low warm sun at sunrise and maghrib, a silver
-                      // crescent at night, a soft disc at fajr.
-                      child: prayerTileStyle == PrayerStyle.night
-                          ? CustomPaint(size: Size.square(art * .58), painter: TileOrbPainter(l, p))
-                          : Icon(
-                              prayerTileStyle == PrayerStyle.ornament ? Icons.auto_awesome_rounded : Icons.mosque_rounded,
-                              size: art * .5,
-                              color: Color.lerp(p.icon, const Color(0xFFFFF6E4), .55 * lit)!,
-                            ),
-                    );
-                  },
+                  builder: (_, l, __) => PrayerTileOrb(p: p, light: l, size: art),
                 ),
                 t('مواقيت الصلاة'),
                 () => Navigator.push(context, MaterialPageRoute(builder: (_) => const PrayerTimesPage())),
@@ -3747,6 +3704,70 @@ class AppNavBar extends StatelessWidget {
 /// that cuts the crescent eases away as the light rises, so at fajr the disc is
 /// whole and soft, by dhuhr it is a full sun with rays, and at maghrib it is a
 /// low copper disc before it thins back into the moon after isha.
+/// The prayer tile's orb. The hour reaches it as light on a dark tile and as
+/// colour on a light one, and the sun or moon inside it glows: a bright core
+/// around the disc and a wide soft bloom around that, so it reads as a lit body
+/// rather than a flat shape, on both grounds.
+class PrayerTileOrb extends StatelessWidget {
+  const PrayerTileOrb({super.key, required this.p, required this.light, required this.size});
+
+  final Pal p;
+  final SkyLight light;
+  final double size;
+
+  @override
+  Widget build(BuildContext context) {
+    final day = light.day.clamp(0.0, 1.0);
+    final warm = light.warm.clamp(0.0, 1.0);
+    // On a dark tile the hour arrives as light; on a light tile it has to
+    // arrive as colour, because white on white shows nothing.
+    // On a light tile the light has to be warm and low, or it muddies the pale
+    // face: a soft gold halo reads as sunlight where a tinted wash reads as dirt.
+    final glow = p.dark
+        ? Color.lerp(Colors.white, const Color(0xFFFFB27A), warm)!
+        : Color.lerp(const Color(0xFFC79A3C), const Color(0xFFC4642B), warm)!;
+    final strength = p.dark ? 1.0 : .55;
+    final lit = (day * .85 + warm * .5).clamp(0.0, 1.0);
+    return Container(
+      width: size,
+      height: size,
+      decoration: BoxDecoration(
+        shape: BoxShape.circle,
+        gradient: RadialGradient(
+          // The highlight tracks the sun: high at noon, off to the side as it
+          // rises and sets.
+          center: Alignment(-.25 + .5 * day, -.85 + .7 * day),
+          radius: 1.1,
+          colors: [
+            Color.alphaBlend(
+              glow.withValues(alpha: (.10 + .42 * day + .22 * warm) * strength),
+              Color.alphaBlend(p.tint(.55), p.raised),
+            ),
+            Color.alphaBlend(p.tint(.2), p.bg),
+          ],
+        ),
+        border: Border.all(
+          color: Color.alphaBlend(glow.withValues(alpha: .30 * lit * strength), p.tint(.45)),
+          width: 1.5,
+        ),
+        boxShadow: [
+          if (lit > .12 && p.dark) BoxShadow(color: glow.withValues(alpha: .20 * lit), blurRadius: 20, spreadRadius: 2),
+        ],
+      ),
+      // The glyph itself follows the hour: a sun with rays at noon, a low warm
+      // sun at sunrise and maghrib, a silver crescent at night, a soft disc at
+      // fajr.
+      child: prayerTileStyle == PrayerStyle.night
+          ? CustomPaint(size: Size.square(size * .58), painter: TileOrbPainter(light, p))
+          : Icon(
+              prayerTileStyle == PrayerStyle.ornament ? Icons.auto_awesome_rounded : Icons.mosque_rounded,
+              size: size * .5,
+              color: Color.lerp(p.icon, const Color(0xFFFFF6E4), .55 * lit)!,
+            ),
+    );
+  }
+}
+
 class TileOrbPainter extends CustomPainter {
   const TileOrbPainter(this.light, this.pal);
 
@@ -3758,7 +3779,7 @@ class TileOrbPainter extends CustomPainter {
     final day = light.day.clamp(0.0, 1.0);
     final warm = light.warm.clamp(0.0, 1.0);
     final box = Offset(size.width / 2, size.height / 2);
-    final r = size.shortestSide * .23;
+    final r = size.shortestSide * .245;
 
     // How much of the disc the night shadow eats: full at deep night, gone once
     // the sun is up. Continuous, so nothing snaps between shapes.
@@ -3770,32 +3791,47 @@ class TileOrbPainter extends CustomPainter {
     final c = Offset(box.dx, box.dy - r * (.16 - .34 * (1 - day) - .30 * warm));
 
     final dark = pal.dark;
-    // Dark tile: a silver moon that turns into a white sun. Light tile: the
-    // same move in ink, so the disc reads against its own pale face.
+    // Dark tile: a silver moon that turns into a white sun. Light tile: a slate
+    // moon that turns into a gold sun. On a pale face the body has to keep its
+    // own colour, because a body lightened toward white simply disappears.
     var disc = Color.lerp(
-      dark ? const Color(0xFFD6E2F6) : Color.lerp(pal.accent, Colors.black, .30)!,
-      dark ? const Color(0xFFFFFDF3) : Color.lerp(pal.accent, Colors.white, .30)!,
+      dark ? const Color(0xFFD9E4F7) : const Color(0xFF5E7186),
+      dark ? const Color(0xFFFFFDF3) : const Color(0xFFB8862B),
       day,
     )!;
-    disc = Color.lerp(disc, dark ? const Color(0xFFFFB179) : const Color(0xFFB85E2C), warm)!;
+    disc = Color.lerp(disc, dark ? const Color(0xFFFFB179) : const Color(0xFFB4551F), warm)!;
     final glow = dark
         ? Color.lerp(const Color(0xFFEAF0FF), const Color(0xFFFFB179), warm)!
         : Color.lerp(pal.accent, const Color(0xFFC4642B), warm)!;
 
-    // Light falling on the tile face: soft halo, strongest when the sun is low.
-    final halo = (0.14 + .30 * day + .30 * warm).clamp(0.0, 1.0);
-    final haloRect = Rect.fromCircle(center: c, radius: r * 2.4);
-    canvas.drawCircle(
-      c,
-      r * 2.4,
-      Paint()
-        ..shader = RadialGradient(colors: [glow.withValues(alpha: (dark ? .36 : .18) * halo), glow.withValues(alpha: 0)])
-            .createShader(haloRect),
-    );
+    // The glyph is lit, not drawn: a bright core hugging the disc and a wide,
+    // soft bloom around it, falling off in two stages so there is no hard ring.
+    // On a light tile the same light arrives at lower strength, in the theme's
+    // own colour, so it never washes the pale face out.
+    final core = (dark ? .30 + .24 * day + .18 * warm : .22 + .16 * day + .13 * warm).clamp(0.0, 1.0);
+    final bloom = (dark ? .10 + .15 * day + .10 * warm : .07 + .07 * day + .06 * warm).clamp(0.0, 1.0);
+    void halo(double radius, double alpha) {
+      canvas.drawCircle(
+        c,
+        radius,
+        Paint()
+          ..shader = RadialGradient(
+            colors: [
+              glow.withValues(alpha: alpha),
+              glow.withValues(alpha: alpha * .42),
+              glow.withValues(alpha: 0),
+            ],
+            stops: const [0.0, .52, 1.0],
+          ).createShader(Rect.fromCircle(center: c, radius: radius)),
+      );
+    }
+
+    halo(r * 3.5, bloom);
+    halo(r * 1.9, core);
 
     if (rays > .01) {
       final rp = Paint()
-        ..color = glow.withValues(alpha: (dark ? .60 : .45) * rays)
+        ..color = (dark ? glow : const Color(0xFFCE9B34)).withValues(alpha: (dark ? .60 : .62) * rays)
         ..strokeWidth = r * .12
         ..strokeCap = StrokeCap.round;
       for (var i = 0; i < 8; i++) {
@@ -3817,11 +3853,33 @@ class TileOrbPainter extends CustomPainter {
       shape,
       Paint()
         ..shader = RadialGradient(
-          center: const Alignment(-.35, -.45),
-          radius: 1.2,
-          colors: [Color.lerp(disc, Colors.white, .45)!, disc],
+          center: const Alignment(-.38, -.46),
+          radius: 1.15,
+          colors: [Color.lerp(disc, Colors.white, dark ? .60 : .45)!, disc],
         ).createShader(Rect.fromCircle(center: c, radius: r)),
     );
+    // The lit edge: a body with light on it, not a flat cut-out.
+    canvas.drawPath(
+      shape,
+      Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = r * .05
+        ..color = Color.lerp(disc, Colors.white, .8)!.withValues(alpha: dark ? .55 : .40),
+    );
+    // And one soft specular spot on the side the light comes from, kept inside
+    // the disc so a crescent keeps its edge.
+    canvas.save();
+    canvas.clipPath(shape);
+    final hi = c + Offset(-r * .34, -r * .36);
+    canvas.drawCircle(
+      hi,
+      r * .34,
+      Paint()
+        ..shader = RadialGradient(
+          colors: [Colors.white.withValues(alpha: dark ? .55 : .45), Colors.white.withValues(alpha: 0)],
+        ).createShader(Rect.fromCircle(center: hi, radius: r * .34)),
+    );
+    canvas.restore();
   }
 
   @override

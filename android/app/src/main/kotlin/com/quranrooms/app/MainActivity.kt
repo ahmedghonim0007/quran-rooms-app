@@ -1,7 +1,123 @@
 package com.quranrooms.app
 
+import android.Manifest
+import android.content.Intent
+import android.content.pm.PackageManager
+import android.net.Uri
+import android.os.Build
+import android.provider.Settings
 import com.ryanheise.audioservice.AudioServiceActivity
+import io.flutter.embedding.engine.FlutterEngine
+import io.flutter.plugin.common.MethodCall
+import io.flutter.plugin.common.MethodChannel
 
 /// AudioServiceActivity so playback keeps running with a media notification
 /// when the app is in the background.
-class MainActivity : AudioServiceActivity()
+///
+/// It also carries the prayer alarms' bridge: the app writes the coming days'
+/// alarms with their words already translated, asks for the notification
+/// permission, and opens the screen where the phone allows exact alarms.
+class MainActivity : AudioServiceActivity() {
+    private var waiting: MethodChannel.Result? = null
+
+    override fun configureFlutterEngine(engine: FlutterEngine) {
+        super.configureFlutterEngine(engine)
+        MethodChannel(engine.dartExecutor.binaryMessenger, "quranrooms/adhan")
+            .setMethodCallHandler { call, result ->
+                when (call.method) {
+                    "status" -> result.success(
+                        mapOf("notif" to notifAllowed(), "exact" to AdhanScheduler.canExact(this))
+                    )
+                    "askNotifications" -> ask(result)
+                    "openExactSettings" -> {
+                        result.success(null)
+                        openExact()
+                    }
+                    "sync" -> {
+                        sync(call)
+                        result.success(null)
+                    }
+                    "stop" -> {
+                        AdhanService.stop(this)
+                        result.success(null)
+                    }
+                    else -> result.notImplemented()
+                }
+            }
+    }
+
+    private fun notifAllowed(): Boolean =
+        if (Build.VERSION.SDK_INT < 33) {
+            true
+        } else {
+            checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED
+        }
+
+    private fun ask(result: MethodChannel.Result) {
+        if (Build.VERSION.SDK_INT < 33 || notifAllowed()) {
+            result.success(notifAllowed())
+            return
+        }
+        waiting = result
+        try {
+            requestPermissions(arrayOf(Manifest.permission.POST_NOTIFICATIONS), 71)
+        } catch (e: Exception) {
+            waiting = null
+            result.success(false)
+        }
+    }
+
+    override fun onRequestPermissionsResult(
+        requestCode: Int,
+        permissions: Array<out String>,
+        grantResults: IntArray
+    ) {
+        super.onRequestPermissionsResult(requestCode, permissions, grantResults)
+        if (requestCode == 71) {
+            val r = waiting
+            waiting = null
+            r?.success(notifAllowed())
+        }
+    }
+
+    private fun openExact() {
+        if (Build.VERSION.SDK_INT < 31) return
+        try {
+            startActivity(
+                Intent(Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM, Uri.parse("package:$packageName"))
+            )
+        } catch (e: Exception) {
+            try {
+                startActivity(
+                    Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:$packageName"))
+                )
+            } catch (ignored: Exception) {
+            }
+        }
+    }
+
+    private fun sync(call: MethodCall) {
+        val alarms = ArrayList<AdhanAlarm>()
+        val raw = call.argument<List<*>>("alarms") ?: emptyList<Any>()
+        for (item in raw) {
+            val m = item as? Map<*, *> ?: continue
+            val at = (m["at"] as? Number)?.toLong() ?: continue
+            alarms.add(
+                AdhanAlarm(
+                    at = at,
+                    kind = (m["kind"] as? Number)?.toInt() ?: 0,
+                    title = (m["title"] as? String) ?: "",
+                    body = (m["body"] as? String) ?: "",
+                    day = (m["day"] as? Boolean) ?: true,
+                    path = (m["path"] as? String)?.ifEmpty { null },
+                    rtl = (m["rtl"] as? Boolean) ?: true
+                )
+            )
+        }
+        val ch = call.argument<Map<*, *>>("channels")
+        val pre = (ch?.get("pre") as? String) ?: "Adhan"
+        val adhan = (ch?.get("adhan") as? String) ?: pre
+        AdhanNotifier.channels(this, pre, adhan)
+        AdhanScheduler.apply(this, alarms)
+    }
+}

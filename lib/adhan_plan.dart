@@ -1,0 +1,364 @@
+/// Per-prayer adhan: the muadhin each prayer calls with, how many minutes
+/// before it he wants to be warned, and the alarms that make both happen while
+/// the app is closed.
+///
+/// The times are already computed on the device (see prayer.dart), so this file
+/// turns them into a list of instants with the words that belong to each, hands
+/// that list to the Android side, and keeps a local copy of the chosen
+/// recording so a prayer never waits on the network.
+import 'dart:async';
+import 'dart:convert';
+import 'dart:io';
+
+import 'package:flutter/services.dart';
+import 'package:flutter/widgets.dart';
+import 'package:http/http.dart' as http;
+import 'package:path_provider/path_provider.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+import 'package:timezone/timezone.dart' as tz;
+
+import 'data.dart';
+import 'i18n.dart';
+import 'prayer.dart';
+
+/// The rows of [kPrayerKeys] that can carry something: the five prayers and
+/// sunrise. Sunrise only ever gets a plain notification, never a voice.
+const List<int> kAdhanPrayers = <int>[0, 1, 2, 3, 4, 5];
+
+/// Sunrise: the row that tells him the fajr time is over. Nothing plays.
+const int kSunrise = 1;
+
+/// How many days ahead the alarms are written. The list is rebuilt whenever the
+/// screen opens or the app comes back, so this only has to cover a phone that
+/// stays shut for a while.
+const int kAdhanDays = 15;
+
+/// What one prayer does at its time: whose adhan, and how long before it the
+/// reminder comes. A prayer with neither is left alone.
+class AdhanChoice {
+  AdhanChoice({this.on = false, this.mu = 0, this.ti = 0, this.lead = 0});
+
+  /// Whether the adhan itself plays at the prayer's time.
+  bool on;
+
+  /// Index into [kMuezzinin], and the recording inside that muezzin's list.
+  int mu;
+  int ti;
+
+  /// Minutes before the prayer to warn. Zero means no warning.
+  int lead;
+
+  Muezzin get muezzin => kMuezzinin[mu];
+
+  Track get track {
+    final list = kMuezzinin[mu].tracks;
+    return list[ti < 0 || ti >= list.length ? 0 : ti];
+  }
+
+  bool get quiet => !on && lead == 0;
+
+  AdhanChoice copy() => AdhanChoice(on: on, mu: mu, ti: ti, lead: lead);
+
+  Map<String, dynamic> toJson() => <String, dynamic>{'on': on, 'mu': mu, 'ti': ti, 'lead': lead};
+
+  static AdhanChoice fromJson(Map<String, dynamic> m) {
+    final c = AdhanChoice();
+    c.on = m['on'] == true;
+    final mu = (m['mu'] as num?)?.toInt() ?? 0;
+    c.mu = mu < 0 || mu >= kMuezzinin.length ? 0 : mu;
+    final ti = (m['ti'] as num?)?.toInt() ?? 0;
+    c.ti = ti < 0 || ti >= kMuezzinin[c.mu].tracks.length ? 0 : ti;
+    c.lead = ((m['lead'] as num?)?.toInt() ?? 0).clamp(0, 180);
+    return c;
+  }
+}
+
+/// The five prayers' choices, saved as one map.
+class AdhanPlan {
+  AdhanPlan();
+
+  static const String key = 'adhan_v1';
+
+  final Map<int, AdhanChoice> by = <int, AdhanChoice>{
+    for (final i in kAdhanPrayers) i: AdhanChoice(),
+  };
+
+  /// True when nothing at all is set, which is how the screen knows to stay
+  /// quiet about permissions until he asks for something.
+  bool get quiet => by.values.every((c) => c.quiet);
+
+  static Future<AdhanPlan> load() async {
+    final plan = AdhanPlan();
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final raw = prefs.getString(key);
+      if (raw == null || raw.isEmpty) return plan;
+      final m = jsonDecode(raw) as Map<String, dynamic>;
+      for (final e in m.entries) {
+        final i = int.tryParse(e.key);
+        if (i == null || !plan.by.containsKey(i)) continue;
+        if (e.value is Map) plan.by[i] = AdhanChoice.fromJson(Map<String, dynamic>.from(e.value as Map));
+      }
+    } catch (_) {}
+    return plan;
+  }
+
+  Future<void> save() async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setString(
+      key,
+      jsonEncode(<String, dynamic>{for (final e in by.entries) '${e.key}': e.value.toJson()}),
+    );
+  }
+}
+
+/// Arabic-Indic digits for the Arabic interface, plain digits everywhere else.
+String adhanDigits(String s) {
+  if (gLang != 'ar') return s;
+  const ar = '٠١٢٣٤٥٦٧٨٩';
+  final b = StringBuffer();
+  for (final ch in s.split('')) {
+    final v = int.tryParse(ch);
+    b.write(v == null ? ch : ar[v]);
+  }
+  return b.toString();
+}
+
+/// The time as the prayer screen writes it: ٥:١٢ م.
+String adhanClock(DateTime at) {
+  final h24 = at.hour;
+  final h = h24 % 12 == 0 ? 12 : h24 % 12;
+  final m = at.minute.toString().padLeft(2, '0');
+  return '${adhanDigits('$h:$m')} ${t(h24 < 12 ? 'ص' : 'م')}';
+}
+
+/// "٥ دقائق" / "5 minutes".
+String adhanMinutes(int n) => '${adhanDigits('$n')} ${t(n == 1 ? 'دقيقة' : 'دقائق')}';
+
+/// The local copy of a recording: fetched once, then the phone has it.
+class AdhanAudio {
+  AdhanAudio._();
+
+  /// Where the copies live. Left null on the phone, where it is the app's own
+  /// support folder; a test can point it somewhere writable.
+  static String? rootOverride;
+
+  static Future<Directory> dir() async {
+    final root = rootOverride ?? (await getApplicationSupportDirectory()).path;
+    final d = Directory('$root/adhan');
+    if (!d.existsSync()) d.createSync(recursive: true);
+    return d;
+  }
+
+  /// One name per muezzin and recording, with the recording's own extension so
+  /// the player recognises it.
+  static String nameFor(AdhanChoice c) {
+    final tail = c.track.url.split('/').last;
+    final dot = tail.lastIndexOf('.');
+    final ext = dot > 0 && tail.length - dot <= 6 ? tail.substring(dot) : '.mp3';
+    return 'a${c.mu}_${c.ti}$ext';
+  }
+
+  /// The file if it is already on the device, else null.
+  static Future<String?> existing(AdhanChoice c) async {
+    try {
+      final f = File('${(await dir()).path}/${nameFor(c)}');
+      return f.existsSync() && f.lengthSync() > 20000 ? f.path : null;
+    } catch (_) {
+      return null;
+    }
+  }
+
+  /// Downloads the recording when it is not on the device yet. Returns the path,
+  /// or null when it could not be fetched: the alarm still goes out, it just
+  /// carries the notification without the voice.
+  static Future<String?> ensure(AdhanChoice c) async {
+    final have = await existing(c);
+    if (have != null) return have;
+    try {
+      final d = await dir();
+      final r = await http.get(Uri.parse(c.track.url), headers: const {'User-Agent': kAudioUA});
+      if (r.statusCode != 200 || r.bodyBytes.length < 20000) return null;
+      final f = File('${d.path}/${nameFor(c)}');
+      final part = File('${f.path}.part');
+      await part.writeAsBytes(r.bodyBytes, flush: true);
+      if (f.existsSync()) f.deleteSync();
+      await part.rename(f.path);
+      return f.path;
+    } catch (_) {
+      return null;
+    }
+  }
+}
+
+/// One alarm as the Android side receives it.
+Map<String, dynamic> _alarm({
+  required int at,
+  required int kind,
+  required String title,
+  required String body,
+  required bool day,
+  String? path,
+}) =>
+    <String, dynamic>{'at': at, 'kind': kind, 'title': title, 'body': body, 'day': day, 'path': path};
+
+/// The bridge to the alarm, notification and playback code on the phone.
+class AdhanAlarms {
+  AdhanAlarms._();
+
+  static const MethodChannel ch = MethodChannel('quranrooms/adhan');
+
+  /// What the phone currently allows. Both are true off Android, where nothing
+  /// of this exists.
+  static Future<Map<String, bool>> status() async {
+    try {
+      final r = await ch.invokeMethod<Map<Object?, Object?>>('status');
+      return <String, bool>{'notif': r?['notif'] != false, 'exact': r?['exact'] != false};
+    } catch (_) {
+      return <String, bool>{'notif': true, 'exact': true};
+    }
+  }
+
+  /// Asks for the notification permission. Returns whether it is allowed after
+  /// the answer.
+  static Future<bool> askNotifications() async {
+    try {
+      return await ch.invokeMethod<bool>('askNotifications') ?? false;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  /// The screen where the phone lets the app schedule exact alarms.
+  static Future<void> openExactSettings() async {
+    try {
+      await ch.invokeMethod<void>('openExactSettings');
+    } catch (_) {}
+  }
+
+  /// Stops an adhan that is playing.
+  static Future<void> stop() async {
+    try {
+      await ch.invokeMethod<void>('stop');
+    } catch (_) {}
+  }
+
+  /// Writes the coming days' alarms for every prayer that has something set.
+  /// Returns how many alarms are now waiting.
+  static Future<int> sync({
+    required PrayerPlace place,
+    required PMethod method,
+    required bool hanafi,
+    required AdhanPlan plan,
+    DateTime? now,
+  }) async {
+    final alarms = <Map<String, dynamic>>[];
+    try {
+      final at = now ?? DateTime.now();
+      final zone = zoneOf(place);
+      final localNow = tz.TZDateTime.from(at, zone);
+      for (var d = 0; d < kAdhanDays; d++) {
+        final day = DateTime(localNow.year, localNow.month, localNow.day + d);
+        final times = computeDay(place, day, method, hanafi: hanafi);
+        final list = times.all;
+        for (final i in kAdhanPrayers) {
+          final c = plan.by[i];
+          if (c == null || c.quiet) continue;
+          final time = list[i];
+          final dayLook = !time.isBefore(list[1]) && time.isBefore(list[4]);
+          final who = t(kPrayerKeys[i]);
+          if (c.on && time.isAfter(at)) {
+            if (i == kSunrise) {
+              // Sunrise is a message, not a call: it says the fajr time is over
+              // and nothing is played.
+              alarms.add(_alarm(
+                at: time.millisecondsSinceEpoch,
+                kind: 0,
+                title: t('انتهى وقت الفجر'),
+                body: '$who · ${adhanClock(time)}',
+                day: true,
+                path: null,
+              ));
+            } else {
+              final path = await AdhanAudio.existing(c);
+              alarms.add(_alarm(
+                at: time.millisecondsSinceEpoch,
+                kind: 1,
+                title: '${t('الأذان الآن')} · $who',
+                body: '${c.muezzin.name} · ${adhanClock(time)}',
+                day: dayLook,
+                path: path,
+              ));
+            }
+          }
+          if (c.lead > 0 && i != kSunrise) {
+            final pre = time.subtract(Duration(minutes: c.lead));
+            if (pre.isAfter(at)) {
+              alarms.add(_alarm(
+                at: pre.millisecondsSinceEpoch,
+                kind: 0,
+                title: tp('فاضل {n} على {p}', <String, String>{'n': adhanMinutes(c.lead), 'p': who}),
+                body: '$who · ${adhanClock(time)}',
+                day: !pre.isBefore(list[1]) && pre.isBefore(list[4]),
+                path: null,
+              ));
+            }
+          }
+        }
+      }
+      await ch.invokeMethod<void>('sync', <String, dynamic>{
+        'alarms': alarms,
+        'channels': <String, String>{'pre': t('التنبيه قبل الصلاة'), 'adhan': t('الأذان')},
+        'rtl': isRtl,
+      });
+    } catch (_) {}
+    return alarms.length;
+  }
+
+  static const String _askedKey = 'adhan_asked_v1';
+
+  /// Whether the app has already asked for the notification permission. Asked
+  /// once, the first time the prayer screen opens with a place set.
+  static Future<bool> asked() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      return prefs.getBool(_askedKey) ?? false;
+    } catch (_) {
+      return true;
+    }
+  }
+
+  static Future<void> markAsked() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setBool(_askedKey, true);
+    } catch (_) {}
+  }
+
+  /// Reads what is saved and writes the alarms again. Called when the app comes
+  /// back to the front, so a phone that is only opened once a week still has its
+  /// prayers covered.
+  static Future<void> syncFromSaved() async {
+    try {
+      final s = await PrayerSettings.load();
+      final place = s.place;
+      if (place == null) return;
+      final plan = await AdhanPlan.load();
+      if (plan.quiet) {
+        await ch.invokeMethod<void>('sync', <String, dynamic>{'alarms': const <Map<String, dynamic>>[]});
+        return;
+      }
+      await sync(place: place, method: s.effectiveMethod(), hanafi: s.hanafi, plan: plan);
+    } catch (_) {}
+  }
+
+  /// Keeps the alarms fresh while the app is alive: every return to the front
+  /// rewrites the coming days.
+  static AppLifecycleListener? _life;
+
+  static void watchLifecycle() {
+    if (_life != null) return;
+    _life = AppLifecycleListener(onResume: () => syncFromSaved());
+    unawaited(syncFromSaved());
+  }
+}
