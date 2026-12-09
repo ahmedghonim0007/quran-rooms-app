@@ -373,6 +373,12 @@ const Map<String, String> kEn = <String, String>{
   'قريبًا': 'Coming soon',
   'من سيدنا محمد ﷺ إلى آدم': 'From our Prophet Muhammad ﷺ back to Adam',
   'الحلقات الجاهزة: {n}': 'Episodes ready: {n}',
+  'إشعارات: {p} · القناة: {c} · القادم: {n} · آخر إرسال: {l}':
+      'Notifications: {p} · channel: {c} · next: {n} · last post: {l}',
+  'البطارية: {b}': 'Battery: {b}',
+  'مستثنى من التحسين': 'exempt',
+  'تحت التحسين': 'optimised',
+  'جرّب إشعار الآن': 'Send a test notification',
   'سورة {name}': 'Surah {name}',
   'فهرس الأجزاء': 'Juz index',
   'فهرس السور': 'Surah index',

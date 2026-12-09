@@ -1,0 +1,46 @@
+package com.quranrooms.app
+
+import android.app.AlarmManager
+import android.app.NotificationManager
+import android.content.Context
+import android.content.pm.PackageManager
+import android.os.Build
+import android.os.PowerManager
+import androidx.core.app.NotificationManagerCompat
+
+/// Everything the phone decides that can keep the adhan from appearing, read
+/// live so the adhan screen can show it instead of guessing.
+object AdhanDiag {
+    fun read(ctx: Context): Map<String, Any?> {
+        val nm = ctx.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
+        fun channel(id: String): String {
+            if (Build.VERSION.SDK_INT < 26) return "no channel"
+            val c = nm.getNotificationChannel(id) ?: return "missing"
+            return "on ${c.importance}"
+        }
+        val am = ctx.getSystemService(Context.ALARM_SERVICE) as AlarmManager
+        val now = System.currentTimeMillis()
+        val stored = AdhanScheduler.stored(ctx)
+        val next = stored.map { it.at }.filter { it > now }.minOrNull()
+        val pm = ctx.getSystemService(Context.POWER_SERVICE) as PowerManager
+        val prefs = ctx.getSharedPreferences("adhan_diag", Context.MODE_PRIVATE)
+        val perm = when {
+            Build.VERSION.SDK_INT < 33 -> "not needed"
+            ctx.checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED -> "granted"
+            else -> "denied"
+        }
+        return mapOf(
+            "sdk" to Build.VERSION.SDK_INT,
+            "perm" to perm,
+            "enabled" to NotificationManagerCompat.from(ctx).areNotificationsEnabled(),
+            "chPre" to channel(AdhanNotifier.CH_PRE),
+            "chAdhan" to channel(AdhanNotifier.CH_ADHAN),
+            "exact" to (Build.VERSION.SDK_INT < 31 || am.canScheduleExactAlarms()),
+            "battery" to pm.isIgnoringBatteryOptimizations(ctx.packageName),
+            "nextAt" to next,
+            "planned" to stored.size,
+            "last" to (prefs.getString("last_post", null) ?: "-"),
+            "lastAt" to prefs.getLong("last_post_at", 0L),
+        )
+    }
+}

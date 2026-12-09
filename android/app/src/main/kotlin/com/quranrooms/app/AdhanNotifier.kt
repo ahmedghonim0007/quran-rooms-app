@@ -102,9 +102,52 @@ object AdhanNotifier {
         return b
     }
 
-    fun showReminder(ctx: Context, a: AdhanAlarm) {
+    /// A post with no channel behind it is dropped by the system without a
+    /// word, so the channels are made again whenever one is missing. And
+    /// whatever happens to a post is written down, so the adhan screen can say
+    /// it out loud instead of the app swallowing it.
+    private fun ensure(ctx: Context, channel: String) {
+        if (Build.VERSION.SDK_INT < 26) return
         val nm = ctx.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
-        nm.notify(ID_PRE, builder(ctx, a, CH_PRE, false).build())
+        if (nm.getNotificationChannel(channel) != null) return
+        channels(ctx, "تنبيه قبل الأذان", "الأذان")
+    }
+
+    fun note(ctx: Context, text: String) {
+        ctx.getSharedPreferences("adhan_diag", Context.MODE_PRIVATE).edit()
+            .putString("last_post", text)
+            .putLong("last_post_at", System.currentTimeMillis())
+            .apply()
+    }
+
+    private fun post(ctx: Context, channel: String, id: Int, n: android.app.Notification) {
+        ensure(ctx, channel)
+        try {
+            val nm = ctx.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
+            nm.notify(id, n)
+            note(ctx, "ok $id")
+        } catch (e: Exception) {
+            note(ctx, "fail $id ${e.javaClass.simpleName}: ${e.message}")
+        }
+    }
+
+    /// The button on the adhan screen: one real notification, right now, so the
+    /// phone's own answer is visible instead of guessed at.
+    fun test(ctx: Context) {
+        val a = AdhanAlarm(
+            at = System.currentTimeMillis(),
+            kind = 0,
+            title = "تجربة الإشعار",
+            body = "لو ظهرت دي، الإشعارات شغالة.",
+            day = true,
+            path = null,
+            rtl = true
+        )
+        showReminder(ctx, a)
+    }
+
+    fun showReminder(ctx: Context, a: AdhanAlarm) {
+        post(ctx, CH_PRE, ID_PRE, builder(ctx, a, CH_PRE, false).build())
     }
 
     /// The adhan's own notification: it stays while the voice plays, and
@@ -118,8 +161,7 @@ object AdhanNotifier {
             .setOngoing(old)
             .setAutoCancel(!old)
             .build()
-        val nm = ctx.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
-        nm.notify(ID_ADHAN, n)
+        post(ctx, CH_ADHAN, ID_ADHAN, n)
         return n
     }
 

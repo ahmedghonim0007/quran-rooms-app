@@ -87,6 +87,11 @@ class _PrayerTimesPageState extends State<PrayerTimesPage> with TickerProviderSt
   /// instead of failing quietly.
   Map<String, bool> allow = <String, bool>{'notif': true, 'exact': true};
 
+  /// What the phone itself reports about notifications: permission, the
+  /// channels, exact alarms, battery, the next alarm, the last post. Read from
+  /// the device, so the adhan screen can say what is wrong instead of guessing.
+  Map<String, Object?> diag = const <String, Object?>{};
+
   @override
   void initState() {
     super.initState();
@@ -131,8 +136,12 @@ class _PrayerTimesPageState extends State<PrayerTimesPage> with TickerProviderSt
   Future<void> _afterPlace() async {
     await _syncAlarms();
     final st = await AdhanAlarms.status();
+    final d = await AdhanAlarms.diag();
     if (!mounted) return;
-    setState(() => allow = st);
+    setState(() {
+      allow = st;
+      diag = d;
+    });
     if (st['notif'] == false && !await AdhanAlarms.asked()) {
       await AdhanAlarms.markAsked();
       final ok = await AdhanAlarms.askNotifications();
@@ -327,6 +336,7 @@ class _PrayerTimesPageState extends State<PrayerTimesPage> with TickerProviderSt
                 const SizedBox(height: 14),
                 _timesList(p, t0, nx),
                 _permission(p),
+                _diag(p),
                 const SizedBox(height: 12),
                 PrayerFooter(pal: p, style: widget.style),
               ],
@@ -621,6 +631,53 @@ class _PrayerTimesPageState extends State<PrayerTimesPage> with TickerProviderSt
         ),
       ),
       child: row,
+    );
+  }
+
+  /// One plain line of what the phone says about notifications, so a phone
+  /// that shows nothing can be read instead of guessed at. Every value comes
+  /// from the device; the button posts one real notification and reads the
+  /// answer back.
+  Widget _diag(Pal p) {
+    if (adhan.quiet) return const SizedBox.shrink();
+    String v(String k) => '${diag[k] ?? '-'}';
+    final at = diag['nextAt'];
+    final next = (at is int && at > 0) ? _clock(DateTime.fromMillisecondsSinceEpoch(at)) : '-';
+    final battery = diag['battery'] == true ? t('مستثنى من التحسين') : t('تحت التحسين');
+    return Container(
+      margin: const EdgeInsets.only(top: 10),
+      padding: const EdgeInsets.fromLTRB(12, 10, 12, 11),
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(16),
+        color: p.line(.03),
+        border: Border.all(color: p.line(.08)),
+      ),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Text(
+          tp('إشعارات: {p} · القناة: {c} · القادم: {n} · آخر إرسال: {l}',
+              {'p': v('perm'), 'c': v('chPre'), 'n': next, 'l': v('last')}),
+          style: TextStyle(fontSize: 10.5, height: 1.55, color: p.text2),
+        ),
+        const SizedBox(height: 5),
+        Row(children: [
+          Expanded(
+            child: Text(tp('البطارية: {b}', {'b': battery}),
+                style: TextStyle(fontSize: 10.5, height: 1.5, color: p.text2)),
+          ),
+          InkWell(
+            onTap: () async {
+              final d = await AdhanAlarms.test();
+              if (mounted) setState(() => diag = d);
+            },
+            borderRadius: BorderRadius.circular(10),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+              child: Text(t('جرّب إشعار الآن'),
+                  style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.w800, color: p.icon)),
+            ),
+          ),
+        ]),
+      ]),
     );
   }
 

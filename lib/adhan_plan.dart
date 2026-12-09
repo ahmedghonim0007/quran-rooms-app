@@ -353,6 +353,28 @@ class AdhanAlarms {
     }
   }
 
+  /// What the phone itself says about notifications: permission, the channels,
+  /// exact alarms, battery, the next alarm and how the last post ended.
+  static Future<Map<String, Object?>> diag() async {
+    try {
+      final r = await ch.invokeMethod<Map<Object?, Object?>>('diag');
+      return <String, Object?>{for (final e in (r ?? const <Object?, Object?>{}).entries) '${e.key}': e.value};
+    } catch (_) {
+      return <String, Object?>{};
+    }
+  }
+
+  /// Posts one real notification now and returns the same reading, so the
+  /// screen can show what the phone did with it.
+  static Future<Map<String, Object?>> test() async {
+    try {
+      final r = await ch.invokeMethod<Map<Object?, Object?>>('test');
+      return <String, Object?>{for (final e in (r ?? const <Object?, Object?>{}).entries) '${e.key}': e.value};
+    } catch (_) {
+      return <String, Object?>{};
+    }
+  }
+
   /// Asks for the notification permission. Returns whether it is allowed after
   /// the answer.
   static Future<bool> askNotifications() async {

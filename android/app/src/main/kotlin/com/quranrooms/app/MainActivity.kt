@@ -52,6 +52,15 @@ class MainActivity : AudioServiceActivity() {
                         mapOf("notif" to notifAllowed(), "exact" to AdhanScheduler.canExact(this))
                     )
                     "askNotifications" -> ask(result)
+                    // What the phone itself says about notifications, channels,
+                    // exact alarms and battery: shown on the adhan screen.
+                    "diag" -> result.success(AdhanDiag.read(this))
+                    // One real notification, posted now, then the phone's own
+                    // answer read back so the screen can show what happened.
+                    "test" -> {
+                        AdhanNotifier.test(this)
+                        result.success(AdhanDiag.read(this))
+                    }
                     "openExactSettings" -> {
                         result.success(null)
                         openExact()
