@@ -92,7 +92,7 @@ void main() {
     for (var i = 0; i < 12; i++) {
       await tester.pump(const Duration(milliseconds: 40));
     }
-    expect(find.textContaining('من أول'), findsWidgets, reason: 'each quarter says where it opens');
+    expect(find.textContaining('الربع'), findsWidgets);
     await shot('/downloads/idx_quarters.png');
 
     // Land on the first quarter of the juz and see where he ends up.

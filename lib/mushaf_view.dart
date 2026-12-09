@@ -2568,7 +2568,7 @@ class _PageIndexState extends State<_PageIndex> {
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
                 textDirection: TextDirection.rtl,
-                style: TextStyle(fontFamily: 'AmiriQuran', fontSize: 17, height: 1.5, color: here ? p.icon : p.text)),
+                style: TextStyle(fontFamily: 'AmiriQuran', fontSize: 15, height: 1.6, color: here ? p.icon : p.text)),
           ],
           const SizedBox(height: 2),
           Text(under,
@@ -2642,7 +2642,7 @@ class _PageIndexState extends State<_PageIndex> {
                         final qa = _qAyah(qi);
                         rows.add(_row(p,
                             title: isArabic ? 'الربع ${arDigits(k + 1)}' : 'Quarter ${k + 1}',
-                            verse: 'من أول ${_opening(qs, qa)}',
+                            verse: _opening(qs, qa),
                             under: isArabic
                                 ? '${kSurahs[qs - 1]} ${arDigits(qa)} · الجزء ${arDigits(juz)} · صفحة ${_span(qp, _quarterLast(qi))}'
                                 : '${kSurahs[qs - 1]} $qa · Juz $juz · page ${_span(qp, _quarterLast(qi))}',
