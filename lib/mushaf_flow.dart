@@ -1,4 +1,5 @@
 import 'dart:math' as math;
+import 'dart:ui' as ui;
 
 import 'package:flutter/foundation.dart' show mapEquals;
 import 'package:flutter/material.dart';
@@ -105,6 +106,80 @@ class _SurahFlowState extends State<SurahFlow> {
       _madeNonce = widget.jumpNonce;
       _jumped = false;
     }
+    if (old.surah != widget.surah) _marksSig = -1;
+  }
+
+  /// How far the writing on a line reaches above and below its baseline, keyed
+  /// "surah:line", measured from the line's own ink. A line of "الم" is short;
+  /// a line with harakat stacked is taller; the band follows each line.
+  final Map<String, (double, double)> _ink = {};
+  final Set<String> _busy = {};
+  int _marksSig = -1;
+
+  Map<int, (double, double)> _inkOf(int surah) {
+    final out = <int, (double, double)>{};
+    for (final e in _ink.entries) {
+      final parts = e.key.split(':');
+      if (int.tryParse(parts[0]) != surah) continue;
+      final line = int.tryParse(parts[1]);
+      if (line != null) out[line] = e.value;
+    }
+    return out;
+  }
+
+  Future<void> _measureLine(_Composed made, int line) async {
+    final key = '${made.surah}:$line';
+    if (_ink.containsKey(key) || _busy.contains(key)) return;
+    _busy.add(key);
+    try {
+      final spans = made.spansOfLine(line);
+      if (spans == null) return;
+      final tp = TextPainter(
+        text: spans,
+        textDirection: TextDirection.rtl,
+        textAlign: TextAlign.start,
+      )..layout(maxWidth: made.body.width + 8);
+      final lm = tp.computeLineMetrics();
+      if (lm.isEmpty) return;
+      final base = lm.first.baseline;
+      final rec = ui.PictureRecorder();
+      tp.paint(Canvas(rec), Offset.zero);
+      final w = (tp.width + 6).ceil().clamp(1, 4000);
+      final h = (tp.height + 6).ceil().clamp(1, 400);
+      final img = await rec.endRecording().toImage(w, h);
+      final data = await img.toByteData(format: ui.ImageByteFormat.rawRgba);
+      if (data == null) return;
+      final bytes = data.buffer.asUint8List();
+      var top = -1, bottom = -1;
+      for (var y = 0; y < h; y++) {
+        for (var x = 0; x < w; x++) {
+          if (bytes[(y * w + x) * 4 + 3] > 8) {
+            if (top < 0) top = y;
+            bottom = y;
+            break;
+          }
+        }
+      }
+      if (top < 0) return;
+      _ink[key] = (
+        (base - top).clamp(0.0, 60.0),
+        (bottom - base).clamp(0.0, 40.0),
+      );
+      if (mounted) setState(() {});
+    } catch (_) {
+      // A line that cannot be measured keeps the font's own band.
+    } finally {
+      _busy.remove(key);
+    }
+  }
+
+  void _measureMarks(_Composed made) {
+    if (widget.marks.isEmpty) return;
+    for (final ayah in widget.marks.keys) {
+      for (final line in made.linesOf(ayah)) {
+        _measureLine(made, line);
+      }
+    }
   }
 
   /// The surah, set once at a given width and kept: laying out a whole surah is
@@ -133,6 +208,16 @@ class _SurahFlowState extends State<SurahFlow> {
       builder: (context, box) {
         final width = box.maxWidth;
         final made = _compose(width);
+        var sig = widget.marks.length;
+        for (final e in widget.marks.entries) {
+          sig = sig * 31 + e.key * 7 + e.value;
+        }
+        if (sig != _marksSig) {
+          _marksSig = sig;
+          WidgetsBinding.instance.addPostFrameCallback((_) {
+            if (mounted) _measureMarks(made);
+          });
+        }
         if (!_jumped) {
           _jumped = true;
           WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -171,6 +256,7 @@ class _SurahFlowState extends State<SurahFlow> {
                     sounding: widget.sounding,
                     surah: widget.surah,
                     marks: widget.marks,
+                    inkLines: _inkOf(made.surah),
                   ),
                 ),
               ),
@@ -201,6 +287,9 @@ class _Composed {
     required this.band,
     required this.basmala,
     required this.spans,
+    required this.parts,
+    required this.partStarts,
+    required this.baselines,
     required this.textTop,
     required this.height,
   });
@@ -211,6 +300,14 @@ class _Composed {
   final TextPainter band;
   final TextPainter? basmala;
   final List<_Span> spans;
+
+  /// The column's own spans, and where each starts, so one line's writing can
+  /// be laid out on its own and measured.
+  final List<TextSpan> parts;
+  final List<int> partStarts;
+
+  /// Each line's baseline, measured from the top of the body.
+  final List<double> baselines;
   final double textTop;
   final double height;
 
@@ -240,6 +337,7 @@ class _Composed {
     final n = quran.ayahCount(surah);
     final spans = <_Span>[];
     final children = <TextSpan>[];
+    final starts = <int>[];
     var at = 0;
     for (var a = 1; a <= n; a++) {
       var text = quran.ayah(surah, a);
@@ -251,7 +349,9 @@ class _Composed {
       final start = at;
       final head = '$text ';
       final tail = '﴿${arDigits(a)}﴾ ';
+      starts.add(at);
       children.add(TextSpan(text: head, style: bodyStyle));
+      starts.add(at + head.length);
       children.add(TextSpan(text: tail, style: markStyle));
       at += head.length + tail.length;
       spans.add(_Span(start, at, a));
@@ -294,6 +394,11 @@ class _Composed {
       band: band,
       basmala: basmala,
       spans: spans,
+      parts: children,
+      partStarts: starts,
+      baselines: [
+        for (final m in body.computeLineMetrics()) m.baseline,
+      ],
       textTop: textTop,
       height: textTop + body.height + 48,
     );
@@ -341,6 +446,45 @@ class _Composed {
     final s = spans.firstWhere((e) => e.ayah == ayah, orElse: () => spans.first);
     final dy = body.getOffsetForCaret(TextPosition(offset: s.start), Rect.zero).dy;
     return math.max(0, textTop + dy - 8);
+  }
+
+  /// The height of one line of the column.
+  static double get lineH => SurahFlow.size * SurahFlow.leading;
+
+  /// The line a y offset in the column falls on.
+  int lineOfY(double y) => ((y - textTop) / lineH).floor();
+
+  /// The lines an ayah sits on.
+  Set<int> linesOf(int ayah) {
+    final out = <int>{};
+    for (final r in wordBoxes(ayah)) {
+      out.add(lineOfY(r.center.dy));
+    }
+    return out;
+  }
+
+  /// One line's writing, laid out on its own, so its ink can be measured
+  /// exactly: a line of "الم" is short, a line with harakat stacked is taller.
+  TextSpan? spansOfLine(int line) {
+    final y = textTop + line * lineH + lineH / 2;
+    if (y < textTop || y > textTop + body.height) return null;
+    final a = body.getPositionForOffset(Offset(body.width - 1, y)).offset;
+    final b = body.getPositionForOffset(Offset(0, y)).offset;
+    final from = math.min(a, b);
+    final to = math.max(a, b);
+    if (to <= from) return null;
+    final out = <TextSpan>[];
+    for (var i = 0; i < parts.length; i++) {
+      final part = parts[i];
+      final start = partStarts[i];
+      final text = part.text ?? '';
+      final end = start + text.length;
+      final s0 = math.max(start, from);
+      final s1 = math.min(end, to);
+      if (s1 <= s0) continue;
+      out.add(TextSpan(text: text.substring(s0 - start, s1 - start), style: part.style));
+    }
+    return out.isEmpty ? null : TextSpan(children: out);
   }
 
   /// The ayah's own words, one rect each, in the column's own coordinates: the
@@ -424,6 +568,7 @@ class _FlowPainter extends CustomPainter {
     required this.sounding,
     required this.surah,
     this.marks = const <int, int>{},
+    this.inkLines = const <int, (double, double)>{},
   });
 
   final _Composed made;
@@ -432,6 +577,10 @@ class _FlowPainter extends CustomPainter {
   final String? sounding;
   final int surah;
   final Map<int, int> marks;
+
+  /// How far the writing on a line reaches above and below its baseline, for
+  /// the lines that carry a saved ayah.
+  final Map<int, (double, double)> inkLines;
 
   /// A saved ayah keeps his colour on the column: a wash behind its words and
   /// a crisp line under each line it fills, so the colour reads on the page
@@ -442,45 +591,41 @@ class _FlowPainter extends CustomPainter {
     const size = SurahFlow.size;
     final darkPaper = ink.computeLuminance() > 0.5;
     for (final e in marks.entries) {
-      var rects = made.wordBoxes(e.key);
+      final rects = made.wordBoxes(e.key);
       if (rects.isEmpty) continue;
-      if (!SurahFlow.marksPerWord) {
-        // One piece per line: the ayah's first glyph to its last on that line.
-        final byLine = <int, Rect>{};
-        for (final r in rects) {
-          final k = (r.center.dy / (size * SurahFlow.leading)).round();
-          final cur = byLine[k];
-          byLine[k] = cur == null ? r : cur.expandToInclude(r);
-        }
-        rects = byLine.values.toList();
-      }
       final col = Color(e.value);
       final wash = Paint()..color = col.withValues(alpha: darkPaper ? .30 : .34);
       final rule = Paint()..color = col.withValues(alpha: .95);
-      // The colour is laid on each word of the ayah, the way a highlighter
-      // follows the words: the gaps between them stay paper, and nothing is
-      // painted out to the page's edge.
+      // One piece per line, from the ayah's first glyph to its last on that
+      // line, and as tall as the writing on that line is: harakat and all,
+      // with nothing above or below them.
+      final byLine = <int, Rect>{};
       for (final r in rects) {
+        final k = made.lineOfY(r.center.dy);
+        final cur = byLine[k];
+        byLine[k] = cur == null ? r : cur.expandToInclude(r);
+      }
+      for (final entry in byLine.entries) {
+        final k = entry.key;
+        final r = entry.value;
+        final base = k >= 0 && k < made.baselines.length
+            ? made.textTop + made.baselines[k]
+            : r.bottom;
+        final pair = inkLines[k] ?? (size * 1.25, size * 0.45);
+        final band = Rect.fromLTRB(
+          r.left - 0.8,
+          base - pair.$1,
+          r.right + 0.8,
+          base + pair.$2,
+        );
         canvas.drawRRect(
-          RRect.fromRectAndRadius(
-            Rect.fromLTRB(r.left - 0.8, r.top + 3.0, r.right + 0.8, r.bottom - 0.4),
-            Radius.circular(size * 0.16),
-          ),
+          RRect.fromRectAndRadius(band, Radius.circular(size * 0.12)),
           wash,
         );
-      }
-      // One hairline under the ayah's words on each line, starting and ending
-      // where the words do.
-      final ruleLine = <int, Rect>{};
-      for (final r in rects) {
-        final k = (r.center.dy / (size * SurahFlow.leading)).round();
-        final cur = ruleLine[k];
-        ruleLine[k] = cur == null ? r : cur.expandToInclude(r);
-      }
-      for (final r in ruleLine.values) {
         canvas.drawRRect(
           RRect.fromRectAndRadius(
-            Rect.fromLTRB(r.left - 0.8, r.bottom + 0.4, r.right + 0.8, r.bottom + 2.4),
+            Rect.fromLTRB(band.left + 1.5, band.bottom + 0.6, band.right - 1.5,
+                band.bottom + 2.6),
             const Radius.circular(1),
           ),
           rule,
@@ -527,5 +672,6 @@ class _FlowPainter extends CustomPainter {
       old.sounding != sounding ||
       old.ink != ink ||
       old.rule != rule ||
-      !mapEquals(old.marks, marks);
+      !mapEquals(old.marks, marks) ||
+      !mapEquals(old.inkLines, inkLines);
 }

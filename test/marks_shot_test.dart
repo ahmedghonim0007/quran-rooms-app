@@ -21,6 +21,18 @@ void main() {
 
   final key = GlobalKey();
 
+  /// The wash is measured from each line's own ink, which happens off the
+  /// frame: give it real time, then draw.
+  Future<void> settle(WidgetTester tester) async {
+    for (var i = 0; i < 6; i++) {
+      await tester.runAsync(() async {
+        await Future<void>.delayed(const Duration(milliseconds: 120));
+      });
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 40));
+    }
+  }
+
   Future<void> shot(WidgetTester tester, String name) async {
     await tester.runAsync(() async {
       final b = key.currentContext!.findRenderObject()! as RenderRepaintBoundary;
@@ -90,6 +102,7 @@ void main() {
 
   testWidgets('marks on the column', (tester) async {
     await boot(tester, night: false, theme: 'ivory');
+    await settle(tester);
     await shot(tester, 'marks_words');
 
     // The bar, opened by a single tap on the column.
@@ -118,12 +131,14 @@ void main() {
   testWidgets('marks one run per line', (tester) async {
     SurahFlow.marksPerWord = false;
     await boot(tester, night: false, theme: 'ivory');
+    await settle(tester);
     await shot(tester, 'marks_line');
     SurahFlow.marksPerWord = true;
   });
 
   testWidgets('marks on the night column', (tester) async {
     await boot(tester, night: true, theme: 'ivory');
+    await settle(tester);
     await shot(tester, 'marks_night');
   });
 }
