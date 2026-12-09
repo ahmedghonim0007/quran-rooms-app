@@ -88,7 +88,7 @@ void main() {
     }
   });
 
-  for (final c in const [('navy', 10, 30, 'day'), ('navy', 21, 30, 'night'), ('ivory', 12, 0, 'day')]) {
+  for (final c in const [('navy', 10, 30, 'day'), ('navy', 17, 0, 'sunset'), ('ivory', 12, 0, 'day'), ('ivory', 17, 0, 'sunset'), ('sand', 12, 0, 'day')]) {
     testWidgets('home tile ${c.$1} ${c.$4}', (tester) async {
       SharedPreferences.setMockInitialValues(<String, Object>{
         'name': 'أحمد',

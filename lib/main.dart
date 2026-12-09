@@ -1721,10 +1721,15 @@ class _HomePageState extends State<HomePage> {
                   height: art,
                   decoration: BoxDecoration(
                     shape: BoxShape.circle,
-                    gradient: RadialGradient(colors: [Color.alphaBlend(p.tint(.55), p.raised), Color.alphaBlend(p.tint(.2), p.bg)]),
-                    border: Border.all(color: p.tint(.4), width: 1.5),
+                    // On the pale themes the row's other tiles are bronze, so this
+                    // one wears the same metal instead of the theme's green.
+                    gradient: RadialGradient(
+                        colors: p.dark
+                            ? [Color.alphaBlend(p.tint(.55), p.raised), Color.alphaBlend(p.tint(.2), p.bg)]
+                            : const [Color(0xFFEBD8AC), Color(0xFFC9A566)]),
+                    border: Border.all(color: p.dark ? p.tint(.4) : const Color(0xFF8A6A2E), width: 1.5),
                   ),
-                  child: Icon(Icons.headphones_rounded, size: art * .5, color: p.icon),
+                  child: Icon(Icons.headphones_rounded, size: art * .5, color: p.dark ? p.icon : const Color(0xFF5E4413)),
                 ),
                 t('القرآن الصوتي'),
                 () => Navigator.push(context, MaterialPageRoute(builder: (_) => const QuranAudioPage())),
