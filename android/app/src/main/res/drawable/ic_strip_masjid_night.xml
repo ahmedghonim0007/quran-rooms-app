@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The masjid in the strip's own ink (night): no badge, no second colour. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp" android:height="24dp"
+    android:viewportWidth="24" android:viewportHeight="24">
+    <path android:fillColor="#FFF1EBE1"
+        android:pathData="M5,21V15H19V21Z M10.2,21H13.8V18A1.8,1.8 0 0 0 10.2,18Z M6,15A6,6 0 0 1 18,15Z M11.6,5.6H12.4V9H11.6Z M13.5,2.4A2.2,2.2 0 1 0 13.5,6.2A1.8,1.8 0 1 1 13.5,2.4Z M2.4,21V11H5V21Z M1.8,13.2H5.6V14.2H1.8Z M2.4,11Q3.7,6.6 5,11Z M3.5,5.4H3.9V8.2H3.5Z M19,21V11H21.6V21Z M18.4,13.2H22.2V14.2H18.4Z M19,11Q20.3,6.6 21.6,11Z M20.1,5.4H20.5V8.2H20.1Z" />
+</vector>

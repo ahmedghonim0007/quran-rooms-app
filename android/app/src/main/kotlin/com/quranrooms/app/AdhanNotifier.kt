@@ -19,10 +19,12 @@ object AdhanNotifier {
     const val CH_NEXT = "next_prayer"
     const val ID_NEXT = 7302
 
-    private const val NIGHT_TITLE = 0xFFF3EDE3.toInt()
-    private const val NIGHT_BODY = 0xFFB9C6D4.toInt()
+    // One ink per look: the strip's words, its time and its countdown all
+    // share it, and only the clock time is dimmed a step.
+    private const val NIGHT_TITLE = 0xFFF1EBE1.toInt()
+    private const val NIGHT_BODY = 0xFF9AA0A6.toInt()
     private const val DAY_TITLE = 0xFF2A2118.toInt()
-    private const val DAY_BODY = 0xFF6B5B45.toInt()
+    private const val DAY_BODY = 0xFF6E655A.toInt()
 
     /// The channels are created once, with the names the app shows in its own
     /// language at the moment they are first made.
@@ -139,15 +141,18 @@ object AdhanNotifier {
         // in the next one. No timeout: the bar must never be left empty.
         val left = (a.at - System.currentTimeMillis()).coerceAtLeast(0L)
         val rv = RemoteViews(ctx.packageName, R.layout.notif_next)
-        rv.setInt(R.id.card, "setBackgroundResource", if (dayLook) R.drawable.nbg_next_day else R.drawable.nbg_next_night)
-        rv.setInt(R.id.ic, "setBackgroundResource", if (dayLook) R.drawable.badge_day else R.drawable.badge_night)
-        rv.setImageViewResource(R.id.ic, if (dayLook) R.drawable.ic_masjid_badge_day else R.drawable.ic_masjid_badge_night)
+        // No panel: the strip sits on the notification's own surface, one tone.
+        rv.setInt(R.id.card, "setBackgroundResource", android.graphics.Color.TRANSPARENT)
+        // The masjid is drawn in the strip's own ink, with no badge behind it.
+        rv.setInt(R.id.ic, "setBackgroundResource", android.graphics.Color.TRANSPARENT)
+        rv.setImageViewResource(R.id.ic, if (dayLook) R.drawable.ic_strip_masjid_day else R.drawable.ic_strip_masjid_night)
         rv.setTextViewText(R.id.title, a.title)
         rv.setTextColor(R.id.title, if (dayLook) DAY_TITLE else NIGHT_TITLE)
         rv.setTextViewText(R.id.body, a.body)
         rv.setTextColor(R.id.body, if (dayLook) DAY_BODY else NIGHT_BODY)
-        rv.setInt(R.id.count, "setBackgroundResource", if (dayLook) R.drawable.pill_day else R.drawable.pill_night)
-        rv.setTextColor(R.id.count, if (dayLook) 0xFF5A3E08.toInt() else 0xFFF0DDA8.toInt())
+        // No pill behind the countdown: it is the same ink as the line beside
+        // it, so the strip stays one colour.
+        rv.setTextColor(R.id.count, if (dayLook) DAY_TITLE else NIGHT_TITLE)
         rv.setChronometer(R.id.count, android.os.SystemClock.elapsedRealtime() + left, null, true)
         if (Build.VERSION.SDK_INT >= 24) rv.setChronometerCountDown(R.id.count, true)
         val n = builder(ctx, a, CH_NEXT, false, rv)

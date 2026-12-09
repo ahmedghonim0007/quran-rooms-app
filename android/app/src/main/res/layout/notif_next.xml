@@ -1,61 +1,53 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- The always-on next-prayer strip: one row, one tone, one ink, no panel. The
+     masjid, the prayer line, its clock time and the countdown sit on one
+     baseline straight on the notification's own surface, so the row reads as a
+     strip and not as a block with things inside it. -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:id="@+id/card"
     android:layoutDirection="rtl"
     android:layout_width="match_parent"
-    android:layout_height="wrap_content"
+    android:layout_height="52dp"
     android:orientation="horizontal"
     android:gravity="center_vertical"
-    android:paddingStart="14dp"
-    android:paddingEnd="14dp"
-    android:paddingTop="12dp"
-    android:paddingBottom="12dp">
+    android:paddingStart="12dp"
+    android:paddingEnd="12dp">
 
     <ImageView
         android:id="@+id/ic"
-        android:layout_width="38dp"
-        android:layout_height="38dp"
-        android:layout_marginEnd="12dp"
-        android:padding="8dp"
+        android:layout_width="30dp"
+        android:layout_height="30dp"
+        android:layout_marginEnd="10dp"
         android:contentDescription="@null"
         android:src="@drawable/ic_masjid_badge_night" />
 
-    <LinearLayout
+    <TextView
+        android:id="@+id/title"
         android:layout_width="0dp"
         android:layout_height="wrap_content"
         android:layout_weight="1"
-        android:orientation="vertical">
+        android:fontFamily="sans-serif-medium"
+        android:maxLines="1"
+        android:ellipsize="end"
+        android:textSize="13.5sp"
+        android:textColor="#F1EBE1" />
 
-        <TextView
-            android:id="@+id/title"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:fontFamily="sans-serif-medium"
-            android:maxLines="2"
-            android:textSize="15sp"
-            android:textColor="#F3EDE3" />
+    <TextView
+        android:id="@+id/body"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginStart="8dp"
+        android:maxLines="1"
+        android:textSize="11.5sp"
+        android:textColor="#9AA0A6" />
 
-        <TextView
-            android:id="@+id/body"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="2dp"
-            android:maxLines="1"
-            android:ellipsize="end"
-            android:textSize="12sp"
-            android:textColor="#B9C6D4" />
-    </LinearLayout>
-
-    <Chronometer
+    <com.quranrooms.app.ArChronometer
         android:id="@+id/count"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:layout_marginStart="10dp"
-        android:paddingStart="12dp"
-        android:paddingEnd="12dp"
-        android:paddingTop="5dp"
-        android:paddingBottom="5dp"
+        android:layout_marginStart="12dp"
         android:fontFamily="sans-serif-medium"
-        android:textSize="17sp"
-        android:textColor="#F3EDE3" />
+        android:textSize="15sp"
+        android:textStyle="bold"
+        android:textColor="#F1EBE1" />
 </LinearLayout>
