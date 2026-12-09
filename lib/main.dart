@@ -3993,7 +3993,7 @@ class AppNavBar extends StatelessWidget {
   final int tab;
   final ValueChanged<int> onTap;
 
-  static const double barHeight = 52;
+  static const double barHeight = kAppNavBarHeight;
 
   @override
   Widget build(BuildContext context) => Container(

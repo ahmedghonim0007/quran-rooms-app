@@ -695,7 +695,11 @@ class MushafLayout {
     final slotCount = slots ?? (src.isEmpty ? MushafLayout.slots : src.length);
     const gapF = kWordGap, rosF = 1.45;
     final size = sizeFor(page, width, height, slots: slots);
-    final lineH = height / (slotCount <= 0 ? 1 : slotCount);
+    // The last line keeps its lowest marks inside the frame: the grid is set a
+    // little shorter than the sheet so the final line's descenders never cross
+    // the gold border at the bottom of the page.
+    final lineH =
+        (height - size * 0.45) / (slotCount <= 0 ? 1 : slotCount);
     // Only the two opening pages are set to their own measure.
     final opening = page <= 2;
     final gap = size * gapF;
@@ -1807,7 +1811,10 @@ class MushafSheet extends StatelessWidget {
     // the basmala inside those fifteen, not on top of them. So the page's pitch
     // is the frame over fifteen whatever the page carries, and the slots above
     // the page's first stored line are kept for the band.
-    final slotCount = page <= 2 ? math.max(1, n) : MushafLayout.slots;
+    // A page that stores more lines than the fifteen the print sets gets a
+    // slot for each of them, so no line is drawn outside the frame; a page
+    // with fewer keeps the fifteen and fills the sheet.
+    final slotCount = page <= 2 ? math.max(1, n) : math.max(MushafLayout.slots, n);
     final pitch = frame / slotCount;
     final leadSlots = page <= 2
         ? 0
@@ -3291,7 +3298,18 @@ class _MushafTabState extends State<MushafTab> {
         onLand: _landOnQuarter,
         onPick: _goTo,
       ),
-      body: Column(
+      // The bar sits over the page, so the page stops where the bar starts
+      // and keeps its last line whole above it; reading mode hides the bar
+      // and the page takes the whole screen back.
+      body: ValueListenableBuilder<bool>(
+        valueListenable: mushafImmersive,
+        builder: (_, immersed, __) => Padding(
+          padding: EdgeInsets.only(
+            bottom: immersed
+                ? 0
+                : kAppNavBarHeight + MediaQuery.paddingOf(context).bottom,
+          ),
+          child: Column(
         children: [
           Padding(
             padding: const EdgeInsets.fromLTRB(8, 8, 8, 2),
@@ -3555,6 +3573,8 @@ class _MushafTabState extends State<MushafTab> {
             ),
           ),
         ],
+          ),
+        ),
       ),
     );
   }

@@ -59,3 +59,7 @@ ThemeData buildTheme(Pal p) {
 extension PalCtx on BuildContext {
   Pal get p => Theme.of(this).extension<Pal>()!;
 }
+
+/// Height of the app's bottom bar, without the phone's own bottom inset. The
+/// reading page keeps its last line above it.
+const double kAppNavBarHeight = 52;
