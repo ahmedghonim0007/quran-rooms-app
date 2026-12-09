@@ -336,6 +336,75 @@ class _AdhkarPageState extends State<AdhkarPage> {
   }
 }
 
+/// The sound started from this screen stays on this screen: the bar under the
+/// list plays, pauses and stops it without opening the app's player or any other
+/// screen. It is only there while an adhkar recording is the one playing.
+class _AdhkarSoundBar extends StatelessWidget {
+  const _AdhkarSoundBar();
+
+  @override
+  Widget build(BuildContext context) {
+    final p = context.p;
+    return AnimatedBuilder(
+      animation: audio,
+      builder: (_, __) {
+        final track = audio.track;
+        if (track == null || !track.url.startsWith('asset:assets/adhkar/')) {
+          return const SizedBox.shrink();
+        }
+        final total = audio.dur?.inMilliseconds ?? 0;
+        final pos = audio.position.inMilliseconds.clamp(0, total == 0 ? 1 : total);
+        return Container(
+          margin: EdgeInsets.fromLTRB(16, 0, 16, 12 + MediaQuery.paddingOf(context).bottom),
+          padding: const EdgeInsets.fromLTRB(10, 8, 12, 8),
+          decoration: BoxDecoration(
+            color: p.raised,
+            borderRadius: BorderRadius.circular(20),
+            border: Border.all(color: p.line(.12)),
+          ),
+          child: Row(children: [
+            InkWell(
+              onTap: () => audio.playing ? audio.pause() : audio.play(),
+              customBorder: const CircleBorder(),
+              child: Container(
+                width: 36,
+                height: 36,
+                decoration: BoxDecoration(shape: BoxShape.circle, color: p.accent),
+                child: Icon(audio.playing ? Icons.pause_rounded : Icons.play_arrow_rounded, color: p.onAccent, size: 21),
+              ),
+            ),
+            const SizedBox(width: 10),
+            Expanded(
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
+                Text(track.title, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(color: p.text, fontSize: 13, fontWeight: FontWeight.w600)),
+                const SizedBox(height: 5),
+                ClipRRect(
+                  borderRadius: BorderRadius.circular(2),
+                  child: LinearProgressIndicator(
+                    value: total == 0 ? 0 : pos / total,
+                    minHeight: 3,
+                    backgroundColor: p.line(.10),
+                    valueColor: AlwaysStoppedAnimation<Color>(p.accent),
+                  ),
+                ),
+              ]),
+            ),
+            const SizedBox(width: 6),
+            InkWell(
+              onTap: () => audio.stop(),
+              customBorder: const CircleBorder(),
+              child: Padding(
+                padding: const EdgeInsets.all(6),
+                child: Icon(Icons.close_rounded, size: 18, color: p.dim),
+              ),
+            ),
+          ]),
+        );
+      },
+    );
+  }
+}
+
 /// One timed list: the bar on top, then each dhikr with its counter.
 class AdhkarListPage extends StatefulWidget {
   const AdhkarListPage({super.key, required this.listId});
@@ -479,6 +548,8 @@ class _AdhkarListPageState extends State<AdhkarListPage> {
                 ),
               ],
             ),
+      // The sound bar sits under the list and never scrolls with it.
+      bottomNavigationBar: const _AdhkarSoundBar(),
     ));
   }
 

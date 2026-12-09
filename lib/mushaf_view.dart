@@ -3358,19 +3358,26 @@ class _MushafTabState extends State<MushafTab> {
 
   @override
   Widget build(BuildContext context) {
-    // At night the whole reading screen goes to the page's own night, bar and
-    // all, so a black page never sits on a lit desk.
-    final p = _night ? nightPaperPal(context.p) : context.p;
+    // The reading screen carries its own two looks and takes neither from the
+    // app's theme: the day page is the cream paper, the night page is true
+    // black. A dark theme used to make the "day" page dark as well, which left
+    // the mushaf with no day at all.
+    final p = _night ? nightPaperPal(context.p) : paperPal(context.p);
     final q = quran;
     if (loading || q == null || pc == null) {
       return Center(child: CircularProgressIndicator(color: p.accent));
     }
-    return Scaffold(
+    // Everything on the reading screen — the bar under the page, the sheets it
+    // opens — wears the page's own look, so the day page is paper all the way
+    // down instead of paper with a dark bar under it.
+    return Theme(
+      data: buildTheme(p),
+      child: Scaffold(
       key: _scaf,
       // The index opens from its button only: a swipe in from the edge used to
       // pull it open while he was reading.
       drawerEnableOpenDragGesture: false,
-      backgroundColor: _night ? kNightPaper : Colors.transparent,
+      backgroundColor: _night ? kNightPaper : kPaper,
       drawer: _PageIndex(
         current: page,
         // The index closes itself and then calls these, so they must not pop
@@ -3601,6 +3608,7 @@ class _MushafTabState extends State<MushafTab> {
         ],
           ),
         ),
+      ),
       ),
     );
   }

@@ -1643,17 +1643,25 @@ class _ShellState extends State<Shell> {
           if (tab == 1 && mushafImmersive.value) return const SizedBox.shrink();
           // The bars are laid out under the page, never over it, so no ayah
           // line reads behind the mini player or the icons.
+          final pagePal = mushafNight.value ? nightPaperPal(p) : paperPal(p);
           return ColoredBox(
                 // Over a night page the bar follows the page down to black.
-                color: tab == 1 ? (mushafNight.value ? kNightPaper : p.bg) : Colors.transparent,
-                child: Column(mainAxisSize: MainAxisSize.min, children: [
+                color: tab == 1 ? (mushafNight.value ? kNightPaper : kPaper) : Colors.transparent,
+                // The mini player sits on the same bar, so it wears the page's
+                // look too instead of staying dark under a cream page.
+                child: Theme(
+                  data: buildTheme(tab == 1 ? pagePal : p),
+                  child: Column(mainAxisSize: MainAxisSize.min, children: [
                   const MiniPlayer(),
                   AppNavBar(
-                    p: tab == 1 && mushafNight.value ? nightPaperPal(p) : p,
+                    // The bar under the mushaf wears the page it sits under,
+                    // so it is cream on the day page and black at night.
+                    p: tab == 1 ? (mushafNight.value ? nightPaperPal(p) : paperPal(p)) : p,
                     tab: tab,
                     onTap: _select,
                   ),
-                ]),
+                  ]),
+                ),
               );
         },
       ),

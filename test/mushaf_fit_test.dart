@@ -76,9 +76,9 @@ void main() {
 
     tester.view.physicalSize = const Size(393 * 3, 852 * 3);
     tester.view.devicePixelRatio = 3;
-    // The night page on the dark theme, the light page on the ivory one:
-    // the two looks he actually reads in.
-    final pal = kPalettes.firstWhere((p) => p.key == (night ? 'navy' : 'ivory'));
+    // The app's own theme, the one on his phone: the page must still turn
+    // cream in the day and black at night, whatever the app is wearing.
+    final pal = kPalettes.firstWhere((p) => p.key == 'calm');
     await tester.pumpWidget(RepaintBoundary(
       key: key,
       child: MaterialApp(
@@ -99,12 +99,16 @@ void main() {
             valueListenable: mushafImmersive,
             builder: (_, hidden, __) {
               if (hidden) return const SizedBox.shrink();
+              final pagePal = night ? nightPaperPal(pal) : paperPal(pal);
               return ColoredBox(
-                color: night ? Colors.black : pal.bg,
-                child: Column(mainAxisSize: MainAxisSize.min, children: [
-                  const MiniPlayer(),
-                  AppNavBar(p: night ? nightPaperPal(pal) : pal, tab: 1, onTap: (_) {}),
-                ]),
+                color: night ? kNightPaper : kPaper,
+                child: Theme(
+                  data: buildTheme(pagePal),
+                  child: Column(mainAxisSize: MainAxisSize.min, children: [
+                    const MiniPlayer(),
+                    AppNavBar(p: pagePal, tab: 1, onTap: (_) {}),
+                  ]),
+                ),
               );
             },
           ),
@@ -131,7 +135,7 @@ void main() {
     await boot(tester, night: false);
     await settle(tester);
     await showBar(tester);
-    await shot(tester, 'mushaf_fit_ivory');
+    await shot(tester, 'mushaf_day');
 
     // Another tap takes the bars away and the page takes their room back.
     await tester.tapAt(const Offset(196, 300));

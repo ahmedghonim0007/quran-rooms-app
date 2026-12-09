@@ -7,7 +7,9 @@ import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:quran_rooms/adhkar.dart';
+import 'package:quran_rooms/data.dart';
 import 'package:quran_rooms/i18n.dart' as i18n;
+import 'package:quran_rooms/main.dart' show audio;
 import 'package:quran_rooms/theme.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -152,5 +154,20 @@ void main() {
       await tester.pump(const Duration(milliseconds: 90));
     }
     await _shot(tester, key, '/downloads/adhkar_chapter_light.png');
+  }, timeout: const Timeout(Duration(seconds: 90)));
+
+  testWidgets('adhkar chapter playing', (tester) async {
+    await seed();
+    i18n.gLang = 'ar';
+    tester.view.physicalSize = const Size(393 * 3, 852 * 3);
+    tester.view.devicePixelRatio = 3;
+    audio.track = const Track('asset:assets/adhkar/hisn_sleep_01.mp3', 'أذكار النوم', '3x');
+    final key = GlobalKey();
+    await tester.pumpWidget(_wrap(key, kPalettes.firstWhere((p) => p.key == 'navy'), const AdhkarListPage(listId: 'sleep')));
+    await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 400)));
+    for (var i = 0; i < 12; i++) {
+      await tester.pump(const Duration(milliseconds: 90));
+    }
+    await _shot(tester, key, '/downloads/adhkar_chapter_playing.png');
   }, timeout: const Timeout(Duration(seconds: 90)));
 }
