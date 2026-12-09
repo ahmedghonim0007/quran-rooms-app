@@ -130,48 +130,40 @@ class _TranslationScreenState extends State<TranslationScreen> {
     );
   }
 
-  /// The languages, each in its own tongue, with Arabic meaning no translation.
+  /// The languages, each in its own tongue, with Arabic meaning no
+  /// translation. Six of them do not fit one row at a readable size, so they
+  /// sit on two rows and every one of them is whole and visible: nothing to
+  /// scroll, nothing cut at the edge.
   Widget _languages(Pal p) {
     final codes = <String>[Translations.none, ...Translations.isos];
-    return SizedBox(
-      height: 46,
-      // A language that runs past the edge fades out instead of losing a
-      // letter to the screen edge.
-      child: ShaderMask(
-        shaderCallback: (r) => const LinearGradient(
-          begin: Alignment.centerLeft,
-          end: Alignment.centerRight,
-          colors: [Color(0x00000000), Color(0xFF000000), Color(0xFF000000)],
-          stops: [0.0, 0.05, 1.0],
-        ).createShader(r),
-        blendMode: BlendMode.dstIn,
-        child: ListView.separated(
-        scrollDirection: Axis.horizontal,
-        padding: const EdgeInsets.fromLTRB(14, 6, 14, 6),
-        itemCount: codes.length,
-        separatorBuilder: (_, _) => const SizedBox(width: 8),
-        itemBuilder: (_, i) {
-          final c = codes[i];
-          final on = c == _iso;
-          return InkWell(
-            onTap: () => _pick(c),
-            borderRadius: BorderRadius.circular(14),
-            child: Container(
-              padding: const EdgeInsets.symmetric(horizontal: 13),
-              alignment: Alignment.center,
-              decoration: BoxDecoration(
-                color: on ? p.tint(.16) : p.line(.06),
-                borderRadius: BorderRadius.circular(14),
-                border: Border.all(color: on ? p.tint(.55) : p.line(.1)),
-              ),
-              child: Text(
-                Translations.nativeName[c] ?? c,
-                style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: on ? p.icon : p.text2),
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(14, 6, 14, 4),
+      child: Wrap(
+        spacing: 8,
+        runSpacing: 6,
+        children: [
+          for (final c in codes)
+            InkWell(
+              onTap: () => _pick(c),
+              borderRadius: BorderRadius.circular(14),
+              child: Container(
+                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
+                decoration: BoxDecoration(
+                  color: c == _iso ? p.tint(.16) : p.line(.06),
+                  borderRadius: BorderRadius.circular(14),
+                  border: Border.all(color: c == _iso ? p.tint(.55) : p.line(.1)),
+                ),
+                child: Text(
+                  Translations.nativeName[c] ?? c,
+                  style: TextStyle(
+                    fontSize: 12,
+                    fontWeight: FontWeight.w700,
+                    color: c == _iso ? p.icon : p.text2,
+                  ),
+                ),
               ),
             ),
-          );
-        },
-        ),
+        ],
       ),
     );
   }
