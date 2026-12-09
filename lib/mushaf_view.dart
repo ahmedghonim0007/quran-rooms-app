@@ -3505,8 +3505,11 @@ class _MushafTabState extends State<MushafTab> {
                           quran: q,
                           surah: _surah,
                           controller: _vctl,
-                          ink: _night ? Colors.white : p.text,
-                          mark: _night ? const Color(0xFFC9A96A) : p.accent,
+                          // The ink and the mark come from the page's own
+                          // palette, so the look lives in one place and a
+                          // change of mode cannot leave the words behind.
+                          ink: p.text,
+                          mark: p.accent,
                           rule: _night ? const Color(0xFF3A3327) : p.tint(.35),
                           sounding: sounding,
                           marks: _marksOf(_surah),

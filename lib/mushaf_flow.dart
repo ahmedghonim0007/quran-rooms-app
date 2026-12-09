@@ -107,6 +107,13 @@ class _SurahFlowState extends State<SurahFlow> {
       _jumped = false;
     }
     if (old.surah != widget.surah) _marksSig = -1;
+    // The composed lines carry the ink they were built with, so a change of
+    // look has to compose them again. Without this the paper changed and the
+    // words kept the colour of the mode before it: white on cream, or the day's
+    // brown on the black page.
+    if (old.ink != widget.ink || old.mark != widget.mark || old.rule != widget.rule) {
+      _made = null;
+    }
   }
 
   /// How far the writing on a line reaches above and below its baseline, keyed
