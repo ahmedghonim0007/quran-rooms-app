@@ -110,6 +110,72 @@ flutter:
     - assets/icons/rose/adhan.png
     - assets/icons/rose/ibtihal.png
     - assets/icons/teal/adhan.png
+    - assets/icons/calm/masjid_day.png
+    - assets/icons/calm/masjid_sunset.png
+    - assets/icons/calm/masjid_night.png
+    - assets/icons/charcoal/masjid_day.png
+    - assets/icons/charcoal/masjid_sunset.png
+    - assets/icons/charcoal/masjid_night.png
+    - assets/icons/emerald/masjid_day.png
+    - assets/icons/emerald/masjid_sunset.png
+    - assets/icons/emerald/masjid_night.png
+    - assets/icons/ivory/masjid_day.png
+    - assets/icons/ivory/masjid_sunset.png
+    - assets/icons/ivory/masjid_night.png
+    - assets/icons/mono/masjid_day.png
+    - assets/icons/mono/masjid_sunset.png
+    - assets/icons/mono/masjid_night.png
+    - assets/icons/navy/masjid_day.png
+    - assets/icons/navy/masjid_sunset.png
+    - assets/icons/navy/masjid_night.png
+    - assets/icons/prayer/masjid_day.png
+    - assets/icons/prayer/masjid_sunset.png
+    - assets/icons/prayer/masjid_night.png
+    - assets/icons/rose/masjid_day.png
+    - assets/icons/rose/masjid_sunset.png
+    - assets/icons/rose/masjid_night.png
+    - assets/icons/sand/masjid_day.png
+    - assets/icons/sand/masjid_sunset.png
+    - assets/icons/sand/masjid_night.png
+    - assets/icons/teal/masjid_day.png
+    - assets/icons/teal/masjid_sunset.png
+    - assets/icons/teal/masjid_night.png
+    - assets/icons/calm/masjid_bronze_day.png
+    - assets/icons/calm/masjid_bronze_sunset.png
+    - assets/icons/calm/masjid_bronze_night.png
+    - assets/icons/charcoal/masjid_bronze_day.png
+    - assets/icons/charcoal/masjid_bronze_sunset.png
+    - assets/icons/charcoal/masjid_bronze_night.png
+    - assets/icons/emerald/masjid_bronze_day.png
+    - assets/icons/emerald/masjid_bronze_sunset.png
+    - assets/icons/emerald/masjid_bronze_night.png
+    - assets/icons/ivory/masjid_bronze_day.png
+    - assets/icons/ivory/masjid_bronze_sunset.png
+    - assets/icons/ivory/masjid_bronze_night.png
+    - assets/icons/mono/masjid_bronze_day.png
+    - assets/icons/mono/masjid_bronze_sunset.png
+    - assets/icons/mono/masjid_bronze_night.png
+    - assets/icons/navy/masjid_bronze_day.png
+    - assets/icons/navy/masjid_bronze_sunset.png
+    - assets/icons/navy/masjid_bronze_night.png
+    - assets/icons/prayer/masjid_bronze_day.png
+    - assets/icons/prayer/masjid_bronze_sunset.png
+    - assets/icons/prayer/masjid_bronze_night.png
+    - assets/icons/rose/masjid_bronze_day.png
+    - assets/icons/rose/masjid_bronze_sunset.png
+    - assets/icons/rose/masjid_bronze_night.png
+    - assets/icons/sand/masjid_bronze_day.png
+    - assets/icons/sand/masjid_bronze_sunset.png
+    - assets/icons/sand/masjid_bronze_night.png
+    - assets/icons/teal/masjid_bronze_day.png
+    - assets/icons/teal/masjid_bronze_sunset.png
+    - assets/icons/teal/masjid_bronze_night.png
+    - assets/icons/violet/masjid_bronze_day.png
+    - assets/icons/violet/masjid_bronze_sunset.png
+    - assets/icons/violet/masjid_bronze_night.png
+    - assets/icons/violet/masjid_day.png
+    - assets/icons/violet/masjid_sunset.png
+    - assets/icons/violet/masjid_night.png
     - assets/icons/teal/ibtihal.png
     - assets/icons/mono/adhan.png
     - assets/icons/mono/ibtihal.png
