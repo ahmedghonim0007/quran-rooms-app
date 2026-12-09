@@ -1726,13 +1726,16 @@ class _HomePageState extends State<HomePage> {
                           if (lit > .12) BoxShadow(color: glow.withValues(alpha: .20 * lit), blurRadius: 20, spreadRadius: 2),
                         ],
                       ),
-                      child: Icon(
-                        prayerTileStyle == PrayerStyle.night
-                            ? Icons.nightlight_round
-                            : (prayerTileStyle == PrayerStyle.ornament ? Icons.auto_awesome_rounded : Icons.mosque_rounded),
-                        size: art * .5,
-                        color: Color.lerp(p.icon, const Color(0xFFFFF6E4), .55 * lit)!,
-                      ),
+                      // The glyph itself follows the hour: a sun with rays at
+                      // noon, a low warm sun at sunrise and maghrib, a silver
+                      // crescent at night, a soft disc at fajr.
+                      child: prayerTileStyle == PrayerStyle.night
+                          ? CustomPaint(size: Size.square(art * .58), painter: TileOrbPainter(l))
+                          : Icon(
+                              prayerTileStyle == PrayerStyle.ornament ? Icons.auto_awesome_rounded : Icons.mosque_rounded,
+                              size: art * .5,
+                              color: Color.lerp(p.icon, const Color(0xFFFFF6E4), .55 * lit)!,
+                            ),
                     );
                   },
                 ),
@@ -3714,4 +3717,81 @@ class AppNavBar extends StatelessWidget {
           ),
         ),
       );
+}
+
+/// The prayer tile's orb, drawn from the hour's own light.
+///
+/// One shape that closes and opens instead of four icons that swap: the shadow
+/// that cuts the crescent eases away as the light rises, so at fajr the disc is
+/// whole and soft, by dhuhr it is a full sun with rays, and at maghrib it is a
+/// low copper disc before it thins back into the moon after isha.
+class TileOrbPainter extends CustomPainter {
+  const TileOrbPainter(this.light);
+
+  final SkyLight light;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final day = light.day.clamp(0.0, 1.0);
+    final warm = light.warm.clamp(0.0, 1.0);
+    final box = Offset(size.width / 2, size.height / 2);
+    final r = size.shortestSide * .23;
+
+    // How much of the disc the night shadow eats: full at deep night, gone once
+    // the sun is up. Continuous, so nothing snaps between shapes.
+    final cut = ((.10 - day) / .10).clamp(0.0, 1.0);
+    // Rays only when the sun stands high.
+    final rays = ((day - .58) / .42).clamp(0.0, 1.0);
+
+    // High at noon, dropping toward the tile's horizon at the warm ends.
+    final c = Offset(box.dx, box.dy - r * (.16 - .34 * (1 - day) - .30 * warm));
+
+    var disc = Color.lerp(const Color(0xFFD6E2F6), const Color(0xFFFFFDF3), day)!;
+    disc = Color.lerp(disc, const Color(0xFFFFB179), warm)!;
+    final glow = Color.lerp(const Color(0xFFEAF0FF), const Color(0xFFFFB179), warm)!;
+
+    // Light falling on the tile face: soft halo, strongest when the sun is low.
+    final halo = (0.14 + .30 * day + .30 * warm).clamp(0.0, 1.0);
+    final haloRect = Rect.fromCircle(center: c, radius: r * 2.4);
+    canvas.drawCircle(
+      c,
+      r * 2.4,
+      Paint()
+        ..shader = RadialGradient(colors: [glow.withValues(alpha: .36 * halo), glow.withValues(alpha: 0)])
+            .createShader(haloRect),
+    );
+
+    if (rays > .01) {
+      final rp = Paint()
+        ..color = glow.withValues(alpha: .60 * rays)
+        ..strokeWidth = r * .12
+        ..strokeCap = StrokeCap.round;
+      for (var i = 0; i < 8; i++) {
+        final a = i * pi / 4;
+        final d = Offset(cos(a), sin(a));
+        canvas.drawLine(c + d * (r * 1.52), c + d * (r * (1.52 + .52 * rays)), rp);
+      }
+    }
+
+    final body = Path()..addOval(Rect.fromCircle(center: c, radius: r));
+    // The shadow that carves the moon slides in from outside the disc, so the
+    // change from whole sun to crescent is one continuous move.
+    final shadowDir = const Offset(.898, -.439);
+    final shadowAt = c + shadowDir * (r * (2.2 - 1.68 * cut));
+    final shape = cut > .01
+        ? Path.combine(PathOperation.difference, body, Path()..addOval(Rect.fromCircle(center: shadowAt, radius: r * .95)))
+        : body;
+    canvas.drawPath(
+      shape,
+      Paint()
+        ..shader = RadialGradient(
+          center: const Alignment(-.35, -.45),
+          radius: 1.2,
+          colors: [Color.lerp(disc, Colors.white, .45)!, disc],
+        ).createShader(Rect.fromCircle(center: c, radius: r)),
+    );
+  }
+
+  @override
+  bool shouldRepaint(TileOrbPainter old) => old.light.day != light.day || old.light.warm != light.warm;
 }
