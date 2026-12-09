@@ -1720,7 +1720,7 @@ class _HomePageState extends State<HomePage> {
   void _computePrayerDays() {
     final place = _prayer?.place;
     if (place == null) return;
-    final now = DateTime.now();
+    final now = prayerNow();
     final method = _prayer!.effectiveMethod();
     setState(() {
       _today = computeDay(place, now, method, hanafi: _prayer!.hanafi);
@@ -1732,7 +1732,7 @@ class _HomePageState extends State<HomePage> {
   NextTime? _next() {
     final t0 = _today, t1 = _tomorrow;
     if (t0 == null || t1 == null) return null;
-    return nextAfter(t0, t1, DateTime.now());
+    return nextAfter(t0, t1, prayerNow());
   }
 
   /// One home tile: the palette's own metal icon on a raised card, label under it.

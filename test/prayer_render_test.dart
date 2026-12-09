@@ -7,6 +7,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:quran_rooms/i18n.dart' as i18n;
 import 'package:quran_rooms/main.dart' as app;
+import 'package:quran_rooms/prayer.dart';
 import 'package:quran_rooms/prayer_screen.dart';
 import 'package:quran_rooms/theme.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -111,13 +112,13 @@ void main() {
   });
 
   testWidgets('the scene in daylight, with the next prayer after dhuhr', (tester) async {
-    prayerClock = () => DateTime(2026, 12, 9, 13, 5);
+    prayerClockHook = () => DateTime(2026, 12, 9, 15, 42);
     await _boot(tester, <String, Object>{'name': 'أحمد', 'prayer_v1': _cairoManual});
     final key = GlobalKey();
     await tester.pumpWidget(_wrap(key, const PrayerTimesPage()));
     await _frames(tester);
     await _shot(tester, key, '/downloads/prayer_day.png');
-    prayerClock = null;
+    prayerClockHook = null;
   });
 
   testWidgets('the city list that ships offline', (tester) async {

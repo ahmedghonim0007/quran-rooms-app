@@ -26,8 +26,7 @@ import 'theme.dart';
 
 /// Tests pin the clock here so the day, dawn and dusk scenes can be
 /// photographed without waiting for the right hour.
-DateTime Function()? prayerClock;
-DateTime _now() => prayerClock?.call() ?? DateTime.now();
+
 
 /// Whether opening the screen asks the system for the location. Tests turn it
 /// off so the first screen can be photographed without a platform dialog.
@@ -74,7 +73,7 @@ class _PrayerTimesPageState extends State<PrayerTimesPage> with TickerProviderSt
   final PrayerSettings s = PrayerSettings();
   PrayerDay? today;
   PrayerDay? tomorrow;
-  DateTime now = _now();
+  DateTime now = prayerNow();
   bool busy = false;
   bool ready = false;
   String? error;
@@ -93,7 +92,7 @@ class _PrayerTimesPageState extends State<PrayerTimesPage> with TickerProviderSt
     super.initState();
     _boot();
     _tick = Timer.periodic(const Duration(seconds: 1), (_) {
-      if (mounted) setState(() => now = _now());
+      if (mounted) setState(() => now = prayerNow());
     });
   }
 
@@ -148,7 +147,7 @@ class _PrayerTimesPageState extends State<PrayerTimesPage> with TickerProviderSt
       method: s.effectiveMethod(),
       hanafi: s.hanafi,
       plan: adhan,
-      now: _now(),
+      now: prayerNow(),
     );
   }
 
@@ -220,7 +219,7 @@ class _PrayerTimesPageState extends State<PrayerTimesPage> with TickerProviderSt
       s.method = methodForTimezone(tzName);
       await s.save();
       if (!mounted) return;
-      now = _now();
+      now = prayerNow();
       _compute();
       _afterPlace();
     } catch (_) {
@@ -251,7 +250,7 @@ class _PrayerTimesPageState extends State<PrayerTimesPage> with TickerProviderSt
     s.method = methodForCountry(chosen.countryCode);
     await s.save();
     if (!mounted) return;
-    now = _now();
+    now = prayerNow();
     _compute();
     _afterPlace();
   }
@@ -274,7 +273,7 @@ class _PrayerTimesPageState extends State<PrayerTimesPage> with TickerProviderSt
         onChanged: () async {
           await s.save();
           if (!mounted) return;
-          now = _now();
+          now = prayerNow();
           _compute();
           setState(() {});
         },

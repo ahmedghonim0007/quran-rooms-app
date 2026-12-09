@@ -9,6 +9,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:quran_rooms/i18n.dart' as i18n;
 import 'package:quran_rooms/lighting.dart';
 import 'package:quran_rooms/main.dart' as app;
+import 'package:quran_rooms/prayer.dart';
 import 'package:quran_rooms/theme.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -52,6 +53,9 @@ void main() {
   for (final day in <bool>[true, false]) {
     testWidgets('home header ${day ? 'day' : 'night'}', (tester) async {
       i18n.gLang = 'ar';
+      // The same moment and the same place as the prayer-times render, so the
+      // two screens can be compared line for line.
+      prayerClockHook = () => DateTime(2026, 12, 9, 15, 42);
       SharedPreferences.setMockInitialValues(<String, Object>{
         'name': 'أحمد',
         'prayer_v1': jsonEncode(<String, dynamic>{

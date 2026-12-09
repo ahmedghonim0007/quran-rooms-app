@@ -175,7 +175,7 @@ class _NextPrayerChipState extends State<NextPrayerChip> {
       _tick = Timer.periodic(const Duration(seconds: 1), (_) {
         if (!mounted) return;
         setState(() {});
-        if (!_fired && DateTime.now().isAfter(widget.next.time)) {
+        if (!_fired && prayerNow().isAfter(widget.next.time)) {
           _fired = true;
           widget.onRollover?.call();
         }
@@ -220,7 +220,7 @@ class _NextPrayerChipState extends State<NextPrayerChip> {
       if (widget.countdown) ...[
         const SizedBox(width: 8),
         Text(
-          NextPrayerChip.left(widget.next.time.difference(DateTime.now())),
+          NextPrayerChip.left(widget.next.time.difference(prayerNow())),
           style: TextStyle(
             fontSize: 12.5,
             fontWeight: FontWeight.w800,

@@ -17,6 +17,13 @@ import 'package:timezone/timezone.dart' as tz;
 /// The calculation authorities the settings screen offers.
 enum PMethod { egyptian, ummAlQura, mwl, karachi, isna, gulf, turkey, morocco, algeria, tunisia, moonsighting }
 
+/// The clock every prayer surface reads, so the next-prayer chip, the list and
+/// the countdown all agree to the second, and a render can be taken at one
+/// fixed moment instead of three that drift apart.
+DateTime Function()? prayerClockHook;
+
+DateTime prayerNow() => prayerClockHook?.call() ?? DateTime.now();
+
 /// The Arabic label of each authority (translated through t()) and the
 /// authority's own name, which stays as the source writes it.
 const Map<PMethod, String> kMethodLabel = <PMethod, String>{
