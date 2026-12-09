@@ -50,6 +50,9 @@ object AdhanDiag {
             "last" to (prefs.getString("last_post", null) ?: "-"),
             "lastAt" to prefs.getLong("last_post_at", 0L),
             "asked" to asked,
+            // A post can be refused because the channel vibrates and the app
+            // never held this permission; the screen says which it is.
+            "vibrate" to (ctx.checkSelfPermission(android.Manifest.permission.VIBRATE) == PackageManager.PERMISSION_GRANTED),
         )
     }
 }

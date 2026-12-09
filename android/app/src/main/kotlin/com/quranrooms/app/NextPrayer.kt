@@ -42,10 +42,10 @@ object NextPrayer {
         return PendingIntent.getBroadcast(ctx, CODE, i, flags)
     }
 
-    /// Shows the next prayer and arms the moment to move on to the one after.
-    fun refresh(ctx: Context) {
-        val nm = ctx.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
-        val am = ctx.getSystemService(Context.ALARM_SERVICE) as AlarmManager
+    /// The prayer still ahead, and whether it is day or night right now. The
+    /// home-screen widget asks the same question, so it and the strip can never
+    /// disagree about which prayer is next.
+    fun upcoming(ctx: Context): Pair<AdhanAlarm?, Boolean> {
         val now = System.currentTimeMillis()
         val all = stored(ctx)
         val next = all.firstOrNull { it.at > now && it.kind != 2 }
@@ -53,7 +53,16 @@ object NextPrayer {
         // The next mark says which side of the day he is on: a coming sunrise
         // means it is night now, a coming maghrib means it is day.
         val dayNow = if (mark != null) !mark.day else next?.day ?: true
+        return next to dayNow
+    }
+
+    /// Shows the next prayer and arms the moment to move on to the one after.
+    fun refresh(ctx: Context) {
+        val nm = ctx.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
+        val am = ctx.getSystemService(Context.ALARM_SERVICE) as AlarmManager
+        val (next, dayNow) = upcoming(ctx)
         am.cancel(tick(ctx))
+        PrayerWidget.refresh(ctx)
         if (next == null) {
             nm.cancel(AdhanNotifier.ID_NEXT)
             return

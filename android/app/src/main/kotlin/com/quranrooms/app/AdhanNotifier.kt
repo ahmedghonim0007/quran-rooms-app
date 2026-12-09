@@ -17,14 +17,15 @@ object AdhanNotifier {
     const val ID_PRE = 7300
     const val ID_ADHAN = 7301
     const val CH_NEXT = "next_prayer"
+    const val CH_PRE_QUIET = "adhan_reminder_quiet"
     const val ID_NEXT = 7302
 
     // One ink per look: the strip's words, its time and its countdown all
     // share it, and only the clock time is dimmed a step.
-    private const val NIGHT_TITLE = 0xFFF1EBE1.toInt()
-    private const val NIGHT_BODY = 0xFF9AA0A6.toInt()
-    private const val DAY_TITLE = 0xFF2A2118.toInt()
-    private const val DAY_BODY = 0xFF6E655A.toInt()
+    const val NIGHT_TITLE = 0xFFF1EBE1.toInt()
+    const val NIGHT_BODY = 0xFF9AA0A6.toInt()
+    const val DAY_TITLE = 0xFF2A2118.toInt()
+    const val DAY_BODY = 0xFF6E655A.toInt()
 
     /// The channels are created once, with the names the app shows in its own
     /// language at the moment they are first made.
@@ -120,14 +121,20 @@ object AdhanNotifier {
             .apply()
     }
 
-    private fun post(ctx: Context, channel: String, id: Int, n: android.app.Notification) {
+    /// A post either lands or writes down exactly why it did not. The whole
+    /// sentence matters: the phone names the permission it refused in the
+    /// message, and that name is what settles the cause.
+    private fun post(ctx: Context, channel: String, id: Int, n: android.app.Notification): Boolean {
         ensure(ctx, channel)
-        try {
+        return try {
             val nm = ctx.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
             nm.notify(id, n)
-            note(ctx, "ok $id")
+            note(ctx, "ok $id $channel")
+            true
         } catch (e: Exception) {
-            note(ctx, "fail $id ${e.javaClass.simpleName}: ${e.message}")
+            val why = e.message ?: e.cause?.let { "${it.javaClass.simpleName}: ${it.message}" } ?: "no message"
+            note(ctx, "fail $id $channel ${e.javaClass.simpleName}: $why")
+            false
         }
     }
 
@@ -147,7 +154,24 @@ object AdhanNotifier {
     }
 
     fun showReminder(ctx: Context, a: AdhanAlarm) {
-        post(ctx, CH_PRE, ID_PRE, builder(ctx, a, CH_PRE, false).build())
+        if (post(ctx, CH_PRE, ID_PRE, builder(ctx, a, CH_PRE, false).build())) return
+        // The reminder channel vibrates, and a phone can refuse that outright
+        // (a missing VIBRATE permission is the usual reason). The same words go
+        // out again on a channel that asks for nothing but the card itself.
+        if (Build.VERSION.SDK_INT >= 26) {
+            val nm = ctx.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
+            if (nm.getNotificationChannel(CH_PRE_QUIET) == null) {
+                nm.createNotificationChannel(
+                    NotificationChannel(CH_PRE_QUIET, "التنبيه قبل الصلاة", NotificationManager.IMPORTANCE_HIGH).apply {
+                        description = "التنبيه قبل الصلاة"
+                        setSound(null, null)
+                        enableVibration(false)
+                        lockscreenVisibility = android.app.Notification.VISIBILITY_PUBLIC
+                    }
+                )
+            }
+        }
+        post(ctx, CH_PRE_QUIET, ID_PRE, builder(ctx, a, CH_PRE_QUIET, false).build())
     }
 
     /// The adhan's own notification: it stays while the voice plays, and
@@ -220,7 +244,12 @@ object AdhanNotifier {
                 .setPriority(NotificationCompat.PRIORITY_LOW)
                 .build()
             open(ctx)?.let { plain.contentIntent = it }
-            nm.notify(ID_NEXT, plain)
+            try {
+                nm.notify(ID_NEXT, plain)
+                note(ctx, "ok $ID_NEXT plain")
+            } catch (e: Exception) {
+                note(ctx, "fail $ID_NEXT plain ${e.javaClass.simpleName}: ${e.message}")
+            }
         }
     }
 
