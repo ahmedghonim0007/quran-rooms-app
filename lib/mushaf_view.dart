@@ -3013,6 +3013,39 @@ class _MushafTabState extends State<MushafTab> {
     return {'${m.surah}:${m.from}', '${m.surah}:${m.to}'};
   }
 
+  /// The saved ayahs of one surah, as ayah number to colour, so the column can
+  /// paint them. Read fresh on every build: the bar and the column both answer
+  /// on the same tap.
+  Map<int, int> _marksOf(int s) {
+    final out = <int, int>{};
+    for (final m in AyahMarks.i.all) {
+      if (m.surah != s) continue;
+      out[m.ayah] = kAyahColours[m.colour % kAyahColours.length];
+    }
+    return out;
+  }
+
+  /// A single tap on an ayah, no hold: the colours come up at once, one tap on
+  /// one of them puts it on the ayah and the column paints it in the same
+  /// frame. The chrome comes back with it, so the header is reachable by the
+  /// same tap that used to only toggle it.
+  Future<void> _openMarks(int ayah) async {
+    _hide?.cancel();
+    _showChrome();
+    await showModalBottomSheet<void>(
+      context: context,
+      backgroundColor: context.p.surface,
+      // No dimming behind it: the colour he picks has to be seen landing on
+      // the ayah in the same breath, not through a grey film.
+      barrierColor: Colors.transparent,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(22)),
+      ),
+      builder: (_) => _MarksBar(surah: _surah, ayah: ayah),
+    );
+    if (mounted) _showChrome();
+  }
+
   /// A long press on an ayah opens its sheet. If he tapped «من آية ... إلى
   /// آية ...» the sheet closes and the next long press on the page is the end
   /// of the range, so he picks both ends on the mushaf itself.
@@ -3463,8 +3496,10 @@ class _MushafTabState extends State<MushafTab> {
                           mark: _night ? const Color(0xFFC9A96A) : p.accent,
                           rule: _night ? const Color(0xFF3A3327) : p.tint(.35),
                           sounding: sounding,
+                          marks: _marksOf(_surah),
                           jumpToAyah: _jumpAyah,
                           jumpNonce: _jumpNonce,
+                          onAyahTap: _openMarks,
                           onAyahLongPress: _openAyah,
                           onTopAyah: _onTopAyah,
                         ),
@@ -3704,6 +3739,24 @@ class _AyahSheetState extends State<_AyahSheet> {
   String scope = 'ayah';
 
   int get _s => widget.surah;
+
+  // The colour row answers on the tap: a mark saved from this sheet, or from
+  // the marks bar under it, moves the tick here without closing the sheet.
+  void _onMarks() {
+    if (mounted) setState(() {});
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    AyahMarks.i.tick.addListener(_onMarks);
+  }
+
+  @override
+  void dispose() {
+    AyahMarks.i.tick.removeListener(_onMarks);
+    super.dispose();
+  }
 
   void _play() {
     switch (scope) {
@@ -4562,6 +4615,125 @@ class _SurahSheetState extends State<_SurahSheet> {
               ),
             ),
           ],
+        ),
+      ),
+    );
+  }
+}
+
+/// The marks bar: one tap on an ayah brings it up, no hold anywhere. A tap on
+/// a colour puts it on the ayah there and then, and the bar listens to the
+/// store so the tick and «إزالة» move on that same tap instead of waiting for
+/// the sheet to be closed and opened again. It stays short so the ayah he is
+/// marking is still in sight above it.
+class _MarksBar extends StatelessWidget {
+  const _MarksBar({required this.surah, required this.ayah});
+
+  final int surah, ayah;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.p;
+    return SafeArea(
+      child: Directionality(
+        textDirection: TextDirection.rtl,
+        child: AnimatedBuilder(
+          animation: AyahMarks.i.tick,
+          builder: (_, __) {
+            final mark = AyahMarks.i.of(surah, ayah);
+            return Padding(
+              padding: const EdgeInsets.fromLTRB(16, 6, 16, 14),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Center(
+                    child: Container(
+                      width: 40,
+                      height: 4,
+                      margin: const EdgeInsets.only(bottom: 8),
+                      decoration: BoxDecoration(
+                        color: c.line(.18),
+                        borderRadius: BorderRadius.circular(2),
+                      ),
+                    ),
+                  ),
+                  Row(
+                    children: [
+                      Flexible(
+                        child: Text(
+                          t('علامة الحفظ'),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                            fontSize: 12.5,
+                            fontWeight: FontWeight.w700,
+                            color: c.dim,
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      Flexible(
+                        child: Text(
+                          '${kSurahsVowelled[surah - 1]} · ${arDigits(ayah)}',
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(fontSize: 12.5, color: c.text),
+                        ),
+                      ),
+                      const Spacer(),
+                      if (mark != null)
+                        TextButton(
+                          onPressed: () {
+                            HapticFeedback.selectionClick();
+                            AyahMarks.i.remove(surah, ayah);
+                          },
+                          child: Text(
+                            t('إزالة'),
+                            style: TextStyle(fontSize: 11.5, color: c.dim),
+                          ),
+                        ),
+                    ],
+                  ),
+                  const SizedBox(height: 2),
+                  Wrap(
+                    alignment: WrapAlignment.spaceBetween,
+                    spacing: 2,
+                    runSpacing: 6,
+                    children: [
+                      for (var i = 0; i < kAyahColours.length; i++)
+                        InkWell(
+                          onTap: () {
+                            HapticFeedback.selectionClick();
+                            AyahMarks.i.save(surah, ayah, i);
+                          },
+                          customBorder: const CircleBorder(),
+                          child: Container(
+                            width: 27,
+                            height: 27,
+                            decoration: BoxDecoration(
+                              color: Color(kAyahColours[i]),
+                              shape: BoxShape.circle,
+                              border: Border.all(
+                                color: mark?.colour == i ? c.text : c.line(.14),
+                                width: mark?.colour == i ? 2.5 : 1,
+                              ),
+                            ),
+                            child: mark?.colour == i
+                                ? const Icon(
+                                    Icons.check_rounded,
+                                    size: 17,
+                                    color: Color(0xFF161616),
+                                  )
+                                : null,
+                          ),
+                        ),
+                    ],
+                  ),
+                ],
+              ),
+            );
+          },
         ),
       ),
     );

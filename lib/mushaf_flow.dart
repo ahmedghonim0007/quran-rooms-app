@@ -1,5 +1,6 @@
 import 'dart:math' as math;
 
+import 'package:flutter/foundation.dart' show mapEquals;
 import 'package:flutter/material.dart';
 
 import 'data.dart';
@@ -25,8 +26,10 @@ class SurahFlow extends StatefulWidget {
     required this.mark,
     required this.rule,
     required this.onAyahLongPress,
+    required this.onAyahTap,
     required this.onTopAyah,
     this.sounding,
+    this.marks = const <int, int>{},
     this.jumpToAyah = 1,
     this.jumpNonce = 0,
   });
@@ -49,6 +52,14 @@ class SurahFlow extends StatefulWidget {
 
   /// A long press on an ayah, the way the printed page reports one.
   final void Function(String ref) onAyahLongPress;
+
+  /// A single tap on an ayah. No hold and no waiting: this is how a colour is
+  /// put on an ayah, so it has to answer on the press.
+  final void Function(int ayah) onAyahTap;
+
+  /// The ayahs he saved, as ayah number to colour, for this surah only. The
+  /// column paints them behind the ink so a saved ayah looks saved.
+  final Map<int, int> marks;
 
   /// The ayah at the top of the screen, so the header and the saved position
   /// follow what he is reading.
@@ -135,6 +146,10 @@ class _SurahFlowState extends State<SurahFlow> {
             physics: const ClampingScrollPhysics(),
             child: GestureDetector(
               behavior: HitTestBehavior.opaque,
+              onTapUp: (d) {
+                final ayah = made.ayahAtPoint(d.localPosition);
+                if (ayah != null) widget.onAyahTap(ayah);
+              },
               onLongPressStart: (d) {
                 final ayah = made.ayahAtPoint(d.localPosition);
                 if (ayah != null) {
@@ -150,6 +165,7 @@ class _SurahFlowState extends State<SurahFlow> {
                     rule: widget.rule,
                     sounding: widget.sounding,
                     surah: widget.surah,
+                    marks: widget.marks,
                   ),
                 ),
               ),
@@ -312,8 +328,11 @@ class _Composed {
     return null;
   }
 
-  /// Where an ayah sits in the column, so the index can land on it.
+  /// Where an ayah sits in the column, so the index can land on it. The first
+  /// ayah lands on the very top: the surah's band and its basmala are part of
+  /// the surah, and opening it must not scroll them off the screen.
   double topOf(int ayah) {
+    if (ayah <= 1) return 0;
     final s = spans.firstWhere((e) => e.ayah == ayah, orElse: () => spans.first);
     final dy = body.getOffsetForCaret(TextPosition(offset: s.start), Rect.zero).dy;
     return math.max(0, textTop + dy - 8);
@@ -335,7 +354,12 @@ class _Composed {
     }
     if (span == null) return const <Rect>[];
     final boxes = body.getBoxesForSelection(TextSelection(baseOffset: span.start, extentOffset: span.end));
-    return [for (final b in boxes) b.toRect().shift(Offset(0, textTop))];
+    // The body is painted at the column's margin, so its own boxes have to be
+    // moved there too: without the margin the wash sat 20 px left of the ink.
+    return [
+      for (final b in boxes)
+        b.toRect().shift(Offset(SurahFlow.margin, textTop)),
+    ];
   }
 }
 
@@ -346,6 +370,7 @@ class _FlowPainter extends CustomPainter {
     required this.rule,
     required this.sounding,
     required this.surah,
+    this.marks = const <int, int>{},
   });
 
   final _Composed made;
@@ -353,10 +378,55 @@ class _FlowPainter extends CustomPainter {
   final Color rule;
   final String? sounding;
   final int surah;
+  final Map<int, int> marks;
+
+  /// A saved ayah keeps his colour on the column: a wash behind its words and
+  /// a crisp line under each line it fills, so the colour reads on the page
+  /// itself and not only in the saved list. The wash is drawn first, under
+  /// every letter, so the ink stays the ink.
+  void _paintMarks(Canvas canvas) {
+    if (marks.isEmpty) return;
+    const size = SurahFlow.size;
+    final lineH = size * SurahFlow.leading;
+    final darkPaper = ink.computeLuminance() > 0.5;
+    for (final e in marks.entries) {
+      final boxes = made.boxesOf(surah, '$surah:${e.key}');
+      if (boxes.isEmpty) continue;
+      final col = Color(e.value);
+      // One band per printed line the ayah fills, never one band across the
+      // gap between lines.
+      final byLine = <int, Rect>{};
+      for (final b in boxes) {
+        final k = (b.center.dy / lineH).round();
+        final r = byLine[k];
+        byLine[k] = r == null ? b : r.expandToInclude(b);
+      }
+      for (final r in byLine.values) {
+        final band = Rect.fromLTRB(
+          r.left - size * 0.07,
+          r.top - size * 0.03,
+          r.right + size * 0.07,
+          r.bottom + size * 0.06,
+        );
+        canvas.drawRRect(
+          RRect.fromRectAndRadius(band, Radius.circular(size * 0.12)),
+          Paint()..color = col.withValues(alpha: darkPaper ? .26 : .32),
+        );
+        canvas.drawRRect(
+          RRect.fromRectAndRadius(
+            Rect.fromLTRB(band.left + 2, band.bottom - 2, band.right - 2, band.bottom),
+            const Radius.circular(1),
+          ),
+          Paint()..color = col.withValues(alpha: .9),
+        );
+      }
+    }
+  }
 
   @override
   void paint(Canvas canvas, Size size) {
     const m = SurahFlow.margin;
+    _paintMarks(canvas);
     // The ayah being recited, lit behind its ink so the eye can find it.
     for (final r in made.boxesOf(surah, sounding)) {
       canvas.drawRRect(
@@ -387,5 +457,9 @@ class _FlowPainter extends CustomPainter {
 
   @override
   bool shouldRepaint(_FlowPainter old) =>
-      old.made != made || old.sounding != sounding || old.ink != ink || old.rule != rule;
+      old.made != made ||
+      old.sounding != sounding ||
+      old.ink != ink ||
+      old.rule != rule ||
+      !mapEquals(old.marks, marks);
 }
