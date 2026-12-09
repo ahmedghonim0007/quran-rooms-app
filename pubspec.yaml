@@ -115,6 +115,8 @@ flutter:
     - assets/icons/mono/ibtihal.png
     - assets/icons/calm/adhan.png
     - assets/icons/calm/ibtihal.png
+    - assets/icons/sand/adhan.png
+    - assets/icons/sand/ibtihal.png
 
   # To add assets to your application, add an assets section, like this:
   # assets:

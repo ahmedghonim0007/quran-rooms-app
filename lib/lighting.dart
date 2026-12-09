@@ -125,6 +125,10 @@ void startSkyClock() {
 /// maghrib, and the calm navy at night. Text and accent keep their contrast, so
 /// every screen stays readable at every hour.
 Pal lightedPal(Pal base, SkyLight l) {
+  // Light grounds keep their own paper: lifting or warming them with the hour
+  // only washes them out, so the day/night move stays on the dark palettes.
+  if (!base.dark) return base;
+
   Color lift(Color c, double amount) {
     final hsl = HSLColor.fromColor(c);
     return hsl.withLightness((hsl.lightness + amount).clamp(0.0, 1.0)).toColor();

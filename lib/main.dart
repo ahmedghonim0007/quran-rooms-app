@@ -1698,7 +1698,13 @@ class _HomePageState extends State<HomePage> {
                   builder: (_, l, __) {
                     final day = l.day.clamp(0.0, 1.0);
                     final warm = l.warm.clamp(0.0, 1.0);
-                    final glow = Color.lerp(Colors.white, const Color(0xFFFFB27A), warm)!;
+                    // On a dark tile the hour arrives as light; on a light
+                    // tile it has to arrive as colour, because white on white
+                    // shows nothing.
+                    final glow = p.dark
+                        ? Color.lerp(Colors.white, const Color(0xFFFFB27A), warm)!
+                        : Color.lerp(Color.lerp(p.accent, Colors.black, .12)!, const Color(0xFFC4642B), warm)!;
+                    final strength = p.dark ? 1.0 : .55;
                     final lit = (day * .85 + warm * .5).clamp(0.0, 1.0);
                     return Container(
                       width: art,
@@ -1712,25 +1718,25 @@ class _HomePageState extends State<HomePage> {
                           radius: 1.1,
                           colors: [
                             Color.alphaBlend(
-                              glow.withValues(alpha: .10 + .42 * day + .22 * warm),
+                              glow.withValues(alpha: (.10 + .42 * day + .22 * warm) * strength),
                               Color.alphaBlend(p.tint(.55), p.raised),
                             ),
                             Color.alphaBlend(p.tint(.2), p.bg),
                           ],
                         ),
                         border: Border.all(
-                          color: Color.alphaBlend(glow.withValues(alpha: .30 * lit), p.tint(.45)),
+                          color: Color.alphaBlend(glow.withValues(alpha: .30 * lit * strength), p.tint(.45)),
                           width: 1.5,
                         ),
                         boxShadow: [
-                          if (lit > .12) BoxShadow(color: glow.withValues(alpha: .20 * lit), blurRadius: 20, spreadRadius: 2),
+                          if (lit > .12 && p.dark) BoxShadow(color: glow.withValues(alpha: .20 * lit), blurRadius: 20, spreadRadius: 2),
                         ],
                       ),
                       // The glyph itself follows the hour: a sun with rays at
                       // noon, a low warm sun at sunrise and maghrib, a silver
                       // crescent at night, a soft disc at fajr.
                       child: prayerTileStyle == PrayerStyle.night
-                          ? CustomPaint(size: Size.square(art * .58), painter: TileOrbPainter(l))
+                          ? CustomPaint(size: Size.square(art * .58), painter: TileOrbPainter(l, p))
                           : Icon(
                               prayerTileStyle == PrayerStyle.ornament ? Icons.auto_awesome_rounded : Icons.mosque_rounded,
                               size: art * .5,
@@ -3742,9 +3748,10 @@ class AppNavBar extends StatelessWidget {
 /// whole and soft, by dhuhr it is a full sun with rays, and at maghrib it is a
 /// low copper disc before it thins back into the moon after isha.
 class TileOrbPainter extends CustomPainter {
-  const TileOrbPainter(this.light);
+  const TileOrbPainter(this.light, this.pal);
 
   final SkyLight light;
+  final Pal pal;
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -3762,9 +3769,18 @@ class TileOrbPainter extends CustomPainter {
     // High at noon, dropping toward the tile's horizon at the warm ends.
     final c = Offset(box.dx, box.dy - r * (.16 - .34 * (1 - day) - .30 * warm));
 
-    var disc = Color.lerp(const Color(0xFFD6E2F6), const Color(0xFFFFFDF3), day)!;
-    disc = Color.lerp(disc, const Color(0xFFFFB179), warm)!;
-    final glow = Color.lerp(const Color(0xFFEAF0FF), const Color(0xFFFFB179), warm)!;
+    final dark = pal.dark;
+    // Dark tile: a silver moon that turns into a white sun. Light tile: the
+    // same move in ink, so the disc reads against its own pale face.
+    var disc = Color.lerp(
+      dark ? const Color(0xFFD6E2F6) : Color.lerp(pal.accent, Colors.black, .30)!,
+      dark ? const Color(0xFFFFFDF3) : Color.lerp(pal.accent, Colors.white, .30)!,
+      day,
+    )!;
+    disc = Color.lerp(disc, dark ? const Color(0xFFFFB179) : const Color(0xFFB85E2C), warm)!;
+    final glow = dark
+        ? Color.lerp(const Color(0xFFEAF0FF), const Color(0xFFFFB179), warm)!
+        : Color.lerp(pal.accent, const Color(0xFFC4642B), warm)!;
 
     // Light falling on the tile face: soft halo, strongest when the sun is low.
     final halo = (0.14 + .30 * day + .30 * warm).clamp(0.0, 1.0);
@@ -3773,13 +3789,13 @@ class TileOrbPainter extends CustomPainter {
       c,
       r * 2.4,
       Paint()
-        ..shader = RadialGradient(colors: [glow.withValues(alpha: .36 * halo), glow.withValues(alpha: 0)])
+        ..shader = RadialGradient(colors: [glow.withValues(alpha: (dark ? .36 : .18) * halo), glow.withValues(alpha: 0)])
             .createShader(haloRect),
     );
 
     if (rays > .01) {
       final rp = Paint()
-        ..color = glow.withValues(alpha: .60 * rays)
+        ..color = glow.withValues(alpha: (dark ? .60 : .45) * rays)
         ..strokeWidth = r * .12
         ..strokeCap = StrokeCap.round;
       for (var i = 0; i < 8; i++) {
@@ -3809,5 +3825,5 @@ class TileOrbPainter extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(TileOrbPainter old) => old.light.day != light.day || old.light.warm != light.warm;
+  bool shouldRepaint(TileOrbPainter old) => old.light.day != light.day || old.light.warm != light.warm || old.pal.key != pal.key;
 }
