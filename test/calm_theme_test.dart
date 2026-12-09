@@ -167,6 +167,15 @@ void main() {
     await _shot(tester, key, '/downloads/c_home_noon.png');
   });
 
+  testWidgets('home at maghrib', (tester) async {
+    await _boot(tester);
+    final light = _lightAt(16, 52);
+    final key = GlobalKey();
+    await tester.pumpWidget(_wrap(key, _shell(light), light: light));
+    await _frames(tester);
+    await _shot(tester, key, '/downloads/c_home_maghrib.png');
+  });
+
   testWidgets('reciters list', (tester) async {
     await _boot(tester);
     final light = _lightAt(12, 30);

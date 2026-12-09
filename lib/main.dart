@@ -1690,21 +1690,51 @@ class _HomePageState extends State<HomePage> {
             child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
               _tile(
                 p,
-                Container(
-                  width: art,
-                  height: art,
-                  decoration: BoxDecoration(
-                    shape: BoxShape.circle,
-                    gradient: RadialGradient(colors: [Color.alphaBlend(p.tint(.55), p.raised), Color.alphaBlend(p.tint(.2), p.bg)]),
-                    border: Border.all(color: p.tint(.45), width: 1.5),
-                  ),
-                  child: Icon(
-                    prayerTileStyle == PrayerStyle.night
-                        ? Icons.nightlight_round
-                        : (prayerTileStyle == PrayerStyle.ornament ? Icons.auto_awesome_rounded : Icons.mosque_rounded),
-                    size: art * .5,
-                    color: p.icon,
-                  ),
+                // The prayer tile wears the hour: the light falls on it from
+                // wherever the sun is, warm at maghrib, bright at noon, and a
+                // cool moon-glow at night.
+                ValueListenableBuilder<SkyLight>(
+                  valueListenable: skyLight,
+                  builder: (_, l, __) {
+                    final day = l.day.clamp(0.0, 1.0);
+                    final warm = l.warm.clamp(0.0, 1.0);
+                    final glow = Color.lerp(Colors.white, const Color(0xFFFFB27A), warm)!;
+                    final lit = (day * .85 + warm * .5).clamp(0.0, 1.0);
+                    return Container(
+                      width: art,
+                      height: art,
+                      decoration: BoxDecoration(
+                        shape: BoxShape.circle,
+                        gradient: RadialGradient(
+                          // The highlight tracks the sun: high at noon, off to
+                          // the side as it rises and sets.
+                          center: Alignment(-.25 + .5 * day, -.85 + .7 * day),
+                          radius: 1.1,
+                          colors: [
+                            Color.alphaBlend(
+                              glow.withValues(alpha: .10 + .42 * day + .22 * warm),
+                              Color.alphaBlend(p.tint(.55), p.raised),
+                            ),
+                            Color.alphaBlend(p.tint(.2), p.bg),
+                          ],
+                        ),
+                        border: Border.all(
+                          color: Color.alphaBlend(glow.withValues(alpha: .30 * lit), p.tint(.45)),
+                          width: 1.5,
+                        ),
+                        boxShadow: [
+                          if (lit > .12) BoxShadow(color: glow.withValues(alpha: .20 * lit), blurRadius: 20, spreadRadius: 2),
+                        ],
+                      ),
+                      child: Icon(
+                        prayerTileStyle == PrayerStyle.night
+                            ? Icons.nightlight_round
+                            : (prayerTileStyle == PrayerStyle.ornament ? Icons.auto_awesome_rounded : Icons.mosque_rounded),
+                        size: art * .5,
+                        color: Color.lerp(p.icon, const Color(0xFFFFF6E4), .55 * lit)!,
+                      ),
+                    );
+                  },
                 ),
                 t('مواقيت الصلاة'),
                 () => Navigator.push(context, MaterialPageRoute(builder: (_) => const PrayerTimesPage())),
