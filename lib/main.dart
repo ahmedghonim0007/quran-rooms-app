@@ -2559,7 +2559,17 @@ class _TrackListPageState extends State<TrackListPage> {
                       return Padding(
                         padding: const EdgeInsets.only(bottom: 8),
                         child: InkWell(
-                          onTap: () => audio.playQueue(tracksForList(dlId, widget.tracks, only: list), i),
+                          onTap: () {
+                            // An adhan is auditioned on the same player as the
+                            // prayer: the alarm stream, at the level measured
+                            // for this recording. What he hears here is what he
+                            // will hear when the time comes.
+                            if (widget.unit == t('أذان')) {
+                              AdhanAlarms.preview(url: tr.url, name: tr.title, day: !p.dark);
+                              return;
+                            }
+                            audio.playQueue(tracksForList(dlId, widget.tracks, only: list), i);
+                          },
                           borderRadius: BorderRadius.circular(16),
                           child: Container(
                             padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),

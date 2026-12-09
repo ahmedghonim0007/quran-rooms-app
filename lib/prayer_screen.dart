@@ -66,7 +66,7 @@ class PrayerTimesPage extends StatefulWidget {
   State<PrayerTimesPage> createState() => _PrayerTimesPageState();
 }
 
-class _PrayerTimesPageState extends State<PrayerTimesPage> with SingleTickerProviderStateMixin {
+class _PrayerTimesPageState extends State<PrayerTimesPage> with TickerProviderStateMixin {
   late final AnimationController _anim =
       AnimationController(vsync: this, duration: const Duration(seconds: 18))..repeat();
 
