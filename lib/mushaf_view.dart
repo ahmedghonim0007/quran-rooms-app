@@ -236,6 +236,25 @@ class MushafLines {
     return (s == null || s.isEmpty) ? MushafLayout.slots : s.last;
   }
 
+  /// The page the surah's last ayah sits on. A surah often ends on the very
+  /// page the next one opens on - the print sets the last ayahs of one and the
+  /// first of the next on the same sheet - so the next surah's first page is
+  /// checked for one of this surah's ayahs before it is ruled out.
+  static int lastPageOf(int surah) {
+    if (surah >= 114) return kPageCount;
+    final next = kSurahPage[surah];
+    final lines = _data?[next];
+    if (lines != null) {
+      final tag = '$surah:';
+      for (final line in lines) {
+        for (final w in line) {
+          if (w.first.startsWith(tag)) return next;
+        }
+      }
+    }
+    return next - 1;
+  }
+
   /// The page's printed lines, each a list of [ayahRef, word].
   static List<List<List<String>>> lines(int page) =>
       _data?[page] ?? const <List<List<String>>>[];
@@ -2444,7 +2463,7 @@ class _PageIndexState extends State<_PageIndex> {
   static int _qSurah(int i) => kQuarterStart[i * 3];
   static int _qAyah(int i) => kQuarterStart[i * 3 + 1];
 
-  static int _surahLast(int s) => s < 114 ? kSurahPage[s] - 1 : kPageCount;
+  static int _surahLast(int s) => MushafLines.lastPageOf(s);
 
   /// The juz a surah sits in, as a range when it runs over more than one.
   String _juzOf(int s) {
