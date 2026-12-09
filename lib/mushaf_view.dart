@@ -1557,6 +1557,10 @@ const Color kNightInkSoft = Color(0xFFB6A988);
 const Color kNightOrn = Color(0xFFC9A45F);
 const Color kNightAccent = Color(0xFF8FB6A0);
 
+/// Whether the reading screen is wearing its night look, so the bar under it
+/// can follow the page instead of staying lit while he reads.
+final ValueNotifier<bool> mushafNight = ValueNotifier<bool>(false);
+
 Pal nightPaperPal(Pal p) => Pal(
       key: p.key,
       name: p.name,
@@ -2703,6 +2707,7 @@ class _MushafTabState extends State<MushafTab> {
     final p = await SharedPreferences.getInstance();
     final saved = p.getInt('ms_page') ?? 1;
     _night = p.getBool('ms_night') ?? false;
+    mushafNight.value = _night;
     final folder = p.getString('ms_ayah_edition');
     var picked = kAyahReciters.first;
     for (final r in kAyahReciters) {
@@ -3167,6 +3172,7 @@ class _MushafTabState extends State<MushafTab> {
                 IconButton(
                   onPressed: () {
                     setState(() => _night = !_night);
+                    mushafNight.value = _night;
                     SharedPreferences.getInstance().then((sp) => sp.setBool('ms_night', _night));
                   },
                   icon: Icon(_night ? Icons.light_mode_rounded : Icons.dark_mode_rounded, color: p.icon),

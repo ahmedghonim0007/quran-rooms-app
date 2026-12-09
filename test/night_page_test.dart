@@ -55,7 +55,13 @@ void main() {
           backgroundColor: pal.bg,
           extendBody: true,
           body: Material(color: Colors.transparent, child: const SafeArea(bottom: false, child: MushafTab())),
-          bottomNavigationBar: AppNavBar(p: pal, tab: 1, onTap: (_) {}),
+          bottomNavigationBar: ValueListenableBuilder<bool>(
+            valueListenable: mushafNight,
+            builder: (_, n, __) => ColoredBox(
+              color: n ? kNightPaper : pal.bg,
+              child: AppNavBar(p: n ? nightPaperPal(pal) : pal, tab: 1, onTap: (_) {}),
+            ),
+          ),
         ),
         builder: (c, w) => Directionality(textDirection: TextDirection.rtl, child: w!),
       ),

@@ -1522,7 +1522,7 @@ class _ShellState extends State<Shell> {
       // over it, so only the reading tab extends its body under the bar.
       extendBody: tab == 1,
       bottomNavigationBar: AnimatedBuilder(
-        animation: Listenable.merge([reelsImmersive, mushafImmersive]),
+        animation: Listenable.merge([reelsImmersive, mushafImmersive, mushafNight]),
         builder: (_, __) {
           if (reelsImmersive.value) return const SizedBox.shrink();
           // Reading mode: the bar slides off the page so no ayah sits under it.
@@ -1536,11 +1536,12 @@ class _ShellState extends State<Shell> {
               // Over the mushaf the bar is solid, so no ayah line ever reads
               // through the icons; every other tab keeps it clear.
               child: ColoredBox(
-                color: tab == 1 ? p.bg : Colors.transparent,
+                // Over a night page the bar follows the page down to black.
+                color: tab == 1 ? (mushafNight.value ? kNightPaper : p.bg) : Colors.transparent,
                 child: Column(mainAxisSize: MainAxisSize.min, children: [
         const MiniPlayer(),
         AppNavBar(
-          p: p,
+          p: tab == 1 && mushafNight.value ? nightPaperPal(p) : p,
           tab: tab,
           onTap: _select,
         ),
