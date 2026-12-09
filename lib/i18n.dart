@@ -341,6 +341,9 @@ const Map<String, String> kEn = <String, String>{
   'حذف ({n})': 'Delete ({n})',
   'خروج من المصحف': 'Leave the mushaf',
   'رجوع': 'Back',
+  'القارئ في كل القصص': 'Reciter for all stories',
+  'الآية تُتلى بصوته في أي قصة، والحكاية تظل كما هي':
+      'The ayah is recited in his voice in every story, and the story stays as it is',
   'سورة {name}': 'Surah {name}',
   'فهرس الأجزاء': 'Juz index',
   'فهرس السور': 'Surah index',
