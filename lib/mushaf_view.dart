@@ -3418,9 +3418,10 @@ class _MushafTabState extends State<MushafTab> {
                             ? _verticalReader(sounding)
                             : PageView.builder(
                         controller: pc,
-                        physics: const _SnapPhysics(
-                          parent: ClampingScrollPhysics(),
-                        ),
+                        // The end of a page is a hard stop: no swipe carries him
+                        // into the next page and nothing advances on its own.
+                        // He turns the page himself, from the index.
+                        physics: const NeverScrollableScrollPhysics(),
                         // Build and lay out the neighbouring page while the
                         // reader is still on this one, so a turn is a paint
                         // rather than a measure of a page that has never been
