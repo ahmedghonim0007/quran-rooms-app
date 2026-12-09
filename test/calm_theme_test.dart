@@ -243,7 +243,7 @@ void main() {
   ]) {
     testWidgets('prayer screen ${t[0]}', (tester) async {
       prayerTileStyle = PrayerStyle.night;
-      prayerClock = () => DateTime(2026, 12, 9, t[1] as int, t[2] as int);
+      prayerClockHook = () => DateTime(2026, 12, 9, t[1] as int, t[2] as int);
       await _boot(tester);
       final key = GlobalKey();
       await tester.pumpWidget(_wrap(key, Scaffold(body: const PrayerTimesPage())));

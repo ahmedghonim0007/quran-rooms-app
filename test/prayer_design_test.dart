@@ -7,6 +7,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:quran_rooms/i18n.dart' as i18n;
 import 'package:quran_rooms/main.dart' as app;
+import 'package:quran_rooms/prayer.dart';
 import 'package:quran_rooms/prayer_screen.dart';
 import 'package:quran_rooms/prayer_styles.dart';
 import 'package:quran_rooms/theme.dart';
@@ -92,7 +93,7 @@ void main() {
 
     testWidgets('$tag prayer screen at night', (tester) async {
       prayerTileStyle = style;
-      prayerClock = () => DateTime(2026, 12, 9, 3, 20);
+      prayerClockHook = () => DateTime(2026, 12, 9, 3, 20);
       await _boot(tester);
       final key = GlobalKey();
       await tester.pumpWidget(_wrap(key, PrayerTimesPage(style: style), style));
@@ -102,7 +103,7 @@ void main() {
 
     testWidgets('$tag prayer screen in daylight', (tester) async {
       prayerTileStyle = style;
-      prayerClock = () => DateTime(2026, 12, 9, 13, 5);
+      prayerClockHook = () => DateTime(2026, 12, 9, 13, 5);
       await _boot(tester);
       final key = GlobalKey();
       await tester.pumpWidget(_wrap(key, PrayerTimesPage(style: style), style));
