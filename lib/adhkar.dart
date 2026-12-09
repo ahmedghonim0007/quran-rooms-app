@@ -6,7 +6,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import 'data.dart';
 import 'i18n.dart';
-import 'main.dart' show audio;
+import 'main.dart' show audio, Backdrop;
 import 'prayer.dart';
 import 'theme.dart';
 
@@ -198,10 +198,10 @@ class _AdhkarPageState extends State<AdhkarPage> {
   Widget build(BuildContext context) {
     final p = context.p;
     final d = _data;
-    return Scaffold(
-      backgroundColor: p.bg,
+    return Backdrop(child: Scaffold(
+      backgroundColor: Colors.transparent,
       appBar: AppBar(
-        backgroundColor: p.bg,
+        backgroundColor: Colors.transparent,
         foregroundColor: p.text,
         elevation: 0,
         title: Text(t('قائمة الأذكار'), style: TextStyle(color: p.text, fontWeight: FontWeight.w600)),
@@ -239,7 +239,7 @@ class _AdhkarPageState extends State<AdhkarPage> {
                 ),
               ],
             ),
-    );
+    ));
   }
 
   Widget _card(Pal p, {required String title, required String sub, required double? ratio, required VoidCallback onTap}) {
@@ -356,10 +356,10 @@ class _AdhkarListPageState extends State<AdhkarListPage> {
     final p = context.p;
     final l = _list;
     final pr = _prog;
-    return Scaffold(
-      backgroundColor: p.bg,
+    return Backdrop(child: Scaffold(
+      backgroundColor: Colors.transparent,
       appBar: AppBar(
-        backgroundColor: p.bg,
+        backgroundColor: Colors.transparent,
         foregroundColor: p.text,
         elevation: 0,
         title: Text(l == null ? '' : t(l.title), style: TextStyle(color: p.text, fontWeight: FontWeight.w600)),
@@ -418,7 +418,7 @@ class _AdhkarListPageState extends State<AdhkarListPage> {
                 ),
               ],
             ),
-    );
+    ));
   }
 
   Widget _row(Pal p, AdhkarEntry e, int n, bool done) {
@@ -508,10 +508,10 @@ class _AdhkarHisnPageState extends State<AdhkarHisnPage> {
   Widget build(BuildContext context) {
     final p = context.p;
     final sections = widget.sections;
-    return Scaffold(
-      backgroundColor: p.bg,
+    return Backdrop(child: Scaffold(
+      backgroundColor: Colors.transparent,
       appBar: AppBar(
-        backgroundColor: p.bg,
+        backgroundColor: Colors.transparent,
         foregroundColor: p.text,
         elevation: 0,
         title: Text(t('حصن المسلم'), style: TextStyle(color: p.text, fontWeight: FontWeight.w600)),
@@ -583,6 +583,6 @@ class _AdhkarHisnPageState extends State<AdhkarHisnPage> {
           );
         },
       ),
-    );
+    ));
   }
 }

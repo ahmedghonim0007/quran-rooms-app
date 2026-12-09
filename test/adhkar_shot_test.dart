@@ -98,6 +98,34 @@ void main() {
     await _shot(tester, key, '/downloads/adhkar_morning.png');
   }, timeout: const Timeout(Duration(seconds: 90)));
 
+  testWidgets('adhkar hub light', (tester) async {
+    await seed();
+    i18n.gLang = 'ar';
+    tester.view.physicalSize = const Size(393 * 3, 852 * 3);
+    tester.view.devicePixelRatio = 3;
+    final key = GlobalKey();
+    await tester.pumpWidget(_wrap(key, kPalettes.firstWhere((p) => p.key == 'ivory'), const AdhkarPage()));
+    await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 400)));
+    for (var i = 0; i < 12; i++) {
+      await tester.pump(const Duration(milliseconds: 90));
+    }
+    await _shot(tester, key, '/downloads/adhkar_hub_light.png');
+  }, timeout: const Timeout(Duration(seconds: 90)));
+
+  testWidgets('adhkar morning light', (tester) async {
+    await seed();
+    i18n.gLang = 'ar';
+    tester.view.physicalSize = const Size(393 * 3, 852 * 3);
+    tester.view.devicePixelRatio = 3;
+    final key = GlobalKey();
+    await tester.pumpWidget(_wrap(key, kPalettes.firstWhere((p) => p.key == 'ivory'), const AdhkarListPage(listId: 'morning')));
+    await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 400)));
+    for (var i = 0; i < 12; i++) {
+      await tester.pump(const Duration(milliseconds: 90));
+    }
+    await _shot(tester, key, '/downloads/adhkar_morning_light.png');
+  }, timeout: const Timeout(Duration(seconds: 90)));
+
   testWidgets('adhkar hisn', (tester) async {
     await seed();
     i18n.gLang = 'ar';
