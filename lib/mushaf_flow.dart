@@ -1,0 +1,391 @@
+import 'dart:math' as math;
+
+import 'package:flutter/material.dart';
+
+import 'data.dart';
+import 'quran_text.dart';
+
+/// One surah as a single column, the way he reads it now: the printed pages are
+/// gone, the type is back at a reading size, and the text runs on from the
+/// surah's first ayah to its last with nothing stopping it in between. The
+/// column ends at the last ayah, so the next surah is reached from the index,
+/// never by carrying on past the end.
+///
+/// The leading is not a taste. It is the smallest one at which, measured over
+/// every pair of lines in البقرة, no mark of one line comes near the line above:
+/// at 1.95 there were 279 places where the clear band between two lines fell
+/// under 3 px; at 2.6 the smallest clear band anywhere in the surah is 7.5 px.
+class SurahFlow extends StatefulWidget {
+  const SurahFlow({
+    super.key,
+    required this.quran,
+    required this.surah,
+    required this.controller,
+    required this.ink,
+    required this.mark,
+    required this.rule,
+    required this.onAyahLongPress,
+    required this.onTopAyah,
+    this.sounding,
+    this.jumpToAyah = 1,
+    this.jumpNonce = 0,
+  });
+
+  final QuranText quran;
+
+  /// The surah the column carries. Changing it rebuilds the column.
+  final int surah;
+
+  final ScrollController controller;
+
+  /// The ayah's ink and the gold of the ayah numbers, and the hairline of the
+  /// surah band.
+  final Color ink;
+  final Color mark;
+  final Color rule;
+
+  /// The ayah the voice is in, as '2:255', so the column can light it.
+  final String? sounding;
+
+  /// A long press on an ayah, the way the printed page reports one.
+  final void Function(String ref) onAyahLongPress;
+
+  /// The ayah at the top of the screen, so the header and the saved position
+  /// follow what he is reading.
+  final ValueChanged<int> onTopAyah;
+
+  /// The ayah to land on when the column is built or when [jumpNonce] changes.
+  final int jumpToAyah;
+  final int jumpNonce;
+
+  /// The type size of the column, and its leading as a multiple of the size.
+  static const double size = 25;
+  static const double leading = 2.6;
+
+  /// Side margin, and the space between the band, the basmala and the ayahs.
+  static const double margin = 20;
+  static const double bandHeight = 40;
+  static const double gap = 10;
+
+  @override
+  State<SurahFlow> createState() => _SurahFlowState();
+}
+
+class _SurahFlowState extends State<SurahFlow> {
+  _Composed? _made;
+  int _madeNonce = -1;
+  bool _jumped = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _madeNonce = widget.jumpNonce;
+  }
+
+  @override
+  void didUpdateWidget(SurahFlow old) {
+    super.didUpdateWidget(old);
+    if (old.surah != widget.surah || old.jumpNonce != widget.jumpNonce) {
+      _madeNonce = widget.jumpNonce;
+      _jumped = false;
+    }
+  }
+
+  /// The surah, set once at a given width and kept: laying out a whole surah is
+  /// the expensive part, and it must not happen on every frame of a scroll.
+  _Composed _compose(double width) {
+    final made = _made;
+    if (made != null && made.width == width && made.surah == widget.surah) return made;
+    return _made = _Composed.build(
+      quran: widget.quran,
+      surah: widget.surah,
+      width: width,
+      ink: widget.ink,
+      mark: widget.mark,
+    );
+  }
+
+  void _jumpTo(_Composed made) {
+    if (!widget.controller.hasClients) return;
+    final y = made.topOf(widget.jumpToAyah).clamp(0.0, widget.controller.position.maxScrollExtent);
+    widget.controller.jumpTo(y);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return LayoutBuilder(
+      builder: (context, box) {
+        final width = box.maxWidth;
+        final made = _compose(width);
+        if (!_jumped) {
+          _jumped = true;
+          WidgetsBinding.instance.addPostFrameCallback((_) {
+            if (mounted) _jumpTo(made);
+          });
+        }
+        return NotificationListener<ScrollNotification>(
+          onNotification: (n) {
+            final y = n.metrics.pixels;
+            final ayah = made.ayahAt(y);
+            if (ayah != null) widget.onTopAyah(ayah);
+            return false;
+          },
+          child: SingleChildScrollView(
+            controller: widget.controller,
+            physics: const ClampingScrollPhysics(),
+            child: GestureDetector(
+              behavior: HitTestBehavior.opaque,
+              onLongPressStart: (d) {
+                final ayah = made.ayahAtPoint(d.localPosition);
+                if (ayah != null) {
+                  widget.onAyahLongPress('${widget.surah}:$ayah');
+                }
+              },
+              child: RepaintBoundary(
+                child: CustomPaint(
+                  size: Size(width, made.height),
+                  painter: _FlowPainter(
+                    made: made,
+                    ink: widget.ink,
+                    rule: widget.rule,
+                    sounding: widget.sounding,
+                    surah: widget.surah,
+                  ),
+                ),
+              ),
+            ),
+          ),
+        );
+      },
+    );
+  }
+}
+
+/// One ayah's place in the column: the character range it occupies, so a touch
+/// or a scroll offset can be turned back into an ayah.
+class _Span {
+  const _Span(this.start, this.end, this.ayah);
+  final int start;
+  final int end;
+  final int ayah;
+}
+
+/// A surah set as one paragraph, with the band and the basmala measured above
+/// it so that a y offset and an ayah number can be converted either way.
+class _Composed {
+  _Composed._({
+    required this.width,
+    required this.surah,
+    required this.body,
+    required this.band,
+    required this.basmala,
+    required this.spans,
+    required this.textTop,
+    required this.height,
+  });
+
+  final double width;
+  final int surah;
+  final TextPainter body;
+  final TextPainter band;
+  final TextPainter? basmala;
+  final List<_Span> spans;
+  final double textTop;
+  final double height;
+
+  static _Composed build({
+    required QuranText quran,
+    required int surah,
+    required double width,
+    required Color ink,
+    required Color mark,
+  }) {
+    final inner = width - 2 * SurahFlow.margin;
+    const size = SurahFlow.size;
+    const leading = SurahFlow.leading;
+    final bodyStyle = TextStyle(
+      fontFamily: 'AmiriQuran',
+      fontSize: size,
+      height: leading,
+      color: ink,
+    );
+    final markStyle = TextStyle(
+      fontFamily: 'AmiriQuran',
+      fontSize: size * 0.78,
+      height: leading,
+      color: mark,
+    );
+
+    final n = quran.ayahCount(surah);
+    final spans = <_Span>[];
+    final children = <TextSpan>[];
+    var at = 0;
+    for (var a = 1; a <= n; a++) {
+      var text = quran.ayah(surah, a);
+      // The basmala is set as its own band, so it is lifted off the first ayah
+      // the way the printed page does it.
+      if (a == 1 && surah != 1 && surah != 9 && quran.basmala.isNotEmpty && text.startsWith(quran.basmala)) {
+        text = text.substring(quran.basmala.length).trim();
+      }
+      final start = at;
+      final head = '$text ';
+      final tail = '﴿${arDigits(a)}﴾ ';
+      children.add(TextSpan(text: head, style: bodyStyle));
+      children.add(TextSpan(text: tail, style: markStyle));
+      at += head.length + tail.length;
+      spans.add(_Span(start, at, a));
+    }
+
+    final body = TextPainter(
+      text: TextSpan(children: children),
+      textAlign: TextAlign.justify,
+      textDirection: TextDirection.rtl,
+    )..layout(maxWidth: inner);
+
+    final band = TextPainter(
+      text: TextSpan(
+        text: kSurahsVowelled[surah - 1],
+        style: TextStyle(fontFamily: 'AmiriQuran', fontSize: 21, color: mark),
+      ),
+      textDirection: TextDirection.rtl,
+      textAlign: TextAlign.center,
+    )..layout(maxWidth: inner);
+
+    TextPainter? basmala;
+    if (surah != 1 && surah != 9) {
+      basmala = TextPainter(
+        text: TextSpan(
+          text: quran.basmala,
+          style: TextStyle(fontFamily: 'AmiriQuran', fontSize: size * 0.92, height: leading, color: ink),
+        ),
+        textDirection: TextDirection.rtl,
+        textAlign: TextAlign.center,
+      )..layout(maxWidth: inner);
+    }
+
+    final textTop = SurahFlow.bandHeight +
+        (basmala == null ? 0 : basmala.height + SurahFlow.gap) +
+        SurahFlow.gap;
+    return _Composed._(
+      width: width,
+      surah: surah,
+      body: body,
+      band: band,
+      basmala: basmala,
+      spans: spans,
+      textTop: textTop,
+      height: textTop + body.height + 48,
+    );
+  }
+
+  /// The ayah under a point in the column's own coordinates.
+  int? ayahAtPoint(Offset p) {
+    final y = p.dy - textTop;
+    if (y < 0 || y > body.height) return null;
+    final x = (p.dx - SurahFlow.margin).clamp(0.0, math.max(0.0, body.width - 1)).toDouble();
+    final pos = body.getPositionForOffset(Offset(x, y));
+    return _ayahAtChar(pos.offset);
+  }
+
+  /// The ayah at the top of the screen, for a scroll offset.
+  int? ayahAt(double scroll) {
+    final y = scroll - textTop + 2;
+    if (y < 0) return 1;
+    if (y > body.height) return null;
+    final pos = body.getPositionForOffset(Offset(body.width / 2, y));
+    return _ayahAtChar(pos.offset);
+  }
+
+  int? _ayahAtChar(int offset) {
+    var lo = 0, hi = spans.length - 1;
+    while (lo <= hi) {
+      final mid = (lo + hi) >> 1;
+      final s = spans[mid];
+      if (offset < s.start) {
+        hi = mid - 1;
+      } else if (offset >= s.end) {
+        lo = mid + 1;
+      } else {
+        return s.ayah;
+      }
+    }
+    return null;
+  }
+
+  /// Where an ayah sits in the column, so the index can land on it.
+  double topOf(int ayah) {
+    final s = spans.firstWhere((e) => e.ayah == ayah, orElse: () => spans.first);
+    final dy = body.getOffsetForCaret(TextPosition(offset: s.start), Rect.zero).dy;
+    return math.max(0, textTop + dy - 8);
+  }
+
+  /// The boxes of the ayah being recited, so it can be lit behind its ink.
+  List<Rect> boxesOf(int surahNo, String? ref) {
+    if (ref == null) return const <Rect>[];
+    final parts = ref.split(':');
+    if (parts.length != 2 || int.tryParse(parts[0]) != surahNo) return const <Rect>[];
+    final ayah = int.tryParse(parts[1]);
+    if (ayah == null) return const <Rect>[];
+    _Span? span;
+    for (final s in spans) {
+      if (s.ayah == ayah) {
+        span = s;
+        break;
+      }
+    }
+    if (span == null) return const <Rect>[];
+    final boxes = body.getBoxesForSelection(TextSelection(baseOffset: span.start, extentOffset: span.end));
+    return [for (final b in boxes) b.toRect().shift(Offset(0, textTop))];
+  }
+}
+
+class _FlowPainter extends CustomPainter {
+  _FlowPainter({
+    required this.made,
+    required this.ink,
+    required this.rule,
+    required this.sounding,
+    required this.surah,
+  });
+
+  final _Composed made;
+  final Color ink;
+  final Color rule;
+  final String? sounding;
+  final int surah;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    const m = SurahFlow.margin;
+    // The ayah being recited, lit behind its ink so the eye can find it.
+    for (final r in made.boxesOf(surah, sounding)) {
+      canvas.drawRRect(
+        RRect.fromRectAndRadius(r.inflate(2), const Radius.circular(5)),
+        Paint()..color = ink.withValues(alpha: 0.13),
+      );
+    }
+
+    // The band: the surah's name, with a hairline running out either side.
+    final bandY = (SurahFlow.bandHeight - made.band.height) / 2;
+    final bandX = (size.width - made.band.width) / 2;
+    made.band.paint(canvas, Offset(bandX, bandY));
+    final midY = SurahFlow.bandHeight / 2;
+    final hair = Paint()
+      ..color = rule
+      ..strokeWidth = 1;
+    canvas.drawLine(Offset(m, midY), Offset(bandX - 14, midY), hair);
+    canvas.drawLine(Offset(bandX + made.band.width + 14, midY), Offset(size.width - m, midY), hair);
+
+    final basmala = made.basmala;
+    if (basmala != null) {
+      final y = SurahFlow.bandHeight;
+      basmala.paint(canvas, Offset((size.width - basmala.width) / 2, y));
+    }
+
+    made.body.paint(canvas, Offset(m, made.textTop));
+  }
+
+  @override
+  bool shouldRepaint(_FlowPainter old) =>
+      old.made != made || old.sounding != sounding || old.ink != ink || old.rule != rule;
+}

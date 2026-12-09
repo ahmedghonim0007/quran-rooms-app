@@ -12,6 +12,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'ayah_audio.dart';
 import 'ayah_marks.dart';
 import 'ayah_reciters.dart';
+import 'mushaf_flow.dart';
 import 'data.dart';
 import 'i18n.dart';
 import 'main.dart' as app;
@@ -2810,6 +2811,13 @@ class _MushafTabState extends State<MushafTab> {
   /// sideways, so a page cannot change between the two modes.
   final ScrollController _vctl = ScrollController();
 
+  /// The surah the column is carrying, and the ayah the index last sent him to.
+  /// The page number stays as the saved position and the header's juz label, and
+  /// is read back from the ayah at the top of the screen as he scrolls.
+  int _surah = 1;
+  int _jumpAyah = 1;
+  int _jumpNonce = 0;
+
   /// The page at night, off until he turns it on; the choice is remembered.
   bool _night = false;
   double? _vExtent;
@@ -2898,14 +2906,17 @@ class _MushafTabState extends State<MushafTab> {
       if (r.folder == folder) picked = r;
     }
     if (!mounted) return;
+    final on = q.page(saved.clamp(1, kPageCount));
     setState(() {
       quran = q;
       page = saved.clamp(1, kPageCount);
       reciter = picked;
       pc = PageController(initialPage: page - 1);
-      // The mushaf is read page by page: one whole printed page fills the
-      // screen and the next one comes in on a swipe. It never scrolls from one
-      // page into the next, so a page can never be cut in half at the edge.
+      // The reading page opens on the surah he left off in, at the ayah the
+      // saved page opens with: the column carries one whole surah, so the page
+      // he stopped on is a place inside that surah.
+      _surah = on.isEmpty ? 1 : on.first.surah;
+      _jumpAyah = on.isEmpty ? 1 : on.first.number;
       vertical = false;
       loading = false;
     });
@@ -3069,23 +3080,50 @@ class _MushafTabState extends State<MushafTab> {
 
   void _goTo(int target) {
     final t = target.clamp(1, kPageCount);
-    if (vertical) {
-      final e = _vExtent;
-      if (e != null && _vctl.hasClients) {
-        _vctl.jumpTo(((t - 1) * e).clamp(0.0, _vctl.position.maxScrollExtent));
+    final q = quran;
+    setState(() {
+      if (q != null) {
+        final on = q.page(t);
+        if (on.isNotEmpty) {
+          _surah = on.first.surah;
+          _jumpAyah = on.first.number;
+        }
       }
-    } else {
-      pc?.jumpToPage(t - 1);
-    }
-    setState(() => page = t);
+      // A new surah is a new column, and the index lands him on the ayah the
+      // page opens with rather than at the top of the surah.
+      _jumpNonce++;
+      page = t;
+    });
     _savePage(t);
+  }
+
+  /// The ayah at the top of the column, so the header and the saved position
+  /// follow what he is reading.
+  void _onTopAyah(int ayah) {
+    final q = quran;
+    if (q == null) return;
+    final p = q.pageOf(_surah, ayah);
+    if (p == page) return;
+    page = p;
+    _savePage(p);
+    // The scroll runs during layout, so the header waits for the frame to end
+    // rather than rebuilding in the middle of it.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) setState(() {});
+    });
   }
 
   /// The index sent him to a quarter: land on its page and put a marker on the
   /// ayah it opens with, then let the marker fade out on its own.
   void _landOnQuarter(int target, int surah, int ayah) {
-
-    _goTo(target);
+    final t = target.clamp(1, kPageCount);
+    setState(() {
+      _surah = surah;
+      _jumpAyah = ayah;
+      _jumpNonce++;
+      page = t;
+    });
+    _savePage(t);
 
     _arrivalTimer?.cancel();
     setState(() {
@@ -3333,7 +3371,7 @@ class _MushafTabState extends State<MushafTab> {
                   child: Padding(
                     padding: const EdgeInsetsDirectional.only(start: 2, end: 10),
                     child: Text(
-                      kSurahsVowelled[q.surahOfPage(page) - 1],
+                      kSurahsVowelled[_surah - 1],
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       textAlign: TextAlign.start,
@@ -3414,43 +3452,22 @@ class _MushafTabState extends State<MushafTab> {
                           overscroll: false,
                           scrollbars: false,
                         ),
-                        child: vertical
-                            ? _verticalReader(sounding)
-                            : PageView.builder(
-                        controller: pc,
-                        // The end of a page is a hard stop: no swipe carries him
-                        // into the next page and nothing advances on its own.
-                        // He turns the page himself, from the index.
-                        physics: const NeverScrollableScrollPhysics(),
-                        // Build and lay out the neighbouring page while the
-                        // reader is still on this one, so a turn is a paint
-                        // rather than a measure of a page that has never been
-                        // built. Combined with the measure-once cache this is
-                        // what makes the turn feel light on a weak phone.
-                        allowImplicitScrolling: true,
-                        itemCount: kPageCount,
-                        onPageChanged: (i) {
-                          setState(() => page = i + 1);
-                          _savePage(i + 1);
-                        },
-                        // Each page is its own layer. Without this the whole
-                        // viewport is one layer, so every frame of a drag paints
-                        // every visible page's glyphs again. With it a page is
-                        // rasterised once and the drag only moves it.
-                        itemBuilder: (_, i) => RepaintBoundary(
-                          child: MushafSheet(
-                            page: i + 1,
-                            quran: q,
-                            night: _night,
-                            highlight: sounding,
-                            marks: _marksOn(i + 1),
-                            range: _rangeRefs(i + 1),
-                            rangeEnds: _rangeEnds(),
-                            playAt: _voice,
-                            onAyahLongPress: _openAyah,
-                          ),
+                        // One surah, running on: no printed pages, no page
+                        // breaks, type at a reading size, and the column stops
+                        // at the surah's last ayah.
+                        child: SurahFlow(
+                          quran: q,
+                          surah: _surah,
+                          controller: _vctl,
+                          ink: _night ? Colors.white : p.text,
+                          mark: _night ? const Color(0xFFC9A96A) : p.accent,
+                          rule: _night ? const Color(0xFF3A3327) : p.tint(.35),
+                          sounding: sounding,
+                          jumpToAyah: _jumpAyah,
+                          jumpNonce: _jumpNonce,
+                          onAyahLongPress: _openAyah,
+                          onTopAyah: _onTopAyah,
                         ),
-                      ),
                       );
                     },
                   ),
