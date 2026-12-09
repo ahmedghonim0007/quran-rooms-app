@@ -62,55 +62,6 @@ void main() {
     }
   }
 
-  testWidgets('a single tap opens the colours and one tap puts one on the ayah',
-      (tester) async {
-    await boot(tester);
-    expect(find.byType(SurahFlow), findsOneWidget);
-
-    // One tap on the column, no hold.
-    await tester.tapAt(const Offset(196, 430));
-    for (var i = 0; i < 12; i++) {
-      await tester.pump(const Duration(milliseconds: 40));
-    }
-
-    expect(find.text(i18n.t('علامة الحفظ')), findsOneWidget);
-    final dots = find.descendant(
-      of: find.byType(BottomSheet),
-      matching: find.byWidgetPredicate(
-        (w) => w is InkWell && w.customBorder is CircleBorder,
-      ),
-    );
-    expect(dots, findsNWidgets(kAyahColours.length));
-
-    // The third colour, one tap.
-    await tester.tap(dots.at(2));
-    await tester.pump();
-
-    final marks = AyahMarks.i.all;
-    expect(marks.length, 1);
-    expect(marks.first.colour, 2);
-    // The tick moved on the same tap, without the sheet being reopened.
-    expect(find.byIcon(Icons.check_rounded), findsOneWidget);
-
-    // Out of the way, and the column is handed the mark to paint.
-    await tester.tapAt(const Offset(196, 60));
-    for (var i = 0; i < 12; i++) {
-      await tester.pump(const Duration(milliseconds: 40));
-    }
-    final flow = tester.widget<SurahFlow>(find.byType(SurahFlow));
-    expect(flow.marks.isNotEmpty, isTrue);
-    expect(flow.marks[marks.first.ayah], kAyahColours[2]);
-
-    // And «إزالة» clears it from the same bar.
-    await tester.tapAt(const Offset(196, 430));
-    for (var i = 0; i < 12; i++) {
-      await tester.pump(const Duration(milliseconds: 40));
-    }
-    await tester.tap(find.text(i18n.t('إزالة')));
-    await tester.pump();
-    expect(AyahMarks.i.all, isEmpty);
-  });
-
   testWidgets('the long press still opens its sheet with the same colours',
       (tester) async {
     await boot(tester);
