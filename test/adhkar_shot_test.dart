@@ -131,16 +131,26 @@ void main() {
     i18n.gLang = 'ar';
     tester.view.physicalSize = const Size(393 * 3, 852 * 3);
     tester.view.devicePixelRatio = 3;
-    final data = await AdhkarData.load();
     final key = GlobalKey();
-    await tester.pumpWidget(_wrap(key, kPalettes.firstWhere((p) => p.key == 'navy'), AdhkarHisnPage(sections: data.hisn)));
-    for (var i = 0; i < 12; i++) {
-      await tester.pump(const Duration(milliseconds: 90));
-    }
-    await tester.tap(find.text('أذكار النوم').first);
+    await tester.pumpWidget(_wrap(key, kPalettes.firstWhere((p) => p.key == 'navy'), const AdhkarListPage(listId: 'sleep')));
+    await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 400)));
     for (var i = 0; i < 12; i++) {
       await tester.pump(const Duration(milliseconds: 90));
     }
     await _shot(tester, key, '/downloads/adhkar_hisn.png');
+  }, timeout: const Timeout(Duration(seconds: 90)));
+
+  testWidgets('adhkar chapter light', (tester) async {
+    await seed();
+    i18n.gLang = 'ar';
+    tester.view.physicalSize = const Size(393 * 3, 852 * 3);
+    tester.view.devicePixelRatio = 3;
+    final key = GlobalKey();
+    await tester.pumpWidget(_wrap(key, kPalettes.firstWhere((p) => p.key == 'ivory'), const AdhkarListPage(listId: 'sleep')));
+    await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 400)));
+    for (var i = 0; i < 12; i++) {
+      await tester.pump(const Duration(milliseconds: 90));
+    }
+    await _shot(tester, key, '/downloads/adhkar_chapter_light.png');
   }, timeout: const Timeout(Duration(seconds: 90)));
 }

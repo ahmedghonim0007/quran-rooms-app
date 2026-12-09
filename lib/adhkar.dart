@@ -54,6 +54,11 @@ class AdhkarData {
     for (final l in lists) {
       if (l.id == id) return l;
     }
+    // A chapter of Hisn al-Muslim opens the same list page as the two timed
+    // lists, so it is handed over in the same shape.
+    for (final s in hisn) {
+      if (s.id == id) return AdhkarList(id: s.id, title: s.title, entries: s.entries);
+    }
     return null;
   }
 
@@ -162,7 +167,35 @@ class AdhkarProgress {
   double ratio(AdhkarList list) => list.entries.isEmpty ? 0 : done(list) / list.entries.length;
 }
 
-/// The hub the home tile opens: the two timed lists and the rest of Hisn.
+/// The tapped count, written so the numbers keep their order inside a
+/// right-to-left line: done first, then the total. Without this the two numbers
+/// swap places and the line reads "3 من 0" for one dhikr of three.
+Widget _count(Pal p, int done, int all) {
+  final st = TextStyle(color: p.dim, fontSize: 13);
+  // The words come from the one translated template, but the pieces are laid
+  // out left to right on purpose: done, then the word, then the total. Written
+  // as a single right-to-left line the two numbers swap places, and one dhikr
+  // of three reads "3 من 0".
+  final tpl = t('{done} من {all}');
+  final i = tpl.indexOf('{done}');
+  final j = tpl.indexOf('{all}');
+  final head = i > 0 ? tpl.substring(0, i) : '';
+  final mid = i >= 0 && j > i ? tpl.substring(i + 6, j) : ' ';
+  final tail = j >= 0 ? tpl.substring(j + 5) : '';
+  return Directionality(
+    textDirection: TextDirection.ltr,
+    child: Row(mainAxisSize: MainAxisSize.min, children: [
+      if (head.isNotEmpty) Text(head, style: st),
+      Text('$done', style: st, textDirection: TextDirection.ltr),
+      Text(mid, style: st),
+      Text('$all', style: st, textDirection: TextDirection.ltr),
+      if (tail.isNotEmpty) Text(tail, style: st),
+    ]),
+  );
+}
+
+/// The hub the home tile opens: the two timed lists, then a chapter of Hisn
+/// al-Muslim for every subject, each opening a list of its own.
 class AdhkarPage extends StatefulWidget {
   const AdhkarPage({super.key});
   @override
@@ -184,6 +217,9 @@ class _AdhkarPageState extends State<AdhkarPage> {
     final p = <String, AdhkarProgress>{};
     for (final l in d.lists) {
       p[l.id] = await AdhkarProgress.load(l.id);
+    }
+    for (final sec in d.hisn) {
+      p[sec.id] = await AdhkarProgress.load(sec.id);
     }
     if (!mounted) return;
     setState(() {
@@ -215,7 +251,7 @@ class _AdhkarPageState extends State<AdhkarPage> {
                   _card(
                     p,
                     title: t(l.title),
-                    sub: t('{done} من {all}').replaceAll('{done}', '${_prog[l.id]?.done(l) ?? 0}').replaceAll('{all}', '${l.entries.length}'),
+                    sub: _count(p, _prog[l.id]?.done(l) ?? 0, l.entries.length),
                     ratio: _prog[l.id]?.ratio(l) ?? 0,
                     onTap: () async {
                       await Navigator.push(
@@ -227,22 +263,37 @@ class _AdhkarPageState extends State<AdhkarPage> {
                   ),
                   const SizedBox(height: 10),
                 ],
-                _card(
-                  p,
-                  title: t('حصن المسلم'),
-                  sub: t('{n} ذكرًا').replaceAll('{n}', '${d.hisn.fold<int>(0, (a, s) => a + s.entries.length)}'),
-                  ratio: null,
-                  onTap: () => Navigator.push(
-                    context,
-                    MaterialPageRoute(builder: (_) => AdhkarHisnPage(sections: d.hisn)),
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(4, 12, 4, 10),
+                  child: Text(
+                    t('حصن المسلم'),
+                    style: TextStyle(color: p.text, fontSize: 16, fontWeight: FontWeight.w700),
                   ),
                 ),
+                // One chapter per subject, each opening a list that reads like
+                // the morning and evening ones: cards, a counter, a bar.
+                for (final sec in d.hisn) ...[
+                  _card(
+                    p,
+                    title: sec.title,
+                    sub: _count(p, _prog[sec.id]?.done(AdhkarList(id: sec.id, title: sec.title, entries: sec.entries)) ?? 0, sec.entries.length),
+                    ratio: _prog[sec.id]?.ratio(AdhkarList(id: sec.id, title: sec.title, entries: sec.entries)) ?? 0,
+                    onTap: () async {
+                      await Navigator.push(
+                        context,
+                        MaterialPageRoute(builder: (_) => AdhkarListPage(listId: sec.id)),
+                      );
+                      _boot();
+                    },
+                  ),
+                  const SizedBox(height: 10),
+                ],
               ],
             ),
     ));
   }
 
-  Widget _card(Pal p, {required String title, required String sub, required double? ratio, required VoidCallback onTap}) {
+  Widget _card(Pal p, {required String title, required Widget sub, required double? ratio, required VoidCallback onTap}) {
     return InkWell(
       onTap: onTap,
       borderRadius: BorderRadius.circular(22),
@@ -261,7 +312,7 @@ class _AdhkarPageState extends State<AdhkarPage> {
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                   Text(title, style: TextStyle(color: p.text, fontSize: 17, fontWeight: FontWeight.w600)),
                   const SizedBox(height: 4),
-                  Text(sub, style: TextStyle(color: p.dim, fontSize: 13)),
+                  sub,
                 ]),
               ),
               Icon(Icons.chevron_left_rounded, color: p.dim, size: 22),
@@ -296,6 +347,7 @@ class AdhkarListPage extends StatefulWidget {
 class _AdhkarListPageState extends State<AdhkarListPage> {
   AdhkarList? _list;
   AdhkarProgress? _prog;
+  Set<String> _bundled = const <String>{};
 
   @override
   void initState() {
@@ -307,10 +359,16 @@ class _AdhkarListPageState extends State<AdhkarListPage> {
     final d = await AdhkarData.load();
     final l = d.byId(widget.listId);
     final pr = await AdhkarProgress.load(widget.listId);
+    var keys = const <String>{};
+    try {
+      final m = await AssetManifest.loadFromAssetBundle(rootBundle);
+      keys = m.listAssets().toSet();
+    } catch (_) {}
     if (!mounted) return;
     setState(() {
       _list = l;
       _prog = pr;
+      _bundled = keys;
     });
   }
 
@@ -342,6 +400,12 @@ class _AdhkarListPageState extends State<AdhkarListPage> {
           child: Icon(icon, color: p.onAccent, size: 22),
         ),
       );
+
+  /// One dhikr alone, from its own recording. The counter is not touched.
+  void _playOne(AdhkarList l, AdhkarEntry e) {
+    if (e.audio.isEmpty) return;
+    audio.playOne(Track('asset:assets/adhkar/${e.audio}', t(l.title), '${e.repeat}x'));
+  }
 
   void _tap(AdhkarEntry e) {
     final pr = _prog;
@@ -388,10 +452,7 @@ class _AdhkarListPageState extends State<AdhkarListPage> {
                         const SizedBox(width: 8),
                         _round(p, Icons.replay_rounded, () => _play(l, true)),
                         const SizedBox(width: 10),
-                        Text(
-                          t('{done} من {all}').replaceAll('{done}', '${pr.done(l)}').replaceAll('{all}', '${l.entries.length}'),
-                          style: TextStyle(color: p.dim, fontSize: 12.5),
-                        ),
+                        _count(p, pr.done(l), l.entries.length),
                         const Spacer(),
                         if (pr.done(l) == l.entries.length)
                           Row(children: [
@@ -412,7 +473,7 @@ class _AdhkarListPageState extends State<AdhkarListPage> {
                       final e = l.entries[i];
                       final n = pr.counts[e.id] ?? 0;
                       final done = n >= e.repeat;
-                      return _row(p, e, n, done);
+                      return _row(p, l, e, n, done);
                     },
                   ),
                 ),
@@ -421,7 +482,7 @@ class _AdhkarListPageState extends State<AdhkarListPage> {
     ));
   }
 
-  Widget _row(Pal p, AdhkarEntry e, int n, bool done) {
+  Widget _row(Pal p, AdhkarList list, AdhkarEntry e, int n, bool done) {
     return InkWell(
       onTap: () => _tap(e),
       onLongPress: () {
@@ -447,6 +508,11 @@ class _AdhkarListPageState extends State<AdhkarListPage> {
               textDirection: TextDirection.rtl,
               style: TextStyle(color: p.text, fontSize: 17, height: 1.9),
             ),
+            if ((e.note ?? '').isNotEmpty)
+              Padding(
+                padding: const EdgeInsets.only(top: 6),
+                child: Text(e.note!, textAlign: TextAlign.right, style: TextStyle(color: p.dim, fontSize: 11.5)),
+              ),
             const SizedBox(height: 10),
             Row(children: [
               Container(
@@ -456,7 +522,8 @@ class _AdhkarListPageState extends State<AdhkarListPage> {
                   color: done ? p.accent : p.line(.07),
                 ),
                 child: Text(
-                  e.repeat > 1 ? '$n / ${e.repeat}' : '$n / 1',
+                  '$n/${e.repeat}',
+                  textDirection: TextDirection.ltr,
                   style: TextStyle(color: done ? p.onAccent : p.dim, fontSize: 12.5, fontWeight: FontWeight.w600),
                 ),
               ),
@@ -464,125 +531,23 @@ class _AdhkarListPageState extends State<AdhkarListPage> {
               if (done) Icon(Icons.check_rounded, size: 18, color: p.accent),
               const Spacer(),
               Text(t('اضغط للعد'), style: TextStyle(color: p.dim, fontSize: 11.5)),
+              if (_bundled.contains('assets/adhkar/${e.audio}')) ...[
+                const SizedBox(width: 8),
+                InkWell(
+                  onTap: () => _playOne(list, e),
+                  customBorder: const CircleBorder(),
+                  child: Container(
+                    width: 30,
+                    height: 30,
+                    decoration: BoxDecoration(shape: BoxShape.circle, color: p.line(.07)),
+                    child: Icon(Icons.play_arrow_rounded, size: 18, color: p.accent),
+                  ),
+                ),
+              ],
             ]),
           ],
         ),
       ),
     );
-  }
-}
-
-/// Hisn al-Muslim, section by section. A dhikr gets its play button as soon as
-/// its recording is in the bundle.
-class AdhkarHisnPage extends StatefulWidget {
-  const AdhkarHisnPage({super.key, required this.sections});
-  final List<AdhkarSection> sections;
-  @override
-  State<AdhkarHisnPage> createState() => _AdhkarHisnPageState();
-}
-
-class _AdhkarHisnPageState extends State<AdhkarHisnPage> {
-  Set<String> _bundled = const <String>{};
-
-  @override
-  void initState() {
-    super.initState();
-    _boot();
-  }
-
-  Future<void> _boot() async {
-    var keys = const <String>{};
-    try {
-      final m = await AssetManifest.loadFromAssetBundle(rootBundle);
-      keys = m.listAssets().toSet();
-    } catch (_) {}
-    if (mounted) setState(() => _bundled = keys);
-  }
-
-  void _play(AdhkarSection s, AdhkarEntry e) {
-    if (e.audio.isEmpty) return;
-    audio.playOne(Track('asset:assets/adhkar/${e.audio}', s.title, '${e.repeat}x'));
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final p = context.p;
-    final sections = widget.sections;
-    return Backdrop(child: Scaffold(
-      backgroundColor: Colors.transparent,
-      appBar: AppBar(
-        backgroundColor: Colors.transparent,
-        foregroundColor: p.text,
-        elevation: 0,
-        title: Text(t('حصن المسلم'), style: TextStyle(color: p.text, fontWeight: FontWeight.w600)),
-      ),
-      body: ListView.builder(
-        padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
-        itemCount: sections.length,
-        itemBuilder: (_, i) {
-          final s = sections[i];
-          return Padding(
-            padding: const EdgeInsets.only(bottom: 10),
-            child: Material(
-              color: p.raised,
-              clipBehavior: Clip.antiAlias,
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(20),
-                side: BorderSide(color: p.line(.09)),
-              ),
-              child: Theme(
-                data: Theme.of(context).copyWith(dividerColor: Colors.transparent),
-                child: ExpansionTile(
-                  tilePadding: const EdgeInsets.symmetric(horizontal: 16),
-                  childrenPadding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
-                  iconColor: p.dim,
-                  collapsedIconColor: p.dim,
-                  title: Text('${s.title}', style: TextStyle(color: p.text, fontSize: 16, fontWeight: FontWeight.w600)),
-                  subtitle: Text('${s.entries.length}', style: TextStyle(color: p.dim, fontSize: 12)),
-                  children: [
-                    for (final e in s.entries)
-                      Padding(
-                        padding: const EdgeInsets.only(bottom: 12),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.stretch,
-                          children: [
-                            Text(
-                              e.text,
-                              textAlign: TextAlign.right,
-                              textDirection: TextDirection.rtl,
-                              style: TextStyle(color: p.text, fontSize: 16, height: 1.9),
-                            ),
-                            Row(children: [
-                              if (e.repeat > 1)
-                                Text('${e.repeat}x', style: TextStyle(color: p.dim, fontSize: 12)),
-                              if ((e.note ?? '').isNotEmpty)
-                                Padding(
-                                  padding: const EdgeInsets.only(right: 8),
-                                  child: Text('${e.note}', style: TextStyle(color: p.dim, fontSize: 11.5)),
-                                ),
-                              const Spacer(),
-                              if (_bundled.contains('assets/adhkar/${e.audio}'))
-                                InkWell(
-                                  onTap: () => _play(s, e),
-                                  customBorder: const CircleBorder(),
-                                  child: Container(
-                                    width: 30,
-                                    height: 30,
-                                    decoration: BoxDecoration(shape: BoxShape.circle, color: p.line(.07)),
-                                    child: Icon(Icons.play_arrow_rounded, size: 18, color: p.accent),
-                                  ),
-                                ),
-                            ]),
-                          ],
-                        ),
-                      ),
-                  ],
-                ),
-              ),
-            ),
-          );
-        },
-      ),
-    ));
   }
 }
