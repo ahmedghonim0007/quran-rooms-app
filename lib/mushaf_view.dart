@@ -2525,11 +2525,24 @@ class _PageIndexState extends State<_PageIndex> {
     );
   }
 
+  /// The first few words of the ayah a quarter opens on, as printed.
+  String _opening(int s, int a) {
+    final q = QuranText.instance;
+    if (q == null) return '';
+    var text = q.ayah(s, a);
+    if (a == 1 && s != 1 && s != 9 && q.basmala.isNotEmpty && text.startsWith(q.basmala)) {
+      text = text.substring(q.basmala.length).trim();
+    }
+    final w = text.split(RegExp(r'\s+')).where((x) => x.isNotEmpty).toList();
+    return w.take(5).join(' ') + (w.length > 5 ? ' …' : '');
+  }
+
   Widget _row(Pal p,
       {required String title,
       required String under,
       required bool here,
-      required VoidCallback onTap}) {
+      required VoidCallback onTap,
+      String? verse}) {
     return InkWell(
       onTap: onTap,
       borderRadius: BorderRadius.circular(12),
@@ -2549,6 +2562,14 @@ class _PageIndexState extends State<_PageIndex> {
                   fontSize: 12.5,
                   fontWeight: here ? FontWeight.w800 : FontWeight.w600,
                   color: here ? p.icon : p.text)),
+          if (verse != null) ...[
+            const SizedBox(height: 3),
+            Text(verse,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                textDirection: TextDirection.rtl,
+                style: TextStyle(fontFamily: 'AmiriQuran', fontSize: 17, height: 1.5, color: here ? p.icon : p.text)),
+          ],
           const SizedBox(height: 2),
           Text(under,
               maxLines: 1,
@@ -2620,12 +2641,11 @@ class _PageIndexState extends State<_PageIndex> {
                         final qs = _qSurah(qi);
                         final qa = _qAyah(qi);
                         rows.add(_row(p,
-                            title: isArabic
-                                ? 'الربع ${arDigits(k + 1)} · من أول ${kSurahs[qs - 1]} ${arDigits(qa)}'
-                                : 'Quarter ${k + 1} · from ${kSurahs[qs - 1]} $qa',
+                            title: isArabic ? 'الربع ${arDigits(k + 1)}' : 'Quarter ${k + 1}',
+                            verse: 'من أول ${_opening(qs, qa)}',
                             under: isArabic
-                                ? 'الجزء ${arDigits(juz)} · صفحة ${_span(qp, _quarterLast(qi))}'
-                                : 'Juz $juz · page ${_span(qp, _quarterLast(qi))}',
+                                ? '${kSurahs[qs - 1]} ${arDigits(qa)} · الجزء ${arDigits(juz)} · صفحة ${_span(qp, _quarterLast(qi))}'
+                                : '${kSurahs[qs - 1]} $qa · Juz $juz · page ${_span(qp, _quarterLast(qi))}',
                             here: qp == widget.current,
                             onTap: () => _land(qp, qs, qa)));
                       }

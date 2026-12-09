@@ -97,7 +97,7 @@ void main() {
 
     // Land on the first quarter of the juz and see where he ends up.
     // A quarter of the surah he is already in, so the column keeps its range.
-    await tester.tap(find.textContaining('من أول الشعراء ٥٢').first, warnIfMissed: false);
+    await tester.tap(find.textContaining('الشعراء ٥٢').first, warnIfMissed: false);
     for (var i = 0; i < 20; i++) {
       await tester.pump(const Duration(milliseconds: 50));
     }
