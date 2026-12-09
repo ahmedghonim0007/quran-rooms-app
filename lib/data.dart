@@ -160,7 +160,7 @@ const List<Muezzin> kMuezzinin = [
     Track('https://archive.org/download/20210125_20210125_1047/%D8%A7%D8%B0%D8%A7%D9%86%20%D8%A7%D9%84%D9%81%D8%AC%D8%B1%20%D9%84%D9%81%D8%B6%D9%8A%D9%84%D8%A9%20%D8%A7%D9%84%D8%B4%D9%8A%D8%AE%20%D9%86%D8%B5%D8%B1%20%D8%A7%D9%84%D8%AF%D9%8A%D9%86%20%D8%B7%D9%88%D8%A8%D8%A7%D8%B1%20%D8%B1%D8%AD%D9%85%D8%A9%20%D8%A7%D9%84%D9%84%D9%87.mp3', 'أذان الفجر', 'نصر الدين طوبار'),
   ]),
   Muezzin('محمد جازي', 'مؤذن', 'https://archive.org/details/y-2meta.app-....-320-kbps', [
-    Track('https://archive.org/download/y-2meta.app-....-320-kbps/Y2meta.app%20-%20%D8%A7%D9%84%D8%A7%D8%B0%D8%A7%D9%86%20%D8%A7%D9%84%D8%B0%D9%8A%20%D8%A8%D8%AD%D8%AB%20%D8%B9%D9%86%D9%87%20%D8%A7%D9%84%D8%AC%D9%85%D9%8A%D8%B9%20%D9%83%D8%A7%D9%85%D9%84%20%D8%A8%D8%B5%D9%88%D8%AA%20%D8%A7%D9%84%D9%85%D8%A4%D8%B0%D9%86%20%D9%85%D8%AD%D9%85%D8%AF%20%D8%AC%D8%A7%D8%B2%D9%8A%20%D8%B9%D8%A8%D8%AF%D8%A7%D9%84%D9%84%D9%87%20....%E2%9D%A4%EF%B8%8F%F0%9F%A4%8D%20%28320%20kbps%29.mp3', 'أذان كامل', 'محمد جازي'),
+    Track('https://github.com/ahmedghonim0007/quran-rooms-app/releases/download/audio-ibtihal/adhan-jazi-clean.mp3', 'أذان كامل', 'محمد جازي'),
   ]),
   Muezzin('أحمد خوجة', 'الحرم المكي', 'https://archive.org/details/AlharamAlmakki_20150403', [
     Track('https://archive.org/download/AlharamAlmakki_20150403/AdhanAhmadKhoja.mp3', 'أذان', 'أحمد خوجة'),
