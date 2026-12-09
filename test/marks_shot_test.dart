@@ -143,5 +143,13 @@ void main() {
     await boot(tester, night: true, theme: 'ivory');
     await settle(tester);
     await shot(tester, 'marks_night');
+
+    // The night page after one tap: the reciter bar comes back, nothing else.
+    await tester.tapAt(const Offset(196, 300));
+    for (var i = 0; i < 14; i++) {
+      await tester.pump(const Duration(milliseconds: 40));
+    }
+    expect(find.text(i18n.t('علامة الحفظ')), findsNothing);
+    await shot(tester, 'mushaf_night_tap');
   });
 }
