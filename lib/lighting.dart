@@ -1,0 +1,160 @@
+import 'dart:async';
+
+import 'package:flutter/material.dart';
+
+import 'prayer.dart';
+import 'theme.dart';
+
+/// Where the day stands right now, as three numbers the whole app can read.
+///
+/// * [day] — how much light there is, 0 at deep night and 1 at noon. The scene
+///   uses it for stars and the sun, the app's palette uses it for brightness.
+/// * [warm] — how much of that light is low and orange, 0 at noon and 1 at
+///   maghrib. It tints the sky and the orb.
+/// * [arc] — where we are between fajr and isha, 0..1, so the sky can move
+///   through its own keyframes in order instead of jumping between states.
+///
+/// All three move continuously between the day's times, so nothing snaps.
+class SkyLight {
+  const SkyLight({required this.day, required this.warm, required this.arc, required this.at});
+
+  final double day, warm, arc;
+  final DateTime? at;
+
+  @override
+  String toString() => 'SkyLight(day: ${day.toStringAsFixed(2)}, warm: ${warm.toStringAsFixed(2)}, arc: ${arc.toStringAsFixed(2)})';
+}
+
+/// One point on the day's curve: a real time, and what the light is then.
+class _Stop {
+  const _Stop(this.at, this.day, this.warm, this.arc);
+  final DateTime at;
+  final double day, warm, arc;
+}
+
+double _smooth(double t) => t * t * (3 - 2 * t);
+
+List<_Stop> _stops(PrayerDay today, PrayerDay? yesterday, PrayerDay? tomorrow) {
+  final before = yesterday?.isha ?? today.fajr.subtract(const Duration(hours: 9));
+  final after = tomorrow?.fajr ?? today.isha.add(const Duration(hours: 9));
+  return <_Stop>[
+    _Stop(before.add(const Duration(minutes: 45)), 0, 0, 0),
+    _Stop(today.fajr.subtract(const Duration(minutes: 45)), 0, 0, 0),
+    _Stop(today.fajr, .10, .15, 0),
+    _Stop(today.sunrise.subtract(const Duration(minutes: 20)), .30, .30, .06),
+    _Stop(today.sunrise, .42, .35, .12),
+    _Stop(today.dhuhr.subtract(const Duration(minutes: 60)), .90, .05, .38),
+    _Stop(today.dhuhr, 1, 0, .45),
+    _Stop(today.asr.subtract(const Duration(minutes: 40)), .96, .05, .55),
+    _Stop(today.asr, .92, .10, .62),
+    _Stop(today.maghrib.subtract(const Duration(minutes: 40)), .62, .55, .78),
+    _Stop(today.maghrib, .40, 1, .85),
+    _Stop(today.maghrib.add(const Duration(minutes: 30)), .18, .60, .92),
+    _Stop(today.isha, .04, .15, 1),
+    _Stop(today.isha.add(const Duration(minutes: 45)), 0, 0, 1),
+    _Stop(after, 0, 0, 1),
+  ]..sort((a, b) => a.at.compareTo(b.at));
+}
+
+/// The light at [now], read off the day's own prayer times.
+SkyLight lightAt(DateTime now, PrayerDay today, {PrayerDay? yesterday, PrayerDay? tomorrow}) {
+  final stops = _stops(today, yesterday, tomorrow);
+  if (now.isBefore(stops.first.at)) return SkyLight(day: 0, warm: 0, arc: 0, at: now);
+  for (var i = 0; i + 1 < stops.length; i++) {
+    final a = stops[i], b = stops[i + 1];
+    if (now.isBefore(b.at)) {
+      final span = b.at.difference(a.at).inMilliseconds;
+      final t = span <= 0 ? 1.0 : (now.difference(a.at).inMilliseconds / span).clamp(0.0, 1.0);
+      final e = _smooth(t);
+      return SkyLight(
+        day: a.day + (b.day - a.day) * e,
+        warm: a.warm + (b.warm - a.warm) * e,
+        arc: a.arc + (b.arc - a.arc) * e,
+        at: now,
+      );
+    }
+  }
+  return SkyLight(day: 0, warm: 0, arc: 1, at: now);
+}
+
+/// A plain clock fallback for a phone that has not set a place yet: the same
+/// curve, on ordinary hours, so the app still breathes with the day.
+PrayerDay _syntheticDay(DateTime d) {
+  DateTime at(int h, int min) => DateTime(d.year, d.month, d.day, h, min);
+  return PrayerDay(fajr: at(5, 0), sunrise: at(6, 30), dhuhr: at(12, 0), asr: at(15, 30), maghrib: at(18, 0), isha: at(19, 30));
+}
+
+/// The light right now: one value the whole app listens to.
+final ValueNotifier<SkyLight> skyLight = ValueNotifier<SkyLight>(SkyLight(day: 0, warm: 0, arc: 0, at: null));
+
+PrayerDay? _today;
+PrayerDay? _yesterday;
+PrayerDay? _tomorrow;
+int _builtFor = 0;
+Timer? _timer;
+
+/// Recompute the light from the saved place, and again every minute.
+Future<void> refreshSkyLight([DateTime? at]) async {
+  final now = at ?? DateTime.now();
+  if (_today == null || _builtFor != now.day) {
+    final s = await PrayerSettings.load();
+    final place = s.place;
+    if (place == null) {
+      _today = _syntheticDay(now);
+      _yesterday = _syntheticDay(now.subtract(const Duration(days: 1)));
+      _tomorrow = _syntheticDay(now.add(const Duration(days: 1)));
+    } else {
+      final method = s.effectiveMethod();
+      _today = computeDay(place, now, method, hanafi: s.hanafi);
+      _yesterday = computeDay(place, now.subtract(const Duration(days: 1)), method, hanafi: s.hanafi);
+      _tomorrow = computeDay(place, now.add(const Duration(days: 1)), method, hanafi: s.hanafi);
+    }
+    _builtFor = now.day;
+  }
+  skyLight.value = lightAt(now, _today!, yesterday: _yesterday, tomorrow: _tomorrow);
+}
+
+/// Start the minute clock that keeps [skyLight] current.
+void startSkyClock() {
+  _timer?.cancel();
+  refreshSkyLight();
+  _timer = Timer.periodic(const Duration(minutes: 1), (_) => refreshSkyLight());
+}
+
+/// The app's palette under the current light: brighter at noon, warmer at
+/// maghrib, and the calm navy at night. Text and accent keep their contrast, so
+/// every screen stays readable at every hour.
+Pal lightedPal(Pal base, SkyLight l) {
+  Color lift(Color c, double amount) {
+    final hsl = HSLColor.fromColor(c);
+    return hsl.withLightness((hsl.lightness + amount).clamp(0.0, 1.0)).toColor();
+  }
+
+  final day = l.day.clamp(0.0, 1.0);
+  final warm = l.warm.clamp(0.0, 1.0);
+  // Daylight lifts the surfaces a little; it never washes the navy out.
+  var bg = lift(base.bg, .14 * day);
+  var surface = lift(base.surface, .16 * day);
+  var raised = lift(base.raised, .18 * day);
+  if (warm > 0) {
+    const ember = Color(0xFF6A2A12);
+    bg = Color.lerp(bg, ember, .16 * warm)!;
+    surface = Color.lerp(surface, ember, .12 * warm)!;
+    raised = Color.lerp(raised, ember, .10 * warm)!;
+  }
+  return Pal(
+    key: base.key,
+    name: base.name,
+    dark: base.dark,
+    bg: bg,
+    surface: surface,
+    raised: raised,
+    text: base.text,
+    text2: base.text2,
+    // Secondary text keeps its weight on the brighter surface.
+    dim: Color.lerp(base.dim, base.text2, .45 * day)!,
+    accent: base.accent,
+    onAccent: base.onAccent,
+    icon: base.icon,
+  );
+}

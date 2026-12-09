@@ -17,6 +17,7 @@ import 'package:package_info_plus/package_info_plus.dart';
 import 'api.dart';
 import 'countries.dart';
 import 'i18n.dart';
+import 'lighting.dart';
 import 'langs.dart';
 import 'data.dart';
 import 'downloads.dart';
@@ -30,7 +31,7 @@ import 'reels.dart';
 import 'theme.dart';
 
 final PlayerState2 audio = PlayerState2();
-final ValueNotifier<int> themeIdx = ValueNotifier(0);
+final ValueNotifier<int> themeIdx = ValueNotifier(kDefaultThemeIdx);
 SharedPreferences? prefs;
 
 const String kHttp = 'https://quran-rooms-signal.ahmedghonim0007.workers.dev';
@@ -270,13 +271,16 @@ Future<void> main() async {
   } catch (_) {}
   try {
     prefs = await SharedPreferences.getInstance();
-    themeIdx.value = (prefs?.getInt('theme') ?? 0).clamp(0, kPalettes.length - 1);
+    // A phone that never picked a look opens in the calm one; a pick stays put.
+    final savedTheme = prefs?.getInt('theme');
+    themeIdx.value = (savedTheme ?? kDefaultThemeIdx).clamp(0, kPalettes.length - 1);
     final saved = prefs?.getString('lang') ?? 'ar';
     // A language the app no longer offers goes back to Arabic instead of
     // leaving the screens half translated.
     gLang = kReadyLangs.contains(saved) ? saved : 'ar';
   } catch (_) {}
   Dl.i.prime();
+  startSkyClock();
   runApp(const App());
   // Measure the mushaf's standard type size once, after the first frame, so
   // the first open of the mushaf tab does not pay for it.
@@ -308,7 +312,9 @@ class App extends StatelessWidget {
         valueListenable: langTick,
         builder: (_, __, ___) => ValueListenableBuilder<int>(
         valueListenable: themeIdx,
-        builder: (_, i, __) => MaterialApp(
+        builder: (_, i, __) => ValueListenableBuilder<SkyLight>(
+          valueListenable: skyLight,
+          builder: (_, light, __) => MaterialApp(
           debugShowCheckedModeBanner: false,
           title: t('سكون'),
           locale: localeOf(gLang),
@@ -328,7 +334,7 @@ class App extends StatelessWidget {
               child: w!,
             ),
           ),
-          theme: buildTheme(kPalettes[i]),
+          theme: buildTheme(lightedPal(kPalettes[i], light)),
           initialRoute: _start,
           routes: {
             '/gate': (_) => const GoogleGatePage(),
@@ -342,6 +348,7 @@ class App extends StatelessWidget {
             '/langs': (_) => const LangPage(),
             '/library': (_) => const QuranAudioPage(),
           },
+        ),
         ),
       ),
       );
@@ -394,6 +401,7 @@ class Backdrop extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final p = context.p;
+    final l = skyLight.value;
     return Stack(children: [
       Positioned.fill(
         child: DecoratedBox(
@@ -413,7 +421,13 @@ class Backdrop extends StatelessWidget {
               gradient: RadialGradient(
                 center: const Alignment(0.7, -1.0),
                 radius: 1.1,
-                colors: [p.tint(.10), p.tint(0)],
+                // The halo over the screen is the daylight: wide and warm by
+                // day, a thin cool edge at night.
+                colors: [
+                  (l.warm > .05 ? Color.lerp(p.accent, const Color(0xFFFFB27A), .6 * l.warm)! : p.accent)
+                      .withValues(alpha: .10 + .07 * l.day),
+                  p.tint(0),
+                ],
               ),
             ),
           ),
@@ -1484,7 +1498,9 @@ class _ShellState extends State<Shell> {
     final p = context.p;
     final pages = [
       HomePage(go: (i) => _select(i)),
-      MushafTab(onExit: () => _select(0)),
+      // The mushaf keeps the printed sheet it has today: the app's own light
+      // never touches the paper the ayahs are set on.
+      Theme(data: buildTheme(kPalettes[themeIdx.value]), child: MushafTab(onExit: () => _select(0))),
       ReelsPage(active: tab == 2, refreshSignal: _reelsBump),
       const ProfilePage(),
     ];
@@ -2600,11 +2616,17 @@ class PersonRow extends StatelessWidget {
               trailing!,
             ],
             if (showPlay && onTap != null)
+              // A quiet play button: the accent drawn as a line, not a slab of
+              // colour in every row.
               Container(
                 width: 42,
                 height: 42,
-                decoration: BoxDecoration(shape: BoxShape.circle, color: p.accent),
-                child: Icon(Icons.play_arrow_rounded, color: p.onAccent, size: 26),
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  color: p.tint(.16),
+                  border: Border.all(color: p.tint(.42)),
+                ),
+                child: Icon(Icons.play_arrow_rounded, color: p.accent, size: 25),
               ),
           ]),
         ),

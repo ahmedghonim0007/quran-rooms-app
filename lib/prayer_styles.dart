@@ -13,13 +13,14 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 
+import 'lighting.dart';
 import 'theme.dart';
 
 enum PrayerStyle { gold, night, ornament }
 
-/// The direction the home tile is drawn in. The app sets this once Ahmed picks;
-/// until then it follows the gold direction.
-PrayerStyle prayerTileStyle = PrayerStyle.gold;
+/// The direction the home tile is drawn in. Ahmed picked the calm night, so the
+/// tile, the screen and the app's own palette all wear it.
+PrayerStyle prayerTileStyle = PrayerStyle.night;
 
 Color _c(int v) => Color(0xFF000000 | v);
 
@@ -119,6 +120,70 @@ SkyTone toneFor(PrayerStyle style, int phase) {
   }
 }
 
+/// The night look walks through six moments of the day: fajr, sunrise, noon,
+/// asr, maghrib and isha. The scene interpolates between them by [arc], so the
+/// sky turns rather than switching, and [warm] lays the low sun's colour on the
+/// horizon.
+SkyTone _mix(SkyTone a, SkyTone b, double t) => SkyTone(
+      Color.lerp(a.top, b.top, t)!,
+      Color.lerp(a.bottom, b.bottom, t)!,
+      Color.lerp(a.orb, b.orb, t)!,
+      Color.lerp(a.silhouette, b.silhouette, t)!,
+      Color.lerp(a.shade, b.shade, t)!,
+      Color.lerp(a.rim, b.rim, t)!,
+      Color.lerp(a.windowGlow, b.windowGlow, t)!,
+      stars: a.stars + (b.stars - a.stars) * t,
+    );
+
+const List<double> kArcKeys = <double>[0, .12, .45, .62, .85, 1];
+
+final List<SkyTone> _nightKeys = <SkyTone>[
+  // fajr: the last of the night, a thin blue line on the horizon
+  SkyTone(_c(0x070B22), _c(0x243566), _c(0xDCE8FF), _c(0x05070F), _c(0x02030A), _c(0x9CC0EE), _c(0xCFE0FF), stars: .85),
+  // sunrise: the sky opens, gold at the bottom and blue above it
+  SkyTone(_c(0x2E4E86), _c(0xE8B074), _c(0xFFEBC4), _c(0x0A1220), _c(0x03050A), _c(0xF0C79A), _c(0xFFE2B4), stars: .10),
+  // noon: full light, clear sky
+  SkyTone(_c(0x1E5A8E), _c(0x9CC8E4), _c(0xFFFDF4), _c(0x0C2436), _c(0x03070C), _c(0xC6E0F2), _c(0xEAF6FF), stars: 0),
+  // asr: the same light, leaning
+  SkyTone(_c(0x1F4E7C), _c(0xC2C2B4), _c(0xFFF2D6), _c(0x0C2030), _c(0x03070C), _c(0xE0D2B0), _c(0xFFEBC8), stars: 0),
+  // maghrib: the sun on the horizon, red and orange
+  SkyTone(_c(0x241033), _c(0xC2542A), _c(0xFFB070), _c(0x0A060A), _c(0x02040A), _c(0xFFA868), _c(0xFFC089), stars: .22),
+  // isha: night, the moon up
+  SkyTone(_c(0x02040A), _c(0x0C1830), _c(0xEAF2FF), _c(0x03060C), _c(0x02040A), _c(0x8FB6E8), _c(0xCFE0FF), stars: .8),
+];
+
+/// The sky at [arc] (0 fajr, 1 isha), with the low sun's warmth on it.
+SkyTone toneAt(PrayerStyle style, double arc, double warm) {
+  if (style != PrayerStyle.night) {
+    // The other two directions keep their four-part sky.
+    final phase = arc < .06 ? 0 : (arc < .45 ? 1 : (arc < .80 ? 2 : 3));
+    return toneFor(style, phase);
+  }
+  final a = arc.clamp(0.0, 1.0);
+  var i = 0;
+  while (i + 2 < kArcKeys.length && a > kArcKeys[i + 1]) {
+    i++;
+  }
+  final span = kArcKeys[i + 1] - kArcKeys[i];
+  final t = span <= 0 ? 0.0 : ((a - kArcKeys[i]) / span).clamp(0.0, 1.0);
+  var tone = _mix(_nightKeys[i], _nightKeys[i + 1], t * t * (3 - 2 * t));
+  if (warm > .01) {
+    const ember = Color(0xFFB4532A);
+    tone = SkyTone(
+      tone.top,
+      Color.lerp(tone.bottom, ember, .45 * warm)!,
+      Color.lerp(tone.orb, const Color(0xFFFFC08A), .55 * warm)!,
+      tone.silhouette,
+      tone.shade,
+      Color.lerp(tone.rim, const Color(0xFFFFB27A), .45 * warm)!,
+      Color.lerp(tone.windowGlow, const Color(0xFFFFD3A0), .50 * warm)!,
+      stars: tone.stars,
+    );
+  }
+  return tone;
+}
+
+
 /// A small crescent, drawn as two overlapping circles.
 void crescent(Canvas canvas, Offset centre, double r, Color color) {
   final outer = Path()..addOval(Rect.fromCircle(center: centre, radius: r));
@@ -128,30 +193,30 @@ void crescent(Canvas canvas, Offset centre, double r, Color color) {
 
 /// The animated scene at the top of the screen.
 class PrayerScene extends StatelessWidget {
-  const PrayerScene({super.key, required this.style, required this.pal, required this.phase, required this.t});
+  const PrayerScene({super.key, required this.style, required this.pal, required this.light, required this.t});
   final PrayerStyle style;
   final Pal pal;
-  final int phase; // 0 night, 1 dawn, 2 day, 3 dusk
+  final SkyLight light;
   final double t; // 0..1, looping
 
   @override
   Widget build(BuildContext context) {
-    return CustomPaint(painter: _ScenePainter(style: style, pal: pal, phase: phase, t: t), size: Size.infinite);
+    return CustomPaint(painter: _ScenePainter(style: style, pal: pal, light: light, t: t), size: Size.infinite);
   }
 }
 
 class _ScenePainter extends CustomPainter {
-  _ScenePainter({required this.style, required this.pal, required this.phase, required this.t});
+  _ScenePainter({required this.style, required this.pal, required this.light, required this.t});
   final PrayerStyle style;
   final Pal pal;
-  final int phase;
+  final SkyLight light;
   final double t;
 
   @override
   void paint(Canvas canvas, Size size) {
     final w = size.width, h = size.height;
     final a = t * 2 * math.pi;
-    final tone = toneFor(style, phase);
+    final tone = toneAt(style, light.arc, light.warm);
 
     canvas.drawRect(
       Rect.fromLTWH(0, 0, w, h),
@@ -161,7 +226,7 @@ class _ScenePainter extends CustomPainter {
     // Stars: many on the night look, a few on the others.
     final starCount = style == PrayerStyle.night ? 60 : (style == PrayerStyle.gold ? 22 : 18);
     // Stars fade out in daylight; only the night keeps the full sky.
-    final starAlpha = tone.stars * (phase == 0 ? 1.0 : (phase == 2 ? .08 : .32));
+    final starAlpha = tone.stars * math.pow(1 - light.day.clamp(0.0, 1.0), 1.6).toDouble();
     final rnd = math.Random(11);
     for (var i = 0; i < starCount; i++) {
       final x = rnd.nextDouble() * w;
@@ -171,21 +236,33 @@ class _ScenePainter extends CustomPainter {
       canvas.drawCircle(Offset(x, y), r, Paint()..color = Colors.white.withValues(alpha: .8 * tw * starAlpha));
     }
 
-    // Sun or moon.
-    final orb = Offset(style == PrayerStyle.night ? w * .80 : w * .78, h * .24);
-    final orbR = style == PrayerStyle.night ? 17.0 : 13.0;
-    canvas.drawCircle(orb, orbR * 2.4, Paint()
-      ..color = tone.orb.withValues(alpha: .30)
-      ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 22));
-    if (phase == 0) {
-      crescent(canvas, orb, orbR, tone.orb);
-    } else {
-      canvas.drawCircle(orb, orbR, Paint()..color = tone.orb);
+    // The moon while it is dark, the sun once there is light: they trade
+    // places as the day opens and again as it closes.
+    final day = light.day.clamp(0.0, 1.0);
+    final moonAlpha = (1 - day / .30).clamp(0.0, 1.0);
+    final sunAlpha = ((day - .18) / .30).clamp(0.0, 1.0);
+    final orbX = w * (style == PrayerStyle.night ? .80 : .78);
+    if (moonAlpha > 0) {
+      final moon = Offset(orbX, h * (.22 + .10 * (1 - moonAlpha)));
+      canvas.drawCircle(moon, 40, Paint()
+        ..color = tone.orb.withValues(alpha: .26 * moonAlpha)
+        ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 22));
+      crescent(canvas, moon, 17, tone.orb.withValues(alpha: moonAlpha));
+    }
+    if (sunAlpha > 0) {
+      // Low on the horizon at sunrise and again at maghrib, high at noon.
+      // Off to the side at the horizon so the minaret never hides it.
+      final sun = Offset(w * (.90 - .10 * day), h * (.88 - .64 * day));
+      final sunR = style == PrayerStyle.night ? 16.0 : 13.0;
+      canvas.drawCircle(sun, sunR * 2.4, Paint()
+        ..color = tone.orb.withValues(alpha: .30 * sunAlpha)
+        ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 22));
+      canvas.drawCircle(sun, sunR, Paint()..color = tone.orb.withValues(alpha: sunAlpha));
       if (style == PrayerStyle.gold) {
-        canvas.drawCircle(orb, orbR + 4, Paint()
+        canvas.drawCircle(sun, sunR + 4, Paint()
           ..style = PaintingStyle.stroke
           ..strokeWidth = .8
-          ..color = tone.rim.withValues(alpha: .55));
+          ..color = tone.rim.withValues(alpha: .55 * sunAlpha));
       }
     }
 
@@ -376,7 +453,8 @@ class _ScenePainter extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(covariant _ScenePainter old) => old.t != t || old.phase != phase || old.style != style || old.pal.key != pal.key;
+  bool shouldRepaint(covariant _ScenePainter old) =>
+      old.t != t || old.light.day != light.day || old.light.warm != light.warm || old.light.arc != light.arc || old.style != style || old.pal.key != pal.key;
 }
 
 /// The moving arabesque behind the whole page, for the ornament look.

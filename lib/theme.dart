@@ -29,8 +29,13 @@ final List<Pal> kPalettes = [
   Pal(key: 'rose', name: t('وردي فاتح'), dark: false, bg: _c(0xFFF7F6), surface: _c(0xFFFFFF), raised: _c(0xFBE9E7), text: _c(0x2A1417), text2: _c(0x5E363D), dim: _c(0x7A4A52), accent: _c(0xA8385A), onAccent: _c(0xFFF7F6), icon: _c(0xA8385A)),
   Pal(key: 'teal', name: t('فيروزي'), dark: false, bg: _c(0xF4F7F6), surface: _c(0xFDFEFD), raised: _c(0xE9EFED), text: _c(0x1A2422), text2: _c(0x3F4A47), dim: _c(0x59645F), accent: _c(0x2E5F55), onAccent: _c(0xF7FAF9), icon: _c(0x33685C)),
   Pal(key: 'sand', name: t('رملي هادئ'), dark: false, bg: _c(0xF6F1E7), surface: _c(0xFFFDF8), raised: _c(0xEDE6D8), text: _c(0x2A2419), text2: _c(0x4E4636), dim: _c(0x6B6252), accent: _c(0x6B5B3E), onAccent: _c(0xFBF7EE), icon: _c(0x6B5B3E)),
+  Pal(key: 'calm', name: t('ليلي هادئ'), dark: true, bg: _c(0x04060E), surface: _c(0x0B1220), raised: _c(0x131D2E), text: _c(0xEEF3FB), text2: _c(0xBAC8DC), dim: _c(0x7D8DA5), accent: _c(0x8FB6E8), onAccent: _c(0x08111F), icon: _c(0xABC8EE)),
   Pal(key: 'mono', name: t('أبيض وأسود'), dark: false, bg: _c(0xFCFCFA), surface: _c(0xFFFFFF), raised: _c(0xF0F0EB), text: _c(0x1C1C1A), text2: _c(0x3E3E3A), dim: _c(0x5C5C57), accent: _c(0x33332F), onAccent: _c(0xFCFCFA), icon: _c(0x3A3A35)),
 ];
+
+/// The look the app opens in: a calm navy with light-blue hairlines, picked by
+/// Ahmed, and the same palette the prayer-times screen wears at night.
+final int kDefaultThemeIdx = kPalettes.indexWhere((p) => p.key == 'calm');
 
 ThemeData buildTheme(Pal p) {
   final scheme = p.dark

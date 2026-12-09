@@ -271,6 +271,7 @@ const Map<String, String> kEn = <String, String>{
   'تعذر التشغيل، تأكد من الاتصال': "Couldn't play, check your connection",
   'زمردي وذهبي': 'Emerald and gold',
   'كحلي وذهبي': 'Navy and gold',
+  'ليلي هادئ': 'Calm night',
   'ليلي بنفسجي': 'Night violet',
   'فحمي ونحاسي': 'Charcoal and copper',
   'عاجي وأخضر': 'Ivory and green',

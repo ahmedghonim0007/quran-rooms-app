@@ -17,6 +17,7 @@ import 'package:timezone/timezone.dart' as tz;
 import 'i18n.dart';
 import 'main.dart';
 import 'prayer.dart';
+import 'lighting.dart';
 import 'prayer_styles.dart';
 import 'theme.dart';
 
@@ -57,7 +58,7 @@ String _countdown(Duration d) {
 }
 
 class PrayerTimesPage extends StatefulWidget {
-  const PrayerTimesPage({super.key, this.style = PrayerStyle.gold});
+  const PrayerTimesPage({super.key, this.style = PrayerStyle.night});
   final PrayerStyle style;
   @override
   State<PrayerTimesPage> createState() => _PrayerTimesPageState();
@@ -213,21 +214,18 @@ class _PrayerTimesPageState extends State<PrayerTimesPage> with SingleTickerProv
     );
   }
 
-  /// 0 night, 1 dawn, 2 day, 3 dusk: the numbering the scene painters use.
-  int get _phaseInt {
+  /// The light right now, read off this place's own times: how bright the day
+  /// is, how warm the low sun is, and how far along the day we are.
+  SkyLight get _light {
     final t = today;
-    if (t == null) return 0;
-    final n = now;
-    if (n.isBefore(t.fajr)) return 0;
-    if (n.isBefore(t.sunrise)) return 1;
-    if (n.isBefore(t.maghrib)) return 2;
-    if (n.isBefore(t.isha)) return 3;
-    return 0;
+    if (t == null) return SkyLight(day: 0, warm: 0, arc: 0, at: now);
+    return lightAt(now, t, tomorrow: tomorrow);
   }
 
   @override
   Widget build(BuildContext context) {
-    final p = skinOf(widget.style);
+    // The screen's own chrome follows the same light as the rest of the app.
+    final p = lightedPal(skinOf(widget.style), _light);
     final t0 = today;
     final nx = (t0 != null && tomorrow != null) ? nextAfter(t0, tomorrow!, now) : null;
     final page = Backdrop(
@@ -281,7 +279,7 @@ class _PrayerTimesPageState extends State<PrayerTimesPage> with SingleTickerProv
           Positioned.fill(
             child: AnimatedBuilder(
               animation: _anim,
-              builder: (_, _) => PrayerScene(style: widget.style, pal: p, phase: _phaseInt, t: _anim.value),
+              builder: (_, _) => PrayerScene(style: widget.style, pal: p, light: _light, t: _anim.value),
             ),
           ),
           if (nx != null)
