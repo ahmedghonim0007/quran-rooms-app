@@ -885,7 +885,12 @@ class _GoogleGatePageState extends State<GoogleGatePage> {
 // ---------------- 0.a قص الصورة ----------------
 /// Pick the part of a photo that shows in the avatar: drag and pinch, then save.
 class PhotoCropPage extends StatefulWidget {
-  const PhotoCropPage({super.key, required this.path});
+  const PhotoCropPage({super.key, required this.path, this.aspect});
+
+  /// For tests: the picture's width over height, so a harness can draw the page
+  /// without waiting on the decoder. The phone always reads it from the file.
+  @visibleForTesting
+  final double? aspect;
   final String path;
   @override
   State<PhotoCropPage> createState() => _PhotoCropPageState();
@@ -895,6 +900,55 @@ class _PhotoCropPageState extends State<PhotoCropPage> {
   final _t = TransformationController();
   final _k = GlobalKey();
   bool _busy = false;
+
+  /// The picture's own shape, once it has been read. Until then the page shows
+  /// it the plain way, so the frame never jumps to a guess.
+  double? _aspect;
+
+  static const double _box = 280;
+
+  @override
+  void initState() {
+    super.initState();
+    _aspect = widget.aspect;
+    if (_aspect == null) _read();
+    WidgetsBinding.instance.addPostFrameCallback((_) => _centre());
+  }
+
+  Future<void> _read() async {
+    try {
+      final bytes = await File(widget.path).readAsBytes();
+      final codec = await ui.instantiateImageCodec(bytes);
+      final frame = await codec.getNextFrame();
+      final w = frame.image.width.toDouble();
+      final h = frame.image.height.toDouble();
+      frame.image.dispose();
+      codec.dispose();
+      if (mounted && w > 0 && h > 0) {
+        setState(() => _aspect = w / h);
+        WidgetsBinding.instance.addPostFrameCallback((_) => _centre());
+      }
+    } catch (_) {}
+  }
+
+  /// The picture laid out so it always covers the box: the longer side spills
+  /// over, which is what gives the finger something to drag at rest.
+  Size get _cover {
+    final a = _aspect ?? 1.0;
+    return a >= 1 ? Size(_box * a, _box) : Size(_box, _box / a);
+  }
+
+  /// Starts the picture where the old page had it: the middle of the box. From
+  /// there the finger can go either way, and the clamp stops it before the box
+  /// shows any empty space.
+  void _centre() {
+    if (!mounted) return;
+    final s2 = _cover;
+    final dx = (_box - s2.width) / 2;
+    final dy = (_box - s2.height) / 2;
+    if (dx == 0 && dy == 0) return;
+    _t.value = Matrix4.translationValues(dx, dy, 0);
+  }
 
   Future<void> _save() async {
     if (_busy) return;
@@ -920,8 +974,15 @@ class _PhotoCropPageState extends State<PhotoCropPage> {
   }
 
   @override
+  void dispose() {
+    _t.dispose();
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) {
     final p = context.p;
+    final size = _cover;
     return Scaffold(
       backgroundColor: p.bg,
       appBar: AppBar(
@@ -940,14 +1001,23 @@ class _PhotoCropPageState extends State<PhotoCropPage> {
             key: _k,
             child: ClipRect(
               child: SizedBox(
-                width: 280,
-                height: 280,
+                width: _box,
+                height: _box,
+                // The picture is bigger than the box in one direction, so one
+                // finger moves it straight away; pinching is there if he wants
+                // it. The clamp keeps the box covered, never empty.
                 child: InteractiveViewer(
                   transformationController: _t,
+                  constrained: false,
                   minScale: 1,
                   maxScale: 4,
+                  boundaryMargin: EdgeInsets.zero,
                   clipBehavior: Clip.hardEdge,
-                  child: Image.file(File(widget.path), width: 280, height: 280, fit: BoxFit.cover),
+                  child: SizedBox(
+                    width: size.width,
+                    height: size.height,
+                    child: Image.file(File(widget.path), fit: BoxFit.fill),
+                  ),
                 ),
               ),
             ),
