@@ -12,8 +12,10 @@ import 'package:flutter/services.dart';
 import 'package:google_sign_in/google_sign_in.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:url_launcher/url_launcher.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 
+import 'adhkar.dart';
 import 'api.dart';
 import 'countries.dart';
 import 'i18n.dart';
@@ -1912,6 +1914,35 @@ class _HomePageState extends State<HomePage> {
                 () => Navigator.push(context, MaterialPageRoute(builder: (_) => const QuranAudioPage())),
                 height: 138,
               ),
+            ]),
+          ),
+          // الأذكار: تايل لوحده تحت الأربعة، بنفس عرض الواحد منهم.
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
+            child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              _tile(
+                p,
+                Container(
+                  width: art,
+                  height: art,
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    gradient: RadialGradient(
+                        colors: p.dark
+                            ? [Color.alphaBlend(p.tint(.55), p.raised), Color.alphaBlend(p.tint(.2), p.bg)]
+                            : const [Color(0xFFEBD8AC), Color(0xFFC9A566)]),
+                    border: Border.all(color: p.dark ? p.tint(.4) : const Color(0xFF8A6A2E), width: 1.5),
+                  ),
+                  child: Icon(Icons.nightlight_round, size: art * .5, color: p.dark ? p.icon : const Color(0xFF5E4413)),
+                ),
+                t('قائمة الأذكار'),
+                () => Navigator.push(context, MaterialPageRoute(builder: (_) => const AdhkarPage())),
+                height: 138,
+              ),
+              for (var i = 0; i < 3; i++) ...[
+                const SizedBox(width: 8),
+                const Expanded(child: SizedBox()),
+              ],
             ]),
           ),
           // The fifth tile, the same size and shape as the four above it, on
@@ -3874,6 +3905,17 @@ class _SettingsPageState extends State<SettingsPage> {
             Text((t('سكون') + ' · ' + t('الإصدار') + ' 1.0.82'), style: TextStyle(fontSize: 12.5, color: p.text)),
             const SizedBox(height: 10),
             Text(t('التلاوات من mp3quran.net، والأذان من ويكيميديا كومنز وأرشيف الإنترنت، والابتهالات من أرشيف الإنترنت:'), style: TextStyle(fontSize: 11.5, color: p.text2)),
+            const SizedBox(height: 8),
+            Text(t('أذكار الصباح والمساء بصوت محمد جمعة، من OpenDua، بترخيص CC BY 4.0:'), style: TextStyle(fontSize: 11.5, color: p.text2)),
+            const SizedBox(height: 4),
+            Text('Recitation by Muhammad Jumah for OpenDua', style: TextStyle(fontSize: 11, color: p.text2)),
+            InkWell(
+              onTap: () => launchUrl(Uri.parse('https://creativecommons.org/licenses/by/4.0/'), mode: LaunchMode.externalApplication),
+              child: Padding(
+                padding: const EdgeInsets.symmetric(vertical: 2),
+                child: Text('creativecommons.org/licenses/by/4.0', style: TextStyle(fontSize: 11, color: p.accent, decoration: TextDecoration.underline)),
+              ),
+            ),
             const SizedBox(height: 8),
             for (final z in kMuezzinin)
               Padding(
