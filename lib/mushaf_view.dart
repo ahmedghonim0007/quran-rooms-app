@@ -2632,7 +2632,6 @@ class _MushafTabState extends State<MushafTab> {
 
   /// How much of the last page of the surah is empty, so the column can stop
   /// at the last ayah instead of scrolling into that blank.
-  double _vTailSlack = 0;
   bool _vJumping = false;
 
   /// The first page of the surah the column is showing. The column runs from
@@ -2881,15 +2880,22 @@ class _MushafTabState extends State<MushafTab> {
     return res;
   }
 
+  /// The index closes itself and then calls back. The column must not jump in
+  /// the frame the drawer is torn down: a drawer dispose and a column jump in
+  /// one frame deadlocks the layout, and the reading screen stops responding.
+  /// Wait the close out, then jump.
+  void _afterDrawer(VoidCallback then) {
+    Future<void>.delayed(const Duration(milliseconds: 300), () {
+      if (mounted) then();
+    });
+  }
+
   void _goTo(int target) {
     final t = target.clamp(1, kPageCount);
     if (vertical) {
       final e = _vExtent;
       if (e != null && _vctl.hasClients) {
-        final first = _surahFirstPage(t);
-        _vctl.jumpTo(
-          ((t - first) * e).clamp(0.0, _vctl.position.maxScrollExtent),
-        );
+        _vctl.jumpTo(((t - 1) * e).clamp(0.0, _vctl.position.maxScrollExtent));
       }
     } else {
       pc?.jumpToPage(t - 1);
@@ -2955,14 +2961,14 @@ class _MushafTabState extends State<MushafTab> {
     return q.pageOf(s, q.ayahCount(s));
   }
 
-  /// The continuous reader: the same page widget, one under the next in order.
-  /// Every page is given the height of the viewport, which is the box it is set
-  /// to when the pages turn sideways, so the page itself - its frame, its
-  /// rosettes, the ring on an armed range - is identical in both modes.
+  /// The continuous reader: the same page widget, one under the next, the
+  /// whole book from الفاتحة to الناس, so the mushaf runs on from one surah
+  /// into the next the way the printed copy does. Every page is given the
+  /// height of the viewport, so the page itself - its rosettes, the ring on an
+  /// armed range - is identical wherever it sits.
   Widget _verticalReader(String? sounding) {
     final q = quran!;
-    final first = _surahFirstPage(page);
-    final last = _surahLastPage(page);
+    const int first = 1;
     _vFirst = first;
 
     return LayoutBuilder(
@@ -2972,10 +2978,7 @@ class _MushafTabState extends State<MushafTab> {
           _vNeedJump = false;
           WidgetsBinding.instance.addPostFrameCallback((_) {
             if (!mounted || !_vctl.hasClients) return;
-            final double end = math.max(
-              0.0,
-              _vctl.position.maxScrollExtent - _vTailSlack,
-            );
+            final double end = math.max(0.0, _vctl.position.maxScrollExtent);
             // The jump is ours, not his: it must not be read back as a page
             // change, or the column would set its page from where it landed.
             _vJumping = true;
@@ -2983,48 +2986,35 @@ class _MushafTabState extends State<MushafTab> {
             WidgetsBinding.instance.addPostFrameCallback((_) => _vJumping = false);
           });
         }
-        // The foot of the surah: the last page is drawn at its full height, as
-        // it must be, and the column simply stops scrolling once the last ayah
-        // reaches the bottom of the screen. Nothing is drawn in a short box.
-        final lastH = MushafSheet.contentHeight(
-          last,
-          box.maxWidth - 12,
-          box.maxHeight,
-          q,
-          endRef: _surahLastRef(last),
-        );
-        final slack = (box.maxHeight - lastH).clamp(0.0, box.maxHeight);
-        _vTailSlack = slack;
         return ListView.builder(
           controller: _vctl,
-          // The sideways reader clamps and does not bounce; going down does the
-          // same, so the mushaf never stretches under the finger.
-          physics: _TailEndPhysics(tail: slack),
+          // It clamps and does not bounce, so the mushaf never stretches under
+          // the finger.
+          physics: const ClampingScrollPhysics(),
           itemExtent: box.maxHeight,
-          // The surah only: the column starts on its first page and stops on
-          // the page its last ayah is on.
-          itemCount: (last - first + 1).clamp(1, kPageCount),
+          // The whole book, so a jump to another surah never swaps the list
+          // out from under the scroll position.
+          itemCount: kPageCount,
           cacheExtent: box.maxHeight,
           // One layer per page, so a drag moves rasterised pages instead of
           // repainting every glyph on screen.
           itemBuilder: (_, i) {
-
+            final pg = first + i;
             return RepaintBoundary(
-            child: MushafSheet(
-              page: first + i,
-              quran: q,
-              showFrame: false,
-              night: _night,
-              endRef: first + i == last ? _surahLastRef(first + i) : null,
-              highlight: sounding ?? (first + i == _arrivalPage ? _arrival : null),
-              markAlpha: first + i == _arrivalPage ? _arrivalAlpha : 1,
-              marks: _marksOn(first + i),
-              range: _rangeRefs(first + i),
-              rangeEnds: _rangeEnds(),
-              playAt: _voice,
-              onAyahLongPress: _openAyah,
-            ),
-          );
+              child: MushafSheet(
+                page: pg,
+                quran: q,
+                showFrame: false,
+                night: _night,
+                highlight: sounding ?? (pg == _arrivalPage ? _arrival : null),
+                markAlpha: pg == _arrivalPage ? _arrivalAlpha : 1,
+                marks: _marksOn(pg),
+                range: _rangeRefs(pg),
+                rangeEnds: _rangeEnds(),
+                playAt: _voice,
+                onAyahLongPress: _openAyah,
+              ),
+            );
           },
         );
       },
@@ -3128,12 +3118,12 @@ class _MushafTabState extends State<MushafTab> {
       drawerEnableOpenDragGesture: false,
       backgroundColor: _night ? kNightPaper : Colors.transparent,
       drawer: _PageIndex(
-        onLand: _landOnQuarter,
         current: page,
-        // The index closes itself and then calls this, so it must not pop
+        // The index closes itself and then calls these, so they must not pop
         // again: the drawer is a local history entry, and a second pop takes
         // the reading screen with it.
-        onPick: _goTo,
+        onLand: (pg, s, a) => _afterDrawer(() => _landOnQuarter(pg, s, a)),
+        onPick: (t) => _afterDrawer(() => _goTo(t)),
       ),
       body: Column(
         children: [
