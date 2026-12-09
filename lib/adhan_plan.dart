@@ -393,6 +393,14 @@ class AdhanAlarms {
     } catch (_) {}
   }
 
+  /// The phone's battery settings: the list where the app is allowed to run
+  /// without optimisation, which is what keeps the alarm alive on Samsung.
+  static Future<void> openBatterySettings() async {
+    try {
+      await ch.invokeMethod<void>('openBatterySettings');
+    } catch (_) {}
+  }
+
   /// The screen where the phone lets the app schedule exact alarms.
   static Future<void> openExactSettings() async {
     try {

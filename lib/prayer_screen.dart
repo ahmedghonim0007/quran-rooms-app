@@ -66,7 +66,8 @@ class PrayerTimesPage extends StatefulWidget {
   State<PrayerTimesPage> createState() => _PrayerTimesPageState();
 }
 
-class _PrayerTimesPageState extends State<PrayerTimesPage> with TickerProviderStateMixin {
+class _PrayerTimesPageState extends State<PrayerTimesPage>
+    with TickerProviderStateMixin, WidgetsBindingObserver {
   late final AnimationController _anim =
       AnimationController(vsync: this, duration: const Duration(seconds: 18))..repeat();
 
@@ -95,6 +96,7 @@ class _PrayerTimesPageState extends State<PrayerTimesPage> with TickerProviderSt
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
     _boot();
     _tick = Timer.periodic(const Duration(seconds: 1), (_) {
       if (mounted) setState(() => now = prayerNow());
@@ -103,9 +105,28 @@ class _PrayerTimesPageState extends State<PrayerTimesPage> with TickerProviderSt
 
   @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
     _tick?.cancel();
     _anim.dispose();
     super.dispose();
+  }
+
+  /// Coming back from a settings screen is the whole point of the buttons, so
+  /// every state on them is read again the moment the app is in front.
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState st) {
+    if (st == AppLifecycleState.resumed) _reload();
+  }
+
+  Future<void> _reload() async {
+    final st = await AdhanAlarms.status();
+    final d = await AdhanAlarms.diag();
+    if (!mounted) return;
+    setState(() {
+      allow = st;
+      diag = d;
+    });
+    if (st['exact'] == true || st['notif'] == true) _syncAlarms();
   }
 
   Future<void> _boot() async {
@@ -142,10 +163,19 @@ class _PrayerTimesPageState extends State<PrayerTimesPage> with TickerProviderSt
       allow = st;
       diag = d;
     });
-    if (st['notif'] == false && !await AdhanAlarms.asked()) {
+    // He asked for the app itself to ask, not only a button he has to find. So
+    // opening this screen asks once, unless the phone has already stopped
+    // showing the dialog, in which case asking again does nothing and the card
+    // under it is the way through.
+    if (st['notif'] == false && '${d['perm'] ?? ''}' != 'blocked') {
       await AdhanAlarms.markAsked();
       final ok = await AdhanAlarms.askNotifications();
-      if (mounted) setState(() => allow = <String, bool>{'notif': ok, 'exact': allow['exact'] ?? true});
+      if (!mounted) return;
+      setState(() => allow = <String, bool>{'notif': ok, 'exact': allow['exact'] ?? true});
+      if (ok) {
+        final d2 = await AdhanAlarms.diag();
+        if (mounted) setState(() => diag = d2);
+      }
     }
   }
 
@@ -335,7 +365,8 @@ class _PrayerTimesPageState extends State<PrayerTimesPage> with TickerProviderSt
                 _placeRow(p),
                 const SizedBox(height: 14),
                 _timesList(p, t0, nx),
-                _permission(p),
+                _blockedCard(p),
+                _perms(p),
                 _diag(p),
                 const SizedBox(height: 12),
                 PrayerFooter(pal: p, style: widget.style),
@@ -644,6 +675,16 @@ class _PrayerTimesPageState extends State<PrayerTimesPage> with TickerProviderSt
     final at = diag['nextAt'];
     final next = (at is int && at > 0) ? _clock(DateTime.fromMillisecondsSinceEpoch(at)) : '-';
     final battery = diag['battery'] == true ? t('مستثنى من التحسين') : t('تحت التحسين');
+    // The permission is reported as a word, not as the phone's own token, so
+    // the line can be read on the screen it is written for.
+    final permRaw = '${diag['perm'] ?? ''}';
+    final permWord = permRaw == 'granted'
+        ? t('متاح')
+        : permRaw == 'blocked'
+            ? t('مرفوض')
+            : permRaw == 'denied'
+                ? t('مش متاح')
+                : '-';
     return Container(
       margin: const EdgeInsets.only(top: 10),
       padding: const EdgeInsets.fromLTRB(12, 10, 12, 11),
@@ -655,7 +696,7 @@ class _PrayerTimesPageState extends State<PrayerTimesPage> with TickerProviderSt
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Text(
           tp('إشعارات: {p} · القناة: {c} · القادم: {n} · آخر إرسال: {l}',
-              {'p': v('perm'), 'c': v('chPre'), 'n': next, 'l': v('last')}),
+              {'p': permWord, 'c': v('chPre'), 'n': next, 'l': v('last')}),
           style: TextStyle(fontSize: 10.5, height: 1.55, color: p.text2),
         ),
         const SizedBox(height: 5),
@@ -681,78 +722,154 @@ class _PrayerTimesPageState extends State<PrayerTimesPage> with TickerProviderSt
     );
   }
 
-  /// Only when a prayer actually has an adhan or a warning set, and only when
-  /// the phone is holding something back: what it is, and the one tap that
-  /// fixes it. Nothing here fails silently.
-  Widget _permission(Pal p) {
+  /// A final refusal cannot be asked again, so the one door left is the app's
+  /// own notification switch, and it gets a card of its own.
+  Widget _blockedCard(Pal p) {
     if (adhan.quiet) return const SizedBox.shrink();
-    final needNotif = allow['notif'] == false;
-    final needExact = allow['exact'] == false;
-    if (!needNotif && !needExact) return const SizedBox.shrink();
-    Widget card({required IconData icon, required String text, required String action, required VoidCallback onTap}) {
-      return Container(
-        margin: const EdgeInsets.only(top: 10),
-        padding: const EdgeInsets.all(13),
-        decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(18),
-          color: p.tint(.10),
-          border: Border.all(color: p.tint(.45)),
-        ),
-        child: Row(children: [
-          Icon(icon, size: 18, color: p.icon),
-          const SizedBox(width: 10),
-          Expanded(
-            child: Text(text, style: TextStyle(fontSize: 11, height: 1.45, color: p.text2)),
+    if ('${diag['perm'] ?? ''}' != 'blocked') return const SizedBox.shrink();
+    return Container(
+      margin: const EdgeInsets.only(top: 10),
+      padding: const EdgeInsets.all(13),
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(18),
+        color: p.tint(.10),
+        border: Border.all(color: p.tint(.45)),
+      ),
+      child: Row(children: [
+        Icon(Icons.notifications_off_outlined, size: 18, color: p.icon),
+        const SizedBox(width: 10),
+        Expanded(
+          child: Text(
+            t('الإشعارات مقفولة. عشان تسمع الأذان في وقته، لازم تسمح بيها للتطبيق.'),
+            style: TextStyle(fontSize: 11, height: 1.45, color: p.text2),
           ),
-          const SizedBox(width: 8),
+        ),
+        const SizedBox(width: 8),
+        InkWell(
+          onTap: () async {
+            await AdhanAlarms.openNotifSettings();
+            await _reload();
+          },
+          borderRadius: BorderRadius.circular(12),
+          child: Container(
+            padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 7),
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(12),
+              color: p.tint(.2),
+              border: Border.all(color: p.tint(.55)),
+            ),
+            child: Text(t('افتح إعدادات الإشعارات'),
+                style: TextStyle(fontSize: 11, fontWeight: FontWeight.w800, color: p.icon)),
+          ),
+        ),
+      ]),
+    );
+  }
+
+  /// The three things the adhan needs from the phone, each with its own button
+  /// and a line under it saying where it stands. He asked for a button he
+  /// presses to allow notifications instead of hunting through settings, so
+  /// nothing here is a sentence he has to act on himself.
+  Widget _perms(Pal p) {
+    if (adhan.quiet) return const SizedBox.shrink();
+    final perm = '${diag['perm'] ?? 'granted'}';
+    final exact = diag['exact'] == true;
+    final battery = diag['battery'] == true;
+    final notifWord = perm == 'granted'
+        ? t('متاح')
+        : perm == 'blocked'
+            ? t('مرفوض')
+            : t('مش متاح');
+
+    Widget row({
+      required String label,
+      required String state,
+      required bool ok,
+      required Future<void> Function() onTap,
+    }) {
+      return Padding(
+        padding: const EdgeInsets.symmetric(vertical: 9),
+        child: Row(children: [
+          Expanded(
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Text(label, style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: p.text)),
+              const SizedBox(height: 3),
+              Row(children: [
+                Icon(ok ? Icons.check_circle_rounded : Icons.error_outline_rounded,
+                    size: 13, color: ok ? p.accent : p.icon),
+                const SizedBox(width: 5),
+                Text(state, style: TextStyle(fontSize: 11, color: ok ? p.accent : p.dim)),
+              ]),
+            ]),
+          ),
+          const SizedBox(width: 10),
           InkWell(
             onTap: onTap,
             borderRadius: BorderRadius.circular(12),
             child: Container(
-              padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 7),
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
               decoration: BoxDecoration(
                 borderRadius: BorderRadius.circular(12),
-                color: p.tint(.2),
-                border: Border.all(color: p.tint(.55)),
+                color: ok ? p.line(.05) : p.tint(.2),
+                border: Border.all(color: ok ? p.line(.12) : p.tint(.55)),
               ),
-              child: Text(action, style: TextStyle(fontSize: 11, fontWeight: FontWeight.w800, color: p.icon)),
+              child: Icon(ok ? Icons.check_rounded : Icons.chevron_left_rounded,
+                  size: 18, color: ok ? p.dim : p.icon),
             ),
           ),
         ]),
       );
     }
 
-    return Column(children: [
-      if (needNotif)
-        card(
-          icon: Icons.notifications_off_outlined,
-          text: t('الإشعارات مقفولة. عشان تسمع الأذان في وقته، لازم تسمح بيها للتطبيق.'),
-          action: t('اسمح'),
+    return Container(
+      margin: const EdgeInsets.only(top: 10),
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 4),
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(18),
+        color: p.line(.03),
+        border: Border.all(color: p.line(.08)),
+      ),
+      child: Column(children: [
+        row(
+          label: t('اسمح بالإشعارات'),
+          state: notifWord,
+          ok: perm == 'granted',
           onTap: () async {
-            final ok = await AdhanAlarms.askNotifications();
-            if (mounted) setState(() => allow = <String, bool>{'notif': ok, 'exact': allow['exact'] ?? true});
-            if (ok) {
-              _syncAlarms();
-            } else {
-              // The dialog does not come back once it has been answered no, so
-              // the switch itself is the only way left.
+            if (perm == 'granted') {
               await AdhanAlarms.openNotifSettings();
+            } else if (perm == 'blocked') {
+              // The dialog will not come back after a final refusal, so the
+              // app's own switch is the only door left.
+              await AdhanAlarms.openNotifSettings();
+            } else {
+              final ok2 = await AdhanAlarms.askNotifications();
+              if (!ok2) await AdhanAlarms.openNotifSettings();
             }
+            await _reload();
           },
         ),
-      if (needExact)
-        card(
-          icon: Icons.alarm_off_rounded,
-          text: t('الموبايل بيمنع التنبيهات الدقيقة، فالأذان ممكن يتأخر. افتح الإعدادات واسمح بالتطبيق.'),
-          action: t('افتح الإعدادات'),
+        Divider(height: 1, color: p.line(.07)),
+        row(
+          label: t('اسمح بالمنبهات الدقيقة'),
+          state: exact ? t('متاح') : t('مش متاح'),
+          ok: exact,
           onTap: () async {
             await AdhanAlarms.openExactSettings();
-            final st = await AdhanAlarms.status();
-            if (mounted) setState(() => allow = st);
-            if (st['exact'] == true) _syncAlarms();
+            await _reload();
           },
         ),
-    ]);
+        Divider(height: 1, color: p.line(.07)),
+        row(
+          label: t('شيل توفير الطاقة'),
+          state: battery ? t('متاح') : t('مش متاح'),
+          ok: battery,
+          onTap: () async {
+            await AdhanAlarms.openBatterySettings();
+            await _reload();
+          },
+        ),
+      ]),
+    );
   }
 
 }

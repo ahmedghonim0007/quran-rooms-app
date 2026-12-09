@@ -61,6 +61,12 @@ class MainActivity : AudioServiceActivity() {
                         AdhanNotifier.test(this)
                         result.success(AdhanDiag.read(this))
                     }
+                    // Where the phone keeps the battery setting that kills
+                    // alarms: the list of apps allowed to run without it.
+                    "openBatterySettings" -> {
+                        result.success(null)
+                        openBattery()
+                    }
                     "openExactSettings" -> {
                         result.success(null)
                         openExact()
@@ -158,6 +164,19 @@ class MainActivity : AudioServiceActivity() {
             }
             i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
             startActivity(i)
+        } catch (e: Exception) {
+            try {
+                startActivity(
+                    Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:$packageName"))
+                )
+            } catch (ignored: Exception) {
+            }
+        }
+    }
+
+    private fun openBattery() {
+        try {
+            startActivity(Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS))
         } catch (e: Exception) {
             try {
                 startActivity(

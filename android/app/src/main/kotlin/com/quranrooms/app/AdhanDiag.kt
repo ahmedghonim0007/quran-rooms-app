@@ -24,9 +24,17 @@ object AdhanDiag {
         val next = stored.map { it.at }.filter { it > now }.minOrNull()
         val pm = ctx.getSystemService(Context.POWER_SERVICE) as PowerManager
         val prefs = ctx.getSharedPreferences("adhan_diag", Context.MODE_PRIVATE)
+        val granted = Build.VERSION.SDK_INT < 33 ||
+            ctx.checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED
+        val asked = ctx.getSharedPreferences("adhan_diag", Context.MODE_PRIVATE).getBoolean("asked", false)
+        // Android stops showing the dialog after two refusals, so the button has
+        // to send him to the app's own switch instead of asking again.
+        val blocked = !granted && Build.VERSION.SDK_INT >= 33 && asked &&
+            !(ctx as? android.app.Activity)?.shouldShowRequestPermissionRationale(android.Manifest.permission.POST_NOTIFICATIONS).let { it ?: false }
         val perm = when {
-            Build.VERSION.SDK_INT < 33 -> "not needed"
-            ctx.checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED -> "granted"
+            Build.VERSION.SDK_INT < 33 -> "granted"
+            granted -> "granted"
+            blocked -> "blocked"
             else -> "denied"
         }
         return mapOf(
@@ -41,6 +49,7 @@ object AdhanDiag {
             "planned" to stored.size,
             "last" to (prefs.getString("last_post", null) ?: "-"),
             "lastAt" to prefs.getLong("last_post_at", 0L),
+            "asked" to asked,
         )
     }
 }
