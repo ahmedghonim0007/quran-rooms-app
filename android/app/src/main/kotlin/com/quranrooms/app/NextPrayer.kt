@@ -47,18 +47,24 @@ object NextPrayer {
         val nm = ctx.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
         val am = ctx.getSystemService(Context.ALARM_SERVICE) as AlarmManager
         val now = System.currentTimeMillis()
-        val next = stored(ctx).firstOrNull { it.at > now }
+        val all = stored(ctx)
+        val next = all.firstOrNull { it.at > now && it.kind != 2 }
+        val mark = all.firstOrNull { it.at > now && it.kind == 2 }
+        // The next mark says which side of the day he is on: a coming sunrise
+        // means it is night now, a coming maghrib means it is day.
+        val dayNow = if (mark != null) !mark.day else next?.day ?: true
         am.cancel(tick(ctx))
         if (next == null) {
             nm.cancel(AdhanNotifier.ID_NEXT)
             return
         }
-        AdhanNotifier.showNext(ctx, next)
+        AdhanNotifier.showNext(ctx, next, dayNow)
+        val wake = if (mark != null && mark.at < next.at) mark.at else next.at
         try {
             if (AdhanScheduler.canExact(ctx)) {
-                am.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, next.at, tick(ctx))
+                am.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, wake, tick(ctx))
             } else {
-                am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, next.at, tick(ctx))
+                am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, wake, tick(ctx))
             }
         } catch (e: Exception) {
         }

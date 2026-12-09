@@ -113,7 +113,7 @@ object AdhanNotifier {
 
     /// The standing line: which prayer is next and when. Quiet, always there,
     /// wearing the day or night look of the prayer it names.
-    fun showNext(ctx: Context, a: AdhanAlarm) {
+    fun showNext(ctx: Context, a: AdhanAlarm, dayLook: Boolean) {
         val nm = ctx.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
         if (Build.VERSION.SDK_INT >= 26) {
             val ch = NotificationChannel(CH_NEXT, "الصلاة القادمة", NotificationManager.IMPORTANCE_LOW).apply {
@@ -129,13 +129,15 @@ object AdhanNotifier {
         // in the next one. No timeout: the bar must never be left empty.
         val left = (a.at - System.currentTimeMillis()).coerceAtLeast(0L)
         val rv = RemoteViews(ctx.packageName, R.layout.notif_next)
-        rv.setInt(R.id.card, "setBackgroundResource", if (a.day) R.drawable.nbg_day else R.drawable.nbg_night)
-        rv.setImageViewResource(R.id.ic, if (a.day) R.drawable.ic_bell_day else R.drawable.ic_bell_night)
+        rv.setInt(R.id.card, "setBackgroundResource", if (dayLook) R.drawable.nbg_next_day else R.drawable.nbg_next_night)
+        rv.setInt(R.id.ic, "setBackgroundResource", if (dayLook) R.drawable.badge_day else R.drawable.badge_night)
+        rv.setImageViewResource(R.id.ic, if (dayLook) R.drawable.ic_masjid_badge_day else R.drawable.ic_masjid_badge_night)
         rv.setTextViewText(R.id.title, a.title)
-        rv.setTextColor(R.id.title, if (a.day) DAY_TITLE else NIGHT_TITLE)
+        rv.setTextColor(R.id.title, if (dayLook) DAY_TITLE else NIGHT_TITLE)
         rv.setTextViewText(R.id.body, a.body)
-        rv.setTextColor(R.id.body, if (a.day) DAY_BODY else NIGHT_BODY)
-        rv.setTextColor(R.id.count, if (a.day) DAY_TITLE else NIGHT_TITLE)
+        rv.setTextColor(R.id.body, if (dayLook) DAY_BODY else NIGHT_BODY)
+        rv.setInt(R.id.count, "setBackgroundResource", if (dayLook) R.drawable.pill_day else R.drawable.pill_night)
+        rv.setTextColor(R.id.count, if (dayLook) 0xFF5A3E08.toInt() else 0xFFF0DDA8.toInt())
         rv.setChronometer(R.id.count, android.os.SystemClock.elapsedRealtime() + left, null, true)
         if (Build.VERSION.SDK_INT >= 24) rv.setChronometerCountDown(R.id.count, true)
         val n = builder(ctx, a, CH_NEXT, false, rv)

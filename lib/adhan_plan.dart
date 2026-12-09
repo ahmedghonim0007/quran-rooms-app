@@ -356,6 +356,14 @@ class AdhanAlarms {
       for (var d = 0; d < kAdhanDays; d++) {
         final day = DateTime(localNow.year, localNow.month, localNow.day + d);
         final list = computeDay(place, day, method, hanafi: hanafi).all;
+        // Day and night marks, so the card changes with the real clock: the
+        // day starts at sunrise and ends at maghrib. kind 2 is only a mark,
+        // it is never shown as a prayer.
+        for (final e in <MapEntry<int, bool>>[MapEntry(1, true), MapEntry(4, false)]) {
+          final mark = list[e.key];
+          if (!mark.isAfter(at)) continue;
+          times.add(<String, dynamic>{'at': mark.millisecondsSinceEpoch, 'kind': 2, 'title': '', 'body': '', 'day': e.value});
+        }
         for (final i in kAdhanPrayers) {
           if (i == kSunrise) continue;
           final time = list[i];

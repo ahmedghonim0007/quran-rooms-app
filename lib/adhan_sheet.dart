@@ -4,6 +4,7 @@
 /// Everything here is per prayer. The list is the adhan catalogue the app
 /// already carries, so the muadhin he hears at Fajr is the same one he can play
 /// from the الأذان section, and the recording is kept on the phone once chosen.
+import 'track_length.dart';
 import 'package:flutter/material.dart';
 
 import 'adhan_plan.dart';
@@ -360,7 +361,7 @@ class _AdhanSheetState extends State<AdhanSheet> {
                       border: Border.all(color: c.ti == t2 ? p.tint(.55) : p.line(.1)),
                     ),
                     child: Text(
-                      m.tracks[t2].title,
+                      _chipLabel(m.tracks[t2]),
                       style: TextStyle(
                         fontSize: 10,
                         fontWeight: c.ti == t2 ? FontWeight.w800 : FontWeight.w600,
@@ -373,6 +374,13 @@ class _AdhanSheetState extends State<AdhanSheet> {
           ),
       ]),
     );
+  }
+
+  /// The title with the length after it, so two recordings that carry the same
+  /// title can still be told apart.
+  String _chipLabel(Track x) {
+    final len = trackLength(x.url);
+    return len.isEmpty ? x.title : '${x.title} · ${adhanDigits(len)}';
   }
 
   Widget _leadChip(int n) {

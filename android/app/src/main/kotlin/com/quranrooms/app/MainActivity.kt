@@ -134,7 +134,7 @@ class MainActivity : AudioServiceActivity() {
             times.add(
                 AdhanAlarm(
                     at = at,
-                    kind = 2,
+                    kind = (t["kind"] as? Number)?.toInt() ?: 0,
                     title = (t["title"] as? String) ?: "",
                     body = (t["body"] as? String) ?: "",
                     day = (t["day"] as? Boolean) ?: true,

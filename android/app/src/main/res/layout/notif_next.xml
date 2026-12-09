@@ -13,11 +13,12 @@
 
     <ImageView
         android:id="@+id/ic"
-        android:layout_width="26dp"
-        android:layout_height="26dp"
+        android:layout_width="38dp"
+        android:layout_height="38dp"
         android:layout_marginEnd="12dp"
+        android:padding="8dp"
         android:contentDescription="@null"
-        android:src="@drawable/ic_bell_night" />
+        android:src="@drawable/ic_masjid_badge_night" />
 
     <LinearLayout
         android:layout_width="0dp"
@@ -31,7 +32,7 @@
             android:layout_height="wrap_content"
             android:fontFamily="sans-serif-medium"
             android:maxLines="2"
-            android:textSize="14sp"
+            android:textSize="15sp"
             android:textColor="#F3EDE3" />
 
         <TextView
@@ -50,7 +51,11 @@
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:layout_marginStart="10dp"
+        android:paddingStart="12dp"
+        android:paddingEnd="12dp"
+        android:paddingTop="5dp"
+        android:paddingBottom="5dp"
         android:fontFamily="sans-serif-medium"
-        android:textSize="18sp"
+        android:textSize="17sp"
         android:textColor="#F3EDE3" />
 </LinearLayout>
