@@ -1738,7 +1738,7 @@ class _HomePageState extends State<HomePage> {
   }
 
   /// One home tile: the palette's own metal icon on a raised card, label under it.
-  Widget _tile(Pal p, Widget art, String label, VoidCallback onTap, {double height = 152}) => Expanded(
+  Widget _tile(Pal p, Widget art, String label, VoidCallback onTap, {double height = 152, String? sub}) => Expanded(
         child: Column(children: [
           InkWell(
             onTap: onTap,
@@ -1762,6 +1762,10 @@ class _HomePageState extends State<HomePage> {
           ),
           const SizedBox(height: 10),
           Text(label, textAlign: TextAlign.center, maxLines: 2, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w800, color: p.text)),
+          if (sub != null) ...[
+            const SizedBox(height: 2),
+            Text(sub, textAlign: TextAlign.center, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 10.5, color: p.text2)),
+          ],
         ]),
       );
 
@@ -1932,6 +1936,7 @@ class _HomePageState extends State<HomePage> {
                 t('قصص الأنبياء'),
                 () => Navigator.push(context, MaterialPageRoute(builder: (_) => const StoryListPage())),
                 height: 138,
+                sub: t('كأنك معه'),
               ),
               // The other three slots stay empty: the tile keeps exactly the
               // width of one of the four above.

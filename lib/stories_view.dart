@@ -28,15 +28,27 @@ class StoryListPage extends StatefulWidget {
 }
 
 class _StoryListPageState extends State<StoryListPage> {
-  /// The episode whose player is open in the list, if any. One at a time: the
-  /// list closes around it.
+  /// The episode whose player is open in the list, if any. One at a time, and
+  /// the list stays whole around it: the player pushes the episodes below it
+  /// down rather than hiding them.
   String? _open;
+
+  /// One key per episode, so the list can bring the open one to the top of the
+  /// screen and the player under it into view.
+  final Map<String, GlobalKey> _keys = {for (final s in kStories) s.id: GlobalKey()};
+
+  void _openAt(Story story) {
+    setState(() => _open = story.id);
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      final ctx = _keys[story.id]?.currentContext;
+      if (ctx != null) Scrollable.ensureVisible(ctx, alignment: 0, duration: const Duration(milliseconds: 320), curve: Curves.easeOutCubic);
+    });
+  }
 
   @override
   Widget build(BuildContext context) {
     final ready = kStories.where((s) => s.ready).length;
     final open = _open;
-    final shown = open == null ? kStories : kStories.where((s) => s.id == open).toList();
     return Scaffold(
       backgroundColor: StoryListPage.paper,
       body: SafeArea(
@@ -44,29 +56,27 @@ class _StoryListPageState extends State<StoryListPage> {
           padding: const EdgeInsets.only(bottom: 28),
           children: [
             _head(context),
-            if (open == null) _Hero(ready: ready),
-            if (open == null)
-              Padding(
-                padding: const EdgeInsets.fromLTRB(20, 24, 20, 10),
-                child: Row(children: [
-                  Text(t('الحلقات'), style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w800, color: StoryListPage.gold, letterSpacing: .6)),
-                  const SizedBox(width: 12),
-                  const Expanded(child: _Rule()),
-                ]),
-              ),
-            if (open != null) const SizedBox(height: 10),
-            for (final s in shown) ...[
+            _Hero(ready: ready),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(20, 24, 20, 10),
+              child: Row(children: [
+                Text(t('الحلقات'), style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w800, color: StoryListPage.gold, letterSpacing: .6)),
+                const SizedBox(width: 12),
+                const Expanded(child: _Rule()),
+              ]),
+            ),
+            for (final s in kStories) ...[
               _EpisodePlate(
+                key: _keys[s.id],
                 story: s,
                 open: s.id == open,
-                onPlay: () => setState(() => _open = s.id),
+                onPlay: () => _openAt(s),
                 onClose: () => setState(() => _open = null),
               ),
               if (s.id == open)
                 _InlinePlayer(story: s, onClose: () => setState(() => _open = null)),
             ],
-            if (open == null)
-              Padding(
+            Padding(
                 padding: const EdgeInsets.fromLTRB(24, 26, 24, 0),
                 child: Column(children: [
                   Row(mainAxisAlignment: MainAxisAlignment.center, children: [
@@ -86,7 +96,7 @@ class _StoryListPageState extends State<StoryListPage> {
                     style: const TextStyle(fontSize: 11.5, color: StoryListPage.dim, height: 1.7),
                   ),
                 ]),
-              ),
+            ),
           ],
         ),
       ),
@@ -115,7 +125,7 @@ class _StoryListPageState extends State<StoryListPage> {
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               Text(t('قصص الأنبياء'), style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800, color: StoryListPage.ink)),
               const SizedBox(height: 2),
-              Text(t('السيرة النبوية'), style: const TextStyle(fontSize: 11.5, color: StoryListPage.dim)),
+              Text(t('كأنك معه'), style: const TextStyle(fontSize: 11.5, color: StoryListPage.dim)),
             ]),
           ),
         ]),
@@ -230,7 +240,7 @@ class _Hero extends StatelessWidget {
 /// One episode: its medallion, its number and name, how long it runs, whether
 /// it can be played yet, and the button that opens the player under it.
 class _EpisodePlate extends StatelessWidget {
-  const _EpisodePlate({required this.story, required this.open, required this.onPlay, required this.onClose});
+  const _EpisodePlate({super.key, required this.story, required this.open, required this.onPlay, required this.onClose});
   final Story story;
   final bool open;
   final VoidCallback onPlay;
