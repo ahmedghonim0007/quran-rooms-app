@@ -325,7 +325,6 @@ class _PrayerTimesPageState extends State<PrayerTimesPage> with SingleTickerProv
                 _timesList(p, t0, nx),
                 _permission(p),
                 const SizedBox(height: 12),
-                _methodNote(p),
                 PrayerFooter(pal: p, style: widget.style),
               ],
             ],
@@ -717,19 +716,6 @@ class _PrayerTimesPageState extends State<PrayerTimesPage> with SingleTickerProv
     ]);
   }
 
-  Widget _methodNote(Pal p) {
-    final m = s.effectiveMethod();
-    return Row(children: [
-      Icon(Icons.info_outline_rounded, size: 13, color: p.dim),
-      const SizedBox(width: 6),
-      Expanded(
-        child: Text(
-          '${t('طريقة الحساب')}: ${t(kMethodLabel[m]!)} · ${kMethodAuthority[m]}',
-          style: TextStyle(fontSize: 10.5, height: 1.4, color: p.dim),
-        ),
-      ),
-    ]);
-  }
 }
 
 void _crescent(Canvas canvas, Offset centre, double r, Color color) {

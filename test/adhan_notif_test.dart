@@ -1,0 +1,135 @@
+import 'dart:io';
+import 'dart:ui' as ui;
+
+import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:quran_rooms/i18n.dart' as i18n;
+
+/// The two notifications, drawn at the exact metrics of the Android layout
+/// (padding, radii, type sizes and colours), so the look can be judged before a
+/// phone shows it: one for the warning before the prayer, one for the adhan
+/// while it plays, each in the day and the night dress.
+const Color _nightTop = Color(0xFF17242F);
+const Color _nightBottom = Color(0xFF0C141D);
+const Color _nightLine = Color(0xFF2B3C4B);
+const Color _nightTitle = Color(0xFFF3EDE3);
+const Color _nightBody = Color(0xFFB9C6D4);
+const Color _nightInk = Color(0xFFE8DCC6);
+const Color _dayTop = Color(0xFFFFFBF3);
+const Color _dayBottom = Color(0xFFF4E9D7);
+const Color _dayLine = Color(0xFFE4D5B9);
+const Color _dayTitle = Color(0xFF2A2118);
+const Color _dayBody = Color(0xFF6B5B45);
+const Color _dayInk = Color(0xFF8A6A32);
+
+Widget _card({required bool day, required bool playing, required String title, required String body}) {
+  final ink = day ? _dayInk : _nightInk;
+  return Container(
+    padding: const EdgeInsets.fromLTRB(14, 12, 12, 12),
+    decoration: BoxDecoration(
+      borderRadius: BorderRadius.circular(22),
+      gradient: LinearGradient(
+        begin: Alignment.topCenter,
+        end: Alignment.bottomCenter,
+        colors: day ? const [_dayTop, _dayBottom] : const [_nightTop, _nightBottom],
+      ),
+      border: Border.all(color: day ? _dayLine : _nightLine),
+    ),
+    child: Row(children: [
+      Icon(playing ? Icons.brightness_2_rounded : Icons.notifications_rounded,
+          size: 26, color: ink),
+      const SizedBox(width: 12),
+      Expanded(
+        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Text(title,
+              maxLines: 2,
+              style: TextStyle(fontSize: 14, fontWeight: FontWeight.w500, color: day ? _dayTitle : _nightTitle)),
+          const SizedBox(height: 2),
+          Text(body,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(fontSize: 12, color: day ? _dayBody : _nightBody)),
+        ]),
+      ),
+      if (playing) ...[
+        const SizedBox(width: 10),
+        Container(
+          width: 34,
+          height: 34,
+          decoration: BoxDecoration(
+            shape: BoxShape.circle,
+            color: Colors.white.withValues(alpha: .15),
+            border: Border.all(color: Colors.white.withValues(alpha: .25)),
+          ),
+          child: Icon(Icons.stop_rounded, size: 18, color: ink),
+        ),
+      ],
+    ]),
+  );
+}
+
+Future<void> _shot(WidgetTester tester, GlobalKey key, String path) async {
+  if (!Directory('/downloads').existsSync()) return;
+  await tester.runAsync(() async {
+    final boundary = key.currentContext!.findRenderObject() as RenderRepaintBoundary;
+    final img = await boundary.toImage(pixelRatio: 3);
+    final png = await img.toByteData(format: ui.ImageByteFormat.png);
+    File(path).writeAsBytesSync(png!.buffer.asUint8List());
+  });
+}
+
+Widget _label(String text, bool day) => Padding(
+      padding: const EdgeInsets.fromLTRB(4, 14, 4, 7),
+      child: Text(text,
+          style: TextStyle(fontSize: 11, letterSpacing: .4, color: day ? _dayBody : _nightBody)),
+    );
+
+void main() {
+  setUpAll(() async {
+    final icon = File('build/unit_test_assets/fonts/MaterialIcons-Regular.otf');
+    if (icon.existsSync()) {
+      final l = FontLoader('MaterialIcons')..addFont(Future.value(ByteData.sublistView(icon.readAsBytesSync())));
+      await l.load();
+    }
+    for (final e in {'Roboto': '/tmp/mixed.ttf', 'AmiriQuran': '/tmp/AmiriQuran.ttf'}.entries) {
+      final f = File(e.value);
+      if (f.existsSync()) {
+        final l = FontLoader(e.key)..addFont(Future.value(ByteData.sublistView(f.readAsBytesSync())));
+        await l.load();
+      }
+    }
+  });
+
+  testWidgets('the reminder and the adhan notification, day and night', (tester) async {
+    i18n.gLang = 'ar';
+    tester.view.physicalSize = const Size(1116, 1170);
+    tester.view.devicePixelRatio = 3;
+    final key = GlobalKey();
+    await tester.pumpWidget(RepaintBoundary(
+      key: key,
+      child: Directionality(
+        textDirection: TextDirection.rtl,
+        child: Material(
+          color: const Color(0xFF6E7B86),
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(16, 6, 16, 18),
+            child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
+              _label('الإشعار — ليل', false),
+              _card(day: false, playing: false, title: 'فاضل ١٠ دقائق على المغرب', body: 'المغرب · ٤:٥٥ م'),
+              const SizedBox(height: 10),
+              _card(day: false, playing: true, title: 'الأذان الآن · المغرب', body: 'محمد رفعت · ٤:٥٥ م'),
+              _label('الإشعار — نهار', true),
+              _card(day: true, playing: false, title: 'فاضل ٥ دقائق على الظهر', body: 'الظهر · ١١:٥٣ ص'),
+              const SizedBox(height: 10),
+              _card(day: true, playing: true, title: 'الأذان الآن · الظهر', body: 'سيد النقشبندي · ١١:٥٣ ص'),
+            ]),
+          ),
+        ),
+      ),
+    ));
+    await tester.pump(const Duration(milliseconds: 60));
+    await _shot(tester, key, '/downloads/adhan_notifications.png');
+  });
+}
