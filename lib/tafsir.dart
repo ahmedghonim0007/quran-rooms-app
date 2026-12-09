@@ -1,7 +1,9 @@
 import 'dart:convert';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:http/http.dart' as http;
+import 'package:share_plus/share_plus.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'data.dart';
@@ -134,6 +136,42 @@ class _TafsirScreenState extends State<TafsirScreen> {
       (x) => x.surah == widget.surah && x.ayah == widget.ayah,
     );
     if (_start < 0) _start = 0;
+    WidgetsBinding.instance.addPostFrameCallback((_) => _prefetch());
+  }
+
+  /// Reading without a connection is what he asked for, and the week the terms
+  /// allow is the room we have: pull the surah he opened, one ayah at a time
+  /// and gently, so it is already there next time.
+  Future<void> _prefetch() async {
+    final at = _all[_start];
+    final n = _quran.ayahCount(at.surah);
+    var done = 0;
+    for (var a = at.ayah; a <= n && done < 40; a++) {
+      if (!mounted) return;
+      if (Tafsir.i.cached(at.surah, a) != null) continue;
+      await Tafsir.i.get(at.surah, a);
+      done++;
+      await Future<void>.delayed(const Duration(milliseconds: 120));
+    }
+  }
+
+  Future<void> _jump() async {
+    final p = context.p;
+    final chosen = await showModalBottomSheet<({int surah, int ayah})>(
+      context: context,
+      backgroundColor: p.surface,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(22)),
+      ),
+      builder: (_) => _TafsirJumpSheet(quran: _quran),
+    );
+    if (chosen == null || !mounted) return;
+    final i = _all.indexWhere(
+      (x) => x.surah == chosen.surah && x.ayah == chosen.ayah,
+    );
+    if (i < 0) return;
+    setState(() => _start = i);
+    if (_scroll.hasClients) _scroll.jumpTo(0);
   }
 
   @override
@@ -157,6 +195,13 @@ class _TafsirScreenState extends State<TafsirScreen> {
             style: TextStyle(fontSize: 16, color: p.text),
           ),
           iconTheme: IconThemeData(color: p.icon),
+          actions: [
+            IconButton(
+              icon: const Icon(Icons.search_rounded, size: 20),
+              tooltip: t('انتقل إلى آية'),
+              onPressed: _jump,
+            ),
+          ],
         ),
         body: ListView.builder(
           controller: _scroll,
@@ -210,6 +255,38 @@ class _AyahTafsirState extends State<_AyahTafsir> {
     });
   }
 
+  /// What leaves the app when he copies or shares: the ayah, its tafsir when
+  /// it is there, and where it is from.
+  String get _passage {
+    final ref = '${kSurahs[widget.surah - 1]} · ${arDigits(widget.ayah)}';
+    final taf = _tafsir;
+    return taf == null ? '${widget.text}\n\n$ref' : '${widget.text}\n\n$taf\n\n$ref';
+  }
+
+  Future<void> _copy() async {
+    await Clipboard.setData(ClipboardData(text: _passage));
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text(t('تم النسخ')), duration: const Duration(milliseconds: 1400)),
+    );
+  }
+
+  Future<void> _share() async {
+    await SharePlus.instance.share(ShareParams(text: _passage));
+  }
+
+  Widget _icon(IconData icon, String tip, VoidCallback onTap) {
+    final p = context.p;
+    return IconButton(
+      icon: Icon(icon, size: 17, color: p.dim),
+      tooltip: tip,
+      visualDensity: VisualDensity.compact,
+      padding: EdgeInsets.zero,
+      constraints: const BoxConstraints(minWidth: 32, minHeight: 32),
+      onPressed: onTap,
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final p = context.p;
@@ -237,6 +314,9 @@ class _AyahTafsirState extends State<_AyahTafsir> {
                   style: TextStyle(fontSize: 10.5, color: p.dim),
                 ),
               ),
+              const Spacer(),
+              _icon(Icons.copy_rounded, t('نسخ'), _copy),
+              _icon(Icons.ios_share_rounded, t('مشاركة'), _share),
             ],
           ),
           const SizedBox(height: 6),
@@ -300,5 +380,125 @@ class _AyahTafsirState extends State<_AyahTafsir> {
         ],
       ),
     );
+  }
+}
+
+/// Where to go in the tafsir: pick a surah, then the ayah inside it.
+class _TafsirJumpSheet extends StatefulWidget {
+  const _TafsirJumpSheet({required this.quran});
+  final QuranText quran;
+  @override
+  State<_TafsirJumpSheet> createState() => _TafsirJumpSheetState();
+}
+
+class _TafsirJumpSheetState extends State<_TafsirJumpSheet> {
+  String q = '';
+  int? open;
+
+  static String _n(String s) => s
+      .replaceAll(RegExp(r'[\u064B-\u0652\u0670\u0640]'), '')
+      .replaceAll('أ', 'ا')
+      .replaceAll('إ', 'ا')
+      .replaceAll('آ', 'ا')
+      .replaceAll('ى', 'ي')
+      .replaceAll('ة', 'ه')
+      .replaceAll(RegExp(r'\s+'), '');
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.p;
+    final s = open;
+    return SafeArea(
+      child: Directionality(
+        textDirection: TextDirection.rtl,
+        child: s == null ? _surahs(c) : _ayahs(c, s),
+      ),
+    );
+  }
+
+  Widget _surahs(Pal c) {
+    final nq = _n(q.trim());
+    final idx = <int>[
+      for (var i = 0; i < 114; i++)
+        if (nq.isEmpty || _n(kSurahsVowelled[i]).contains(nq)) i,
+    ];
+    return Column(children: [
+      Padding(
+        padding: const EdgeInsets.fromLTRB(16, 14, 16, 6),
+        child: TextField(
+          onChanged: (v) => setState(() => q = v),
+          style: TextStyle(color: c.text, fontSize: 12.5),
+          decoration: InputDecoration(
+            hintText: t('ابحث عن سورة'),
+            hintStyle: TextStyle(color: c.dim),
+            prefixIcon: Icon(Icons.search_rounded, color: c.icon, size: 18),
+            filled: true,
+            fillColor: c.line(.05),
+            contentPadding: const EdgeInsets.symmetric(vertical: 12),
+            border: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: BorderSide(color: c.line(.11))),
+            enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: BorderSide(color: c.line(.11))),
+            focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: BorderSide(color: c.tint(.55))),
+          ),
+        ),
+      ),
+      Expanded(
+        child: ListView.builder(
+          itemCount: idx.length,
+          itemBuilder: (_, i) {
+            final s = idx[i] + 1;
+            return InkWell(
+              onTap: () => setState(() => open = s),
+              child: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 11),
+                child: Text(kSurahs[s - 1], style: TextStyle(fontSize: 13, color: c.text)),
+              ),
+            );
+          },
+        ),
+      ),
+    ]);
+  }
+
+  Widget _ayahs(Pal c, int surah) {
+    final n = widget.quran.ayahCount(surah);
+    return Column(children: [
+      Padding(
+        padding: const EdgeInsets.fromLTRB(10, 10, 10, 2),
+        child: Row(children: [
+          IconButton(
+            icon: Icon(Icons.arrow_back_rounded, color: c.icon, size: 20),
+            onPressed: () => setState(() => open = null),
+          ),
+          Expanded(child: Text(kSurahs[surah - 1], style: TextStyle(fontSize: 14, color: c.text))),
+        ]),
+      ),
+      Expanded(
+        child: GridView.builder(
+          padding: const EdgeInsets.fromLTRB(14, 8, 14, 20),
+          gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+            crossAxisCount: 6,
+            mainAxisSpacing: 8,
+            crossAxisSpacing: 8,
+          ),
+          itemCount: n,
+          itemBuilder: (_, i) {
+            final a = i + 1;
+            return InkWell(
+              borderRadius: BorderRadius.circular(10),
+              onTap: () => Navigator.pop(context, (surah: surah, ayah: a)),
+              child: Container(
+                alignment: Alignment.center,
+                decoration: BoxDecoration(
+                  color: c.raised,
+                  borderRadius: BorderRadius.circular(10),
+                  border: Border.all(color: c.line(.08)),
+                ),
+                child: Text(arDigits(a), style: TextStyle(fontSize: 12.5, color: c.text2)),
+              ),
+            );
+          },
+        ),
+      ),
+    ]);
   }
 }

@@ -272,6 +272,8 @@ const Map<String, String> kEn = <String, String>{
   'زمردي وذهبي': 'Emerald and gold',
   'كحلي وذهبي': 'Navy and gold',
   'ليلي هادئ': 'Calm night',
+  'نسخ': 'Copy',
+  'انتقل إلى آية': 'Go to a verse',
   'ليلي بنفسجي': 'Night violet',
   'فحمي ونحاسي': 'Charcoal and copper',
   'عاجي وأخضر': 'Ivory and green',
