@@ -17,7 +17,8 @@ data class AdhanAlarm(
     val body: String,
     val day: Boolean,
     val path: String?,
-    val rtl: Boolean
+    val rtl: Boolean,
+    val url: String? = null
 ) {
     fun put(intent: Intent) {
         intent.putExtra("at", at)
@@ -27,6 +28,7 @@ data class AdhanAlarm(
         intent.putExtra("day", day)
         intent.putExtra("path", path ?: "")
         intent.putExtra("rtl", rtl)
+        intent.putExtra("url", url ?: "")
     }
 
     fun toJson(): JSONObject = JSONObject().apply {
@@ -50,7 +52,8 @@ data class AdhanAlarm(
                 body = intent.getStringExtra("body") ?: "",
                 day = intent.getBooleanExtra("day", true),
                 path = (intent.getStringExtra("path") ?: "").ifEmpty { null },
-                rtl = intent.getBooleanExtra("rtl", true)
+                rtl = intent.getBooleanExtra("rtl", true),
+                url = (intent.getStringExtra("url") ?: "").ifEmpty { null }
             )
         }
 
@@ -61,7 +64,8 @@ data class AdhanAlarm(
             body = o.optString("body"),
             day = o.optBoolean("day", true),
             path = o.optString("path").ifEmpty { null },
-            rtl = o.optBoolean("rtl", true)
+            rtl = o.optBoolean("rtl", true),
+            url = o.optString("url").ifEmpty { null }
         )
     }
 }

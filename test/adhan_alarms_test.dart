@@ -84,4 +84,30 @@ void main() {
     expect(sent.any((a) => a['day'] == true), isTrue);
     expect(sent.any((a) => a['day'] == false), isTrue);
   });
+
+  test('every adhan carries the address of its recording, so a copy that never arrived still has a voice', () async {
+    i18n.gLang = 'ar';
+    AdhanAudio.rootOverride = Directory.systemTemp.createTempSync('adhan').path;
+    final place = PrayerPlace(label: 'القاهرة، مصر', lat: 30.0626, lon: 31.2497, tzName: 'Africa/Cairo', auto: false, country: 'EG');
+    final plan = AdhanPlan();
+    plan.by[4] = AdhanChoice(on: true, mu: 16, ti: 0, lead: 10);
+    await AdhanAlarms.sync(
+      place: place,
+      method: PMethod.egyptian,
+      hanafi: false,
+      plan: plan,
+      now: DateTime(2026, 12, 9, 12, 0),
+    );
+    final adhan = sent.where((a) => a['kind'] == 1).toList();
+    expect(adhan, isNotEmpty);
+    final track = plan.by[4]!.track;
+    for (final a in adhan) {
+      expect(a['url'], track.url, reason: 'the adhan can fall back to the catalogue');
+      expect(a['path'], isNull, reason: 'nothing is on the phone yet in this test');
+    }
+    // A reminder is a message, not a voice: it carries no address to play.
+    for (final a in sent.where((a) => a['kind'] == 0)) {
+      expect(a['url'], isNull);
+    }
+  });
 }

@@ -13,8 +13,11 @@ class AdhanReceiver : BroadcastReceiver() {
         val app = context.applicationContext
         if (a.kind == 1) {
             AdhanNotifier.showAdhan(app, a)
+            // The copy on the phone plays. If it never arrived, the same
+            // recording is streamed instead of the alarm going out silent.
             val path = a.path
-            if (path != null && File(path).exists()) {
+            val local = path != null && File(path).exists()
+            if (local || !a.url.isNullOrEmpty()) {
                 AdhanService.start(app, a)
             }
         } else {

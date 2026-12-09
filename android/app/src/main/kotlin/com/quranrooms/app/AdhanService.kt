@@ -109,11 +109,16 @@ class AdhanService : Service() {
         } catch (e: Exception) {
         }
         val path = a.path
-        if (path == null || !File(path).exists()) {
-            finish()
+        if (path != null && File(path).exists()) {
+            play(path)
             return START_NOT_STICKY
         }
-        play(path)
+        val url = a.url
+        if (!url.isNullOrEmpty()) {
+            stream(url)
+            return START_NOT_STICKY
+        }
+        finish()
         return START_NOT_STICKY
     }
 

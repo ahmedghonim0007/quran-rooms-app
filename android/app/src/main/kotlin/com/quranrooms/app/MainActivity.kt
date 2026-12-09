@@ -117,7 +117,8 @@ class MainActivity : AudioServiceActivity() {
                     body = (m["body"] as? String) ?: "",
                     day = (m["day"] as? Boolean) ?: true,
                     path = (m["path"] as? String)?.ifEmpty { null },
-                    rtl = (m["rtl"] as? Boolean) ?: true
+                    rtl = (m["rtl"] as? Boolean) ?: true,
+                    url = (m["url"] as? String)?.ifEmpty { null }
                 )
             )
         }

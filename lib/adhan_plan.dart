@@ -221,8 +221,9 @@ Map<String, dynamic> _alarm({
   required String body,
   required bool day,
   String? path,
+  String? url,
 }) =>
-    <String, dynamic>{'at': at, 'kind': kind, 'title': title, 'body': body, 'day': day, 'path': path};
+    <String, dynamic>{'at': at, 'kind': kind, 'title': title, 'body': body, 'day': day, 'path': path, 'url': url};
 
 /// The bridge to the alarm, notification and playback code on the phone.
 class AdhanAlarms {
@@ -327,6 +328,10 @@ class AdhanAlarms {
                 body: '${c.muezzin.name} · ${arClock(time)}',
                 day: dayLook,
                 path: path,
+                // The recording on the phone is what plays. This is the same
+                // recording's address, so an alarm whose copy never arrived
+                // still has a voice instead of firing in silence.
+                url: c.track.url,
               ));
             }
           }
