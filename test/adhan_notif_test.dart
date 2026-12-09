@@ -104,7 +104,7 @@ void main() {
 
   testWidgets('the reminder and the adhan notification, day and night', (tester) async {
     i18n.gLang = 'ar';
-    tester.view.physicalSize = const Size(1116, 1170);
+    tester.view.physicalSize = const Size(1116, 1700);
     tester.view.devicePixelRatio = 3;
     final key = GlobalKey();
     await tester.pumpWidget(RepaintBoundary(
@@ -124,6 +124,10 @@ void main() {
               _card(day: true, playing: false, title: 'فاضل ٥ دقائق على الظهر', body: 'الظهر · ١١:٥٣ ص'),
               const SizedBox(height: 10),
               _card(day: true, playing: true, title: 'الأذان الآن · الظهر', body: 'سيد النقشبندي · ١١:٥٣ ص'),
+              _label('الصلاة القادمة — دائمة وهادئة', false),
+              _card(day: false, playing: false, title: 'الصلاة القادمة · المغرب', body: '٤:٥٥ م'),
+              const SizedBox(height: 10),
+              _card(day: true, playing: false, title: 'الصلاة القادمة · العصر', body: '٣:١٥ م'),
             ]),
           ),
         ),

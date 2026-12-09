@@ -9,8 +9,12 @@ import java.io.File
 /// system then refuses to start the player; the voice follows from the service.
 class AdhanReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
-        val a = AdhanAlarm.of(intent) ?: return
         val app = context.applicationContext
+        if (intent.action == NextPrayer.ACTION) {
+            NextPrayer.refresh(app)
+            return
+        }
+        val a = AdhanAlarm.of(intent) ?: return
         if (a.kind == 1) {
             AdhanNotifier.showAdhan(app, a)
             // The copy on the phone plays. If it never arrived, the same
@@ -24,6 +28,7 @@ class AdhanReceiver : BroadcastReceiver() {
             AdhanNotifier.showReminder(app, a)
         }
         AdhanScheduler.afterFire(app)
+        NextPrayer.refresh(app)
     }
 }
 
@@ -37,6 +42,7 @@ class AdhanBootReceiver : BroadcastReceiver() {
             action == "android.intent.action.QUICKBOOT_POWERON"
         ) {
             AdhanScheduler.rearm(context.applicationContext)
+            NextPrayer.refresh(context.applicationContext)
         }
     }
 }

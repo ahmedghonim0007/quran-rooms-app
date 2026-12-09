@@ -13,14 +13,17 @@ void main() {
 
   const channel = MethodChannel('quranrooms/adhan');
   late List<Map<Object?, Object?>> sent;
+  late List<Map<Object?, Object?>> times;
 
   setUp(() {
     sent = <Map<Object?, Object?>>[];
+    times = <Map<Object?, Object?>>[];
     TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(channel, (call) async {
       if (call.method == 'sync') {
         final args = call.arguments as Map<Object?, Object?>;
         final alarms = args['alarms'] as List<Object?>;
         sent = alarms.map((e) => e as Map<Object?, Object?>).toList();
+        times = ((args['times'] as List<Object?>?) ?? <Object?>[]).map((e) => e as Map<Object?, Object?>).toList();
       }
       return null;
     });
@@ -109,5 +112,24 @@ void main() {
     for (final a in sent.where((a) => a['kind'] == 0)) {
       expect(a['url'], isNull);
     }
+  });
+
+  test('the next-prayer line is sent for every prayer even when no adhan is set', () async {
+    i18n.gLang = 'ar';
+    AdhanAudio.rootOverride = Directory.systemTemp.createTempSync('adhan').path;
+    final place = PrayerPlace(label: 'القاهرة، مصر', lat: 30.0626, lon: 31.2497, tzName: 'Africa/Cairo', auto: false, country: 'EG');
+    final now = DateTime(2026, 12, 9, 12, 0);
+    await AdhanAlarms.sync(place: place, method: PMethod.egyptian, hanafi: false, plan: AdhanPlan(), now: now);
+    expect(sent, isEmpty, reason: 'nothing is set, so no alarms');
+    expect(times, isNotEmpty);
+    expect(times.length, greaterThan(5 * (kAdhanDays - 1)));
+    final first = times.first;
+    expect(first['title'], startsWith('الصلاة القادمة · '));
+    expect((first['at']! as int) > now.millisecondsSinceEpoch, isTrue);
+    // sunrise never appears as a prayer
+    expect(times.any((e) => (e['title']! as String).contains('الشروق')), isFalse);
+    // in time order, five a day
+    final ats = times.map((e) => e['at']! as int).toList();
+    expect(ats, orderedEquals([...ats]..sort()));
   });
 }

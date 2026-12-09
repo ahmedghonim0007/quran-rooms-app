@@ -16,6 +16,8 @@ object AdhanNotifier {
     const val CH_ADHAN = "adhan_play"
     const val ID_PRE = 7300
     const val ID_ADHAN = 7301
+    const val CH_NEXT = "next_prayer"
+    const val ID_NEXT = 7302
 
     private const val NIGHT_TITLE = 0xFFF3EDE3.toInt()
     private const val NIGHT_BODY = 0xFFB9C6D4.toInt()
@@ -107,6 +109,28 @@ object AdhanNotifier {
         val nm = ctx.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
         nm.notify(ID_ADHAN, n)
         return n
+    }
+
+    /// The standing line: which prayer is next and when. Quiet, always there,
+    /// wearing the day or night look of the prayer it names.
+    fun showNext(ctx: Context, a: AdhanAlarm) {
+        val nm = ctx.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
+        if (Build.VERSION.SDK_INT >= 26) {
+            val ch = NotificationChannel(CH_NEXT, "الصلاة القادمة", NotificationManager.IMPORTANCE_LOW).apply {
+                description = "الصلاة القادمة"
+                setSound(null, null)
+                enableVibration(false)
+                lockscreenVisibility = android.app.Notification.VISIBILITY_PUBLIC
+            }
+            nm.createNotificationChannel(ch)
+        }
+        val n = builder(ctx, a, CH_NEXT, false)
+            .setOngoing(true)
+            .setAutoCancel(false)
+            .setOnlyAlertOnce(true)
+            .setPriority(NotificationCompat.PRIORITY_LOW)
+            .build()
+        nm.notify(ID_NEXT, n)
     }
 
     fun cancelAdhan(ctx: Context) {

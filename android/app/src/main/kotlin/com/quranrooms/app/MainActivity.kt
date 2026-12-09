@@ -127,5 +127,23 @@ class MainActivity : AudioServiceActivity() {
         val adhan = (ch?.get("adhan") as? String) ?: pre
         AdhanNotifier.channels(this, pre, adhan)
         AdhanScheduler.apply(this, alarms)
+        val times = ArrayList<AdhanAlarm>()
+        for (item in call.argument<List<*>>("times") ?: emptyList<Any>()) {
+            val t = item as? Map<*, *> ?: continue
+            val at = (t["at"] as? Number)?.toLong() ?: continue
+            times.add(
+                AdhanAlarm(
+                    at = at,
+                    kind = 2,
+                    title = (t["title"] as? String) ?: "",
+                    body = (t["body"] as? String) ?: "",
+                    day = (t["day"] as? Boolean) ?: true,
+                    path = null,
+                    rtl = true
+                )
+            )
+        }
+        NextPrayer.store(this, times)
+        NextPrayer.refresh(this)
     }
 }

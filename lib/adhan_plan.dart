@@ -350,8 +350,27 @@ class AdhanAlarms {
           }
         }
       }
+      // The next-prayer notification: every coming prayer, whether or not it
+      // has an adhan set, so the phone can always say which one is next.
+      final times = <Map<String, dynamic>>[];
+      for (var d = 0; d < kAdhanDays; d++) {
+        final day = DateTime(localNow.year, localNow.month, localNow.day + d);
+        final list = computeDay(place, day, method, hanafi: hanafi).all;
+        for (final i in kAdhanPrayers) {
+          if (i == kSunrise) continue;
+          final time = list[i];
+          if (!time.isAfter(at)) continue;
+          times.add(<String, dynamic>{
+            'at': time.millisecondsSinceEpoch,
+            'title': 'الصلاة القادمة · ${kPrayerKeys[i]}',
+            'body': arClock(time),
+            'day': !time.isBefore(list[1]) && time.isBefore(list[4]),
+          });
+        }
+      }
       await ch.invokeMethod<void>('sync', <String, dynamic>{
         'alarms': alarms,
+        'times': times,
         'channels': <String, String>{'pre': 'التنبيه قبل الصلاة', 'adhan': 'الأذان'},
         'rtl': true,
       });
@@ -388,10 +407,6 @@ class AdhanAlarms {
       final place = s.place;
       if (place == null) return;
       final plan = await AdhanPlan.load();
-      if (plan.quiet) {
-        await ch.invokeMethod<void>('sync', <String, dynamic>{'alarms': const <Map<String, dynamic>>[]});
-        return;
-      }
       await sync(place: place, method: s.effectiveMethod(), hanafi: s.hanafi, plan: plan);
     } catch (_) {}
   }
