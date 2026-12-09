@@ -114,6 +114,7 @@ const Map<String, String> kEn = <String, String>{
   'نزول مستمر بالصفحات': 'Continuous scrolling',
   'تقليب الصفحات جانبًا': 'Turn pages sideways',
   'سكون': 'Sakin',
+  'أذكار الصباح والمساء بصوت محمد جمعة، من OpenDua، بترخيص CC BY 4.0:': 'Morning and evening adhkar in Muhammad Jumah\'s voice, from OpenDua, under CC BY 4.0:',
   'حصن المسلم': 'Fortress of the Muslim',
   'قائمة الأذكار': 'Adhkar list',
   'اضغط للعد': 'Tap to count',
