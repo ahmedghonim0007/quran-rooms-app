@@ -15,7 +15,12 @@ import 'story_art.dart';
 /// inside the list, under the plate he pressed, with the rest of the list
 /// closed around it.
 class StoryListPage extends StatefulWidget {
-  const StoryListPage({super.key});
+  const StoryListPage({super.key, this.autoPlay = true});
+
+  /// Whether the row's button starts the voice as well as opening the bar.
+  /// Always on in the app; the render tests turn it off, where there is no
+  /// audio engine to start.
+  final bool autoPlay;
 
   static const Color paper = Color(0xFF0B1512);
   static const Color card = Color(0xFF12201B);
@@ -37,11 +42,35 @@ class _StoryListPageState extends State<StoryListPage> {
   /// screen and the player under it into view.
   final Map<String, GlobalKey> _keys = {for (final s in kStories) s.id: GlobalKey()};
 
-  void _openAt(Story story) {
-    setState(() => _open = story.id);
+  /// The one player open in the list, so the row's own button can start and
+  /// stop it.
+  final GlobalKey<_InlinePlayerState> _player = GlobalKey<_InlinePlayerState>();
+
+  /// Whether the open episode is playing, for the row's button.
+  final ValueNotifier<bool> _playing = ValueNotifier<bool>(false);
+
+  @override
+  void dispose() {
+    _playing.dispose();
+    super.dispose();
+  }
+
+  /// The row's button is a play button and a pause button, never a chevron: it
+  /// opens the bar and starts the voice, and after that it stops and starts the
+  /// same voice.
+  void _tap(Story story) {
+    if (_open == story.id) {
+      _player.currentState?.toggle();
+      return;
+    }
+    setState(() {
+      _open = story.id;
+      _playing.value = false;
+    });
     WidgetsBinding.instance.addPostFrameCallback((_) {
       final ctx = _keys[story.id]?.currentContext;
       if (ctx != null) Scrollable.ensureVisible(ctx, alignment: 0, duration: const Duration(milliseconds: 320), curve: Curves.easeOutCubic);
+      if (widget.autoPlay) _player.currentState?.toggle();
     });
   }
 
@@ -66,37 +95,24 @@ class _StoryListPageState extends State<StoryListPage> {
               ]),
             ),
             for (final s in kStories) ...[
-              _EpisodePlate(
-                key: _keys[s.id],
-                story: s,
-                open: s.id == open,
-                onPlay: () => _openAt(s),
-                onClose: () => setState(() => _open = null),
+              ValueListenableBuilder<bool>(
+                valueListenable: _playing,
+                builder: (_, playing, __) => _EpisodePlate(
+                  key: _keys[s.id],
+                  story: s,
+                  open: s.id == open,
+                  playing: s.id == open && playing,
+                  onPlay: () => _tap(s),
+                ),
               ),
               if (s.id == open)
-                _InlinePlayer(story: s, onClose: () => setState(() => _open = null)),
+                _InlinePlayer(
+                  key: _player,
+                  story: s,
+                  onPlaying: (v) => _playing.value = v,
+                  onClose: () => setState(() => _open = null),
+                ),
             ],
-            Padding(
-                padding: const EdgeInsets.fromLTRB(24, 26, 24, 0),
-                child: Column(children: [
-                  Row(mainAxisAlignment: MainAxisAlignment.center, children: [
-                    Container(width: 34, height: 1, color: StoryListPage.gold.withValues(alpha: .3)),
-                    const SizedBox(width: 8),
-                    Transform.rotate(
-                      angle: 0.7854,
-                      child: Container(width: 5, height: 5, color: StoryListPage.gold.withValues(alpha: .55)),
-                    ),
-                    const SizedBox(width: 8),
-                    Container(width: 34, height: 1, color: StoryListPage.gold.withValues(alpha: .3)),
-                  ]),
-                  const SizedBox(height: 14),
-                  Text(
-                    t('من سيدنا محمد ﷺ إلى آدم'),
-                    textAlign: TextAlign.center,
-                    style: const TextStyle(fontSize: 11.5, color: StoryListPage.dim, height: 1.7),
-                  ),
-                ]),
-            ),
           ],
         ),
       ),
@@ -125,7 +141,7 @@ class _StoryListPageState extends State<StoryListPage> {
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               Text(t('قصص الأنبياء'), style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800, color: StoryListPage.ink)),
               const SizedBox(height: 2),
-              Text(t('كأنك معه'), style: const TextStyle(fontSize: 11.5, color: StoryListPage.dim)),
+              Text(t('كأنك معهم'), style: const TextStyle(fontSize: 13.5, color: StoryListPage.dim, letterSpacing: .2)),
             ]),
           ),
         ]),
@@ -240,11 +256,11 @@ class _Hero extends StatelessWidget {
 /// One episode: its medallion, its number and name, how long it runs, whether
 /// it can be played yet, and the button that opens the player under it.
 class _EpisodePlate extends StatelessWidget {
-  const _EpisodePlate({super.key, required this.story, required this.open, required this.onPlay, required this.onClose});
+  const _EpisodePlate({super.key, required this.story, required this.open, required this.playing, required this.onPlay});
   final Story story;
   final bool open;
+  final bool playing;
   final VoidCallback onPlay;
-  final VoidCallback onClose;
 
   @override
   Widget build(BuildContext context) {
@@ -286,7 +302,7 @@ class _EpisodePlate extends StatelessWidget {
           ),
           const SizedBox(width: 8),
           InkWell(
-            onTap: open ? onClose : (ready ? onPlay : null),
+            onTap: ready ? onPlay : null,
             customBorder: const CircleBorder(),
             child: Container(
               width: 46,
@@ -297,10 +313,8 @@ class _EpisodePlate extends StatelessWidget {
                 border: Border.all(color: StoryListPage.gold.withValues(alpha: ready ? .9 : .3)),
               ),
               child: Icon(
-                open
-                    ? Icons.expand_less_rounded
-                    : (ready ? Icons.play_arrow_rounded : Icons.hourglass_empty_rounded),
-                size: open ? 24 : (ready ? 27 : 18),
+                ready ? (playing ? Icons.pause_rounded : Icons.play_arrow_rounded) : Icons.hourglass_empty_rounded,
+                size: ready ? (playing ? 24 : 27) : 18,
                 color: ready ? const Color(0xFF10201A) : StoryListPage.gold.withValues(alpha: .6),
               ),
             ),
@@ -315,8 +329,9 @@ class _EpisodePlate extends StatelessWidget {
 /// back and forward, and nothing that leaves the page. The ayahs are handed to
 /// the chosen reciter and the narration comes back where the recitation ended.
 class _InlinePlayer extends StatefulWidget {
-  const _InlinePlayer({required this.story, required this.onClose});
+  const _InlinePlayer({super.key, required this.story, required this.onPlaying, required this.onClose});
   final Story story;
+  final ValueChanged<bool> onPlaying;
   final VoidCallback onClose;
 
   @override
@@ -332,6 +347,7 @@ class _InlinePlayerState extends State<_InlinePlayer> {
   StoryReciter _voice = StoryVoice.current;
   bool _swapping = false;
   String? _handedOver;
+  bool _reported = false;
 
   String get _url => widget.story.audioUrl;
   Duration get _total => widget.story.length;
@@ -348,6 +364,10 @@ class _InlinePlayerState extends State<_InlinePlayer> {
       if (!mounted || _swapping) return;
       final live = app.audio.livePosition;
       if (_mine && live != _at) setState(() => _at = live);
+      if (_reported != _playing) {
+        _reported = _playing;
+        widget.onPlaying(_playing);
+      }
       _maybeHandOver();
     });
     _boot();
@@ -369,7 +389,9 @@ class _InlinePlayerState extends State<_InlinePlayer> {
   void dispose() {
     _pos?.cancel();
     _tick?.cancel();
-    if (_mine) app.audio.pause();
+    try {
+      if (_mine) app.audio.pause();
+    } catch (_) {}
     super.dispose();
   }
 
@@ -378,6 +400,9 @@ class _InlinePlayerState extends State<_InlinePlayer> {
       await app.audio.playOne(Track(_url, 'قصص الأنبياء · ${widget.story.title}', widget.story.episode));
     } catch (_) {}
   }
+
+  /// Play or pause this episode: what the row's own button does.
+  void toggle() => _toggle();
 
   void _toggle() {
     if (app.audio.playing && _mine) {

@@ -108,8 +108,11 @@ void main() {
     tester.view.devicePixelRatio = 3;
     addTearDown(tester.view.reset);
     final key = GlobalKey();
-    await tester.pumpWidget(_wrap(key, const StoryListPage()));
+    await tester.pumpWidget(_wrap(key, const StoryListPage(autoPlay: false)));
     await _settle(tester);
+    // The row's button now starts the voice as well as opening the bar. There
+    // is no audio plugin in the test process, so its failure is expected here
+    // and is drained: the screen is what this test is for.
     await tester.tap(find.byIcon(Icons.play_arrow_rounded).first);
     await _settle(tester);
     await _settle(tester);
