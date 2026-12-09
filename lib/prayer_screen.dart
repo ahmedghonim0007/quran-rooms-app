@@ -596,39 +596,31 @@ class _PrayerTimesPageState extends State<PrayerTimesPage> with SingleTickerProv
     final note = choice == null
         ? ''
         : (i == kSunrise ? (choice.on ? t('إشعار') : '') : adhanRowNote(choice));
-    final icon = switch (i) {
-      0 => Icons.nightlight_round,
-      1 => Icons.wb_twilight_rounded,
-      2 => Icons.wb_sunny_rounded,
-      3 => Icons.light_mode_rounded,
-      4 => Icons.wb_twilight_rounded,
-      _ => Icons.dark_mode_rounded,
-    };
+    // The time holds one column on every row: the label takes whatever room is
+    // left and truncates, so a muadhin name can never push the time inward.
     final row = Row(children: [
-      Container(
-        width: 34,
-        height: 34,
-        decoration: BoxDecoration(
-          shape: BoxShape.circle,
-          color: isNext ? p.tint(.18) : p.line(.05),
-          border: isNext && _ornate ? Border.all(color: p.tint(.55), width: .9) : null,
-        ),
-        child: Icon(icon, size: 17, color: isNext ? p.icon : p.text2),
-      ),
+      PrayerRowArt(index: i, dark: p.dark),
       const SizedBox(width: 11),
       Text(t(kPrayerKeys[i]),
           style: TextStyle(fontSize: 14, fontWeight: isNext ? FontWeight.w800 : FontWeight.w600, color: p.text)),
       const SizedBox(width: 8),
       if (isNext && widget.style != PrayerStyle.night) Pill(t('الصلاة القادمة'), gold: true),
-      const Spacer(),
-      if (note.isNotEmpty) ...[
-        Flexible(
-          child: Text(note, maxLines: 1, overflow: TextOverflow.ellipsis,
-              style: TextStyle(fontSize: 9.5, color: p.dim)),
+      const SizedBox(width: 6),
+      Expanded(
+        child: Text(note, maxLines: 1, overflow: TextOverflow.ellipsis, textAlign: TextAlign.end,
+            style: TextStyle(fontSize: 9.5, color: p.dim)),
+      ),
+      const SizedBox(width: 8),
+      SizedBox(
+        width: 78,
+        child: Align(
+          alignment: AlignmentDirectional.centerEnd,
+          child: FittedBox(
+            fit: BoxFit.scaleDown,
+            child: Text(_clock(time), style: _num(p, 15, strong: isNext)),
+          ),
         ),
-        const SizedBox(width: 8),
-      ],
-      Text(_clock(time), style: _num(p, 15, strong: isNext)),
+      ),
     ]);
 
     return Container(
@@ -1156,6 +1148,31 @@ class _SettingsSheetState extends State<_SettingsSheet> {
         ),
         child: Text(label, style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w800, color: selected ? p.icon : p.text2)),
       ),
+    );
+  }
+}
+
+/// The six states as small three dimensional objects, in the same material as
+/// the home tile art: gold on the dark themes, deeper bronze on the light ones.
+/// No badge and no animation, the object itself carries the state.
+const List<String> kRowArt = <String>['fajr', 'sunrise', 'dhuhr', 'asr', 'maghrib', 'isha'];
+
+class PrayerRowArt extends StatelessWidget {
+  const PrayerRowArt({super.key, required this.index, required this.dark, this.size = 34});
+
+  final int index;
+  final bool dark;
+  final double size;
+
+  @override
+  Widget build(BuildContext context) {
+    final name = kRowArt[index.clamp(0, kRowArt.length - 1)];
+    return Image.asset(
+      'assets/icons/prayer/${dark ? 'gold' : 'bronze'}/$name.png',
+      width: size,
+      height: size,
+      filterQuality: FilterQuality.medium,
+      gaplessPlayback: true,
     );
   }
 }
