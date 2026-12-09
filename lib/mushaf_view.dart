@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:convert';
 import 'dart:math' as math;
+import 'dart:ui' as ui;
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
@@ -473,6 +474,9 @@ class MushafLayout {
     double boxHeight, {
     QuranText? quran,
     Color? wordColour,
+    Color? ornColour,
+    Color? paperColour,
+    Color? accentColour,
   }) {
     if (quran == null) return;
     final warmKey = _key(page, boxWidth, boxHeight, null);
@@ -495,6 +499,15 @@ class MushafLayout {
           final l = _pageCache[k];
           if (l != null && wordColour != null) {
             _MushafPainter.wordsFor(l, wordColour);
+            // And its drawn picture, so the frame that arrives on this page
+            // replays a recording instead of drawing every word of it.
+            _MushafPainter(
+              layout: l,
+              text: wordColour,
+              orn: ornColour ?? wordColour,
+              paper: paperColour ?? wordColour,
+              accent: accentColour ?? wordColour,
+            ).record();
           }
         }, Priority.idle);
       }
@@ -1048,7 +1061,58 @@ class _MushafPainter extends CustomPainter {
   )..layout();
 
   @override
+  /// How many times a page has been painted. Read by the turn test: a page that
+  /// is not moving must not be painted again, and a page that is moving must be
+  /// painted once per frame and no more.
+  static int painted = 0;
+
+  /// The drawn page, kept as a recorded picture per set of inputs. A page's
+  /// drawing depends on nothing that moves: the reciter's place is the
+  /// highlight alone, and the highlight is one of the inputs. So the picture is
+  /// recorded once and replayed, and a page that is drawn again - a rebuild, a
+  /// finger on the page, the reader settling after a turn - costs a replay
+  /// instead of every word and every rosette being issued again.
+  static final Map<String, ui.Picture> _pics = <String, ui.Picture>{};
+
+  String get _picKey =>
+      '${layout.cacheKey}|${layout.size.toStringAsFixed(2)}|'
+      '${text.toARGB32()}|${orn.toARGB32()}|${paper.toARGB32()}|'
+      '${accent.toARGB32()}|${highlight ?? ''}|'
+      '${range.join(',')}|${rangeEnds.join(',')}|'
+      '${marks.entries.map((e) => '${e.key}:${e.value}').join(',')}';
+
+  /// How many page pictures have been recorded rather than replayed. Read by
+  /// the paint count test: a warmed neighbour must never record inside a turn.
+  static int recorded = 0;
+
+  /// Records this page's picture now, so the first frame that draws it replays
+  /// instead of drawing. Called while the reader is idle, for its neighbours.
+  void record() => _picture(const Size(1, 1));
+
+  ui.Picture _picture(Size size) {
+    final k = _picKey;
+    final hit = _pics[k];
+    if (hit != null) return hit;
+    recorded++;
+    final rec = ui.PictureRecorder();
+    _draw(Canvas(rec), size);
+    final made = rec.endRecording();
+    _pics[k] = made;
+    // Ten pages: the one being read, its neighbours both ways, and the pages a
+    // turn just left, so going back and forth never records twice.
+    while (_pics.length > 10) {
+      _pics.remove(_pics.keys.first)?.dispose();
+    }
+    return made;
+  }
+
+  @override
   void paint(Canvas canvas, Size size) {
+    painted++;
+    canvas.drawPicture(_picture(size));
+  }
+
+  void _draw(Canvas canvas, Size size) {
     final L = layout;
     final fill = Paint()..style = PaintingStyle.fill;
     // A saved ayah keeps a thin marker under its words, in its own colour,
@@ -1457,6 +1521,13 @@ class MushafSheet extends StatelessWidget {
   /// page turn can be shown to build nothing once the gesture has ended.
   static int builds = 0;
 
+  /// How many times a page has been painted, across every page on screen.
+  static int get painted => _MushafPainter.painted;
+
+  /// How many page pictures have been recorded rather than replayed.
+  static int get recorded => _MushafPainter.recorded;
+
+
   const MushafSheet({
     super.key,
     required this.page,
@@ -1711,6 +1782,9 @@ class MushafSheet extends StatelessWidget {
                   box.maxHeight,
                   quran: quran,
                   wordColour: p.text,
+                  ornColour: p.icon,
+                  paperColour: p.bg,
+                  accentColour: p.accent,
                 );
                 // The print fills the sheet. On the two opening pages the block
                 // is short, and he wants it centred in the frame with the same
