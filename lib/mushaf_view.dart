@@ -698,8 +698,12 @@ class MushafLayout {
     // The last line keeps its lowest marks inside the frame: the grid is set a
     // little shorter than the sheet so the final line's descenders never cross
     // the gold border at the bottom of the page.
+    // The reserve covers the marks as well as the letters: in this face the
+    // pause signs (صلى، ج) sit at the very bottom of their line, so the grid is
+    // set shorter than the sheet and no ink of the last line can reach the gold
+    // border.
     final lineH =
-        (height - size * 0.45) / (slotCount <= 0 ? 1 : slotCount);
+        (height - size * 0.72) / (slotCount <= 0 ? 1 : slotCount);
     // Only the two opening pages are set to their own measure.
     final opening = page <= 2;
     final gap = size * gapF;
