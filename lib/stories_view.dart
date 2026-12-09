@@ -60,7 +60,13 @@ class _StoryListPageState extends State<StoryListPage> {
   /// same voice.
   void _tap(Story story) {
     if (_open == story.id) {
-      _player.currentState?.toggle();
+      // The same button stops it and closes the row again: there is no other
+      // close control anywhere.
+      _player.currentState?.stop();
+      setState(() {
+        _open = null;
+        _playing.value = false;
+      });
       return;
     }
     setState(() {
@@ -103,15 +109,15 @@ class _StoryListPageState extends State<StoryListPage> {
                   open: s.id == open,
                   playing: s.id == open && playing,
                   onPlay: () => _tap(s),
+                  transport: s.id == open
+                      ? _InlinePlayer(
+                          key: _player,
+                          story: s,
+                          onPlaying: (v) => _playing.value = v,
+                        )
+                      : null,
                 ),
               ),
-              if (s.id == open)
-                _InlinePlayer(
-                  key: _player,
-                  story: s,
-                  onPlaying: (v) => _playing.value = v,
-                  onClose: () => setState(() => _open = null),
-                ),
             ],
           ],
         ),
@@ -256,11 +262,15 @@ class _Hero extends StatelessWidget {
 /// One episode: its medallion, its number and name, how long it runs, whether
 /// it can be played yet, and the button that opens the player under it.
 class _EpisodePlate extends StatelessWidget {
-  const _EpisodePlate({super.key, required this.story, required this.open, required this.playing, required this.onPlay});
+  const _EpisodePlate({super.key, required this.story, required this.open, required this.playing, required this.onPlay, this.transport});
   final Story story;
   final bool open;
   final bool playing;
   final VoidCallback onPlay;
+
+  /// The transport of the episode that is playing, laid inside this row when
+  /// the row is open. No card of its own: the row is the card.
+  final Widget? transport;
 
   @override
   Widget build(BuildContext context) {
@@ -298,6 +308,10 @@ class _EpisodePlate extends StatelessWidget {
                   ),
                 ],
               ]),
+              if (transport != null) ...[
+                const SizedBox(height: 12),
+                transport!,
+              ],
             ]),
           ),
           const SizedBox(width: 8),
@@ -329,10 +343,9 @@ class _EpisodePlate extends StatelessWidget {
 /// back and forward, and nothing that leaves the page. The ayahs are handed to
 /// the chosen reciter and the narration comes back where the recitation ended.
 class _InlinePlayer extends StatefulWidget {
-  const _InlinePlayer({super.key, required this.story, required this.onPlaying, required this.onClose});
+  const _InlinePlayer({super.key, required this.story, required this.onPlaying});
   final Story story;
   final ValueChanged<bool> onPlaying;
-  final VoidCallback onClose;
 
   @override
   State<_InlinePlayer> createState() => _InlinePlayerState();
@@ -403,6 +416,14 @@ class _InlinePlayerState extends State<_InlinePlayer> {
 
   /// Play or pause this episode: what the row's own button does.
   void toggle() => _toggle();
+
+  /// Stop it where it is: the row's button closes the row with this.
+  void stop() {
+    try {
+      app.audio.pause();
+    } catch (_) {}
+    if (mounted) setState(() {});
+  }
 
   void _toggle() {
     if (app.audio.playing && _mine) {
@@ -506,44 +527,13 @@ class _InlinePlayerState extends State<_InlinePlayer> {
   Widget build(BuildContext context) {
     final total = _total.inMilliseconds <= 0 ? 1 : _total.inMilliseconds;
     final progress = (_at.inMilliseconds / total).clamp(0.0, 1.0);
-    final seg = _script?.at(_at);
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
-      child: Container(
-        padding: const EdgeInsets.fromLTRB(16, 14, 16, 16),
-        decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(22),
-          gradient: const LinearGradient(
-            begin: Alignment.topRight,
-            end: Alignment.bottomLeft,
-            colors: [Color(0xFF1B3830), Color(0xFF0E1A16)],
-          ),
-          border: Border.all(color: StoryListPage.gold.withValues(alpha: .35)),
-        ),
-        child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-          Row(children: [
-            const Icon(Icons.graphic_eq_rounded, size: 15, color: StoryListPage.gold),
-            const SizedBox(width: 8),
-            Expanded(
-              child: Text(
-                seg?.label ?? widget.story.title,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: const TextStyle(fontSize: 12, color: StoryListPage.ink, fontWeight: FontWeight.w600),
-              ),
-            ),
-            InkWell(
-              onTap: widget.onClose,
-              borderRadius: BorderRadius.circular(12),
-              child: const Padding(
-                padding: EdgeInsets.all(4),
-                child: Icon(Icons.close_rounded, size: 18, color: StoryListPage.dim),
-              ),
-            ),
-          ]),
-          const SizedBox(height: 12),
-          // The bar: filled to where the voice is, draggable to any moment.
-          LayoutBuilder(builder: (c, box) {
+    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+      Row(children: [
+        _Btn(icon: Icons.fast_rewind_rounded, onTap: () => _step(-1), size: 20, box: 30),
+        const SizedBox(width: 6),
+        // The bar: filled to where the voice is, and dragged to any moment.
+        Expanded(
+          child: LayoutBuilder(builder: (c, box) {
             final w = box.maxWidth;
             void at(double x) {
               final ms = (x / w * total).round();
@@ -555,7 +545,7 @@ class _InlinePlayerState extends State<_InlinePlayer> {
               onTapDown: (d) => at(d.localPosition.dx),
               onHorizontalDragUpdate: (d) => at(d.localPosition.dx),
               child: SizedBox(
-                height: 22,
+                height: 26,
                 child: Stack(alignment: Alignment.centerRight, children: [
                   Container(height: 5, decoration: BoxDecoration(color: Colors.white.withValues(alpha: .14), borderRadius: BorderRadius.circular(3))),
                   FractionallySizedBox(
@@ -574,33 +564,17 @@ class _InlinePlayerState extends State<_InlinePlayer> {
               ),
             );
           }),
-          const SizedBox(height: 6),
-          Row(children: [
-            Text(_clock(_at), style: const TextStyle(fontSize: 11, color: StoryListPage.dim)),
-            const Spacer(),
-            Text(_clock(_total), style: const TextStyle(fontSize: 11, color: StoryListPage.dim)),
-          ]),
-          const SizedBox(height: 6),
-          Row(mainAxisAlignment: MainAxisAlignment.center, children: [
-            _Btn(icon: Icons.fast_rewind_rounded, onTap: () => _step(-1), size: 24, box: 40),
-            const SizedBox(width: 18),
-            InkWell(
-              onTap: _toggle,
-              customBorder: const CircleBorder(),
-              child: Container(
-                width: 58,
-                height: 58,
-                decoration: const BoxDecoration(shape: BoxShape.circle, color: StoryListPage.gold),
-                child: Icon(_playing ? Icons.pause_rounded : Icons.play_arrow_rounded,
-                    size: 32, color: const Color(0xFF10201A)),
-              ),
-            ),
-            const SizedBox(width: 18),
-            _Btn(icon: Icons.fast_forward_rounded, onTap: () => _step(1), size: 24, box: 40),
-          ]),
-        ]),
-      ),
-    );
+        ),
+        const SizedBox(width: 6),
+        _Btn(icon: Icons.fast_forward_rounded, onTap: () => _step(1), size: 20, box: 30),
+      ]),
+      const SizedBox(height: 2),
+      Row(children: [
+        Text(_clock(_at), style: const TextStyle(fontSize: 11, color: StoryListPage.dim)),
+        const Spacer(),
+        Text(_clock(_total), style: const TextStyle(fontSize: 11, color: StoryListPage.dim)),
+      ]),
+    ]);
   }
 }
 
