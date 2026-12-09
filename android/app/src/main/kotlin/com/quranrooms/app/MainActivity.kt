@@ -37,6 +37,13 @@ class MainActivity : AudioServiceActivity() {
                         sync(call)
                         result.success(null)
                     }
+                    "preview" -> {
+                        val url = call.argument<String>("url") ?: ""
+                        val name = call.argument<String>("name") ?: ""
+                        val day = call.argument<Boolean>("day") ?: true
+                        AdhanService.preview(this, url, name, day)
+                        result.success(null)
+                    }
                     "stop" -> {
                         AdhanService.stop(this)
                         result.success(null)

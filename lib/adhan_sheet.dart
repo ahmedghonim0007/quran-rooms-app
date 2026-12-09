@@ -64,6 +64,8 @@ class AdhanSheet extends StatefulWidget {
 }
 
 class _AdhanSheetState extends State<AdhanSheet> {
+  /// The muezzin being rehearsed right now, if any.
+  int? _previewing;
   late AdhanChoice c = (widget.plan.by[widget.prayer] ?? AdhanChoice()).copy();
   late final TextEditingController _lead =
       TextEditingController(text: c.lead == 0 ? '' : '${c.lead}');
@@ -314,6 +316,31 @@ class _AdhanSheetState extends State<AdhanSheet> {
               ),
               if (picked && !many)
                 Text(m.tracks.first.title, style: TextStyle(fontSize: 9.5, color: p.text2)),
+              const SizedBox(width: 4),
+              // A rehearsal beside every muezzin: the real notification and the
+              // real player, from the catalogue, changing nothing.
+              InkWell(
+                onTap: () async {
+                  final idx = kMuezzinin.indexOf(m);
+                  if (_previewing == idx) {
+                    await AdhanAlarms.stop();
+                    if (mounted) setState(() => _previewing = null);
+                    return;
+                  }
+                  setState(() => _previewing = idx);
+                  final t = m.tracks[idx == c.mu ? c.ti : 0];
+                  await AdhanAlarms.preview(url: t.url, name: m.name, day: !p.dark);
+                },
+                borderRadius: BorderRadius.circular(20),
+                child: Padding(
+                  padding: const EdgeInsets.all(4),
+                  child: Icon(
+                    _previewing == i ? Icons.stop_circle_outlined : Icons.play_circle_outline_rounded,
+                    size: 19,
+                    color: _previewing == i ? p.accent : p.dim,
+                  ),
+                ),
+              ),
             ]),
           ),
         ),

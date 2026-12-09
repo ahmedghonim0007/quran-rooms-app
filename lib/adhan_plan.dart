@@ -258,6 +258,23 @@ class AdhanAlarms {
     } catch (_) {}
   }
 
+  /// A rehearsal of the adhan: the same notification and the same player, with
+  /// the voice streamed from the catalogue. Nothing is saved and nothing is
+  /// scheduled, and starting one stops whatever was playing.
+  static Future<void> preview({
+    required String url,
+    required String name,
+    required bool day,
+  }) async {
+    try {
+      await ch.invokeMethod<void>('preview', <String, dynamic>{
+        'url': url,
+        'name': name,
+        'day': day,
+      });
+    } catch (_) {}
+  }
+
   /// Stops an adhan that is playing.
   static Future<void> stop() async {
     try {
