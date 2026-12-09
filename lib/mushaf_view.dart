@@ -2475,7 +2475,7 @@ class _PageIndexState extends State<_PageIndex> {
   String _span(int from, int to) => from == to ? arDigits(from) : '${arDigits(from)}–${arDigits(to)}';
 
   /// The pages a quarter sits on, down to the page the next one opens on.
-  int _quarterLast(int qi) => qi + 1 < 240 ? _qPage(qi + 1) : kPageCount;
+  int _quarterLast(int qi) => kQuarterLastPage[qi];
 
   void _pick(int page) {
     Navigator.of(context).pop();
