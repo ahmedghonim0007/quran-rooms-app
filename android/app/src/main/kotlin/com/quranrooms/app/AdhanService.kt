@@ -10,7 +10,6 @@ import android.media.MediaPlayer
 import android.os.Build
 import android.os.IBinder
 import android.os.PowerManager
-import androidx.core.app.ServiceCompat
 import java.io.File
 
 /// Plays the chosen adhan from the copy on the phone, as a foreground service so
@@ -52,19 +51,21 @@ class AdhanService : Service() {
             finish()
             return START_NOT_STICKY
         }
-        val path = a.path
-        if (path == null || !File(path).exists()) {
-            finish()
-            return START_NOT_STICKY
-        }
+        // The notification goes up first: a service started from an alarm has a
+        // few seconds to become a foreground service or the system kills it.
         val n = AdhanNotifier.showAdhan(this, a)
         try {
             if (Build.VERSION.SDK_INT >= 29) {
-                ServiceCompat.startForeground(this, AdhanNotifier.ID_ADHAN, n, ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PLAYBACK)
+                startForeground(AdhanNotifier.ID_ADHAN, n, ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PLAYBACK)
             } else {
                 startForeground(AdhanNotifier.ID_ADHAN, n)
             }
         } catch (e: Exception) {
+        }
+        val path = a.path
+        if (path == null || !File(path).exists()) {
+            finish()
+            return START_NOT_STICKY
         }
         play(path)
         return START_NOT_STICKY
@@ -124,7 +125,7 @@ class AdhanService : Service() {
         release()
         AdhanNotifier.cancelAdhan(this)
         try {
-            ServiceCompat.stopForeground(this, ServiceCompat.STOP_FOREGROUND_REMOVE)
+            stopForeground(STOP_FOREGROUND_REMOVE)
         } catch (e: Exception) {
         }
         stopSelf()

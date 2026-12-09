@@ -6,7 +6,6 @@ import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
 import android.os.Build
-import android.view.View
 import android.widget.RemoteViews
 import androidx.core.app.NotificationCompat
 
@@ -61,7 +60,6 @@ object AdhanNotifier {
     private fun view(ctx: Context, a: AdhanAlarm, withStop: Boolean): RemoteViews {
         val rv = RemoteViews(ctx.packageName, if (withStop) R.layout.notif_adhan else R.layout.notif_reminder)
         rv.setInt(R.id.card, "setBackgroundResource", if (a.day) R.drawable.nbg_day else R.drawable.nbg_night)
-        rv.setInt(R.id.card, "setLayoutDirection", if (a.rtl) View.LAYOUT_DIRECTION_RTL else View.LAYOUT_DIRECTION_LTR)
         rv.setImageViewResource(
             R.id.ic,
             when {
