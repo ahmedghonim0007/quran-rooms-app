@@ -1764,6 +1764,7 @@ class MushafSheet extends StatelessWidget {
   }
 
   @override
+  @override
   Widget build(BuildContext context) => Theme(
         // Everything inside the page reads its colours from this palette, so a
         // theme change can never re-ink the sheet.
@@ -1850,6 +1851,35 @@ class MushafSheet extends StatelessWidget {
                   slots: g.slots,
                 );
                 final layout = endRef == null ? full : full.clippedTo(endRef!);
+                // A surah that opens in the middle of a printed page: the
+                // print leaves its name band and basmala in the empty slots
+                // above its first line, and the line data shows that as a jump
+                // in the printed slot numbers.
+                var midSurah = 0;
+                var midBandTop = 0.0;
+                var midBasmalaTop = -1.0;
+                if (!starts) {
+                  final nos = MushafLines.slotNumbers(page);
+                  final ls = MushafLines.lines(page);
+                  final first = MushafLines.firstSlot(page);
+                  for (var k = 1; k < ls.length && k < nos.length; k++) {
+                    final ws = ls[k];
+                    if (ws.isEmpty) continue;
+                    final parts = ws.first.first.split(':');
+                    if (parts.length != 2) continue;
+                    if (int.tryParse(parts[1]) != 1) continue;
+                    final s0 = int.tryParse(parts[0]) ?? 0;
+                    if (s0 < 2) continue;
+                    final free = nos[k] - nos[k - 1] - 1;
+                    if (free < 1) continue;
+                    midSurah = s0;
+                    midBandTop = (nos[k - 1] - first + 1) * layout.lineH;
+                    if (free >= 2) {
+                      midBasmalaTop = (nos[k - 1] - first + 2) * layout.lineH;
+                    }
+                    break;
+                  }
+                }
                 // The neighbours are measured after this frame, while the
                 // reader is still looking at this page, so the next turn is a
                 // paint rather than a measure. Each neighbour at its own
@@ -1909,7 +1939,10 @@ class MushafSheet extends StatelessWidget {
                         ),
                       SizedBox(
                         height: textH,
-                        child: GestureDetector(
+                        child: Stack(
+                          children: [
+                            Positioned.fill(
+                              child: GestureDetector(
                           behavior: HitTestBehavior.opaque,
                           onLongPressStart: onAyahLongPress == null
                               ? null
@@ -1933,6 +1966,30 @@ class MushafSheet extends StatelessWidget {
                             ),
                             size: Size(box.maxWidth, textH),
                           ),
+                            ),
+                            ),
+                            if (midSurah != 0)
+                              Positioned(
+                                top: midBandTop,
+                                height: layout.lineH,
+                                left: 0,
+                                right: 0,
+                                child: Center(
+                                  child: _Band(
+                                    name: kSurahsVowelled[midSurah - 1],
+                                    height: layout.lineH - 2,
+                                  ),
+                                ),
+                              ),
+                            if (midSurah != 0 && midBasmalaTop >= 0)
+                              Positioned(
+                                top: midBasmalaTop,
+                                height: layout.lineH,
+                                left: 0,
+                                right: 0,
+                                child: Center(child: basmala),
+                              ),
+                          ],
                         ),
                       ),
                     ],
@@ -2403,12 +2460,26 @@ class _PageIndexState extends State<_PageIndex> {
 
   void _pick(int page) {
     Navigator.of(context).pop();
-    widget.onPick(page);
+    _afterGone(() => widget.onPick(page));
   }
 
   void _land(int page, int surah, int ayah) {
     Navigator.of(context).pop();
-    widget.onLand(page, surah, ayah);
+    _afterGone(() => widget.onLand(page, surah, ayah));
+  }
+
+  /// The drawer is gone when this state is unmounted. The column must not jump
+  /// before that: a drawer dispose and a column jump in the same frame
+  /// deadlock the layout, and the reading screen stops responding.
+  void _afterGone(VoidCallback then, [int tries = 0]) {
+    if (!mounted) {
+      then();
+      return;
+    }
+    if (tries > 120) return;
+    Future<void>.delayed(const Duration(milliseconds: 16), () {
+      _afterGone(then, tries + 1);
+    });
   }
 
   Widget _tabChip(Pal p, int i, String label) {
@@ -2632,7 +2703,6 @@ class _MushafTabState extends State<MushafTab> {
 
   /// How much of the last page of the surah is empty, so the column can stop
   /// at the last ayah instead of scrolling into that blank.
-  double _vTailSlack = 0;
   bool _vJumping = false;
 
   /// The first page of the surah the column is showing. The column runs from
@@ -2886,10 +2956,7 @@ class _MushafTabState extends State<MushafTab> {
     if (vertical) {
       final e = _vExtent;
       if (e != null && _vctl.hasClients) {
-        final first = _surahFirstPage(t);
-        _vctl.jumpTo(
-          ((t - first) * e).clamp(0.0, _vctl.position.maxScrollExtent),
-        );
+        _vctl.jumpTo(((t - 1) * e).clamp(0.0, _vctl.position.maxScrollExtent));
       }
     } else {
       pc?.jumpToPage(t - 1);
@@ -2955,14 +3022,14 @@ class _MushafTabState extends State<MushafTab> {
     return q.pageOf(s, q.ayahCount(s));
   }
 
-  /// The continuous reader: the same page widget, one under the next in order.
-  /// Every page is given the height of the viewport, which is the box it is set
-  /// to when the pages turn sideways, so the page itself - its frame, its
-  /// rosettes, the ring on an armed range - is identical in both modes.
+  /// The continuous reader: the same page widget, one under the next, the
+  /// whole book from الفاتحة to الناس, so the mushaf runs on from one surah
+  /// into the next the way the printed copy does. Every page is given the
+  /// height of the viewport, so the page itself - its rosettes, the ring on an
+  /// armed range - is identical wherever it sits.
   Widget _verticalReader(String? sounding) {
     final q = quran!;
-    final first = _surahFirstPage(page);
-    final last = _surahLastPage(page);
+    const int first = 1;
     _vFirst = first;
 
     return LayoutBuilder(
@@ -2972,10 +3039,7 @@ class _MushafTabState extends State<MushafTab> {
           _vNeedJump = false;
           WidgetsBinding.instance.addPostFrameCallback((_) {
             if (!mounted || !_vctl.hasClients) return;
-            final double end = math.max(
-              0.0,
-              _vctl.position.maxScrollExtent - _vTailSlack,
-            );
+            final double end = math.max(0.0, _vctl.position.maxScrollExtent);
             // The jump is ours, not his: it must not be read back as a page
             // change, or the column would set its page from where it landed.
             _vJumping = true;
@@ -2983,48 +3047,35 @@ class _MushafTabState extends State<MushafTab> {
             WidgetsBinding.instance.addPostFrameCallback((_) => _vJumping = false);
           });
         }
-        // The foot of the surah: the last page is drawn at its full height, as
-        // it must be, and the column simply stops scrolling once the last ayah
-        // reaches the bottom of the screen. Nothing is drawn in a short box.
-        final lastH = MushafSheet.contentHeight(
-          last,
-          box.maxWidth - 12,
-          box.maxHeight,
-          q,
-          endRef: _surahLastRef(last),
-        );
-        final slack = (box.maxHeight - lastH).clamp(0.0, box.maxHeight);
-        _vTailSlack = slack;
         return ListView.builder(
           controller: _vctl,
-          // The sideways reader clamps and does not bounce; going down does the
-          // same, so the mushaf never stretches under the finger.
-          physics: _TailEndPhysics(tail: slack),
+          // It clamps and does not bounce, so the mushaf never stretches under
+          // the finger.
+          physics: const ClampingScrollPhysics(),
           itemExtent: box.maxHeight,
-          // The surah only: the column starts on its first page and stops on
-          // the page its last ayah is on.
-          itemCount: (last - first + 1).clamp(1, kPageCount),
+          // The whole book, so a jump to another surah never swaps the list
+          // out from under the scroll position.
+          itemCount: kPageCount,
           cacheExtent: box.maxHeight,
           // One layer per page, so a drag moves rasterised pages instead of
           // repainting every glyph on screen.
           itemBuilder: (_, i) {
-
+            final pg = first + i;
             return RepaintBoundary(
-            child: MushafSheet(
-              page: first + i,
-              quran: q,
-              showFrame: false,
-              night: _night,
-              endRef: first + i == last ? _surahLastRef(first + i) : null,
-              highlight: sounding ?? (first + i == _arrivalPage ? _arrival : null),
-              markAlpha: first + i == _arrivalPage ? _arrivalAlpha : 1,
-              marks: _marksOn(first + i),
-              range: _rangeRefs(first + i),
-              rangeEnds: _rangeEnds(),
-              playAt: _voice,
-              onAyahLongPress: _openAyah,
-            ),
-          );
+              child: MushafSheet(
+                page: pg,
+                quran: q,
+                showFrame: false,
+                night: _night,
+                highlight: sounding ?? (pg == _arrivalPage ? _arrival : null),
+                markAlpha: pg == _arrivalPage ? _arrivalAlpha : 1,
+                marks: _marksOn(pg),
+                range: _rangeRefs(pg),
+                rangeEnds: _rangeEnds(),
+                playAt: _voice,
+                onAyahLongPress: _openAyah,
+              ),
+            );
           },
         );
       },
@@ -3128,11 +3179,11 @@ class _MushafTabState extends State<MushafTab> {
       drawerEnableOpenDragGesture: false,
       backgroundColor: _night ? kNightPaper : Colors.transparent,
       drawer: _PageIndex(
-        onLand: _landOnQuarter,
         current: page,
-        // The index closes itself and then calls this, so it must not pop
+        // The index closes itself and then calls these, so they must not pop
         // again: the drawer is a local history entry, and a second pop takes
         // the reading screen with it.
+        onLand: _landOnQuarter,
         onPick: _goTo,
       ),
       body: Column(
