@@ -195,6 +195,11 @@ class PlayerState2 extends BaseAudioHandler
   }
 
   static AudioSource _sourceOf(String url) {
+    // Bundled recordings (the adhkar) live in the app's asset bundle, written
+    // as asset:<key> so they stay apart from the network urls.
+    if (url.startsWith('asset:')) {
+      return AudioSource.asset(url.substring(6));
+    }
     if (url.startsWith('/') || url.startsWith('file:')) {
       final path = url.startsWith('file:') ? Uri.parse(url).toFilePath() : url;
       return AudioSource.uri(Uri.file(path));

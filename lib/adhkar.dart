@@ -1,27 +1,33 @@
 import 'dart:convert';
 
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart' show rootBundle;
+import 'package:flutter/services.dart' show AssetManifest, rootBundle;
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'data.dart';
 import 'i18n.dart';
+import 'main.dart' show audio;
 import 'prayer.dart';
 import 'theme.dart';
 
 /// One dhikr: the text as it is recited, how many times the counter wants it,
 /// and the audio asset that recites it.
 class AdhkarEntry {
-  const AdhkarEntry({required this.id, required this.audio, required this.text, required this.repeat});
+  const AdhkarEntry({required this.id, required this.audio, required this.text, required this.repeat, this.note});
   final String id;
   final String audio;
   final String text;
   final int repeat;
+
+  /// Counts that belong to a part of the dhikr rather than to the whole of it.
+  final String? note;
 
   factory AdhkarEntry.fromJson(Map<String, dynamic> j) => AdhkarEntry(
         id: '${j['id']}',
         audio: '${j['audio'] ?? ''}',
         text: '${j['text'] ?? ''}',
         repeat: (j['repeat'] as num?)?.toInt() ?? 1,
+        note: j['note'] as String?,
       );
 }
 
@@ -308,6 +314,35 @@ class _AdhkarListPageState extends State<AdhkarListPage> {
     });
   }
 
+  /// Plays the whole list in order, or starts it again from the top.
+  Future<void> _play(AdhkarList l, bool restart) async {
+    final q = <Track>[];
+    for (var i = 0; i < l.entries.length; i++) {
+      final e = l.entries[i];
+      if (e.audio.isEmpty) continue;
+      q.add(Track('asset:assets/adhkar/${e.audio}', t(l.title), '${i + 1}/${l.entries.length}'));
+    }
+    if (q.isEmpty) return;
+    if (restart) {
+      await audio.playQueue(q, 0);
+    } else if (audio.track?.url.startsWith('asset:assets/adhkar/') == true) {
+      await audio.play();
+    } else {
+      await audio.playQueue(q, 0);
+    }
+  }
+
+  Widget _round(Pal p, IconData icon, VoidCallback onTap) => InkWell(
+        onTap: onTap,
+        customBorder: const CircleBorder(),
+        child: Container(
+          width: 38,
+          height: 38,
+          decoration: BoxDecoration(shape: BoxShape.circle, color: p.accent),
+          child: Icon(icon, color: p.onAccent, size: 22),
+        ),
+      );
+
   void _tap(AdhkarEntry e) {
     final pr = _prog;
     if (pr == null) return;
@@ -349,6 +384,10 @@ class _AdhkarListPageState extends State<AdhkarListPage> {
                       ),
                       const SizedBox(height: 8),
                       Row(children: [
+                        _round(p, Icons.play_arrow_rounded, () => _play(l, false)),
+                        const SizedBox(width: 8),
+                        _round(p, Icons.replay_rounded, () => _play(l, true)),
+                        const SizedBox(width: 10),
                         Text(
                           t('{done} من {all}').replaceAll('{done}', '${pr.done(l)}').replaceAll('{all}', '${l.entries.length}'),
                           style: TextStyle(color: p.dim, fontSize: 12.5),
@@ -433,14 +472,42 @@ class _AdhkarListPageState extends State<AdhkarListPage> {
   }
 }
 
-/// Hisn al-Muslim, section by section.
-class AdhkarHisnPage extends StatelessWidget {
+/// Hisn al-Muslim, section by section. A dhikr gets its play button as soon as
+/// its recording is in the bundle.
+class AdhkarHisnPage extends StatefulWidget {
   const AdhkarHisnPage({super.key, required this.sections});
   final List<AdhkarSection> sections;
+  @override
+  State<AdhkarHisnPage> createState() => _AdhkarHisnPageState();
+}
+
+class _AdhkarHisnPageState extends State<AdhkarHisnPage> {
+  Set<String> _bundled = const <String>{};
+
+  @override
+  void initState() {
+    super.initState();
+    _boot();
+  }
+
+  Future<void> _boot() async {
+    var keys = const <String>{};
+    try {
+      final m = await AssetManifest.loadFromAssetBundle(rootBundle);
+      keys = m.listAssets().toSet();
+    } catch (_) {}
+    if (mounted) setState(() => _bundled = keys);
+  }
+
+  void _play(AdhkarSection s, AdhkarEntry e) {
+    if (e.audio.isEmpty) return;
+    audio.playOne(Track('asset:assets/adhkar/${e.audio}', s.title, '${e.repeat}x'));
+  }
 
   @override
   Widget build(BuildContext context) {
     final p = context.p;
+    final sections = widget.sections;
     return Scaffold(
       backgroundColor: p.bg,
       appBar: AppBar(
@@ -485,11 +552,27 @@ class AdhkarHisnPage extends StatelessWidget {
                               textDirection: TextDirection.rtl,
                               style: TextStyle(color: p.text, fontSize: 16, height: 1.9),
                             ),
-                            if (e.repeat > 1)
-                              Padding(
-                                padding: const EdgeInsets.only(top: 6),
-                                child: Text('${e.repeat}×', style: TextStyle(color: p.dim, fontSize: 12)),
-                              ),
+                            Row(children: [
+                              if (e.repeat > 1)
+                                Text('${e.repeat}x', style: TextStyle(color: p.dim, fontSize: 12)),
+                              if ((e.note ?? '').isNotEmpty)
+                                Padding(
+                                  padding: const EdgeInsets.only(right: 8),
+                                  child: Text('${e.note}', style: TextStyle(color: p.dim, fontSize: 11.5)),
+                                ),
+                              const Spacer(),
+                              if (_bundled.contains('assets/adhkar/${e.audio}'))
+                                InkWell(
+                                  onTap: () => _play(s, e),
+                                  customBorder: const CircleBorder(),
+                                  child: Container(
+                                    width: 30,
+                                    height: 30,
+                                    decoration: BoxDecoration(shape: BoxShape.circle, color: p.line(.07)),
+                                    child: Icon(Icons.play_arrow_rounded, size: 18, color: p.accent),
+                                  ),
+                                ),
+                            ]),
                           ],
                         ),
                       ),
