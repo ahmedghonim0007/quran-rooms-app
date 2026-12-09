@@ -2571,7 +2571,6 @@ class _MushafTabState extends State<MushafTab> {
     final q = await QuranText.load();
     final p = await SharedPreferences.getInstance();
     final saved = p.getInt('ms_page') ?? 1;
-    final vert = p.getBool('ms_vertical') ?? false;
     final folder = p.getString('ms_ayah_edition');
     var picked = kAyahReciters.first;
     for (final r in kAyahReciters) {
@@ -2583,8 +2582,8 @@ class _MushafTabState extends State<MushafTab> {
       page = saved.clamp(1, kPageCount);
       reciter = picked;
       pc = PageController(initialPage: page - 1);
-      vertical = vert;
-      _vNeedJump = vert;
+      vertical = true;
+      _vNeedJump = true;
       loading = false;
     });
   }
@@ -2758,32 +2757,6 @@ class _MushafTabState extends State<MushafTab> {
 
   void _savePage(int t) {
     SharedPreferences.getInstance().then((p) => p.setInt('ms_page', t));
-  }
-
-  /// The bar's mode button: the pages run down the screen, or they turn
-  /// sideways. The choice is kept, so the reader opens the way he left it.
-  void _toggleVertical() {
-    setState(() {
-      vertical = !vertical;
-      _vNeedJump = vertical;
-    });
-    SharedPreferences.getInstance().then(
-      (p) => p.setBool('ms_vertical', vertical),
-    );
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (!mounted) return;
-      if (vertical) {
-        final e = _vExtent;
-        if (e != null && _vctl.hasClients) {
-          _vctl.jumpTo(
-            ((page - _surahFirstPage(page)) * e)
-                .clamp(0.0, _vctl.position.maxScrollExtent),
-          );
-        }
-      } else if (pc != null && pc!.hasClients) {
-        pc!.jumpToPage(page - 1);
-      }
-    });
   }
 
   /// The pages the surah he is on occupies: where it starts, and the page its
@@ -2965,6 +2938,9 @@ class _MushafTabState extends State<MushafTab> {
     }
     return Scaffold(
       key: _scaf,
+      // The index opens from its button only: a swipe in from the edge used to
+      // pull it open while he was reading.
+      drawerEnableOpenDragGesture: false,
       backgroundColor: Colors.transparent,
       drawer: _PageIndex(
         current: page,
@@ -3027,19 +3003,6 @@ class _MushafTabState extends State<MushafTab> {
                 ),
                 // Pages down the screen, or pages that turn sideways. The same
                 // mushaf either way; only the way it moves changes.
-                IconButton(
-                  onPressed: _toggleVertical,
-                  icon: Icon(
-                    vertical
-                        ? Icons.swap_horiz_rounded
-                        : Icons.swap_vert_rounded,
-                    color: p.icon,
-                  ),
-                  tooltip: vertical
-                      ? t('تقليب الصفحات جانبًا')
-                      : t('نزول مستمر بالصفحات'),
-                  visualDensity: VisualDensity.compact,
-                ),
                 Padding(
                   padding: const EdgeInsetsDirectional.only(start: 4, end: 2),
                   child: Text(

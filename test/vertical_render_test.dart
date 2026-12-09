@@ -93,15 +93,12 @@ void main() {
       await shot(i);
     }
 
-    // The bar's mode button takes it back to pages that turn, on the same page.
-    await tester.tap(find.byIcon(Icons.swap_horiz_rounded));
-    for (var k = 0; k < 8; k++) {
-      await tester.pump(const Duration(milliseconds: 40));
-    }
-    expect(find.byType(PageView), findsOneWidget, reason: 'sideways again');
-    expect(find.byType(ListView), findsNothing);
+    // One way only: no side flip and no mode button on the bar.
+    expect(find.byType(PageView), findsNothing, reason: 'no sideways path');
+    expect(find.byIcon(Icons.swap_horiz_rounded), findsNothing, reason: 'no mode toggle');
+    expect(find.byIcon(Icons.swap_vert_rounded), findsNothing, reason: 'no mode toggle');
     final prefs = await SharedPreferences.getInstance();
     // ignore: avoid_print
-    print('VERT saved mode ${prefs.getBool('ms_vertical')} page ${prefs.getInt('ms_page')}');
+    print('VERT saved page ${prefs.getInt('ms_page')}');
   }, timeout: const Timeout(Duration(seconds: 90)));
 }
