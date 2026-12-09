@@ -259,15 +259,31 @@ class _ScenePainter extends CustomPainter {
       // Off to the side at the horizon so the minaret never hides it.
       final sun = Offset(w * (.90 - .10 * day), h * (.88 - .64 * day));
       final sunR = style == PrayerStyle.night ? 16.0 : 13.0;
-      canvas.drawCircle(sun, sunR * 2.4, Paint()
-        ..color = tone.orb.withValues(alpha: .30 * sunAlpha)
-        ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 22));
-      canvas.drawCircle(sun, sunR, Paint()..color = tone.orb.withValues(alpha: sunAlpha));
+      // Warm light, not a pale disc: amber at the rim, gold in the middle,
+      // and the sky around it warmed by the same light. The moon above keeps
+      // its own pale colour.
+      final warmSky = Color.lerp(const Color(0xFFFFC46B), const Color(0xFFFF9A3C), (1 - day).clamp(0.0, 1.0))!;
+      final glowR = w * (.30 + .12 * (1 - day).clamp(0.0, 1.0));
+      canvas.drawCircle(sun, glowR, Paint()
+        ..shader = RadialGradient(colors: [
+          warmSky.withValues(alpha: .34 * sunAlpha),
+          warmSky.withValues(alpha: .12 * sunAlpha),
+          warmSky.withValues(alpha: 0),
+        ], stops: const [0.0, .45, 1.0]).createShader(Rect.fromCircle(center: sun, radius: glowR)));
+      canvas.drawCircle(sun, sunR * 2.0, Paint()
+        ..color = const Color(0xFFFFB347).withValues(alpha: .55 * sunAlpha)
+        ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 14));
+      canvas.drawCircle(sun, sunR, Paint()
+        ..shader = RadialGradient(colors: [
+          const Color(0xFFFFF3C4).withValues(alpha: sunAlpha),
+          const Color(0xFFFFC15A).withValues(alpha: sunAlpha),
+          const Color(0xFFFF9A3C).withValues(alpha: sunAlpha),
+        ], stops: const [0.0, .55, 1.0]).createShader(Rect.fromCircle(center: sun, radius: sunR)));
       if (style == PrayerStyle.gold) {
         canvas.drawCircle(sun, sunR + 4, Paint()
           ..style = PaintingStyle.stroke
           ..strokeWidth = .8
-          ..color = tone.rim.withValues(alpha: .55 * sunAlpha));
+          ..color = const Color(0xFFFFD98A).withValues(alpha: .7 * sunAlpha));
       }
     }
 
