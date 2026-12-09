@@ -320,6 +320,7 @@ const Map<String, String> kEn = <String, String>{
   'ابحث عن مؤذن': 'Search for a muezzin',
   'ابحث في ابتهالات {n}': 'Search in the ibtihal of {n}',
   'ابحث في تلاوات {n}': 'Search in the recitations of {n}',
+  'ابحث في أذان {n}': 'Search in the adhan of {n}',
   // Counted and named text. The braces are filled in by [tp], so a language
   // can put the number or the name wherever its grammar wants it.
   '{n} سنة': '{n} years',

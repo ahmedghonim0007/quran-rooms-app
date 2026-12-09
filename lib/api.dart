@@ -1,5 +1,7 @@
 import 'dart:convert';
 
+import 'package:flutter/foundation.dart';
+
 import 'package:http/http.dart' as http;
 
 import 'data.dart';
@@ -54,10 +56,16 @@ class Qari {
 const String _api = 'https://www.mp3quran.net/api/v3/reciters?language=ar';
 const String _cacheKey = 'qaris_v1';
 
-Future<List<Qari>>? _pending;
+/// Bumped when a background refresh brings a newer catalogue, so the open list
+/// redraws with it instead of waiting for him to leave and come back.
+final ValueNotifier<int> qarisTick = ValueNotifier<int>(0);
 
-/// All reciters. Served from the on-device cache when there is one, so the list
-/// opens instantly on a weak phone; refreshed in the background once per day.
+Future<List<Qari>>? _pending;
+bool _refreshing = false;
+
+/// All reciters. The catalogue on the phone is served at any age, so the list
+/// opens at once however old it is, and a stale one is refreshed behind the
+/// list; only a phone with no catalogue at all waits on the network.
 Future<List<Qari>> loadQaris({bool force = false}) {
   if (!force && _pending != null) return _pending!;
   _pending = _load(force: force);
@@ -69,10 +77,20 @@ Future<List<Qari>> _load({bool force = false}) async {
   final cached = p.getString(_cacheKey);
   final stamp = p.getInt('${_cacheKey}_ts') ?? 0;
   final fresh = DateTime.now().millisecondsSinceEpoch - stamp < 24 * 3600 * 1000;
-  if (cached != null && cached.isNotEmpty && fresh && !force) {
+  final have = cached != null && cached.isNotEmpty;
+  if (have && !force) {
+    List<Qari> list;
     try {
-      return _parse(cached);
-    } catch (_) {}
+      list = _parse(cached);
+    } catch (_) {
+      list = const <Qari>[];
+    }
+    if (list.isNotEmpty) {
+      // Nothing waits on the network here: the list he sees is the one on the
+      // phone, and a newer one replaces it when it arrives.
+      if (!fresh) _refresh(p);
+      return list;
+    }
   }
   try {
     final r = await http.get(Uri.parse(_api)).timeout(const Duration(seconds: 25));
@@ -86,12 +104,36 @@ Future<List<Qari>> _load({bool force = false}) async {
       }
     }
   } catch (_) {}
-  if (cached != null && cached.isNotEmpty) {
+  if (have) {
     try {
       return _parse(cached);
     } catch (_) {}
   }
   throw Exception('qaris');
+}
+
+/// The silent refresh: no spinner, no await by the list, and the page redraws
+/// through [qarisTick] when the newer catalogue is stored.
+void _refresh(SharedPreferences p) {
+  if (_refreshing) return;
+  _refreshing = true;
+  () async {
+    try {
+      final r = await http.get(Uri.parse(_api)).timeout(const Duration(seconds: 25));
+      if (r.statusCode != 200) return;
+      final body = utf8.decode(r.bodyBytes);
+      final list = _parse(body);
+      if (list.isEmpty) return;
+      await p.setString(_cacheKey, body);
+      await p.setInt('${_cacheKey}_ts', DateTime.now().millisecondsSinceEpoch);
+      _pending = Future<List<Qari>>.value(list);
+      qarisTick.value++;
+    } catch (_) {
+      // A refresh that fails changes nothing: the list on the phone stays.
+    } finally {
+      _refreshing = false;
+    }
+  }();
 }
 
 List<Qari> _parse(String body) {

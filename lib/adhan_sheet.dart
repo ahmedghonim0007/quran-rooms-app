@@ -324,11 +324,18 @@ class _AdhanSheetState extends State<AdhanSheet> {
               Expanded(
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                   Text(m.name, style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: p.text)),
-                  if (m.sub.isNotEmpty) ...[
-                    const SizedBox(height: 1),
-                    Text(m.sub, maxLines: 1, overflow: TextOverflow.ellipsis,
-                        style: TextStyle(fontSize: 10, color: p.dim)),
-                  ],
+                  // The second line is on every row, filled or not: a row with
+                  // a subtitle beside a row without leaves one of them half
+                  // empty, and the list reads uneven.
+                  const SizedBox(height: 1),
+                  Text(
+                    m.sub.isNotEmpty
+                        ? m.sub
+                        : tp('{n} أذان', {'n': arDigits('${m.tracks.length}')}),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(fontSize: 10, color: p.dim),
+                  ),
                 ]),
               ),
               if (picked && !many)

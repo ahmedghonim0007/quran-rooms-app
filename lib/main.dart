@@ -2621,8 +2621,21 @@ class _PeoplePageState extends State<_PeoplePage> {
 
   bool get isQuran => widget.kind == PeopleKind.quran;
 
+  /// A background refresh that brings a newer catalogue redraws the list where
+  /// it stands: the page never goes back to a spinner for it.
+  void _onQaris() {
+    if (mounted) setState(() => future = loadQaris());
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    qarisTick.addListener(_onQaris);
+  }
+
   @override
   void dispose() {
+    qarisTick.removeListener(_onQaris);
     _qCtl.dispose();
     super.dispose();
   }
@@ -2846,7 +2859,9 @@ class _TrackListPageState extends State<TrackListPage> {
               decoration: InputDecoration(
                 hintText: (widget.unit == t('تلاوة')
                         ? t('ابحث في تلاوات {n}')
-                        : t('ابحث في ابتهالات {n}'))
+                        : widget.unit == t('أذان')
+                            ? t('ابحث في أذان {n}')
+                            : t('ابحث في ابتهالات {n}'))
                     .replaceAll('{n}', widget.title),
                 hintStyle: TextStyle(color: p.dim),
                 prefixIcon: Icon(Icons.search_rounded, color: p.icon, size: 18),
