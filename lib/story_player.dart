@@ -23,6 +23,11 @@ class StoryPlayerPage extends StatefulWidget {
   State<StoryPlayerPage> createState() => _StoryPlayerPageState();
 }
 
+/// Numbers the way the rest of the app writes them, for the clocks and counts
+/// on this screen.
+String _arabicDigits(String s) =>
+    s.replaceAllMapped(RegExp(r'[0-9]'), (m) => '٠١٢٣٤٥٦٧٨٩'[int.parse(m[0]!)]);
+
 class _StoryPlayerPageState extends State<StoryPlayerPage> {
   StoryScript? _script;
   StreamSubscription<Duration>? _pos;
@@ -258,18 +263,87 @@ class _StoryPlayerPageState extends State<StoryPlayerPage> {
         ),
       );
 
+  /// Before the play button is touched the screen is not a blank page: the
+  /// episode says what it opens with and what it goes through, taken from the
+  /// segment map itself, so the first thing he sees is the episode's own shape.
+  Widget _beforeStart() {
+    final script = _script;
+    final segments = script?.segments ?? const <StorySegment>[];
+    // The map repeats a label across neighbouring stretches; the contents read
+    // better with each one once.
+    final outline = <String>[];
+    for (final s in segments) {
+      if (outline.isEmpty || outline.last != s.label) outline.add(s.label);
+    }
+    final head = segments.isEmpty ? null : segments.first;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Container(
+          padding: const EdgeInsets.fromLTRB(16, 16, 16, 18),
+          decoration: BoxDecoration(
+            color: _card,
+            borderRadius: BorderRadius.circular(18),
+            border: Border.all(color: _gold.withValues(alpha: 0.22)),
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Row(children: [
+                Text('البداية', style: TextStyle(fontSize: 11, color: _gold.withValues(alpha: .85), letterSpacing: .8)),
+                const Spacer(),
+                Text('${widget.story.episode} · ${_arabicDigits(storyClock(widget.story.length))}',
+                    style: const TextStyle(fontSize: 11, color: _dim)),
+              ]),
+              const SizedBox(height: 12),
+              Text(
+                head?.label ?? widget.story.title,
+                textAlign: TextAlign.center,
+                style: const TextStyle(fontFamily: 'AmiriQuran', fontSize: 24, height: 1.5, color: _ink),
+              ),
+              const SizedBox(height: 14),
+              Container(height: 1, color: _gold.withValues(alpha: .16)),
+              const SizedBox(height: 12),
+              const Text('اضغط تشغيل ليبدأ السرد',
+                  textAlign: TextAlign.center, style: TextStyle(fontSize: 12.5, color: _dim)),
+            ],
+          ),
+        ),
+        if (outline.length > 1) ...[
+          const SizedBox(height: 18),
+          Padding(
+            padding: const EdgeInsets.only(right: 4, bottom: 8),
+            child: Text('ما تمر به الحلقة', style: TextStyle(fontSize: 11, color: _gold.withValues(alpha: .8), letterSpacing: .6)),
+          ),
+          for (final label in outline.take(7))
+            Padding(
+              padding: const EdgeInsets.only(bottom: 9),
+              child: Row(children: [
+                Container(width: 4, height: 4, color: _gold.withValues(alpha: .45)),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Text(label,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(fontSize: 12.5, color: _dim)),
+                ),
+              ]),
+            ),
+          if (outline.length > 7)
+            Padding(
+              padding: const EdgeInsets.only(right: 14),
+              child: Text('و${_arabicDigits('${outline.length - 7}')} غيرها',
+                  style: TextStyle(fontSize: 11.5, color: _dim.withValues(alpha: .8))),
+            ),
+        ],
+      ],
+    );
+  }
+
   /// The moment he is in: narration, an ayah being recited, a hadith or a
   /// report. The ayah's ink goes the moment the recitation stops.
   Widget _now(StorySegment? seg) {
-    if (seg == null) {
-      return Container(
-        padding: const EdgeInsets.all(18),
-        decoration: BoxDecoration(color: _card, borderRadius: BorderRadius.circular(18)),
-        child: const Text('اضغط تشغيل ليبدأ السرد',
-            textAlign: TextAlign.center,
-            style: TextStyle(fontSize: 13, color: _dim)),
-      );
-    }
+    if (seg == null) return _beforeStart();
     final reciting = seg.isAyah && _at < seg.voiceEnd;
     final isAyah = seg.isAyah;
     return Container(

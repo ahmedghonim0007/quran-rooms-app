@@ -1905,9 +1905,49 @@ class _HomePageState extends State<HomePage> {
               ),
             ]),
           ),
-          // The stories section, its own plate under the tiles: the one place
-          // on the home page that is a cover rather than a tile.
-          const StoryEntryPlate(),
+          // The fifth tile, the same size and shape as the four above it, on
+          // the row under them and starting from the right like they do, so the
+          // five read as one group rather than four plus something else.
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
+            child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              _tile(
+                p,
+                Container(
+                  width: art,
+                  height: art,
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    // The same metal as the audio tile beside it, so the row
+                    // stays one family on the pale themes too.
+                    gradient: RadialGradient(
+                        colors: p.dark
+                            ? [Color.alphaBlend(p.tint(.55), p.raised), Color.alphaBlend(p.tint(.2), p.bg)]
+                            : const [Color(0xFFEBD8AC), Color(0xFFC9A566)]),
+                    border: Border.all(color: p.dark ? p.tint(.4) : const Color(0xFF8A6A2E), width: 1.5),
+                  ),
+                  child: Center(
+                    child: Text('ﷺ',
+                        style: TextStyle(
+                          fontFamily: 'AmiriQuran',
+                          fontSize: art * .46,
+                          height: 1.25,
+                          color: p.dark ? p.icon : const Color(0xFF5E4413),
+                        )),
+                  ),
+                ),
+                t('قصص الأنبياء'),
+                () => Navigator.push(context, MaterialPageRoute(builder: (_) => const StoryListPage())),
+                height: 138,
+              ),
+              // The other three slots stay empty: the tile keeps exactly the
+              // width of one of the four above.
+              for (var i = 0; i < 3; i++) ...[
+                const SizedBox(width: 8),
+                const Expanded(child: SizedBox()),
+              ],
+            ]),
+          ),
         ]),
       ),
     );
