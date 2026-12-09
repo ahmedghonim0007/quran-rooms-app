@@ -421,6 +421,14 @@ class AdhanAlarms {
     }
   }
 
+  /// Puts the next-prayer card back in the shade now. It is his to swipe away,
+  /// so opening the app is what brings it back.
+  static Future<void> stripNow() async {
+    try {
+      await ch.invokeMethod<void>('stripNow');
+    } catch (_) {}
+  }
+
   /// Turns that line on or off, now and for the next sync.
   static Future<bool> setNextStrip(bool on) async {
     try {
@@ -641,7 +649,11 @@ class AdhanAlarms {
 
   static void watchLifecycle() {
     if (_life != null) return;
-    _life = AppLifecycleListener(onResume: () => syncFromSaved());
+    _life = AppLifecycleListener(onResume: () {
+      unawaited(syncFromSaved());
+      unawaited(stripNow());
+    });
     unawaited(syncFromSaved());
+    unawaited(stripNow());
   }
 }

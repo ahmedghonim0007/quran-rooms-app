@@ -203,32 +203,37 @@ object AdhanNotifier {
             nm.createNotificationChannel(ch)
         }
         // The remaining time counts down by itself, drawn by the system, so it
-        // ticks with the app closed. When it reaches the prayer the alarm swaps
-        // in the next one. No timeout: the bar must never be left empty.
+        // ticks with the app closed. It is his to swipe away: it comes back the
+        // next time he opens the app, and nothing brings it back before that.
         val left = (a.at - System.currentTimeMillis()).coerceAtLeast(0L)
         val rv = RemoteViews(ctx.packageName, R.layout.notif_next)
-        // No panel: the strip sits on the notification's own surface, one tone.
-        rv.setInt(R.id.card, "setBackgroundResource", android.graphics.Color.TRANSPARENT)
-        // The masjid is drawn in the strip's own ink, with no badge behind it.
-        rv.setInt(R.id.ic, "setBackgroundResource", android.graphics.Color.TRANSPARENT)
+        rv.setInt(R.id.card, "setBackgroundResource", if (dayLook) R.drawable.nbg_day else R.drawable.nbg_night)
         rv.setImageViewResource(R.id.ic, if (dayLook) R.drawable.ic_strip_masjid_day else R.drawable.ic_strip_masjid_night)
-        rv.setTextViewText(R.id.title, a.title)
+        // The app writes the line as «الصلاة القادمة · المغرب»; the card puts
+        // the words above and the prayer's own name in the middle.
+        val full = a.title
+        val cut = full.indexOf(" · ")
+        rv.setTextViewText(R.id.label, if (cut > 0) full.substring(0, cut) else "")
+        rv.setTextViewText(R.id.title, if (cut > 0) full.substring(cut + 3) else full)
         rv.setTextColor(R.id.title, if (dayLook) DAY_TITLE else NIGHT_TITLE)
         rv.setTextViewText(R.id.body, a.body)
         rv.setTextColor(R.id.body, if (dayLook) DAY_BODY else NIGHT_BODY)
-        // No pill behind the countdown: it is the same ink as the line beside
-        // it, so the strip stays one colour.
+        rv.setTextColor(R.id.label, if (dayLook) DAY_BODY else NIGHT_BODY)
+        rv.setTextColor(R.id.left, if (dayLook) DAY_BODY else NIGHT_BODY)
+        rv.setTextViewText(R.id.left, "باقي")
         rv.setTextColor(R.id.count, if (dayLook) DAY_TITLE else NIGHT_TITLE)
         rv.setChronometer(R.id.count, android.os.SystemClock.elapsedRealtime() + left, null, true)
         if (Build.VERSION.SDK_INT >= 24) rv.setChronometerCountDown(R.id.count, true)
         val n = builder(ctx, a, CH_NEXT, false, rv)
-            .setOngoing(true)
+            .setOngoing(false)
             .setAutoCancel(false)
             .setOnlyAlertOnce(true)
+            .setSilent(true)
             .setPriority(NotificationCompat.PRIORITY_LOW)
             .build()
         try {
             nm.notify(ID_NEXT, n)
+            note(ctx, "ok $ID_NEXT strip")
         } catch (e: Exception) {
             // A RemoteViews the system refuses must never leave him with no
             // strip at all: the same words go out as a plain notification,
@@ -237,9 +242,10 @@ object AdhanNotifier {
                 .setSmallIcon(if (dayLook) R.drawable.ic_stat_day else R.drawable.ic_stat_night)
                 .setContentTitle(a.title)
                 .setContentText(a.body)
-                .setOngoing(true)
+                .setOngoing(false)
                 .setAutoCancel(false)
                 .setOnlyAlertOnce(true)
+                .setSilent(true)
                 .setShowWhen(false)
                 .setPriority(NotificationCompat.PRIORITY_LOW)
                 .build()
@@ -247,8 +253,8 @@ object AdhanNotifier {
             try {
                 nm.notify(ID_NEXT, plain)
                 note(ctx, "ok $ID_NEXT plain")
-            } catch (e: Exception) {
-                note(ctx, "fail $ID_NEXT plain ${e.javaClass.simpleName}: ${e.message}")
+            } catch (e2: Exception) {
+                note(ctx, "fail $ID_NEXT plain ${e2.javaClass.simpleName}: ${e2.message}")
             }
         }
     }

@@ -19,29 +19,56 @@ Future<void> _shot(WidgetTester tester, GlobalKey key, String path) async {
   });
 }
 
-Widget _strip(ui.Image masjid) => Container(
-      height: 52,
-      padding: const EdgeInsets.symmetric(horizontal: 12),
+Widget _strip(ui.Image masjid, {required bool day}) => Container(
+      padding: const EdgeInsets.fromLTRB(16, 12, 14, 12),
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(22),
+        border: Border.all(color: day ? const Color(0xFFE4D5B9) : const Color(0xFF2B3C4B)),
+        gradient: LinearGradient(
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+          colors: day
+              ? const [Color(0xFFFFFBF3), Color(0xFFF4E9D7)]
+              : const [Color(0xFF17242F), Color(0xFF0C141D)],
+        ),
+      ),
       child: Directionality(
         textDirection: TextDirection.rtl,
         child: Row(children: [
-          RawImage(image: masjid, width: 30, height: 30),
-          const SizedBox(width: 10),
-          Expanded(
-            child: Text('الصلاة القادمة · المغرب',
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: const TextStyle(
-                    fontFamily: 'Roboto', fontSize: 13.5, color: Color(0xFFF1EBE1), fontWeight: FontWeight.w500)),
-          ),
-          const SizedBox(width: 8),
-          const Text('٦:٠٤ م',
-              style: TextStyle(fontFamily: 'Roboto', fontSize: 11.5, color: Color(0xFF9AA0A6))),
+          RawImage(image: masjid, width: 34, height: 34),
           const SizedBox(width: 12),
-          const Text('٣:١٢:٤٠',
-              textDirection: TextDirection.ltr,
-              style: TextStyle(
-                  fontFamily: 'Roboto', fontSize: 15, color: Color(0xFFF1EBE1), fontWeight: FontWeight.w700)),
+          Expanded(
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Text('الصلاة القادمة',
+                  style: TextStyle(
+                      fontFamily: 'Roboto', fontSize: 10.5, color: day ? const Color(0xFF6E655A) : const Color(0xFF9AA0A6))),
+              const SizedBox(height: 2),
+              Text('المغرب',
+                  style: TextStyle(
+                      fontFamily: 'Roboto',
+                      fontSize: 16,
+                      fontWeight: FontWeight.w600,
+                      color: day ? const Color(0xFF2A2118) : const Color(0xFFF1EBE1))),
+              const SizedBox(height: 1),
+              Text('٦:٠٤ م',
+                  style: TextStyle(
+                      fontFamily: 'Roboto', fontSize: 11.5, color: day ? const Color(0xFF6E655A) : const Color(0xFF9AA0A6))),
+            ]),
+          ),
+          const SizedBox(width: 12),
+          Column(mainAxisAlignment: MainAxisAlignment.center, children: [
+            Text('باقي',
+                style: TextStyle(
+                    fontFamily: 'Roboto', fontSize: 10, color: day ? const Color(0xFF6E655A) : const Color(0xFF9AA0A6))),
+            const SizedBox(height: 2),
+            Text('٣:١٢:٤٠',
+                textDirection: TextDirection.ltr,
+                style: TextStyle(
+                    fontFamily: 'Roboto',
+                    fontSize: 20,
+                    fontWeight: FontWeight.w700,
+                    color: day ? const Color(0xFF2A2118) : const Color(0xFFF1EBE1))),
+          ]),
         ]),
       ),
     );
@@ -77,7 +104,7 @@ void main() {
             child: Directionality(
               textDirection: TextDirection.rtl,
               child: Container(
-                padding: const EdgeInsets.fromLTRB(0, 10, 0, 4),
+                padding: const EdgeInsets.fromLTRB(10, 10, 10, 12),
                 decoration: BoxDecoration(
                   color: const Color(0xFF161B21),
                   borderRadius: BorderRadius.circular(26),
@@ -114,8 +141,8 @@ void main() {
                               fontFamily: 'Roboto', fontSize: 11, color: Colors.white.withValues(alpha: .45))),
                     ]),
                   ),
-                  const SizedBox(height: 4),
-                  _strip(masjid),
+                  const SizedBox(height: 8),
+                  _strip(masjid, day: false),
                 ]),
               ),
             ),

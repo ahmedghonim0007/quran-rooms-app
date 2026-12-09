@@ -1,53 +1,84 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- The always-on next-prayer strip: one row, one tone, one ink, no panel. The
-     masjid, the prayer line, its clock time and the countdown sit on one
-     baseline straight on the notification's own surface, so the row reads as a
-     strip and not as a block with things inside it. -->
+<!-- The next-prayer card: the prayer, its clock time, and how long is left,
+     drawn on the app's own day or night card instead of bare text. -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:id="@+id/card"
     android:layoutDirection="rtl"
     android:layout_width="match_parent"
-    android:layout_height="52dp"
+    android:layout_height="wrap_content"
     android:orientation="horizontal"
     android:gravity="center_vertical"
-    android:paddingStart="12dp"
-    android:paddingEnd="12dp">
+    android:paddingStart="14dp"
+    android:paddingEnd="16dp"
+    android:paddingTop="12dp"
+    android:paddingBottom="12dp">
 
     <ImageView
         android:id="@+id/ic"
-        android:layout_width="30dp"
-        android:layout_height="30dp"
-        android:layout_marginEnd="10dp"
+        android:layout_width="34dp"
+        android:layout_height="34dp"
+        android:layout_marginEnd="12dp"
+        android:background="@android:color/transparent"
         android:contentDescription="@null"
-        android:src="@drawable/ic_masjid_badge_night" />
+        android:src="@drawable/ic_strip_masjid_night" />
 
-    <TextView
-        android:id="@+id/title"
+    <LinearLayout
         android:layout_width="0dp"
         android:layout_height="wrap_content"
         android:layout_weight="1"
-        android:fontFamily="sans-serif-medium"
-        android:maxLines="1"
-        android:ellipsize="end"
-        android:textSize="13.5sp"
-        android:textColor="#F1EBE1" />
+        android:orientation="vertical">
 
-    <TextView
-        android:id="@+id/body"
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:layout_marginStart="8dp"
-        android:maxLines="1"
-        android:textSize="11.5sp"
-        android:textColor="#9AA0A6" />
+        <TextView
+            android:id="@+id/label"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:fontFamily="sans-serif"
+            android:maxLines="1"
+            android:textColor="#9AA0A6"
+            android:textSize="10.5sp" />
 
-    <com.quranrooms.app.ArChronometer
-        android:id="@+id/count"
+        <TextView
+            android:id="@+id/title"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:fontFamily="sans-serif-medium"
+            android:maxLines="1"
+            android:ellipsize="end"
+            android:textColor="#F1EBE1"
+            android:textSize="16sp" />
+
+        <TextView
+            android:id="@+id/body"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:fontFamily="sans-serif"
+            android:maxLines="1"
+            android:textColor="#9AA0A6"
+            android:textSize="11.5sp" />
+    </LinearLayout>
+
+    <LinearLayout
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:layout_marginStart="12dp"
-        android:fontFamily="sans-serif-medium"
-        android:textSize="15sp"
-        android:textStyle="bold"
-        android:textColor="#F1EBE1" />
+        android:gravity="center_horizontal"
+        android:orientation="vertical">
+
+        <TextView
+            android:id="@+id/left"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:fontFamily="sans-serif"
+            android:textColor="#9AA0A6"
+            android:textSize="10sp" />
+
+        <com.quranrooms.app.ArChronometer
+            android:id="@+id/count"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:fontFamily="sans-serif-medium"
+            android:textColor="#F1EBE1"
+            android:textSize="20sp"
+            android:textStyle="bold" />
+    </LinearLayout>
 </LinearLayout>

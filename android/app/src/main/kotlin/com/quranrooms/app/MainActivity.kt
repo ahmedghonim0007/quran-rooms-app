@@ -85,6 +85,13 @@ class MainActivity : AudioServiceActivity() {
                     // The standing «الصلاة القادمة» line: on or off, and how it
                     // is now, so the switch shows what the phone did.
                     "nextStrip" -> result.success(NextPrayer.enabled(this))
+                    // Opening the app puts the next-prayer card back in the
+                    // shade; it was his to swipe away, and this is what brings
+                    // it back.
+                    "stripNow" -> {
+                        NextPrayer.refresh(this)
+                        result.success(null)
+                    }
                     "nextPrayer" -> {
                         val on = call.argument<Boolean>("on") ?: true
                         NextPrayer.setEnabled(this, on)
