@@ -2408,7 +2408,7 @@ class _PeoplePageState extends State<_PeoplePage> {
               ),
             );
           }
-          final list = snap.data!.where((r) => q.isEmpty || r.name.contains(q)).toList();
+          final list = snap.data!.where((r) => searchHit(q, [r.name, for (final m in r.moshafs) m.name])).toList();
           // The two he asked to see first, kept at the top of the list.
           list.sort((a, b) {
             final ia = kPinnedQurra.indexOf(a.id);
@@ -2418,7 +2418,7 @@ class _PeoplePageState extends State<_PeoplePage> {
             if (ib < 0) return -1;
             return ia.compareTo(ib);
           });
-          final loc = kQurraLocal.where((r) => q.isEmpty || r.name.contains(q)).toList();
+          final loc = kQurraLocal.where((r) => searchHit(q, [r.name, r.sub])).toList();
           return ListView.builder(
             padding: const EdgeInsets.fromLTRB(16, 10, 16, 16),
             itemCount: loc.length + list.length,
@@ -2447,7 +2447,7 @@ class _PeoplePageState extends State<_PeoplePage> {
       );
 
   Widget _ibtihalList(Pal p) {
-    final list = kMubtahilin.where((r) => q.isEmpty || r.name.contains(q)).toList();
+    final list = kMubtahilin.where((r) => searchHit(q, [r.name, r.sub, for (final x in r.tracks) x.title, for (final x in r.tracks) x.alias])).toList();
     return ListView.builder(
       padding: const EdgeInsets.fromLTRB(16, 10, 16, 16),
       itemCount: list.length,
@@ -2465,7 +2465,7 @@ class _PeoplePageState extends State<_PeoplePage> {
   }
 
   Widget _adhanList(Pal p) {
-    final list = List<Muezzin>.from(kMuezzinin.where((r) => q.isEmpty || r.name.contains(q)));
+    final list = List<Muezzin>.from(kMuezzinin.where((r) => searchHit(q, [r.name, r.sub, for (final x in r.tracks) x.title, for (final x in r.tracks) x.alias])));
     int rank(String sub) => sub.contains(t('الحرم المكي')) ? 0 : (sub.contains(t('الحرم المدني')) || sub.contains(t('المسجد النبوي')) ? 1 : 2);
     list.sort((a, b) => rank(a.sub).compareTo(rank(b.sub)));
     return ListView.builder(
@@ -2478,7 +2478,7 @@ class _PeoplePageState extends State<_PeoplePage> {
           name: it.name,
           sub: sub,
           onTap: () {
-            Navigator.push(context, MaterialPageRoute(builder: (_) => TrackListPage(title: it.name, sub: it.sub, tracks: it.tracks, unit: t('أذان'), searchable: false)));
+            Navigator.push(context, MaterialPageRoute(builder: (_) => TrackListPage(title: it.name, sub: it.sub, tracks: it.tracks, unit: t('أذان'))));
           },
         );
       },
@@ -2493,6 +2493,29 @@ List<Track> tracksForList(String id, List<Track> all, {List<Track>? only}) => [
       for (final x in (only ?? all))
         Track(Dl.i.localPath(id, all.indexOf(x)) ?? audioProxy(x.url), x.title, x.sub),
     ];
+
+/// Search text the way Arabic is actually typed: diacritics, tatweel and the
+/// different alef / ya / ta-marbuta forms all fold to one spelling, and spaces
+/// go too, so «عبد الرحمن» finds «عبدالرحمن» and the other way round.
+String normAr(String s) => s
+    .replaceAll(RegExp(r'[\u064B-\u0652\u0670\u0640]'), '')
+    .replaceAll('أ', 'ا')
+    .replaceAll('إ', 'ا')
+    .replaceAll('آ', 'ا')
+    .replaceAll('ى', 'ي')
+    .replaceAll('ة', 'ه')
+    .replaceAll(RegExp(r'\s+'), '')
+    .toLowerCase();
+
+/// Whether a search box holding [q] should keep a row whose [fields] are these.
+/// The name is only one of them: the mosque line, the edition name and the
+/// titles of the pieces all count, so a track title or a spelling variant finds
+/// the person too.
+bool searchHit(String q, Iterable<String?> fields) {
+  final needle = normAr(q);
+  if (needle.isEmpty) return true;
+  return fields.any((f) => f != null && normAr(f).contains(needle));
+}
 
 class TrackListPage extends StatefulWidget {
   const TrackListPage({super.key, required this.title, required this.sub, required this.tracks, this.unit = 'ابتهال', this.searchable = true});
@@ -2510,14 +2533,7 @@ class _TrackListPageState extends State<TrackListPage> {
   /// the player agree on which files are on the device.
   String get dlId => 't${widget.title.hashCode}';
 
-  static String _norm(String s) => s
-      .replaceAll(RegExp(r'[\u064B-\u0652\u0670\u0640]'), '')
-      .replaceAll('أ', 'ا')
-      .replaceAll('إ', 'ا')
-      .replaceAll('آ', 'ا')
-      .replaceAll('ى', 'ي')
-      .replaceAll('ة', 'ه')
-      .trim();
+  static String _norm(String s) => normAr(s);
 
 
   @override
