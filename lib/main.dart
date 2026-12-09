@@ -1703,7 +1703,7 @@ class HomePage extends StatefulWidget {
   State<HomePage> createState() => _HomePageState();
 }
 
-class _HomePageState extends State<HomePage> {
+class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
   Track? last;
 
   /// The saved place and method, and the two days the next prayer is picked
@@ -1717,6 +1717,7 @@ class _HomePageState extends State<HomePage> {
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
     _boot();
     // The chip rolls over to the next prayer on its own, without a rebuild
     // every second: the header only shows a name and a clock time.
@@ -1725,8 +1726,16 @@ class _HomePageState extends State<HomePage> {
     });
   }
 
+  /// A phone that slept through a prayer comes back with a countdown that is
+  /// already past: the days are worked out again the moment the app is seen.
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed && _prayer?.place != null) _computePrayerDays();
+  }
+
   @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
     _tick?.cancel();
     super.dispose();
   }

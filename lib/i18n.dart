@@ -390,6 +390,8 @@ const Map<String, String> kEn = <String, String>{
   'مرفوض': 'Refused',
   'تسجيل كامل بصوت': 'Full recording, recited by',
   'أذكار إضافية': 'Additional adhkar',
+  'إشعار الصلاة القادمة': 'Next prayer notification',
+  'في شريط الإشعارات طول اليوم': 'In the notification shade all day',
   'أذكار المساء': 'Evening adhkar',
   'افتح إعدادات الإشعارات': 'Open notification settings',
   'سورة {name}': 'Surah {name}',

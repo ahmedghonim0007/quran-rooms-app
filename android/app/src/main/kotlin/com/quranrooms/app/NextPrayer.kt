@@ -42,10 +42,12 @@ object NextPrayer {
         return PendingIntent.getBroadcast(ctx, CODE, i, flags)
     }
 
-    /// The prayer still ahead, and whether it is day or night right now. The
-    /// home-screen widget asks the same question, so it and the strip can never
-    /// disagree about which prayer is next.
-    fun upcoming(ctx: Context): Pair<AdhanAlarm?, Boolean> {
+    /// What is still ahead: the next prayer, the next day/night mark, and which
+    /// side of the day it is right now. The home-screen widget asks the same
+    /// question, so it and the strip can never disagree.
+    class Ahead(val next: AdhanAlarm?, val mark: AdhanAlarm?, val dayNow: Boolean)
+
+    fun upcoming(ctx: Context): Ahead {
         val now = System.currentTimeMillis()
         val all = stored(ctx)
         val next = all.firstOrNull { it.at > now && it.kind != 2 }
@@ -53,22 +55,43 @@ object NextPrayer {
         // The next mark says which side of the day he is on: a coming sunrise
         // means it is night now, a coming maghrib means it is day.
         val dayNow = if (mark != null) !mark.day else next?.day ?: true
-        return next to dayNow
+        return Ahead(next, mark, dayNow)
+    }
+
+    /// Whether the standing strip is on. The prayer screen's own switch writes
+    /// this; the strip itself reads it, so a switch that is off leaves nothing
+    /// behind in the shade.
+    private const val ON = "next_on"
+
+    fun enabled(ctx: Context): Boolean =
+        ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getBoolean(ON, true)
+
+    /// The flag without the refresh, for the sync that is about to refresh
+    /// anyway.
+    fun putEnabled(ctx: Context, on: Boolean) {
+        ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putBoolean(ON, on).apply()
+    }
+
+    fun setEnabled(ctx: Context, on: Boolean) {
+        ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putBoolean(ON, on).apply()
+        refresh(ctx)
     }
 
     /// Shows the next prayer and arms the moment to move on to the one after.
     fun refresh(ctx: Context) {
         val nm = ctx.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
         val am = ctx.getSystemService(Context.ALARM_SERVICE) as AlarmManager
-        val (next, dayNow) = upcoming(ctx)
+        val ahead = upcoming(ctx)
+        val next = ahead.next
         am.cancel(tick(ctx))
         PrayerWidget.refresh(ctx)
-        if (next == null) {
+        if (next == null || !enabled(ctx)) {
             nm.cancel(AdhanNotifier.ID_NEXT)
-            return
+            if (next == null) return
+        } else {
+            AdhanNotifier.showNext(ctx, next, ahead.dayNow)
         }
-        AdhanNotifier.showNext(ctx, next, dayNow)
-        val wake = if (mark != null && mark.at < next.at) mark.at else next.at
+        val wake = if (ahead.mark != null && ahead.mark.at < next.at) ahead.mark.at else next.at
         try {
             if (AdhanScheduler.canExact(ctx)) {
                 am.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, wake, tick(ctx))

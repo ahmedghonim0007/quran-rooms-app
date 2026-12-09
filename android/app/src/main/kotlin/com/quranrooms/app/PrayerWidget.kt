@@ -41,7 +41,9 @@ class PrayerWidget : AppWidgetProvider() {
         private fun render(ctx: Context, mgr: AppWidgetManager, id: Int) {
             try {
                 val rv = RemoteViews(ctx.packageName, R.layout.widget_prayer)
-                val (next, dayNow) = NextPrayer.upcoming(ctx)
+                val ahead = NextPrayer.upcoming(ctx)
+                val next = ahead.next
+                val dayNow = ahead.dayNow
                 rv.setInt(R.id.wcard, "setBackgroundResource", if (dayNow) R.drawable.nbg_day else R.drawable.nbg_night)
                 rv.setImageViewResource(
                     R.id.wic,

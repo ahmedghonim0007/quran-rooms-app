@@ -33,6 +33,10 @@ const int kSunrise = 1;
 /// stays shut for a while.
 const int kAdhanDays = 15;
 
+/// Whether the standing next-prayer line stays in the shade. On until he turns
+/// it off from the prayer screen's settings.
+const String kNextStripKey = 'next_strip_on';
+
 /// What one prayer does at its time: whose adhan, and how long before it the
 /// reminder comes. A prayer with neither is left alone.
 class AdhanChoice {
@@ -408,6 +412,24 @@ class AdhanAlarms {
     } catch (_) {}
   }
 
+  /// Whether the standing «الصلاة القادمة» line stays in the shade all day.
+  static Future<bool> nextStrip() async {
+    try {
+      return await ch.invokeMethod<bool>('nextStrip') ?? true;
+    } catch (_) {
+      return true;
+    }
+  }
+
+  /// Turns that line on or off, now and for the next sync.
+  static Future<bool> setNextStrip(bool on) async {
+    try {
+      return await ch.invokeMethod<bool>('nextPrayer', <String, dynamic>{'on': on}) ?? on;
+    } catch (_) {
+      return on;
+    }
+  }
+
   /// A rehearsal of the adhan: the same player, with the voice streamed from the
   /// catalogue. Nothing is saved and nothing is scheduled, and starting one stops
   /// whatever was playing.
@@ -568,9 +590,11 @@ class AdhanAlarms {
           });
         }
       }
+      final strip = (await SharedPreferences.getInstance()).getBool(kNextStripKey) ?? true;
       await ch.invokeMethod<void>('sync', <String, dynamic>{
         'alarms': alarms,
         'times': times,
+        'next': strip,
         'channels': <String, String>{'pre': 'التنبيه قبل الصلاة', 'adhan': 'الأذان'},
         'rtl': true,
       });

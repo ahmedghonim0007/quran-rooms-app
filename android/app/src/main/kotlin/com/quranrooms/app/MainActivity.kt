@@ -82,6 +82,14 @@ class MainActivity : AudioServiceActivity() {
                         sync(call)
                         result.success(null)
                     }
+                    // The standing «الصلاة القادمة» line: on or off, and how it
+                    // is now, so the switch shows what the phone did.
+                    "nextStrip" -> result.success(NextPrayer.enabled(this))
+                    "nextPrayer" -> {
+                        val on = call.argument<Boolean>("on") ?: true
+                        NextPrayer.setEnabled(this, on)
+                        result.success(NextPrayer.enabled(this))
+                    }
                     "preview" -> {
                         val url = call.argument<String>("url") ?: ""
                         val name = call.argument<String>("name") ?: ""
@@ -245,6 +253,7 @@ class MainActivity : AudioServiceActivity() {
             )
         }
         NextPrayer.store(this, times)
+        NextPrayer.putEnabled(this, call.argument<Boolean>("next") ?: NextPrayer.enabled(this))
         NextPrayer.refresh(this)
     }
 }

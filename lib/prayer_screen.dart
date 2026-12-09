@@ -1183,6 +1183,20 @@ class _SettingsSheet extends StatefulWidget {
 }
 
 class _SettingsSheetState extends State<_SettingsSheet> {
+  bool _strip = true;
+
+  @override
+  void initState() {
+    super.initState();
+    _strip = prefs?.getBool(kNextStripKey) ?? true;
+    // The phone is the one that knows: a fresh install answers from its own
+    // flag, and a phone that never had the line reads as off.
+    AdhanAlarms.nextStrip().then((on) {
+      if (!mounted || on == _strip) return;
+      setState(() => _strip = on);
+    });
+  }
+
   @override
   Widget build(BuildContext context) {
     final p = context.p;
@@ -1250,6 +1264,37 @@ class _SettingsSheetState extends State<_SettingsSheet> {
                   ]),
                 ),
               ),
+            const SizedBox(height: 16),
+            Container(
+              padding: const EdgeInsets.fromLTRB(14, 6, 6, 6),
+              decoration: BoxDecoration(
+                borderRadius: BorderRadius.circular(18),
+                color: p.line(.04),
+                border: Border.all(color: p.line(.09)),
+              ),
+              child: Row(children: [
+                Icon(Icons.notifications_active_outlined, size: 18, color: _strip ? p.icon : p.dim),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                    Text(t('إشعار الصلاة القادمة'),
+                        style: TextStyle(fontSize: 13, fontWeight: FontWeight.w800, color: p.text)),
+                    const SizedBox(height: 2),
+                    Text(t('في شريط الإشعارات طول اليوم'),
+                        style: TextStyle(fontSize: 10.5, color: p.dim)),
+                  ]),
+                ),
+                Switch(
+                  value: _strip,
+                  onChanged: (v) async {
+                    setState(() => _strip = v);
+                    await prefs?.setBool(kNextStripKey, v);
+                    final on = await AdhanAlarms.setNextStrip(v);
+                    if (mounted && on != v) setState(() => _strip = on);
+                  },
+                ),
+              ]),
+            ),
             const SizedBox(height: 14),
             Text(t('المذهب'), style: TextStyle(fontSize: 13, fontWeight: FontWeight.w800, color: p.text)),
             const SizedBox(height: 8),
