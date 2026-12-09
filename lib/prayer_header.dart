@@ -229,16 +229,46 @@ class _NextPrayerChipState extends State<NextPrayerChip> {
       );
     }
 
-    // The countdown line: the words on the right, small and quiet; the digits in
-    // the middle, the thing he looks at; the prayer's own time on the far side.
-    // No container, no pill.
+    // The countdown panel: a designed element, not three things floating in
+    // dark space. Rounded, a gold hairline, a warm glow behind the digits that
+    // are the point of it, the words small on the right and the prayer's own
+    // time small on the left.
     return Align(
       alignment: widget.align,
-      child: SizedBox(
-        height: 64,
+      child: Container(
+        padding: const EdgeInsets.fromLTRB(18, 12, 18, 12),
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(22),
+          gradient: LinearGradient(
+            begin: Alignment.topRight,
+            end: Alignment.bottomLeft,
+            colors: p.dark
+                ? [p.line(.10), p.line(.02)]
+                : [Color.alphaBlend(p.tint(.07), p.surface), p.surface],
+          ),
+          border: Border.all(color: p.tint(.30)),
+          boxShadow: [
+            BoxShadow(color: Colors.black.withValues(alpha: p.dark ? .28 : .08), blurRadius: 18, offset: const Offset(0, 8)),
+          ],
+        ),
         child: Stack(
           alignment: Alignment.center,
           children: [
+            // A quiet gold light behind the digits, so the middle has depth
+            // instead of a flat strip.
+            Positioned.fill(
+              child: IgnorePointer(
+                child: DecoratedBox(
+                  decoration: BoxDecoration(
+                    gradient: RadialGradient(
+                      center: Alignment.center,
+                      radius: .55,
+                      colors: [p.tint(.16), p.tint(0)],
+                    ),
+                  ),
+                ),
+              ),
+            ),
             Align(
               alignment: Alignment.centerRight,
               child: Column(
@@ -259,20 +289,34 @@ class _NextPrayerChipState extends State<NextPrayerChip> {
             ),
             Align(
               alignment: Alignment.centerLeft,
-              child: Text(
-                NextPrayerChip.clock(widget.next.time),
-                style: TextStyle(fontSize: 12.5, height: 1.2, fontWeight: FontWeight.w600, color: p.text2),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    NextPrayerChip.clock(widget.next.time),
+                    style: TextStyle(fontSize: 12.5, height: 1.2, fontWeight: FontWeight.w700, color: p.text),
+                  ),
+                  const SizedBox(height: 3),
+                  Text(
+                    t('باقي'),
+                    style: TextStyle(fontSize: 10.5, height: 1.2, fontWeight: FontWeight.w600, color: p.text2),
+                  ),
+                ],
               ),
             ),
-            Text(
-              NextPrayerChip.left(widget.next.time.difference(prayerNow())),
-              style: TextStyle(
-                fontSize: 29,
-                height: 1.1,
-                fontWeight: FontWeight.w800,
-                letterSpacing: .5,
-                color: p.text,
-                fontFeatures: const [FontFeature.tabularFigures()],
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 64),
+              child: Text(
+                NextPrayerChip.left(widget.next.time.difference(prayerNow())),
+                style: TextStyle(
+                  fontSize: 29,
+                  height: 1.1,
+                  fontWeight: FontWeight.w800,
+                  letterSpacing: .5,
+                  color: p.text,
+                  fontFeatures: const [FontFeature.tabularFigures()],
+                ),
               ),
             ),
           ],
