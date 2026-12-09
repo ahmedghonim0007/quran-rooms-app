@@ -2846,21 +2846,14 @@ class _MushafTabState extends State<MushafTab> {
   bool vertical = false;
   bool loading = true;
 
-  /// The reciter bar takes no room on the page: a tap shows it, another hides it.
-  Timer? _hide;
-  static const Duration _hideAfter = Duration(seconds: 4);
-
-  /// Reading starts with the chrome off the page; a tap brings it back for a
-  /// few seconds and then it goes again on its own.
+  /// The reciter bar takes no room on the page: a tap hides both bars, the
+  /// next tap brings them back. Nothing goes away on its own any more: the
+  /// bars stay exactly as the last tap left them.
   void _showChrome() {
-    _hide?.cancel();
     mushafImmersive.value = false;
-    _hide = Timer(_hideAfter, _hideChrome);
   }
 
   void _hideChrome() {
-    _hide?.cancel();
-    _hide = null;
     mushafImmersive.value = true;
   }
 
@@ -2875,8 +2868,6 @@ class _MushafTabState extends State<MushafTab> {
   /// Out of the mushaf: back to the Quran section home, never just a page
   /// left half scrolled under a hidden bar.
   void _exit() {
-    _hide?.cancel();
-    _hide = null;
     mushafImmersive.value = false;
     final out = widget.onExit;
     if (out != null) {
@@ -2967,7 +2958,6 @@ class _MushafTabState extends State<MushafTab> {
     app.audio.removeListener(_voiceTick);
     _sounding.dispose();
     _voice.dispose();
-    _hide?.cancel();
     AyahMarks.i.tick.removeListener(_onMarks);
     mushafImmersive.value = false;
     _vctl.removeListener(_onVerticalScroll);
@@ -3064,27 +3054,6 @@ class _MushafTabState extends State<MushafTab> {
     return out;
   }
 
-  /// A single tap on an ayah, no hold: the colours come up at once, one tap on
-  /// one of them puts it on the ayah and the column paints it in the same
-  /// frame. The chrome comes back with it, so the header is reachable by the
-  /// same tap that used to only toggle it.
-  Future<void> _openMarks(int ayah) async {
-    _hide?.cancel();
-    _showChrome();
-    await showModalBottomSheet<void>(
-      context: context,
-      backgroundColor: context.p.surface,
-      // No dimming behind it: the colour he picks has to be seen landing on
-      // the ayah in the same breath, not through a grey film.
-      barrierColor: Colors.transparent,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(22)),
-      ),
-      builder: (_) => _MarksBar(surah: _surah, ayah: ayah),
-    );
-    if (mounted) _showChrome();
-  }
-
   /// A long press on an ayah opens its sheet. If he tapped «من آية ... إلى
   /// آية ...» the sheet closes and the next long press on the page is the end
   /// of the range, so he picks both ends on the mushaf itself.
@@ -3128,7 +3097,6 @@ class _MushafTabState extends State<MushafTab> {
   Future<int?> _showAyah(int s, int a, {int? from0, int? to0}) async {
     final q = quran;
     if (q == null) return null;
-    _hide?.cancel();
     final res = await showModalBottomSheet<int>(
       context: context,
       backgroundColor: context.p.surface,
@@ -3340,7 +3308,6 @@ class _MushafTabState extends State<MushafTab> {
   Future<void> _openSaved() async {
     final q = quran;
     if (q == null) return;
-    _hide?.cancel();
     final target = await showModalBottomSheet<int>(
       context: context,
       backgroundColor: context.p.surface,
@@ -3538,7 +3505,7 @@ class _MushafTabState extends State<MushafTab> {
                           marks: _marksOf(_surah),
                           jumpToAyah: _jumpAyah,
                           jumpNonce: _jumpNonce,
-                          onAyahTap: _openMarks,
+                          onAyahTap: (_) => _toggleChrome(),
                           onAyahLongPress: _openAyah,
                           onTopAyah: _onTopAyah,
                         ),
@@ -4694,122 +4661,6 @@ class _SurahSheetState extends State<_SurahSheet> {
 /// store so the tick and «إزالة» move on that same tap instead of waiting for
 /// the sheet to be closed and opened again. It stays short so the ayah he is
 /// marking is still in sight above it.
-class _MarksBar extends StatelessWidget {
-  const _MarksBar({required this.surah, required this.ayah});
-
-  final int surah, ayah;
-
-  @override
-  Widget build(BuildContext context) {
-    final c = context.p;
-    return SafeArea(
-      child: Directionality(
-        textDirection: TextDirection.rtl,
-        child: AnimatedBuilder(
-          animation: AyahMarks.i.tick,
-          builder: (_, __) {
-            final mark = AyahMarks.i.of(surah, ayah);
-            return Padding(
-              padding: const EdgeInsets.fromLTRB(16, 6, 16, 14),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  Center(
-                    child: Container(
-                      width: 40,
-                      height: 4,
-                      margin: const EdgeInsets.only(bottom: 8),
-                      decoration: BoxDecoration(
-                        color: c.line(.18),
-                        borderRadius: BorderRadius.circular(2),
-                      ),
-                    ),
-                  ),
-                  Row(
-                    children: [
-                      Flexible(
-                        child: Text(
-                          t('علامة الحفظ'),
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: TextStyle(
-                            fontSize: 12.5,
-                            fontWeight: FontWeight.w700,
-                            color: c.dim,
-                          ),
-                        ),
-                      ),
-                      const SizedBox(width: 8),
-                      Flexible(
-                        child: Text(
-                          '${kSurahsVowelled[surah - 1]} · ${arDigits(ayah)}',
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: TextStyle(fontSize: 12.5, color: c.text),
-                        ),
-                      ),
-                      const Spacer(),
-                      if (mark != null)
-                        TextButton(
-                          onPressed: () {
-                            HapticFeedback.selectionClick();
-                            AyahMarks.i.remove(surah, ayah);
-                          },
-                          child: Text(
-                            t('إزالة'),
-                            style: TextStyle(fontSize: 11.5, color: c.dim),
-                          ),
-                        ),
-                    ],
-                  ),
-                  const SizedBox(height: 2),
-                  Wrap(
-                    alignment: WrapAlignment.spaceBetween,
-                    spacing: 2,
-                    runSpacing: 6,
-                    children: [
-                      for (var i = 0; i < kAyahColours.length; i++)
-                        InkWell(
-                          onTap: () {
-                            HapticFeedback.selectionClick();
-                            AyahMarks.i.save(surah, ayah, i);
-                          },
-                          customBorder: const CircleBorder(),
-                          child: Container(
-                            width: 27,
-                            height: 27,
-                            decoration: BoxDecoration(
-                              color: Color(kAyahColours[i]),
-                              shape: BoxShape.circle,
-                              border: Border.all(
-                                color: mark?.colour == i ? c.text : c.line(.14),
-                                width: mark?.colour == i ? 2.5 : 1,
-                              ),
-                            ),
-                            child: mark?.colour == i
-                                ? const Icon(
-                                    Icons.check_rounded,
-                                    size: 17,
-                                    color: Color(0xFF161616),
-                                  )
-                                : null,
-                          ),
-                        ),
-                    ],
-                  ),
-                ],
-              ),
-            );
-          },
-        ),
-      ),
-    );
-  }
-}
-
-/// The ayahs he saved, newest list first, each in the colour he marked it
-/// with. One tap takes the page to it.
 class _SavedSheet extends StatelessWidget {
   const _SavedSheet({required this.quran});
 

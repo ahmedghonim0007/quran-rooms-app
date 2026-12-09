@@ -14,7 +14,7 @@ import 'package:quran_rooms/quran_text.dart';
 import 'package:quran_rooms/theme.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-/// Renders of the saved-ayah colours on the column and of the marks bar, at
+/// Renders of the saved-ayah colours on the column and of the page tap at
 /// phone size, so they are looked at before anything is said about them.
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -100,32 +100,35 @@ void main() {
     }
   }
 
-  testWidgets('marks on the column', (tester) async {
+  testWidgets('a tap toggles the two bars and brings up nothing else', (tester) async {
     await boot(tester, night: false, theme: 'ivory');
     await settle(tester);
-    await shot(tester, 'marks_words');
+    final before = mushafImmersive.value;
+    await shot(tester, 'tap_state_0');
 
-    // The bar, opened by a single tap on the column.
+    // One plain tap on the page: both bars flip, and no colour strip appears.
     await tester.tapAt(const Offset(196, 300));
     for (var i = 0; i < 14; i++) {
       await tester.pump(const Duration(milliseconds: 40));
     }
-    await shot(tester, 'marks_bar');
-
-    // Out of the way, then a tap on an ayah that is already saved: the tick and
-    // «إزالة» must be there the moment the bar comes up.
-    await tester.tapAt(const Offset(196, 20));
-    for (var i = 0; i < 30; i++) {
-      await tester.pump(const Duration(milliseconds: 40));
-    }
+    expect(mushafImmersive.value, !before);
     expect(find.text(i18n.t('علامة الحفظ')), findsNothing);
-    await tester.tapAt(const Offset(200, 205));
-    for (var i = 0; i < 20; i++) {
+    await shot(tester, 'tap_state_1');
+
+    // The bars stay as the tap left them: nothing goes away on its own.
+    for (var i = 0; i < 140; i++) {
       await tester.pump(const Duration(milliseconds: 40));
     }
-    // ignore: avoid_print
-    print('bar after saved-ayah tap: ${find.text(i18n.t('علامة الحفظ')).evaluate().length}');
-    await shot(tester, 'marks_bar_saved');
+    expect(mushafImmersive.value, !before);
+
+    // A second tap puts them back exactly as they were.
+    await tester.tapAt(const Offset(196, 300));
+    for (var i = 0; i < 14; i++) {
+      await tester.pump(const Duration(milliseconds: 40));
+    }
+    expect(mushafImmersive.value, before);
+    expect(find.text(i18n.t('علامة الحفظ')), findsNothing);
+    await shot(tester, 'tap_state_2');
   });
 
   testWidgets('marks one run per line', (tester) async {
