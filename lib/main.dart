@@ -1701,7 +1701,7 @@ class _HomePageState extends State<HomePage> {
                 // cool moon-glow at night.
                 ValueListenableBuilder<SkyLight>(
                   valueListenable: skyLight,
-                  builder: (_, l, __) => PrayerTileOrb(p: p, light: l, size: art),
+                  builder: (_, l, __) => PrayerTileMasjid(p: p, light: l, size: art),
                 ),
                 t('مواقيت الصلاة'),
                 () => Navigator.push(context, MaterialPageRoute(builder: (_) => const PrayerTimesPage())),
@@ -3709,6 +3709,32 @@ class AppNavBar extends StatelessWidget {
 /// colour on a light one, and the sun or moon inside it glows: a bright core
 /// around the disc and a wide soft bloom around that, so it reads as a lit body
 /// rather than a flat shape, on both grounds.
+/// The prayer tile's art: a masjid cut from gold, its sky following the hour
+/// the way the orb's light did — a pale day, a warm maghrib, a night.
+class PrayerTileMasjid extends StatelessWidget {
+  const PrayerTileMasjid({super.key, required this.p, required this.light, required this.size});
+
+  final Pal p;
+  final SkyLight light;
+  final double size;
+
+  @override
+  Widget build(BuildContext context) {
+    final warm = light.warm.clamp(0.0, 1.0);
+    final day = light.day.clamp(0.0, 1.0);
+    final variant = warm > .55 ? 'sunset' : (day < .22 ? 'night' : 'day');
+    // Gold on the dark cards; bronze on the pale ones, where gold washes out.
+    final metal = p.dark ? 'masjid' : 'masjid_bronze';
+    return Image.asset(
+      'assets/icons/${p.key}/${metal}_$variant.png',
+      width: size,
+      height: size,
+      filterQuality: FilterQuality.medium,
+      gaplessPlayback: true,
+    );
+  }
+}
+
 class PrayerTileOrb extends StatelessWidget {
   const PrayerTileOrb({super.key, required this.p, required this.light, required this.size});
 
