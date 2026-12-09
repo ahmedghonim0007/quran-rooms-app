@@ -24,6 +24,7 @@ import 'mushaf_view.dart';
 import 'player.dart';
 
 import 'prayer_screen.dart';
+import 'prayer_styles.dart';
 import 'photo_check.dart';
 import 'reels.dart';
 import 'theme.dart';
@@ -1676,7 +1677,13 @@ class _HomePageState extends State<HomePage> {
                     gradient: RadialGradient(colors: [Color.alphaBlend(p.tint(.55), p.raised), Color.alphaBlend(p.tint(.2), p.bg)]),
                     border: Border.all(color: p.tint(.45), width: 1.5),
                   ),
-                  child: Icon(Icons.mosque_rounded, size: art * .5, color: p.icon),
+                  child: Icon(
+                    prayerTileStyle == PrayerStyle.night
+                        ? Icons.nightlight_round
+                        : (prayerTileStyle == PrayerStyle.ornament ? Icons.auto_awesome_rounded : Icons.mosque_rounded),
+                    size: art * .5,
+                    color: p.icon,
+                  ),
                 ),
                 t('مواقيت الصلاة'),
                 () => Navigator.push(context, MaterialPageRoute(builder: (_) => const PrayerTimesPage())),

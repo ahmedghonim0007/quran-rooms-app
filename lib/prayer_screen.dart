@@ -17,6 +17,7 @@ import 'package:timezone/timezone.dart' as tz;
 import 'i18n.dart';
 import 'main.dart';
 import 'prayer.dart';
+import 'prayer_styles.dart';
 import 'theme.dart';
 
 /// Tests pin the clock here so the day, dawn and dusk scenes can be
@@ -56,7 +57,8 @@ String _countdown(Duration d) {
 }
 
 class PrayerTimesPage extends StatefulWidget {
-  const PrayerTimesPage({super.key});
+  const PrayerTimesPage({super.key, this.style = PrayerStyle.gold});
+  final PrayerStyle style;
   @override
   State<PrayerTimesPage> createState() => _PrayerTimesPageState();
 }
@@ -211,23 +213,24 @@ class _PrayerTimesPageState extends State<PrayerTimesPage> with SingleTickerProv
     );
   }
 
-  _Phase get _phase {
+  /// 0 night, 1 dawn, 2 day, 3 dusk: the numbering the scene painters use.
+  int get _phaseInt {
     final t = today;
-    if (t == null) return _Phase.night;
+    if (t == null) return 0;
     final n = now;
-    if (n.isBefore(t.fajr)) return _Phase.night;
-    if (n.isBefore(t.sunrise)) return _Phase.dawn;
-    if (n.isBefore(t.maghrib)) return _Phase.day;
-    if (n.isBefore(t.isha)) return _Phase.dusk;
-    return _Phase.night;
+    if (n.isBefore(t.fajr)) return 0;
+    if (n.isBefore(t.sunrise)) return 1;
+    if (n.isBefore(t.maghrib)) return 2;
+    if (n.isBefore(t.isha)) return 3;
+    return 0;
   }
 
   @override
   Widget build(BuildContext context) {
-    final p = context.p;
+    final p = skinOf(widget.style);
     final t0 = today;
     final nx = (t0 != null && tomorrow != null) ? nextAfter(t0, tomorrow!, now) : null;
-    return Backdrop(
+    final page = Backdrop(
       child: Column(children: [
         TopBar(
           back: true,
@@ -257,12 +260,16 @@ class _PrayerTimesPageState extends State<PrayerTimesPage> with SingleTickerProv
                 _timesList(p, t0, nx),
                 const SizedBox(height: 12),
                 _methodNote(p),
+                PrayerFooter(pal: p, style: widget.style),
               ],
             ],
           ),
         ),
       ]),
     );
+    return widget.style == PrayerStyle.ornament
+        ? OrnamentBackdrop(pal: p, t: _anim, child: page)
+        : page;
   }
 
   Widget _scene(Pal p, NextTime? nx) {
@@ -274,7 +281,7 @@ class _PrayerTimesPageState extends State<PrayerTimesPage> with SingleTickerProv
           Positioned.fill(
             child: AnimatedBuilder(
               animation: _anim,
-              builder: (_, _) => CustomPaint(painter: _ScenePainter(p: p, phase: _phase, t: _anim.value)),
+              builder: (_, _) => PrayerScene(style: widget.style, pal: p, phase: _phaseInt, t: _anim.value),
             ),
           ),
           if (nx != null)
@@ -386,6 +393,18 @@ class _PrayerTimesPageState extends State<PrayerTimesPage> with SingleTickerProv
     );
   }
 
+  /// The gold and ornament looks frame their cards; the night look stays flat.
+  bool get _ornate => widget.style != PrayerStyle.night;
+
+  TextStyle _num(Pal p, double size, {bool strong = true}) => TextStyle(
+        fontSize: size,
+        fontWeight: strong ? FontWeight.w800 : FontWeight.w600,
+        color: strong ? p.icon : p.text2,
+        letterSpacing: .5,
+        height: 1.1,
+        fontFamily: widget.style == PrayerStyle.ornament ? 'AmiriQuran' : null,
+      );
+
   Widget _nextCard(Pal p, PrayerDay day, NextTime? nx) {
     if (nx == null) return const SizedBox.shrink();
     final list = day.all;
@@ -395,53 +414,67 @@ class _PrayerTimesPageState extends State<PrayerTimesPage> with SingleTickerProv
     final done = now.difference(start).inSeconds;
     final frac = total <= 0 ? 0.0 : (done / total).clamp(0.0, 1.0);
     final left = nx.time.difference(now);
-    return Card(
-      emerald: true,
-      pad: 18,
-      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Row(children: [
-          Container(
-            width: 38,
-            height: 38,
-            decoration: const BoxDecoration(shape: BoxShape.circle, color: Color(0x2AD8B26A)),
-            child: const Icon(Icons.mosque_rounded, size: 20, color: Color(0xFFE3C98D)),
+
+    final body = Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      Row(children: [
+        Container(
+          width: 42,
+          height: 42,
+          decoration: BoxDecoration(
+            shape: BoxShape.circle,
+            color: p.tint(.12),
+            border: Border.all(color: p.tint(.5), width: _ornate ? 1.1 : .8),
           ),
-          const SizedBox(width: 10),
-          Expanded(
-            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text(t('الصلاة القادمة'), style: const TextStyle(fontSize: 11, color: Color(0xBFE9DCC0))),
-              Text(t(kPrayerKeys[nx.index]), style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w800, color: Color(0xFFF6EFDD))),
-            ]),
+          child: Icon(
+            widget.style == PrayerStyle.ornament ? Icons.brightness_2_rounded : Icons.mosque_rounded,
+            size: 21,
+            color: p.icon,
           ),
-          Column(crossAxisAlignment: CrossAxisAlignment.end, children: [
-            Text(_clock(nx.time), style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w800, color: Color(0xFFF6EFDD))),
-            if (nx.tomorrow) Text(t('غدًا'), style: const TextStyle(fontSize: 10.5, color: Color(0xBFE9DCC0))),
+        ),
+        const SizedBox(width: 11),
+        Expanded(
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Text(t('الصلاة القادمة'), style: TextStyle(fontSize: 11, letterSpacing: .3, color: p.text2)),
+            const SizedBox(height: 2),
+            Text(t(kPrayerKeys[nx.index]),
+                style: TextStyle(fontSize: widget.style == PrayerStyle.night ? 21 : 19, fontWeight: FontWeight.w800, color: p.text)),
           ]),
+        ),
+        Column(crossAxisAlignment: CrossAxisAlignment.end, children: [
+          Text(_clock(nx.time), style: _num(p, widget.style == PrayerStyle.night ? 23 : 21)),
+          if (nx.tomorrow) Text(t('غدًا'), style: TextStyle(fontSize: 10.5, color: p.text2)),
         ]),
-        const SizedBox(height: 14),
-        Row(children: [
-          Text(t('باقي'), style: const TextStyle(fontSize: 11.5, color: Color(0xBFE9DCC0))),
-          const SizedBox(width: 6),
-          Text(
-            _countdown(left),
-            style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w800, color: Color(0xFFE3C98D), letterSpacing: .5),
-          ),
-        ]),
-        const SizedBox(height: 10),
-        ClipRRect(
-          borderRadius: BorderRadius.circular(8),
-          child: Stack(children: [
-            Container(height: 6, color: const Color(0x22FFFFFF)),
-            FractionallySizedBox(
-              widthFactor: frac,
-              child: Container(
-                height: 6,
-                decoration: const BoxDecoration(
-                  gradient: LinearGradient(colors: [Color(0xFFD8B26A), Color(0xFFEED9A8)]),
-                ),
-              ),
+      ]),
+      const SizedBox(height: 18),
+      Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
+        Padding(
+          padding: const EdgeInsets.only(bottom: 4),
+          child: Text(t('باقي'), style: TextStyle(fontSize: 12, color: p.text2)),
+        ),
+        const SizedBox(width: 10),
+        Text(_countdown(left), style: _num(p, widget.style == PrayerStyle.night ? 34 : 30)),
+      ]),
+      const SizedBox(height: 13),
+      _progress(p, frac),
+    ]);
+
+    if (!_ornate) return Card(pad: 18, child: body);
+    return OrnateFrame(pal: p, strong: true, pad: 18, child: body);
+  }
+
+  Widget _progress(Pal p, double frac) {
+    return ClipRRect(
+      borderRadius: BorderRadius.circular(8),
+      child: Stack(children: [
+        Container(height: 5, color: p.line(.10)),
+        FractionallySizedBox(
+          widthFactor: frac,
+          child: Container(
+            height: 5,
+            decoration: BoxDecoration(
+              gradient: LinearGradient(colors: [p.accent.withValues(alpha: .75), p.icon]),
             ),
-          ]),
+          ),
         ),
       ]),
     );
@@ -456,19 +489,17 @@ class _PrayerTimesPageState extends State<PrayerTimesPage> with SingleTickerProv
         decoration: BoxDecoration(
           borderRadius: BorderRadius.circular(18),
           color: p.line(.04),
-          border: Border.all(color: p.line(.09)),
+          border: Border.all(color: _ornate ? p.tint(.22) : p.line(.09), width: .9),
         ),
         child: Row(children: [
           Icon(s.place?.auto == true ? Icons.my_location_rounded : Icons.place_outlined, size: 17, color: p.icon),
           const SizedBox(width: 9),
           Expanded(
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text(s.place?.label ?? '', maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: p.text)),
+              Text(s.place?.label ?? '', maxLines: 1, overflow: TextOverflow.ellipsis,
+                  style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: p.text)),
               const SizedBox(height: 2),
-              Text(
-                t(s.place?.auto == true ? 'تلقائي' : 'يدوي'),
-                style: TextStyle(fontSize: 10.5, color: p.dim),
-              ),
+              Text(t(s.place?.auto == true ? 'تلقائي' : 'يدوي'), style: TextStyle(fontSize: 10.5, color: p.dim)),
             ]),
           ),
           Icon(Icons.tune_rounded, size: 16, color: p.dim),
@@ -497,36 +528,40 @@ class _PrayerTimesPageState extends State<PrayerTimesPage> with SingleTickerProv
       4 => Icons.wb_twilight_rounded,
       _ => Icons.dark_mode_rounded,
     };
+    final row = Row(children: [
+      Container(
+        width: 34,
+        height: 34,
+        decoration: BoxDecoration(
+          shape: BoxShape.circle,
+          color: isNext ? p.tint(.18) : p.line(.05),
+          border: isNext && _ornate ? Border.all(color: p.tint(.55), width: .9) : null,
+        ),
+        child: Icon(icon, size: 17, color: isNext ? p.icon : p.text2),
+      ),
+      const SizedBox(width: 11),
+      Text(t(kPrayerKeys[i]),
+          style: TextStyle(fontSize: 14, fontWeight: isNext ? FontWeight.w800 : FontWeight.w600, color: p.text)),
+      const SizedBox(width: 8),
+      if (isNext && widget.style != PrayerStyle.night) Pill(t('الصلاة القادمة'), gold: true),
+      const Spacer(),
+      Text(_clock(time), style: _num(p, 15, strong: isNext)),
+    ]);
+
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 13),
       decoration: BoxDecoration(
         borderRadius: BorderRadius.circular(20),
         gradient: isNext
-            ? LinearGradient(colors: [Color.alphaBlend(p.tint(.16), p.surface), Color.alphaBlend(p.tint(.05), p.surface)])
+            ? LinearGradient(colors: [Color.alphaBlend(p.tint(_ornate ? .18 : .12), p.surface), Color.alphaBlend(p.tint(.04), p.surface)])
             : null,
         color: isNext ? null : p.line(.035),
-        border: Border.all(color: isNext ? p.tint(.55) : p.line(.08), width: isNext ? 1.2 : 1),
+        border: Border.all(
+          color: isNext ? p.tint(_ornate ? .60 : .40) : (_ornate ? p.tint(.16) : p.line(.08)),
+          width: isNext && _ornate ? 1.1 : .9,
+        ),
       ),
-      child: Row(children: [
-        Container(
-          width: 34,
-          height: 34,
-          decoration: BoxDecoration(
-            shape: BoxShape.circle,
-            color: isNext ? p.tint(.2) : p.line(.05),
-          ),
-          child: Icon(icon, size: 17, color: isNext ? p.icon : p.text2),
-        ),
-        const SizedBox(width: 11),
-        Text(t(kPrayerKeys[i]), style: TextStyle(fontSize: 14, fontWeight: isNext ? FontWeight.w800 : FontWeight.w600, color: p.text)),
-        const SizedBox(width: 8),
-        if (isNext) Pill(t('الصلاة القادمة'), gold: true),
-        const Spacer(),
-        Text(
-          _clock(time),
-          style: TextStyle(fontSize: 14.5, fontWeight: FontWeight.w800, color: isNext ? p.icon : p.text2, letterSpacing: .3),
-        ),
-      ]),
+      child: row,
     );
   }
 

@@ -1,0 +1,534 @@
+/// Three looks for the prayer-times screen, offered so Ahmed can pick one:
+///
+///  * [PrayerStyle.gold] — rich gold: a detailed mosque with rim light and
+///    shadow, gold hairlines, ornament band, warm dust.
+///  * [PrayerStyle.night] — calm night: deep gradient, big moon and stars, very
+///    little gold, large clean numbers.
+///  * [PrayerStyle.ornament] — arabesque: a slowly moving pattern behind the
+///    content, the mosque inside a mihrab arch, gold rosettes on the cards.
+///
+/// Each style brings its own palette, its own scene painter and its own card
+/// frame, so the three are three designs rather than one with a colour swapped.
+import 'dart:math' as math;
+
+import 'package:flutter/material.dart';
+
+import 'theme.dart';
+
+enum PrayerStyle { gold, night, ornament }
+
+/// The direction the home tile is drawn in. The app sets this once Ahmed picks;
+/// until then it follows the gold direction.
+PrayerStyle prayerTileStyle = PrayerStyle.gold;
+
+Color _c(int v) => Color(0xFF000000 | v);
+
+Pal skinOf(PrayerStyle s) {
+  switch (s) {
+    case PrayerStyle.gold:
+      return Pal(
+        key: 'emerald',
+        name: 'ذهبي',
+        dark: true,
+        bg: _c(0x07070A),
+        surface: _c(0x131009),
+        raised: _c(0x1D1810),
+        text: _c(0xF7EFDE),
+        text2: _c(0xD9CAA9),
+        dim: _c(0x9C8E72),
+        accent: _c(0xD4AF37),
+        onAccent: _c(0x120D02),
+        icon: _c(0xE9C86E),
+      );
+    case PrayerStyle.night:
+      return Pal(
+        key: 'navy',
+        name: 'ليلي',
+        dark: true,
+        bg: _c(0x04060E),
+        surface: _c(0x0B1220),
+        raised: _c(0x131D2E),
+        text: _c(0xEEF3FB),
+        text2: _c(0xBAC8DC),
+        dim: _c(0x7D8DA5),
+        accent: _c(0x8FB6E8),
+        onAccent: _c(0x08111F),
+        icon: _c(0xABC8EE),
+      );
+    case PrayerStyle.ornament:
+      return Pal(
+        key: 'charcoal',
+        name: 'زخرفي',
+        dark: true,
+        bg: _c(0x06100C),
+        surface: _c(0x0A1A14),
+        raised: _c(0x10261C),
+        text: _c(0xF2EAD7),
+        text2: _c(0xC9C0A6),
+        dim: _c(0x8D8773),
+        accent: _c(0xC9A227),
+        onAccent: _c(0x0A0A04),
+        icon: _c(0xDEBC58),
+      );
+  }
+}
+
+/// The sky of the day, in each style's own key.
+class SkyTone {
+  const SkyTone(this.top, this.bottom, this.orb, this.silhouette, this.shade, this.rim, this.windowGlow, {this.stars = .7});
+  final Color top, bottom, orb, silhouette, shade, rim, windowGlow;
+  final double stars;
+}
+
+SkyTone toneFor(PrayerStyle style, int phase) {
+  // phase: 0 night, 1 dawn, 2 day, 3 dusk
+  switch (style) {
+    case PrayerStyle.gold:
+      switch (phase) {
+        case 1:
+          return SkyTone(_c(0x2A1B08), _c(0xB07A2A), _c(0xFFE0A0), _c(0x1E1608), _c(0x0A0805), _c(0xE9C86E), _c(0xFFD98A));
+        case 2:
+          return SkyTone(_c(0x123A52), _c(0x8FB4C4), _c(0xFFF3CF), _c(0x123040), _c(0x080C0E), _c(0xD9B65E), _c(0xFFE7B0));
+        case 3:
+          return SkyTone(_c(0x2A0F10), _c(0xB05A28), _c(0xFFC583), _c(0x1E0E08), _c(0x0A0605), _c(0xE9B96E), _c(0xFFCE8A));
+        default:
+          return SkyTone(_c(0x05060A), _c(0x1A2030), _c(0xF3ECD5), _c(0x05070C), _c(0x040507), _c(0xE9C86E), _c(0xFFD98A));
+      }
+    case PrayerStyle.night:
+      switch (phase) {
+        case 1:
+          return SkyTone(_c(0x0A1030), _c(0x2A3A6A), _c(0xDCE8FF), _c(0x060B18), _c(0x03050A), _c(0x9CC0EE), _c(0xCFE0FF));
+        case 2:
+          return SkyTone(_c(0x0E2A44), _c(0x3E6E90), _c(0xEAF3FF), _c(0x0A1A28), _c(0x03070C), _c(0x8FB6E8), _c(0xDFECFF));
+        case 3:
+          return SkyTone(_c(0x1A1030), _c(0x4A2A44), _c(0xE8D6F0), _c(0x0C0818), _c(0x03050A), _c(0x9C9CEE), _c(0xD8CCF0));
+        default:
+          return SkyTone(_c(0x02040A), _c(0x0C1830), _c(0xEAF2FF), _c(0x03060C), _c(0x02040A), _c(0x8FB6E8), _c(0xCFE0FF));
+      }
+    case PrayerStyle.ornament:
+      switch (phase) {
+        case 1:
+          return SkyTone(_c(0x1A2410), _c(0x6E7A38), _c(0xF0E2A8), _c(0x101808), _c(0x050A06), _c(0xDEBC58), _c(0xF0DC9A));
+        case 2:
+          return SkyTone(_c(0x0E3A2A), _c(0x5E9C7A), _c(0xF2F7D8), _c(0x0C2018), _c(0x04100B), _c(0xC9A227), _c(0xE8E4B0));
+        case 3:
+          return SkyTone(_c(0x241408), _c(0x8A5A22), _c(0xF5CE8A), _c(0x140C04), _c(0x05080A), _c(0xDEBC58), _c(0xF5D69A));
+        default:
+          return SkyTone(_c(0x03090A), _c(0x0C2620), _c(0xE8EFD8), _c(0x030A08), _c(0x020604), _c(0xDEBC58), _c(0xE8E4B0));
+      }
+  }
+}
+
+/// A small crescent, drawn as two overlapping circles.
+void crescent(Canvas canvas, Offset centre, double r, Color color) {
+  final outer = Path()..addOval(Rect.fromCircle(center: centre, radius: r));
+  final bite = Path()..addOval(Rect.fromCircle(center: centre.translate(r * .62, -r * .28), radius: r * .92));
+  canvas.drawPath(Path.combine(PathOperation.difference, outer, bite), Paint()..color = color);
+}
+
+/// The animated scene at the top of the screen.
+class PrayerScene extends StatelessWidget {
+  const PrayerScene({super.key, required this.style, required this.pal, required this.phase, required this.t});
+  final PrayerStyle style;
+  final Pal pal;
+  final int phase; // 0 night, 1 dawn, 2 day, 3 dusk
+  final double t; // 0..1, looping
+
+  @override
+  Widget build(BuildContext context) {
+    return CustomPaint(painter: _ScenePainter(style: style, pal: pal, phase: phase, t: t), size: Size.infinite);
+  }
+}
+
+class _ScenePainter extends CustomPainter {
+  _ScenePainter({required this.style, required this.pal, required this.phase, required this.t});
+  final PrayerStyle style;
+  final Pal pal;
+  final int phase;
+  final double t;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final w = size.width, h = size.height;
+    final a = t * 2 * math.pi;
+    final tone = toneFor(style, phase);
+
+    canvas.drawRect(
+      Rect.fromLTWH(0, 0, w, h),
+      Paint()..shader = LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [tone.top, tone.bottom]).createShader(Rect.fromLTWH(0, 0, w, h)),
+    );
+
+    // Stars: many on the night look, a few on the others.
+    final starCount = style == PrayerStyle.night ? 60 : (style == PrayerStyle.gold ? 22 : 18);
+    // Stars fade out in daylight; only the night keeps the full sky.
+    final starAlpha = tone.stars * (phase == 0 ? 1.0 : (phase == 2 ? .08 : .32));
+    final rnd = math.Random(11);
+    for (var i = 0; i < starCount; i++) {
+      final x = rnd.nextDouble() * w;
+      final y = rnd.nextDouble() * h * .72;
+      final tw = .35 + .65 * (.5 + .5 * math.sin(a * 1.4 + i * 1.9));
+      final r = style == PrayerStyle.night ? .8 + rnd.nextDouble() * 1.1 : .6 + rnd.nextDouble() * .8;
+      canvas.drawCircle(Offset(x, y), r, Paint()..color = Colors.white.withValues(alpha: .8 * tw * starAlpha));
+    }
+
+    // Sun or moon.
+    final orb = Offset(style == PrayerStyle.night ? w * .80 : w * .78, h * .24);
+    final orbR = style == PrayerStyle.night ? 17.0 : 13.0;
+    canvas.drawCircle(orb, orbR * 2.4, Paint()
+      ..color = tone.orb.withValues(alpha: .30)
+      ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 22));
+    if (phase == 0) {
+      crescent(canvas, orb, orbR, tone.orb);
+    } else {
+      canvas.drawCircle(orb, orbR, Paint()..color = tone.orb);
+      if (style == PrayerStyle.gold) {
+        canvas.drawCircle(orb, orbR + 4, Paint()
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = .8
+          ..color = tone.rim.withValues(alpha: .55));
+      }
+    }
+
+    // Gold dust, drifting up.
+    if (style != PrayerStyle.night) {
+      for (var i = 0; i < 11; i++) {
+        final prog = (t + i / 11) % 1.0;
+        final y = h * .82 - prog * h * .60;
+        final x = w * .22 + w * .56 * math.sin(i * 2.1 + a * .2);
+        final alpha = (.5 * math.sin(prog * math.pi)).clamp(0.0, 1.0);
+        canvas.drawCircle(Offset(x, y), 1.5, Paint()..color = tone.rim.withValues(alpha: alpha * .75));
+      }
+    }
+
+    if (style == PrayerStyle.ornament) _archFrame(canvas, w, h, tone);
+    _mosque(canvas, w, h, tone, a);
+    if (style == PrayerStyle.gold) _goldBand(canvas, w, h, tone);
+    if (style == PrayerStyle.ornament) _rosettes(canvas, w, h, tone);
+  }
+
+  /// The mosque itself. Detail and lighting follow the style.
+  void _mosque(Canvas canvas, double w, double h, SkyTone tone, double a) {
+    final body = Paint()..color = tone.silhouette;
+    final horizon = h * (style == PrayerStyle.night ? .86 : .82);
+    final detailed = style != PrayerStyle.night;
+
+    // Ground.
+    final ground = Rect.fromLTWH(0, horizon, w, h - horizon);
+    canvas.drawRect(ground, Paint()
+      ..shader = LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [tone.silhouette, tone.shade]).createShader(ground));
+
+    // Light gathering behind the dome.
+    final haloR = w * (style == PrayerStyle.night ? .30 : .40);
+    canvas.drawCircle(Offset(w * .5, horizon * .95), haloR, Paint()
+      ..shader = RadialGradient(colors: [tone.windowGlow.withValues(alpha: .12 + .05 * math.sin(a)), Colors.transparent]).createShader(Rect.fromCircle(center: Offset(w * .5, horizon * .95), radius: haloR)));
+
+    // Wings.
+    canvas.drawRect(Rect.fromLTWH(w * .11, h * .71, w * .19, horizon - h * .71), body);
+    canvas.drawRect(Rect.fromLTWH(w * .70, h * .71, w * .19, horizon - h * .71), body);
+
+    // Hall, cornice, drum.
+    final hallTop = h * .585;
+    canvas.drawRect(Rect.fromLTWH(w * .30, hallTop, w * .40, horizon - hallTop), body);
+    canvas.drawRect(Rect.fromLTWH(w * .285, hallTop - h * .016, w * .43, h * .018), body);
+    canvas.drawRect(Rect.fromLTWH(w * .335, hallTop - h * .040, w * .33, h * .026), body);
+
+    // Dome.
+    final domeTop = h * .315;
+    final domeBase = hallTop - h * .038;
+    final dome = Path()
+      ..moveTo(w * .333, domeBase)
+      ..cubicTo(w * .343, h * .41, w * .415, domeTop, w * .50, domeTop)
+      ..cubicTo(w * .585, domeTop, w * .657, h * .41, w * .667, domeBase)
+      ..close();
+    canvas.drawPath(dome, body);
+
+    // Dome ribs.
+    if (detailed) {
+      final rib = Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = .9
+        ..color = tone.rim.withValues(alpha: .35);
+      for (var i = 1; i < 6; i++) {
+        final k = i / 6.0;
+        final x = w * (.333 + .334 * k);
+        final path = Path()
+          ..moveTo(x, domeBase)
+          ..quadraticBezierTo(w * (.333 + .334 * (.5 + (k - .5) * .55)), domeTop + h * .035, w * .50 + (x - w * .50) * .18, domeTop + h * .006);
+        canvas.drawPath(path, rib);
+      }
+    }
+
+    // Finial.
+    canvas.drawRect(Rect.fromLTWH(w * .4985, domeTop - h * .052, w * .003, h * .052), body);
+    crescent(canvas, Offset(w * .50, domeTop - h * .062), h * .020, tone.rim.withValues(alpha: .95));
+
+    // Minarets.
+    for (final cx in <double>[w * .195, w * .805]) {
+      final mw = w * .036;
+      final top = h * .325;
+      canvas.drawRect(Rect.fromLTWH(cx - mw / 2, top, mw, horizon - top), body);
+      final balconies = detailed ? <double>[h * .395, h * .465, h * .535] : <double>[h * .47];
+      for (final by in balconies) {
+        canvas.drawRect(Rect.fromLTWH(cx - mw * 1.05, by, mw * 2.1, h * .013), body);
+      }
+      final cap = Path()
+        ..moveTo(cx - mw * .66, top)
+        ..quadraticBezierTo(cx, top - h * .062, cx + mw * .66, top)
+        ..close();
+      canvas.drawPath(cap, body);
+      canvas.drawRect(Rect.fromLTWH(cx - w * .0018, top - h * .078, w * .0036, h * .020), body);
+      canvas.drawCircle(Offset(cx, top - h * .082), w * .0055, Paint()..color = tone.rim.withValues(alpha: .9));
+    }
+
+    // Side domes.
+    if (detailed) {
+      for (final cx in <double>[w * .205, w * .795]) {
+        final small = Path()
+          ..moveTo(cx - w * .035, h * .71)
+          ..cubicTo(cx - w * .03, h * .655, cx + w * .03, h * .655, cx + w * .035, h * .71)
+          ..close();
+        canvas.drawPath(small, body);
+      }
+    }
+
+    // Lit arches.
+    final glow = (style == PrayerStyle.night ? .34 : .44) + .14 * math.sin(a);
+    for (var i = 0; i < 5; i++) {
+      final big = i == 2;
+      final cx = w * (.335 + i * .0825);
+      final halfW = w * (big ? .040 : .030);
+      final archTop = horizon - h * (big ? .185 : .145);
+      final arch = Path()
+        ..moveTo(cx - halfW, horizon)
+        ..lineTo(cx - halfW, archTop)
+        ..quadraticBezierTo(cx, archTop - h * (big ? .085 : .065), cx + halfW, archTop)
+        ..lineTo(cx + halfW, horizon)
+        ..close();
+      canvas.drawPath(arch, Paint()
+        ..color = tone.windowGlow.withValues(alpha: glow * .55)
+        ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 8));
+      canvas.drawPath(arch, Paint()..color = tone.windowGlow.withValues(alpha: glow));
+    }
+
+    // Rim light on the dome and the horizon.
+    canvas.drawPath(dome, Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = style == PrayerStyle.night ? 1.0 : 1.5
+      ..shader = LinearGradient(colors: [tone.rim.withValues(alpha: 0), tone.rim.withValues(alpha: .85), tone.rim.withValues(alpha: 0)]).createShader(Rect.fromLTWH(w * .333, domeTop, w * .334, domeBase - domeTop)));
+    canvas.drawRect(Rect.fromLTWH(0, horizon, w, 1), Paint()..color = tone.rim.withValues(alpha: style == PrayerStyle.night ? .12 : .22));
+  }
+
+  /// A thin gold band of eight-point stars along the top of the scene.
+  void _goldBand(Canvas canvas, double w, double h, SkyTone tone) {
+    final paint = Paint()..color = tone.rim.withValues(alpha: .55);
+    final y = h * .075;
+    canvas.drawRect(Rect.fromLTWH(w * .06, y, w * .88, .8), Paint()..color = tone.rim.withValues(alpha: .28));
+    for (var i = 0; i < 9; i++) {
+      final cx = w * .10 + i * (w * .80 / 8);
+      final path = Path();
+      for (var k = 0; k < 8; k++) {
+        final ang = k * math.pi / 4;
+        final rr = k.isEven ? 3.6 : 1.6;
+        final px = cx + rr * math.cos(ang);
+        final py = y + rr * math.sin(ang);
+        if (k == 0) {
+          path.moveTo(px, py);
+        } else {
+          path.lineTo(px, py);
+        }
+      }
+      path.close();
+      canvas.drawPath(path, paint);
+    }
+    canvas.drawRect(Rect.fromLTWH(w * .06, y + 6, w * .88, .8), Paint()..color = tone.rim.withValues(alpha: .28));
+  }
+
+  /// The mihrab arch the ornament look frames the scene in.
+  void _archFrame(Canvas canvas, double w, double h, SkyTone tone) {
+    final arch = Path()
+      ..moveTo(w * .10, h * .98)
+      ..lineTo(w * .10, h * .40)
+      ..quadraticBezierTo(w * .50, h * .04, w * .90, h * .40)
+      ..lineTo(w * .90, h * .98);
+    canvas.drawPath(arch, Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 1.6
+      ..color = tone.rim.withValues(alpha: .55));
+    canvas.drawPath(arch, Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = .6
+      ..color = tone.rim.withValues(alpha: .30)
+      ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 4));
+  }
+
+  void _rosettes(Canvas canvas, double w, double h, SkyTone tone) {
+    final paint = Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = .9
+      ..color = tone.rim.withValues(alpha: .45);
+    for (final c in <Offset>[Offset(w * .10, h * .40), Offset(w * .90, h * .40)]) {
+      for (var i = 0; i < 6; i++) {
+        final ang = i * math.pi / 3;
+        canvas.drawCircle(c + Offset(math.cos(ang) * 5, math.sin(ang) * 5), 3.2, paint);
+      }
+      canvas.drawCircle(c, 2, Paint()..color = tone.rim.withValues(alpha: .6));
+    }
+  }
+
+  @override
+  bool shouldRepaint(covariant _ScenePainter old) => old.t != t || old.phase != phase || old.style != style || old.pal.key != pal.key;
+}
+
+/// The moving arabesque behind the whole page, for the ornament look.
+class OrnamentBackdrop extends StatelessWidget {
+  const OrnamentBackdrop({super.key, required this.pal, required this.t, required this.child});
+  final Pal pal;
+  final Animation<double> t;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    return Stack(children: [
+      Positioned.fill(
+        child: AnimatedBuilder(
+          animation: t,
+          builder: (_, _) => CustomPaint(painter: _PatternPainter(pal: pal, t: t.value)),
+        ),
+      ),
+      child,
+    ]);
+  }
+}
+
+class _PatternPainter extends CustomPainter {
+  _PatternPainter({required this.pal, required this.t});
+  final Pal pal;
+  final double t;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final paint = Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = .7
+      ..color = pal.icon.withValues(alpha: .17);
+    const step = 78.0;
+    final shift = (t * step) % step;
+    canvas.save();
+    canvas.translate(-shift, -shift);
+    for (var y = -step; y < size.height + step; y += step) {
+      for (var x = -step; x < size.width + step; x += step) {
+        final cx = x + step / 2, cy = y + step / 2;
+        // Eight petals and a star inside, the usual arabesque cell.
+        for (var i = 0; i < 8; i++) {
+          final ang = i * math.pi / 4 + t * .35;
+          canvas.drawLine(Offset(cx + math.cos(ang) * 6, cy + math.sin(ang) * 6), Offset(cx + math.cos(ang) * 22, cy + math.sin(ang) * 22), paint);
+        }
+        canvas.drawCircle(Offset(cx, cy), 22, paint);
+        canvas.drawCircle(Offset(cx, cy), 6, paint);
+      }
+    }
+    canvas.restore();
+  }
+
+  @override
+  bool shouldRepaint(covariant _PatternPainter old) => old.t != t || old.pal.key != pal.key;
+}
+
+/// A card frame with gold hairlines and corner flourishes, used by the gold and
+/// ornament looks.
+class OrnateFrame extends StatelessWidget {
+  const OrnateFrame({super.key, required this.pal, required this.child, this.radius = 22, this.pad = 16, this.strong = false});
+  final Pal pal;
+  final Widget child;
+  final double radius, pad;
+  final bool strong;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: EdgeInsets.all(pad),
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(radius),
+        gradient: LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: [
+            Color.alphaBlend(pal.tint(strong ? .16 : .09), pal.surface),
+            Color.alphaBlend(pal.tint(.02), pal.bg),
+          ],
+        ),
+        border: Border.all(color: pal.tint(strong ? .55 : .34), width: .9),
+        boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: .45), blurRadius: 26, offset: const Offset(0, 14))],
+      ),
+      child: Stack(children: [
+        Positioned.fill(child: CustomPaint(painter: _CornerPainter(pal: pal, strong: strong))),
+        child,
+      ]),
+    );
+  }
+}
+
+class _CornerPainter extends CustomPainter {
+  _CornerPainter({required this.pal, required this.strong});
+  final Pal pal;
+  final bool strong;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final paint = Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = .9
+      ..color = pal.tint(strong ? .60 : .38);
+    const inset = 6.0, arm = 13.0;
+    final corners = <Offset>[Offset(inset, inset), Offset(size.width - inset, inset), Offset(inset, size.height - inset), Offset(size.width - inset, size.height - inset)];
+    for (final c in corners) {
+      final sx = c.dx < size.width / 2 ? 1.0 : -1.0;
+      final sy = c.dy < size.height / 2 ? 1.0 : -1.0;
+      canvas.drawLine(c, c.translate(arm * sx, 0), paint);
+      canvas.drawLine(c, c.translate(0, arm * sy), paint);
+      canvas.drawCircle(c.translate(arm * sx * .55, arm * sy * .55), 1.6, Paint()..color = pal.tint(strong ? .7 : .45));
+    }
+  }
+
+  @override
+  bool shouldRepaint(covariant _CornerPainter old) => old.pal.key != pal.key || old.strong != strong;
+}
+
+
+/// A quiet closing ornament under the times, so the screen ends on something
+/// rather than on empty space.
+class PrayerFooter extends StatelessWidget {
+  const PrayerFooter({super.key, required this.pal, required this.style});
+  final Pal pal;
+  final PrayerStyle style;
+
+  @override
+  Widget build(BuildContext context) {
+    final gold = style != PrayerStyle.night;
+    return Padding(
+      padding: const EdgeInsets.only(top: 22),
+      child: Column(children: [
+        Row(children: [
+          Expanded(child: Container(height: .8, color: pal.tint(gold ? .30 : .16))),
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 12),
+            child: gold
+                ? Container(
+                    width: 44,
+                    height: 44,
+                    alignment: Alignment.center,
+                    decoration: BoxDecoration(
+                      shape: BoxShape.circle,
+                      border: Border.all(color: pal.tint(.45), width: .9),
+                      gradient: RadialGradient(colors: [pal.tint(.20), pal.tint(.04)]),
+                    ),
+                    child: Icon(style == PrayerStyle.ornament ? Icons.auto_awesome_rounded : Icons.mosque_rounded, size: 20, color: pal.icon),
+                  )
+                : Icon(Icons.brightness_2_rounded, size: 18, color: pal.icon.withValues(alpha: .8)),
+          ),
+          Expanded(child: Container(height: .8, color: pal.tint(gold ? .30 : .16))),
+        ]),
+      ]),
+    );
+  }
+}
