@@ -14,7 +14,7 @@ const Map<String, String> _kCover = <String, String>{
   'seerah-29': 'c-ep04-shabab', // شبابه قبل الزواج: the Kaaba being rebuilt
   'seerah-30': 'c02-hira', // بدء الوحي: the path up to the cave of Hira
   'seerah-31': 'c04-dawa', // الصدع والمواجهة: the house where the first Muslims met
-  'seerah-32-33': 'c-ep07-muqataa', // المقاطعة والحبشة وإسلام عمر: the parchment on the wall
+  'seerah-32': 'c-ep07-muqataa', // الأذى والحبشة: the parchment on the wall
   'seerah-34': 'c-ep08-huzn', // عام الحزن والطائف: the road out toward Ta'if
   'seerah-35': 'c-ep09-aqaba', // العقبة والهجرة: the pass at night
   'seerah-36': 'c05-hijra', // الهجرة: the caravan on the road (the plan's own picture)
