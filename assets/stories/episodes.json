@@ -132,32 +132,24 @@
       "episode": "الحلقة ٣",
       "emblem": "مكة",
       "audio": "seerah-28.mp3",
-      "audio_md5": "5e419f79ccdb91fc204acccdfcadc994",
-      "duration_ms": 1292781,
+      "audio_md5": "c376eba26a495bf0a8c6a4ffdb334022",
+      "duration_ms": 650928,
       "recitations": [
         {
-          "start_ms": 52762,
-          "end_ms": 107602,
-          "surah": 3,
-          "surah_name": "آلِ عِمۡرَانَ",
-          "ayah_from": 96,
-          "ayah_to": 97
+          "start_ms": 273834,
+          "end_ms": 282464,
+          "surah": 21,
+          "surah_name": "الْأَنْبِيَاء",
+          "ayah_from": 107,
+          "ayah_to": 107
         },
         {
-          "start_ms": 358954,
-          "end_ms": 415894,
+          "start_ms": 548908,
+          "end_ms": 605688,
           "surah": 93,
-          "surah_name": "الضُّحَىٰ",
+          "surah_name": "الضُّحَى",
           "ayah_from": 1,
           "ayah_to": 11
-        },
-        {
-          "start_ms": 793366,
-          "end_ms": 820606,
-          "surah": 68,
-          "surah_name": "القَلَمِ",
-          "ayah_from": 1,
-          "ayah_to": 4
         }
       ],
       "map": "",
