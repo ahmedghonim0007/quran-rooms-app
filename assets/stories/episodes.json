@@ -186,6 +186,20 @@
       ]
     },
     {
+      "id": "seerah-40",
+      "number": 14,
+      "title": "تحويل القبلة",
+      "episode": "الحلقة ١٤",
+      "emblem": "القبلة",
+      "audio": "seerah-40.mp3",
+      "duration_ms": 494852,
+      "map": "",
+      "art": "kaaba",
+      "prophets": [
+        "محمد ﷺ"
+      ]
+    },
+    {
       "id": "anbiya-adam",
       "number": 100,
       "title": "آدم عليه السلام",
