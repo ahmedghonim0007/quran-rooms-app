@@ -220,32 +220,40 @@
     {
       "id": "seerah-31",
       "number": 6,
-      "title": "الصدع والمواجهة",
+      "title": "الدعوة السرية والجهرية",
       "episode": "الحلقة ٦",
       "emblem": "الصفا",
       "audio": "seerah-31.mp3",
-      "audio_md5": "a91ca9a0355b03f5114c48ff893f5eee",
-      "duration_ms": 371817,
+      "audio_md5": "b769d45976bba06e1d591354fe216532",
+      "duration_ms": 461032,
       "recitations": [
         {
-          "start_ms": 158602,
-          "end_ms": 186022,
+          "start_ms": 111714,
+          "end_ms": 137344,
+          "surah": 26,
+          "surah_name": "الشُّعَرَاء",
+          "ayah_from": 214,
+          "ayah_to": 216
+        },
+        {
+          "start_ms": 202428,
+          "end_ms": 229708,
           "surah": 111,
-          "surah_name": "المَسَدِ",
+          "surah_name": "الْمَسَد",
           "ayah_from": 1,
           "ayah_to": 5
         },
         {
-          "start_ms": 336534,
-          "end_ms": 341774,
+          "start_ms": 290392,
+          "end_ms": 308572,
           "surah": 15,
-          "surah_name": "الحِجۡرِ",
+          "surah_name": "الْحِجْر",
           "ayah_from": 94,
-          "ayah_to": 94
+          "ayah_to": 96
         }
       ],
       "map": "",
-      "art": "dunes",
+      "art": "kaaba",
       "prophets": [
         "محمد ﷺ"
       ]
