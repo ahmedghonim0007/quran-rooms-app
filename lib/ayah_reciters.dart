@@ -69,3 +69,21 @@ AyahReciter('أحمد بن علي العجمي', 'مرتل', 'Ahmed_ibn_Ali_al-A
   AyahReciter('ياسر الدوسري', 'مرتل', 'Yasser_Ad-Dussary_128kbps'),
   AyahReciter('ياسر سلامة', 'مرتل', 'Yaser_Salamah_128kbps'),
 ];
+
+
+/// The editions the stories picker offers: the nine Ahmed named, in his order.
+/// The rest of the library stays in the app (the mushaf and the player use it),
+/// just not in this sheet, so a name he wants later is one line away.
+AyahReciter _picker(String folder) => kAyahReciters.firstWhere((r) => r.folder == folder);
+
+final List<AyahReciter> kPickerReciters = <AyahReciter>[
+  _picker('Minshawy_Murattal_128kbps'),
+  _picker('Husary_128kbps'),
+  _picker('mahmoud_ali_al_banna_32kbps'),
+  _picker('Abdul_Basit_Murattal_192kbps'),
+  _picker('MaherAlMuaiqly128kbps'),
+  _picker('Ghamadi_40kbps'),
+  _picker('Alafasy_128kbps'),
+  _picker('Nasser_Alqatami_128kbps'),
+  _picker('Yasser_Ad-Dussary_128kbps'),
+];

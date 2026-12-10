@@ -18,7 +18,7 @@ class EpisodeReciter {
   static const String _key = 'story_reciter';
 
   /// The chosen edition. Start with the first in the verified list.
-  static final ValueNotifier<AyahReciter> current = ValueNotifier<AyahReciter>(kAyahReciters.first);
+  static final ValueNotifier<AyahReciter> current = ValueNotifier<AyahReciter>(kPickerReciters.first);
 
   static bool _loaded = false;
 
@@ -30,7 +30,7 @@ class EpisodeReciter {
       final p = await SharedPreferences.getInstance();
       final folder = p.getString(_key);
       if (folder == null) return;
-      for (final r in kAyahReciters) {
+      for (final r in kPickerReciters) {
         if (r.folder == folder) {
           current.value = r;
           return;
@@ -121,7 +121,7 @@ class _StoryReciterSheetState extends State<StoryReciterSheet> {
   /// One row per reciter, in the order the verified list carries them.
   List<MapEntry<String, List<AyahReciter>>> get _rows {
     final grouped = <String, List<AyahReciter>>{};
-    for (final r in kAyahReciters) {
+    for (final r in kPickerReciters) {
       grouped.putIfAbsent(r.name, () => <AyahReciter>[]).add(r);
     }
     var rows = grouped.entries.toList();
@@ -155,7 +155,7 @@ class _StoryReciterSheetState extends State<StoryReciterSheet> {
               GoldText(t('القارئ'), size: 21),
               const Spacer(),
               Text(
-                '${_ar(kAyahReciters.length)} ${t('رواية')}',
+                '${_ar(kPickerReciters.length)} ${t('رواية')}',
                 style: const TextStyle(fontFamily: 'Cairo', fontSize: 11, color: Sx.dim),
               ),
             ]),
