@@ -444,8 +444,22 @@ class _StoryPlayerPageState extends State<StoryPlayerPage> {
                   width: 58,
                   height: 58,
                   decoration: const BoxDecoration(color: _gold, shape: BoxShape.circle),
-                  child: Icon(app.audio.playing ? Icons.pause_rounded : Icons.play_arrow_rounded,
-                      color: _paper, size: 32),
+                  // The button follows the engine itself, not the clock: it is
+                  // drawn from what the player reports, and it redraws the
+                  // moment that changes.
+                  child: ListenableBuilder(
+                    listenable: app.audio,
+                    builder: (_, __) => app.audio.audible
+                        ? const Icon(Icons.pause_rounded, color: _paper, size: 32)
+                        : app.audio.loading
+                            ? const SizedBox(
+                                width: 28,
+                                height: 28,
+                                child: CircularProgressIndicator(
+                                    strokeWidth: 2.8, color: _paper),
+                              )
+                            : const Icon(Icons.play_arrow_rounded, color: _paper, size: 32),
+                  ),
                 ),
               ),
               const SizedBox(width: 4),

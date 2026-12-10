@@ -38,6 +38,16 @@ class PlayerState2 extends BaseAudioHandler
   String? error;
   bool loading = false;
   bool playing = false;
+
+  /// The engine's own processing state. [playing] is the intent — it turns true
+  /// the moment play() is called, before a single sample is heard — so anything
+  /// drawn as «he is hearing it» must ask [audible], not [playing].
+  ProcessingState processing = ProcessingState.idle;
+
+  /// True only when the engine is really playing a loaded stream: the sound the
+  /// listener is hearing right now. Loading, buffering and a failed load are all
+  /// false here, which is what keeps a button from lying about the voice.
+  bool get audible => playing && processing == ProcessingState.ready;
   bool shuffle = false;
   bool repeatOne = false;
 
@@ -76,6 +86,7 @@ class PlayerState2 extends BaseAudioHandler
 
   PlayerState2() {
     _p.playerStateStream.listen((s) {
+      processing = s.processingState;
       playing = s.playing && s.processingState != ProcessingState.completed;
       loading = s.processingState == ProcessingState.loading ||
           s.processingState == ProcessingState.buffering;

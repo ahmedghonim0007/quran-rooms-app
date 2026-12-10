@@ -58,8 +58,14 @@ class _StoryListPageState extends State<StoryListPage> {
   /// stop it.
   final GlobalKey<_InlinePlayerState> _player = GlobalKey<_InlinePlayerState>();
 
-  /// Whether the open episode is playing, for the row's button.
+  /// Whether the open episode is really being heard, for the row's button.
+  /// Audible, not "play was asked for": the engine reports playing the moment
+  /// play() is called, before a single sample has been decoded.
   final ValueNotifier<bool> _playing = ValueNotifier<bool>(false);
+
+  /// Whether that episode is still getting ready, so its button says so
+  /// instead of pretending the voice is already running.
+  final ValueNotifier<bool> _loading = ValueNotifier<bool>(false);
 
   /// The episode he last opened here, so the card at the top offers that one.
   String? _last;
@@ -101,6 +107,7 @@ class _StoryListPageState extends State<StoryListPage> {
     storiesOpen.value = storiesOpen.value > 0 ? storiesOpen.value - 1 : 0;
     StoryFeed.episodes.removeListener(_onFeed);
     _playing.dispose();
+    _loading.dispose();
     super.dispose();
   }
 
@@ -115,12 +122,15 @@ class _StoryListPageState extends State<StoryListPage> {
       setState(() {
         _open = null;
         _playing.value = false;
+      _loading.value = false;
+        _loading.value = false;
       });
       return;
     }
     setState(() {
       _open = story.id;
       _playing.value = false;
+      _loading.value = false;
       _last = story.id;
     });
     SharedPreferences.getInstance().then((p) => p.setString(_lastKey, story.id)).catchError((_) => false);
@@ -174,6 +184,7 @@ class _StoryListPageState extends State<StoryListPage> {
     setState(() {
       _open = story.id;
       _playing.value = false;
+      _loading.value = false;
       _last = story.id;
     });
     SharedPreferences.getInstance().then((p) => p.setString(_lastKey, story.id)).catchError((_) => false);
@@ -262,18 +273,24 @@ class _StoryListPageState extends State<StoryListPage> {
                   ),
                 for (final s in inOrder) ...[
                   ValueListenableBuilder<bool>(
+                    valueListenable: _loading,
+                    builder: (_, loading, __) => ValueListenableBuilder<bool>(
                     valueListenable: _playing,
                     builder: (_, playing, __) => _EpisodePlate(
                       key: _keyFor(s.id),
                       story: s,
                       open: s.id == open,
                       playing: s.id == open && playing,
+                      loading: s.id == open && loading,
                       onPlay: () => _tap(s),
                       transport: s.id == open
                           ? _InlinePlayer(
                               key: _player,
                               story: s,
-                              onPlaying: (v) => _playing.value = v,
+                              onState: (p, l) {
+                                _playing.value = p;
+                                _loading.value = l;
+                              },
                               loop: _loop,
                               shuffle: _shuffle,
                               onLoop: _setLoop,
@@ -282,6 +299,7 @@ class _StoryListPageState extends State<StoryListPage> {
                             )
                           : null,
                     ),
+                  ),
                   ),
                 ],
               ],
@@ -497,10 +515,13 @@ class _Hero extends StatelessWidget {
 /// One episode: its cover with its number on it, its name, which episode it is
 /// and how long it runs, and the button that opens the player under it.
 class _EpisodePlate extends StatelessWidget {
-  const _EpisodePlate({super.key, required this.story, required this.open, required this.playing, required this.onPlay, this.transport});
+  const _EpisodePlate({super.key, required this.story, required this.open, required this.playing, this.loading = false, required this.onPlay, this.transport});
   final Story story;
   final bool open;
   final bool playing;
+
+  /// Getting ready: the button shows it and never claims the voice is running.
+  final bool loading;
   final VoidCallback onPlay;
 
   /// The transport of the episode that is playing, laid inside this row when
@@ -598,11 +619,20 @@ class _EpisodePlate extends StatelessWidget {
                   BoxShadow(color: Color(0xE6000000), blurRadius: 16, spreadRadius: -8, offset: Offset(0, 10)),
                 ],
               ),
-              child: Icon(
-                ready ? (playing ? Icons.pause_rounded : Icons.play_arrow_rounded) : Icons.hourglass_empty_rounded,
-                size: ready ? 22 : 16,
-                color: ready ? const Color(0xFFE8CE84) : const Color(0x80D4AF37),
-              ),
+              child: !ready
+                  ? const Icon(Icons.hourglass_empty_rounded, size: 16, color: Color(0x80D4AF37))
+                  : playing
+                      ? const Icon(Icons.pause_rounded, size: 22, color: Color(0xFFE8CE84))
+                      : loading
+                          ? const SizedBox(
+                              width: 16,
+                              height: 16,
+                              child: CircularProgressIndicator(
+                                  strokeWidth: 2, color: Color(0xFFE8CE84)),
+                            )
+                          : const Icon(Icons.play_arrow_rounded, size: 22, color: Color(0xFFE8CE84)),
+              // Nothing here is drawn from the tap: the row listens to the
+              // engine, so the mark can only change when the voice does.
             ),
           ),
             ]),
@@ -686,7 +716,7 @@ class _InlinePlayer extends StatefulWidget {
   const _InlinePlayer({
     super.key,
     required this.story,
-    required this.onPlaying,
+    required this.onState,
     required this.loop,
     required this.shuffle,
     required this.onLoop,
@@ -694,7 +724,8 @@ class _InlinePlayer extends StatefulWidget {
     required this.onFinished,
   });
   final Story story;
-  final ValueChanged<bool> onPlaying;
+  /// Reports what the engine is really doing: audible, and still loading.
+  final void Function(bool playing, bool loading) onState;
 
   /// Repeat this episode when it ends, or take a random one from the list.
   final bool loop;
@@ -717,11 +748,17 @@ class _InlinePlayerState extends State<_InlinePlayer> {
   Timer? _tick;
   Duration _at = Duration.zero;
   bool _reported = false;
+  bool _reportedLoading = false;
 
   String get _url => widget.story.audioUrl;
   Duration get _total => widget.story.length;
   bool get _mine => app.audio.track?.url == _url;
-  bool get _playing => _mine && app.audio.playing;
+  /// He is hearing it: the engine is playing a loaded stream, not merely
+  /// asked to.
+  bool get _playing => _mine && app.audio.audible;
+
+  /// Still getting ready: buffering or loading the file.
+  bool get _loading => _mine && app.audio.loading;
 
   @override
   void initState() {
@@ -739,9 +776,10 @@ class _InlinePlayerState extends State<_InlinePlayer> {
       if (!mounted) return;
       final live = app.audio.livePosition;
       if (_mine && live != _at) setState(() => _at = live);
-      if (_reported != _playing) {
+      if (_reported != _playing || _reportedLoading != _loading) {
         _reported = _playing;
-        widget.onPlaying(_playing);
+        _reportedLoading = _loading;
+        widget.onState(_playing, _loading);
       }
       if (_playing && _at.inSeconds % 5 == 0) _remember();
     });
