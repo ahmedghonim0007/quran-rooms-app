@@ -10,7 +10,90 @@
       "episode": "الحلقة ١",
       "emblem": "الجزيرة",
       "audio": "seerah-26.mp3",
+      "audio_md5": "42c603323c1dac86fb901a09a1411570",
       "duration_ms": 1677388,
+      "recitations": [
+        {
+          "start_ms": 44520,
+          "end_ms": 91645,
+          "surah": 16,
+          "surah_name": "النَّحۡلِ",
+          "ayah_from": 80,
+          "ayah_to": 80
+        },
+        {
+          "start_ms": 177433,
+          "end_ms": 215523,
+          "surah": 14,
+          "surah_name": "إِبۡرَاهِيمَ",
+          "ayah_from": 37,
+          "ayah_to": 37
+        },
+        {
+          "start_ms": 501057,
+          "end_ms": 523601,
+          "surah": 2,
+          "surah_name": "البَقَرَةِ",
+          "ayah_from": 127,
+          "ayah_to": 127
+        },
+        {
+          "start_ms": 562135,
+          "end_ms": 617710,
+          "surah": 3,
+          "surah_name": "آلِ عِمۡرَانَ",
+          "ayah_from": 96,
+          "ayah_to": 97
+        },
+        {
+          "start_ms": 895029,
+          "end_ms": 905176,
+          "surah": 53,
+          "surah_name": "النَّجۡمِ",
+          "ayah_from": 19,
+          "ayah_to": 20
+        },
+        {
+          "start_ms": 952182,
+          "end_ms": 965013,
+          "surah": 17,
+          "surah_name": "الإِسۡرَاءِ",
+          "ayah_from": 81,
+          "ayah_to": 81
+        },
+        {
+          "start_ms": 999574,
+          "end_ms": 1034632,
+          "surah": 5,
+          "surah_name": "المَائـِدَةِ",
+          "ayah_from": 103,
+          "ayah_to": 103
+        },
+        {
+          "start_ms": 1242461,
+          "end_ms": 1285396,
+          "surah": 9,
+          "surah_name": "التَّوۡبَةِ",
+          "ayah_from": 37,
+          "ayah_to": 37
+        },
+        {
+          "start_ms": 1496198,
+          "end_ms": 1504882,
+          "surah": 81,
+          "surah_name": "التَّكۡوِيرِ",
+          "ayah_from": 8,
+          "ayah_to": 9
+        },
+        {
+          "start_ms": 1642828,
+          "end_ms": 1668388,
+          "surah": 106,
+          "surah_name": "قُرَيۡشٍ",
+          "ayah_from": 1,
+          "ayah_to": 4
+        }
+      ],
       "map": "",
       "art": "kaaba",
       "prophets": [
@@ -24,7 +107,18 @@
       "episode": "الحلقة ٢",
       "emblem": "الفيل",
       "audio": "seerah-27.mp3",
+      "audio_md5": "a27bb1005a835bb4400965cd91ef321e",
       "duration_ms": 892886,
+      "recitations": [
+        {
+          "start_ms": 700050,
+          "end_ms": 717350,
+          "surah": 105,
+          "surah_name": "الفِيلِ",
+          "ayah_from": 1,
+          "ayah_to": 5
+        }
+      ],
       "map": "",
       "art": "kaaba",
       "prophets": [
@@ -38,7 +132,34 @@
       "episode": "الحلقة ٣",
       "emblem": "مكة",
       "audio": "seerah-28.mp3",
+      "audio_md5": "982768523143dc4a96f7a5f22657be6d",
       "duration_ms": 1302497,
+      "recitations": [
+        {
+          "start_ms": 53525,
+          "end_ms": 109100,
+          "surah": 3,
+          "surah_name": "آلِ عِمۡرَانَ",
+          "ayah_from": 96,
+          "ayah_to": 97
+        },
+        {
+          "start_ms": 362714,
+          "end_ms": 420374,
+          "surah": 93,
+          "surah_name": "الضُّحَىٰ",
+          "ayah_from": 1,
+          "ayah_to": 11
+        },
+        {
+          "start_ms": 800741,
+          "end_ms": 828670,
+          "surah": 68,
+          "surah_name": "القَلَمِ",
+          "ayah_from": 1,
+          "ayah_to": 4
+        }
+      ],
       "map": "",
       "art": "kaaba",
       "prophets": [
@@ -52,7 +173,18 @@
       "episode": "الحلقة ٤",
       "emblem": "شبابه",
       "audio": "seerah-29.mp3",
+      "audio_md5": "c53ac00be978863361f9f1cfc3ce69d6",
       "duration_ms": 591640,
+      "recitations": [
+        {
+          "start_ms": 565354,
+          "end_ms": 582640,
+          "surah": 9,
+          "surah_name": "التَّوۡبَةِ",
+          "ayah_from": 128,
+          "ayah_to": 128
+        }
+      ],
       "map": "",
       "art": "kaaba",
       "prophets": [
@@ -66,7 +198,26 @@
       "episode": "الحلقة ٥",
       "emblem": "حراء",
       "audio": "seerah-30.mp3",
+      "audio_md5": "8a3b9072bcbc33fd4ac3cae05233e23f",
       "duration_ms": 416916,
+      "recitations": [
+        {
+          "start_ms": 161688,
+          "end_ms": 184355,
+          "surah": 96,
+          "surah_name": "العَلَقِ",
+          "ayah_from": 1,
+          "ayah_to": 5
+        },
+        {
+          "start_ms": 348077,
+          "end_ms": 373910,
+          "surah": 74,
+          "surah_name": "المُدَّثِّرِ",
+          "ayah_from": 1,
+          "ayah_to": 7
+        }
+      ],
       "map": "",
       "art": "dunes",
       "prophets": [
@@ -80,7 +231,26 @@
       "episode": "الحلقة ٦",
       "emblem": "الصفا",
       "audio": "seerah-31.mp3",
+      "audio_md5": "2d4de5b5684dfa43881050db17f35a8a",
       "duration_ms": 379161,
+      "recitations": [
+        {
+          "start_ms": 159914,
+          "end_ms": 187923,
+          "surah": 111,
+          "surah_name": "المَسَدِ",
+          "ayah_from": 1,
+          "ayah_to": 5
+        },
+        {
+          "start_ms": 341437,
+          "end_ms": 347236,
+          "surah": 15,
+          "surah_name": "الحِجۡرِ",
+          "ayah_from": 94,
+          "ayah_to": 94
+        }
+      ],
       "map": "",
       "art": "dunes",
       "prophets": [
@@ -94,7 +264,26 @@
       "episode": "الحلقة ٧",
       "emblem": "الشعب",
       "audio": "seerah-32-33.mp3",
+      "audio_md5": "c85028619029083c69831f091e0dcd8a",
       "duration_ms": 1226281,
+      "recitations": [
+        {
+          "start_ms": 506289,
+          "end_ms": 661161,
+          "surah": 19,
+          "surah_name": "مَرۡيَمَ",
+          "ayah_from": 1,
+          "ayah_to": 11
+        },
+        {
+          "start_ms": 1002495,
+          "end_ms": 1167917,
+          "surah": 20,
+          "surah_name": "طه",
+          "ayah_from": 1,
+          "ayah_to": 16
+        }
+      ],
       "map": "",
       "art": "dunes",
       "prophets": [
@@ -108,7 +297,34 @@
       "episode": "الحلقة ٨",
       "emblem": "الطائف",
       "audio": "seerah-34.mp3",
+      "audio_md5": "0fe80342c09a4ec53cf3e5d079576bb7",
       "duration_ms": 1224820,
+      "recitations": [
+        {
+          "start_ms": 740477,
+          "end_ms": 766072,
+          "surah": 17,
+          "surah_name": "الإِسۡرَاءِ",
+          "ayah_from": 1,
+          "ayah_to": 1
+        },
+        {
+          "start_ms": 922393,
+          "end_ms": 955231,
+          "surah": 53,
+          "surah_name": "النَّجۡمِ",
+          "ayah_from": 13,
+          "ayah_to": 18
+        },
+        {
+          "start_ms": 1183535,
+          "end_ms": 1215824,
+          "surah": 17,
+          "surah_name": "الإِسۡرَاءِ",
+          "ayah_from": 60,
+          "ayah_to": 60
+        }
+      ],
       "map": "",
       "art": "dunes",
       "prophets": [
@@ -122,7 +338,18 @@
       "episode": "الحلقة ٩",
       "emblem": "العقبة",
       "audio": "seerah-35.mp3",
+      "audio_md5": "2d936163dabf06c2def466e5656a711e",
       "duration_ms": 1425173,
+      "recitations": [
+        {
+          "start_ms": 1358618,
+          "end_ms": 1395695,
+          "surah": 9,
+          "surah_name": "التَّوۡبَةِ",
+          "ayah_from": 100,
+          "ayah_to": 100
+        }
+      ],
       "map": "",
       "art": "dunes",
       "prophets": [
@@ -136,7 +363,18 @@
       "episode": "الحلقة ١٠",
       "emblem": "الهجرة",
       "audio": "seerah-36.mp3",
+      "audio_md5": "c6846cb6c950b40bcbddc23abebcf4c3",
       "duration_ms": 1034086,
+      "recitations": [
+        {
+          "start_ms": 557026,
+          "end_ms": 607251,
+          "surah": 9,
+          "surah_name": "التَّوۡبَةِ",
+          "ayah_from": 40,
+          "ayah_to": 40
+        }
+      ],
       "map": "",
       "art": "dunes",
       "prophets": [
@@ -150,7 +388,18 @@
       "episode": "الحلقة ١١",
       "emblem": "المسجد",
       "audio": "seerah-37.mp3",
+      "audio_md5": "88ca835d601ca122be14cac40e2c8b93",
       "duration_ms": 655124,
+      "recitations": [
+        {
+          "start_ms": 501360,
+          "end_ms": 552338,
+          "surah": 59,
+          "surah_name": "الحَشۡرِ",
+          "ayah_from": 9,
+          "ayah_to": 9
+        }
+      ],
       "map": "",
       "art": "kaaba",
       "prophets": [
@@ -164,7 +413,18 @@
       "episode": "الحلقة ١٢",
       "emblem": "الصفة",
       "audio": "seerah-38.mp3",
+      "audio_md5": "221a4ea7530b0667d4be4cb7dc4b14be",
       "duration_ms": 408721,
+      "recitations": [
+        {
+          "start_ms": 363142,
+          "end_ms": 399721,
+          "surah": 18,
+          "surah_name": "الكَهۡفِ",
+          "ayah_from": 28,
+          "ayah_to": 28
+        }
+      ],
       "map": "",
       "art": "kaaba",
       "prophets": [
@@ -178,7 +438,18 @@
       "episode": "الحلقة ١٣",
       "emblem": "الأذان",
       "audio": "seerah-39.mp3",
+      "audio_md5": "c413df4e3714d64972f1570a112c8c30",
       "duration_ms": 562038,
+      "recitations": [
+        {
+          "start_ms": 535834,
+          "end_ms": 553038,
+          "surah": 41,
+          "surah_name": "فُصِّلَتۡ",
+          "ayah_from": 33,
+          "ayah_to": 33
+        }
+      ],
       "map": "",
       "art": "kaaba",
       "prophets": [
@@ -192,7 +463,26 @@
       "episode": "الحلقة ١٤",
       "emblem": "القبلة",
       "audio": "seerah-40.mp3",
+      "audio_md5": "ca0dfe024771656ff7d8f2aa3eee8b74",
       "duration_ms": 494852,
+      "recitations": [
+        {
+          "start_ms": 188361,
+          "end_ms": 299721,
+          "surah": 2,
+          "surah_name": "البَقَرَةِ",
+          "ayah_from": 142,
+          "ayah_to": 143
+        },
+        {
+          "start_ms": 349668,
+          "end_ms": 404939,
+          "surah": 2,
+          "surah_name": "البَقَرَةِ",
+          "ayah_from": 144,
+          "ayah_to": 144
+        }
+      ],
       "map": "",
       "art": "kaaba",
       "prophets": [
@@ -206,7 +496,26 @@
       "episode": "الحلقة ١٥",
       "emblem": "السرية",
       "audio": "seerah-41.mp3",
+      "audio_md5": "b09b01833cec1e7cfba4158d12fe9ae3",
       "duration_ms": 881969,
+      "recitations": [
+        {
+          "start_ms": 623250,
+          "end_ms": 723902,
+          "surah": 2,
+          "surah_name": "البَقَرَةِ",
+          "ayah_from": 217,
+          "ayah_to": 217
+        },
+        {
+          "start_ms": 807910,
+          "end_ms": 834671,
+          "surah": 2,
+          "surah_name": "البَقَرَةِ",
+          "ayah_from": 218,
+          "ayah_to": 218
+        }
+      ],
       "map": "",
       "art": "dunes",
       "prophets": [
@@ -220,7 +529,26 @@
       "episode": "الحلقة ١٦",
       "emblem": "بدر",
       "audio": "seerah-42.mp3",
+      "audio_md5": "56b29b9dc40313c43fbb47d36cb3bbb2",
       "duration_ms": 1018438,
+      "recitations": [
+        {
+          "start_ms": 520421,
+          "end_ms": 553243,
+          "surah": 8,
+          "surah_name": "الأَنفَالِ",
+          "ayah_from": 7,
+          "ayah_to": 7
+        },
+        {
+          "start_ms": 995286,
+          "end_ms": 1009438,
+          "surah": 3,
+          "surah_name": "آلِ عِمۡرَانَ",
+          "ayah_from": 123,
+          "ayah_to": 123
+        }
+      ],
       "map": "",
       "art": "dunes",
       "prophets": [
@@ -234,7 +562,26 @@
       "episode": "الحلقة ١٧",
       "emblem": "بدر",
       "audio": "seerah-43.mp3",
+      "audio_md5": "5a54af5f216ce51618cdbb948c0e3a81",
       "duration_ms": 1040612,
+      "recitations": [
+        {
+          "start_ms": 158821,
+          "end_ms": 249354,
+          "surah": 8,
+          "surah_name": "الأَنفَالِ",
+          "ayah_from": 9,
+          "ayah_to": 12
+        },
+        {
+          "start_ms": 969866,
+          "end_ms": 1032612,
+          "surah": 8,
+          "surah_name": "الأَنفَالِ",
+          "ayah_from": 17,
+          "ayah_to": 19
+        }
+      ],
       "map": "",
       "art": "dunes",
       "prophets": [
@@ -248,7 +595,42 @@
       "episode": "الحلقة ١٨",
       "emblem": "أحد",
       "audio": "seerah-44.mp3",
+      "audio_md5": "452333a979901595f565771cdd7fcb1d",
       "duration_ms": 777127,
+      "recitations": [
+        {
+          "start_ms": 149721,
+          "end_ms": 213814,
+          "surah": 3,
+          "surah_name": "آلِ عِمۡرَانَ",
+          "ayah_from": 152,
+          "ayah_to": 152
+        },
+        {
+          "start_ms": 366180,
+          "end_ms": 431805,
+          "surah": 3,
+          "surah_name": "آلِ عِمۡرَانَ",
+          "ayah_from": 144,
+          "ayah_to": 145
+        },
+        {
+          "start_ms": 538893,
+          "end_ms": 580058,
+          "surah": 3,
+          "surah_name": "آلِ عِمۡرَانَ",
+          "ayah_from": 153,
+          "ayah_to": 153
+        },
+        {
+          "start_ms": 622667,
+          "end_ms": 723016,
+          "surah": 3,
+          "surah_name": "آلِ عِمۡرَانَ",
+          "ayah_from": 165,
+          "ayah_to": 168
+        }
+      ],
       "map": "",
       "art": "dunes",
       "prophets": [
@@ -262,7 +644,34 @@
       "episode": "الحلقة ١٩",
       "emblem": "حمراء الأسد",
       "audio": "seerah-45.mp3",
+      "audio_md5": "76e51a8291cce9951732f915c57e7a54",
       "duration_ms": 558799,
+      "recitations": [
+        {
+          "start_ms": 209674,
+          "end_ms": 228838,
+          "surah": 3,
+          "surah_name": "آلِ عِمۡرَانَ",
+          "ayah_from": 172,
+          "ayah_to": 172
+        },
+        {
+          "start_ms": 444398,
+          "end_ms": 464792,
+          "surah": 3,
+          "surah_name": "آلِ عِمۡرَانَ",
+          "ayah_from": 173,
+          "ayah_to": 173
+        },
+        {
+          "start_ms": 494431,
+          "end_ms": 515296,
+          "surah": 3,
+          "surah_name": "آلِ عِمۡرَانَ",
+          "ayah_from": 174,
+          "ayah_to": 174
+        }
+      ],
       "map": "",
       "art": "dunes",
       "prophets": [
@@ -276,7 +685,50 @@
       "episode": "الحلقة ١",
       "emblem": "آدم",
       "audio": "story-anbiya-01-v6.mp3",
+      "audio_md5": "648938c40715a1120d0224ddc5d9e787",
       "duration_ms": 803269,
+      "recitations": [
+        {
+          "start_ms": 47752,
+          "end_ms": 81667,
+          "surah": 2,
+          "surah_name": "البَقَرَةِ",
+          "ayah_from": 30,
+          "ayah_to": 30
+        },
+        {
+          "start_ms": 226921,
+          "end_ms": 303387,
+          "surah": 2,
+          "surah_name": "البَقَرَةِ",
+          "ayah_from": 31,
+          "ayah_to": 33
+        },
+        {
+          "start_ms": 349485,
+          "end_ms": 398753,
+          "surah": 7,
+          "surah_name": "الأَعۡرَافِ",
+          "ayah_from": 11,
+          "ayah_to": 12
+        },
+        {
+          "start_ms": 500730,
+          "end_ms": 566319,
+          "surah": 7,
+          "surah_name": "الأَعۡرَافِ",
+          "ayah_from": 22,
+          "ayah_to": 23
+        },
+        {
+          "start_ms": 602244,
+          "end_ms": 637978,
+          "surah": 2,
+          "surah_name": "البَقَرَةِ",
+          "ayah_from": 37,
+          "ayah_to": 38
+        }
+      ],
       "map": "",
       "art": "dunes",
       "prophets": [
