@@ -133,6 +133,49 @@ void main() {
     await shot(tester, key, '/downloads/seerah_393.png');
   }, timeout: const Timeout(Duration(seconds: 90)));
 
+  testWidgets('seerah player bar', (tester) async {
+    i18n.gLang = 'ar';
+    await fonts();
+    await tester.runAsync(() async => StoryFeed.load());
+    tester.view.physicalSize = const Size(393 * 3, 852 * 3);
+    tester.view.devicePixelRatio = 3;
+    final key = GlobalKey();
+    await tester.pumpWidget(RepaintBoundary(
+      key: key,
+      child: MaterialApp(
+        debugShowCheckedModeBanner: false,
+        home: const StoryListPage(autoPlay: false),
+        builder: (c, w) => MediaQuery(
+          data: MediaQuery.of(c).copyWith(padding: const EdgeInsets.only(top: 46, bottom: 34)),
+          child: Directionality(textDirection: TextDirection.rtl, child: w!),
+        ),
+      ),
+    ));
+    await warm(tester, key.currentContext!, <String>[
+      'assets/stories/pattern.png',
+      for (final e in StoryFeed.episodes.value) storyCover(e),
+    ]);
+    for (var i = 0; i < 14; i++) {
+      await tester.pump(const Duration(milliseconds: 90));
+    }
+    // Open the first episode's player, then put the voice a little way in so the
+    // bar has a filled part to look at.
+    final plays = find.byIcon(Icons.play_arrow_rounded);
+    expect(plays, findsWidgets);
+    await tester.tap(plays.at(1));
+    for (var i = 0; i < 10; i++) {
+      await tester.pump(const Duration(milliseconds: 90));
+    }
+    final bar = find.byKey(const ValueKey('story-bar'));
+    expect(bar, findsOneWidget);
+    final r = tester.getRect(bar);
+    await tester.tapAt(Offset(r.left + r.width * 0.42, r.center.dy));
+    // One frame, before the audio engine reports a position, so the bar is drawn
+    // at the point he pressed. The engine owns the real position on the phone.
+    await tester.pump();
+    await shot(tester, key, '/downloads/seerah_player_393.png');
+  }, timeout: const Timeout(Duration(seconds: 90)));
+
   testWidgets('the Quran page and its new door', (tester) async {
     i18n.gLang = 'ar';
     await fonts();

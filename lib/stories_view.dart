@@ -397,7 +397,10 @@ class _Hero extends StatelessWidget {
               boxShadow: const [BoxShadow(color: Color(0x99000000), blurRadius: 2, spreadRadius: 0, offset: Offset(0, 1))],
             ),
             child: FractionallySizedBox(
-              alignment: AlignmentDirectional.centerStart,
+              // The listened part runs from the start of the bar to the dot, so the
+              // gold sits on the left and the right stays empty; the dot and the
+              // tap mapping both count from the left edge.
+              alignment: Alignment.centerLeft,
               widthFactor: (progress ?? 0).clamp(0.0, 1.0),
               child: Container(
                 decoration: BoxDecoration(
@@ -717,13 +720,14 @@ class _InlinePlayerState extends State<_InlinePlayer> {
   Future<void> _seek(Duration d) async {
     final at = d < Duration.zero ? Duration.zero : (d > _total ? _total : d);
     _handedOver = null;
+    // The bar answers the finger at once; the engine catches up behind it.
+    if (mounted) setState(() => _at = at);
     try {
       if (!_mine) {
         await _play();
       }
       await app.audio.seek(at);
     } catch (_) {}
-    if (mounted) setState(() => _at = at);
   }
 
   /// Forward and back move a segment at a time, the way the episode is cut.
@@ -819,12 +823,13 @@ class _InlinePlayerState extends State<_InlinePlayer> {
             }
 
             return GestureDetector(
+              key: const ValueKey('story-bar'),
               behavior: HitTestBehavior.opaque,
               onTapDown: (d) => at(d.localPosition.dx),
               onHorizontalDragUpdate: (d) => at(d.localPosition.dx),
               child: SizedBox(
                 height: 26,
-                child: Stack(alignment: Alignment.centerRight, children: [
+                child: Stack(alignment: Alignment.centerLeft, children: [
                   Container(height: 5, decoration: BoxDecoration(color: Colors.white.withValues(alpha: .14), borderRadius: BorderRadius.circular(3))),
                   FractionallySizedBox(
                     widthFactor: progress,
