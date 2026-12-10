@@ -939,6 +939,47 @@
       "prophets": [
         "محمد ﷺ"
       ]
+    },
+    {
+      "id": "seerah-51",
+      "number": 25,
+      "title": "خيبر وفتح حصونها",
+      "episode": "الحلقة ٢٥",
+      "emblem": "خيبر",
+      "audio": "seerah-51.mp3",
+      "audio_md5": "9194e2e54e7689714b1c41a28d37d9cf",
+      "duration_ms": 746302,
+      "recitations": [
+        {
+          "start_ms": 180524,
+          "end_ms": 194254,
+          "surah": 61,
+          "surah_name": "الصَّفِّ",
+          "ayah_from": 13,
+          "ayah_to": 13
+        },
+        {
+          "start_ms": 399568,
+          "end_ms": 432248,
+          "surah": 48,
+          "surah_name": "الفَتۡحِ",
+          "ayah_from": 20,
+          "ayah_to": 20
+        },
+        {
+          "start_ms": 572692,
+          "end_ms": 653372,
+          "surah": 48,
+          "surah_name": "الفَتۡحِ",
+          "ayah_from": 15,
+          "ayah_to": 16
+        }
+      ],
+      "map": "",
+      "art": "dunes",
+      "prophets": [
+        "محمد ﷺ"
+      ]
     }
   ]
 }
