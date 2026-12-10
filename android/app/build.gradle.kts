@@ -1,3 +1,5 @@
+import java.util.Properties
+
 plugins {
     id("com.android.application")
     // The Flutter Gradle Plugin must be applied after the Android and Kotlin Gradle plugins.
@@ -36,8 +38,7 @@ android {
         val quranLabKey = (project.findProperty("QURANLAB_KEY") as String?)
             ?: System.getenv("QURANLAB_KEY")
             ?: (rootProject.file("local.properties").takeIf { it.exists() }?.let { f ->
-                java.util.Properties().apply { f.inputStream().use { load(it) } }
-                    .getProperty("QURANLAB_KEY")
+                Properties().apply { f.inputStream().use { load(it) } }.getProperty("QURANLAB_KEY")
             })
             ?: ""
         buildConfigField("String", "QURANLAB_KEY", "\"$quranLabKey\"")
