@@ -452,11 +452,13 @@ class _StoryPlayerPageState extends State<StoryPlayerPage> {
                     builder: (_, __) => app.audio.audible
                         ? const Icon(Icons.pause_rounded, color: _paper, size: 32)
                         : app.audio.loading
-                            ? const SizedBox(
-                                width: 28,
-                                height: 28,
-                                child: CircularProgressIndicator(
-                                    strokeWidth: 2.8, color: _paper),
+                            ? const Center(
+                                child: SizedBox(
+                                  width: 26,
+                                  height: 26,
+                                  child: CircularProgressIndicator(
+                                      strokeWidth: 2.6, color: _paper),
+                                ),
                               )
                             : const Icon(Icons.play_arrow_rounded, color: _paper, size: 32),
                   ),

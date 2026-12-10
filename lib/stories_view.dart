@@ -624,11 +624,13 @@ class _EpisodePlate extends StatelessWidget {
                   : playing
                       ? const Icon(Icons.pause_rounded, size: 22, color: Color(0xFFE8CE84))
                       : loading
-                          ? const SizedBox(
-                              width: 16,
-                              height: 16,
-                              child: CircularProgressIndicator(
-                                  strokeWidth: 2, color: Color(0xFFE8CE84)),
+                          ? const Center(
+                              child: SizedBox(
+                                width: 16,
+                                height: 16,
+                                child: CircularProgressIndicator(
+                                    strokeWidth: 2, color: Color(0xFFE8CE84)),
+                              ),
                             )
                           : const Icon(Icons.play_arrow_rounded, size: 22, color: Color(0xFFE8CE84)),
               // Nothing here is drawn from the tap: the row listens to the
