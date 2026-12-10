@@ -1128,6 +1128,55 @@
       "prophets": [
         "إدريس"
       ]
+    },
+    {
+      "id": "anbiya-02",
+      "number": 202,
+      "title": "نوح (١): الدعوة",
+      "episode": "الحلقة ٢",
+      "emblem": "نوح",
+      "audio": "anbiya-02.mp3",
+      "audio_md5": "9c7aa534872b8acd98d5fc54e918b538",
+      "duration_ms": 558516,
+      "recitations": [
+        {
+          "start_ms": 128414,
+          "end_ms": 150494,
+          "surah": 11,
+          "surah_name": "هُود",
+          "ayah_from": 25,
+          "ayah_to": 26
+        },
+        {
+          "start_ms": 231318,
+          "end_ms": 294748,
+          "surah": 71,
+          "surah_name": "نُوح",
+          "ayah_from": 5,
+          "ayah_to": 9
+        },
+        {
+          "start_ms": 341672,
+          "end_ms": 362852,
+          "surah": 54,
+          "surah_name": "الْقَمَر",
+          "ayah_from": 9,
+          "ayah_to": 10
+        },
+        {
+          "start_ms": 390936,
+          "end_ms": 409216,
+          "surah": 29,
+          "surah_name": "الْعَنْكَبُوت",
+          "ayah_from": 14,
+          "ayah_to": 14
+        }
+      ],
+      "map": "",
+      "art": "kaaba",
+      "prophets": [
+        "نوح"
+      ]
     }
   ]
 }

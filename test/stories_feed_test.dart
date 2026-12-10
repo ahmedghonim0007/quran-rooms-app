@@ -37,7 +37,7 @@ void main() {
     final eps = StoryFeed.episodes.value;
     // Twenty-four seerah episodes, numbered from one for him, and Adam's pilot
     // in his own list at the end.
-    expect(eps.length, 29);
+    expect(eps.length, 30);
     expect(eps.first.title, 'جزيرة العرب قبل البعثة');
     expect(eps.first.episode, 'الحلقة ١');
     expect(eps.first.ready, isTrue);
@@ -81,19 +81,20 @@ void main() {
     }
     // Adam's pilot keeps its place at the end of the seerah list, and the
     // prophets series opens with Idris after him.
-    expect(eps[eps.length - 2].title, 'آدم عليه السلام');
-    expect(eps.last.title, 'إدريس');
-    expect(eps.last.prophets.first, 'إدريس');
+    expect(eps[eps.length - 3].title, 'آدم عليه السلام');
+    expect(eps[eps.length - 2].title, 'إدريس');
+    expect(eps.last.title, 'نوح (١): الدعوة');
+    expect(eps[eps.length - 2].prophets.first, 'إدريس');
     expect(eps.last.ready, isTrue);
 
     // The recitation slots ride with the manifest, and each file carries the
     // md5 it has on the tag, so a swapped recording is noticed.
     final slots = eps.fold<int>(0, (n, e) => n + e.recitations.length);
-    expect(slots, 79);
+    expect(slots, 83);
     expect(eps.first.recitations.first.surah, 16);
     expect(eps.first.recitations.first.startMs, 48984);
     expect(eps.first.recitations.first.endMs, 95264);
-    expect(eps[eps.length - 2].recitations.length, 5);
+    expect(eps[eps.length - 3].recitations.length, 5);
     for (final e in eps) {
       expect(e.audioMd5.length, 32, reason: e.id);
       // The hash rides in the address, so a re-master cannot be answered
