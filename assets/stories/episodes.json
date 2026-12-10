@@ -2536,6 +2536,79 @@
       "prophets": [
         "موسى"
       ]
+    },
+    {
+      "id": "anbiya-26",
+      "number": 226,
+      "title": "هارون",
+      "episode": "الحلقة ٢٦",
+      "emblem": "هارون",
+      "audio": "anbiya-26.mp3",
+      "audio_md5": "ddb8f6152f47068520c5bcc53f792a5a",
+      "duration_ms": 471728,
+      "recitations": [
+        {
+          "start_ms": 33444,
+          "end_ms": 89824,
+          "surah": 26,
+          "surah_name": "الشعراء",
+          "ayah_from": 10,
+          "ayah_to": 16
+        },
+        {
+          "start_ms": 105218,
+          "end_ms": 114198,
+          "surah": 19,
+          "surah_name": "مريم",
+          "ayah_from": 53,
+          "ayah_to": 53
+        },
+        {
+          "start_ms": 131842,
+          "end_ms": 140572,
+          "surah": 25,
+          "surah_name": "الفرقان",
+          "ayah_from": 35,
+          "ayah_to": 35
+        },
+        {
+          "start_ms": 152666,
+          "end_ms": 165146,
+          "surah": 21,
+          "surah_name": "الأنبياء",
+          "ayah_from": 48,
+          "ayah_to": 48
+        },
+        {
+          "start_ms": 188990,
+          "end_ms": 237320,
+          "surah": 23,
+          "surah_name": "المؤمنون",
+          "ayah_from": 45,
+          "ayah_to": 49
+        },
+        {
+          "start_ms": 283214,
+          "end_ms": 359264,
+          "surah": 7,
+          "surah_name": "الأعراف",
+          "ayah_from": 150,
+          "ayah_to": 151
+        },
+        {
+          "start_ms": 379708,
+          "end_ms": 425238,
+          "surah": 37,
+          "surah_name": "الصافات",
+          "ayah_from": 114,
+          "ayah_to": 122
+        }
+      ],
+      "map": "",
+      "art": "kaaba",
+      "prophets": [
+        "هارون"
+      ]
     }
   ]
 }
