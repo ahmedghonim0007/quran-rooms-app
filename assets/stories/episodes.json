@@ -3147,6 +3147,80 @@
       "prophets": [
         "عيسى"
       ]
+    },
+    {
+      "id": "anbiya-37",
+      "number": 237,
+      "title": "إلياس",
+      "episode": "الحلقة ٣٧",
+      "emblem": "إلياس",
+      "audio": "anbiya-37.mp3",
+      "audio_md5": "84e12b3354bdb9db8f9b81eb2cbde240",
+      "duration_ms": 197552,
+      "recitations": [
+        {
+          "start_ms": 30594,
+          "end_ms": 57758,
+          "surah": 37,
+          "surah_name": "الصافات",
+          "ayah_from": 123,
+          "ayah_to": 127
+        },
+        {
+          "start_ms": 81452,
+          "end_ms": 104182,
+          "surah": 37,
+          "surah_name": "الصافات",
+          "ayah_from": 128,
+          "ayah_to": 132
+        }
+      ],
+      "map": "",
+      "art": "kaaba",
+      "prophets": [
+        "إلياس"
+      ]
+    },
+    {
+      "id": "anbiya-38",
+      "number": 238,
+      "title": "اليسع وذو الكفل",
+      "episode": "الحلقة ٣٨",
+      "emblem": "اليسع",
+      "audio": "anbiya-38.mp3",
+      "audio_md5": "dced0c5535bdc1764ad94ada935c3d48",
+      "duration_ms": 253671,
+      "recitations": [
+        {
+          "start_ms": 33894,
+          "end_ms": 51270,
+          "surah": 21,
+          "surah_name": "الأنبياء",
+          "ayah_from": 85,
+          "ayah_to": 86
+        },
+        {
+          "start_ms": 120704,
+          "end_ms": 129148,
+          "surah": 38,
+          "surah_name": "ص",
+          "ayah_from": 48,
+          "ayah_to": 48
+        },
+        {
+          "start_ms": 183281,
+          "end_ms": 223481,
+          "surah": 2,
+          "surah_name": "البقرة",
+          "ayah_from": 136,
+          "ayah_to": 136
+        }
+      ],
+      "map": "",
+      "art": "kaaba",
+      "prophets": [
+        "اليسع"
+      ]
     }
   ]
 }
