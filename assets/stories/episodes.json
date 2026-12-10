@@ -1358,6 +1358,63 @@
       ]
     },
     {
+      "id": "anbiya-06",
+      "number": 206,
+      "title": "صالح",
+      "episode": "الحلقة ٦",
+      "emblem": "صالح",
+      "audio": "anbiya-06.mp3",
+      "audio_md5": "45f355066acdbf7bf99c2ccafd7f52a7",
+      "duration_ms": 645530,
+      "recitations": [
+        {
+          "start_ms": 45484,
+          "end_ms": 112064,
+          "surah": 11,
+          "surah_name": "هُود",
+          "ayah_from": 61,
+          "ayah_to": 62
+        },
+        {
+          "start_ms": 159788,
+          "end_ms": 248518,
+          "surah": 27,
+          "surah_name": "النَّمْل",
+          "ayah_from": 48,
+          "ayah_to": 52
+        },
+        {
+          "start_ms": 317442,
+          "end_ms": 341722,
+          "surah": 54,
+          "surah_name": "الْقَمَر",
+          "ayah_from": 29,
+          "ayah_to": 31
+        },
+        {
+          "start_ms": 398446,
+          "end_ms": 430476,
+          "surah": 91,
+          "surah_name": "الشَّمْس",
+          "ayah_from": 11,
+          "ayah_to": 15
+        },
+        {
+          "start_ms": 457760,
+          "end_ms": 498040,
+          "surah": 11,
+          "surah_name": "هُود",
+          "ayah_from": 66,
+          "ayah_to": 68
+        }
+      ],
+      "map": "",
+      "art": "kaaba",
+      "prophets": [
+        "صالح"
+      ]
+    },
+    {
       "id": "anbiya-07",
       "number": 207,
       "title": "إبراهيم (١): الأصنام والنار",
@@ -1414,6 +1471,112 @@
           "surah_name": "مَرْيَم",
           "ayah_from": 43,
           "ayah_to": 45
+        }
+      ],
+      "map": "",
+      "art": "kaaba",
+      "prophets": [
+        "إبراهيم"
+      ]
+    },
+    {
+      "id": "anbiya-08",
+      "number": 208,
+      "title": "إبراهيم (٢): الهجرة ومصر والحجة",
+      "episode": "الحلقة ٨",
+      "emblem": "إبراهيم",
+      "audio": "anbiya-08.mp3",
+      "audio_md5": "ec083e795aa5cdcdf31f7b9195b82cb9",
+      "duration_ms": 541446,
+      "recitations": [
+        {
+          "start_ms": 36134,
+          "end_ms": 90314,
+          "surah": 21,
+          "surah_name": "الْأَنْبِيَاء",
+          "ayah_from": 71,
+          "ayah_to": 73
+        },
+        {
+          "start_ms": 217408,
+          "end_ms": 263108,
+          "surah": 2,
+          "surah_name": "الْبَقَرَة",
+          "ayah_from": 258,
+          "ayah_to": 258
+        },
+        {
+          "start_ms": 333332,
+          "end_ms": 373782,
+          "surah": 2,
+          "surah_name": "الْبَقَرَة",
+          "ayah_from": 260,
+          "ayah_to": 260
+        },
+        {
+          "start_ms": 472336,
+          "end_ms": 493166,
+          "surah": 4,
+          "surah_name": "النِّسَاء",
+          "ayah_from": 125,
+          "ayah_to": 125
+        }
+      ],
+      "map": "",
+      "art": "kaaba",
+      "prophets": [
+        "إبراهيم"
+      ]
+    },
+    {
+      "id": "anbiya-09",
+      "number": 209,
+      "title": "إبراهيم (٣): البيت والذبيح",
+      "episode": "الحلقة ٩",
+      "emblem": "إبراهيم",
+      "audio": "anbiya-09.mp3",
+      "audio_md5": "fe75e673bf8f8cfb6b02bbd85db687a8",
+      "duration_ms": 660480,
+      "recitations": [
+        {
+          "start_ms": 88464,
+          "end_ms": 129994,
+          "surah": 2,
+          "surah_name": "الْبَقَرَة",
+          "ayah_from": 126,
+          "ayah_to": 126
+        },
+        {
+          "start_ms": 245748,
+          "end_ms": 285878,
+          "surah": 2,
+          "surah_name": "الْبَقَرَة",
+          "ayah_from": 125,
+          "ayah_to": 125
+        },
+        {
+          "start_ms": 337262,
+          "end_ms": 401592,
+          "surah": 2,
+          "surah_name": "الْبَقَرَة",
+          "ayah_from": 128,
+          "ayah_to": 129
+        },
+        {
+          "start_ms": 427336,
+          "end_ms": 453416,
+          "surah": 22,
+          "surah_name": "الْحَجّ",
+          "ayah_from": 26,
+          "ayah_to": 26
+        },
+        {
+          "start_ms": 511690,
+          "end_ms": 551620,
+          "surah": 37,
+          "surah_name": "الصَّافَّات",
+          "ayah_from": 102,
+          "ayah_to": 104
         }
       ],
       "map": "",
