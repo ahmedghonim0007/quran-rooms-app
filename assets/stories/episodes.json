@@ -158,6 +158,20 @@
       ]
     },
     {
+      "id": "seerah-38",
+      "number": 12,
+      "title": "أهل الصفة",
+      "episode": "الحلقة ١٢",
+      "emblem": "الصفة",
+      "audio": "seerah-38.mp3",
+      "duration_ms": 408721,
+      "map": "",
+      "art": "kaaba",
+      "prophets": [
+        "محمد ﷺ"
+      ]
+    },
+    {
       "id": "anbiya-adam",
       "number": 100,
       "title": "آدم عليه السلام",
