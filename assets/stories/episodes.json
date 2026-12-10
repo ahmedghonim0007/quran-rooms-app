@@ -2682,6 +2682,218 @@
       "prophets": [
         "داوود"
       ]
+    },
+    {
+      "id": "anbiya-28",
+      "number": 228,
+      "title": "داوود (٢)",
+      "episode": "الحلقة ٢٨",
+      "emblem": "داوود",
+      "audio": "anbiya-28.mp3",
+      "audio_md5": "17065e9ce97a8c4e96adf15aa4c88200",
+      "duration_ms": 602564,
+      "recitations": [
+        {
+          "start_ms": 23194,
+          "end_ms": 50674,
+          "surah": 34,
+          "surah_name": "سبأ",
+          "ayah_from": 10,
+          "ayah_to": 11
+        },
+        {
+          "start_ms": 80718,
+          "end_ms": 140748,
+          "surah": 21,
+          "surah_name": "الأنبياء",
+          "ayah_from": 78,
+          "ayah_to": 80
+        },
+        {
+          "start_ms": 220822,
+          "end_ms": 355052,
+          "surah": 38,
+          "surah_name": "ص",
+          "ayah_from": 21,
+          "ayah_to": 26
+        },
+        {
+          "start_ms": 387096,
+          "end_ms": 401876,
+          "surah": 21,
+          "surah_name": "الأنبياء",
+          "ayah_from": 105,
+          "ayah_to": 105
+        },
+        {
+          "start_ms": 425120,
+          "end_ms": 472400,
+          "surah": 27,
+          "surah_name": "النمل",
+          "ayah_from": 15,
+          "ayah_to": 16
+        },
+        {
+          "start_ms": 500344,
+          "end_ms": 568374,
+          "surah": 2,
+          "surah_name": "البقرة",
+          "ayah_from": 252,
+          "ayah_to": 253
+        }
+      ],
+      "map": "",
+      "art": "kaaba",
+      "prophets": [
+        "داوود"
+      ]
+    },
+    {
+      "id": "anbiya-29",
+      "number": 229,
+      "title": "سليمان (١)",
+      "episode": "الحلقة ٢٩",
+      "emblem": "سليمان",
+      "audio": "anbiya-29.mp3",
+      "audio_md5": "6201b59514ac48c91b09dd5ebb79d155",
+      "duration_ms": 530360,
+      "recitations": [
+        {
+          "start_ms": 46594,
+          "end_ms": 150974,
+          "surah": 27,
+          "surah_name": "النمل",
+          "ayah_from": 17,
+          "ayah_to": 19
+        },
+        {
+          "start_ms": 184268,
+          "end_ms": 312598,
+          "surah": 27,
+          "surah_name": "النمل",
+          "ayah_from": 20,
+          "ayah_to": 26
+        },
+        {
+          "start_ms": 341142,
+          "end_ms": 366222,
+          "surah": 34,
+          "surah_name": "سبأ",
+          "ayah_from": 12,
+          "ayah_to": 12
+        },
+        {
+          "start_ms": 388216,
+          "end_ms": 429046,
+          "surah": 21,
+          "surah_name": "الأنبياء",
+          "ayah_from": 81,
+          "ayah_to": 82
+        },
+        {
+          "start_ms": 452190,
+          "end_ms": 492320,
+          "surah": 38,
+          "surah_name": "ص",
+          "ayah_from": 30,
+          "ayah_to": 33
+        }
+      ],
+      "map": "",
+      "art": "kaaba",
+      "prophets": [
+        "سليمان"
+      ]
+    },
+    {
+      "id": "anbiya-30",
+      "number": 230,
+      "title": "سليمان (٢)",
+      "episode": "الحلقة ٣٠",
+      "emblem": "سليمان",
+      "audio": "anbiya-30.mp3",
+      "audio_md5": "388fb657f38768ba523d232b6fe08e38",
+      "duration_ms": 548536,
+      "recitations": [
+        {
+          "start_ms": 38294,
+          "end_ms": 96424,
+          "surah": 27,
+          "surah_name": "النمل",
+          "ayah_from": 27,
+          "ayah_to": 31
+        },
+        {
+          "start_ms": 122968,
+          "end_ms": 193548,
+          "surah": 27,
+          "surah_name": "النمل",
+          "ayah_from": 32,
+          "ayah_to": 35
+        },
+        {
+          "start_ms": 230142,
+          "end_ms": 369422,
+          "surah": 27,
+          "surah_name": "النمل",
+          "ayah_from": 36,
+          "ayah_to": 40
+        },
+        {
+          "start_ms": 407416,
+          "end_ms": 501846,
+          "surah": 27,
+          "surah_name": "النمل",
+          "ayah_from": 41,
+          "ayah_to": 44
+        }
+      ],
+      "map": "",
+      "art": "kaaba",
+      "prophets": [
+        "سليمان"
+      ]
+    },
+    {
+      "id": "anbiya-31",
+      "number": 231,
+      "title": "سليمان (٣)",
+      "episode": "الحلقة ٣١",
+      "emblem": "سليمان",
+      "audio": "anbiya-31.mp3",
+      "audio_md5": "8c8166529b60a32c7ca745fff28c4cc4",
+      "duration_ms": 364482,
+      "recitations": [
+        {
+          "start_ms": 27044,
+          "end_ms": 131294,
+          "surah": 2,
+          "surah_name": "البقرة",
+          "ayah_from": 102,
+          "ayah_to": 102
+        },
+        {
+          "start_ms": 173488,
+          "end_ms": 224468,
+          "surah": 34,
+          "surah_name": "سبأ",
+          "ayah_from": 13,
+          "ayah_to": 14
+        },
+        {
+          "start_ms": 248662,
+          "end_ms": 319892,
+          "surah": 38,
+          "surah_name": "ص",
+          "ayah_from": 34,
+          "ayah_to": 40
+        }
+      ],
+      "map": "",
+      "art": "kaaba",
+      "prophets": [
+        "سليمان"
+      ]
     }
   ]
 }
