@@ -190,28 +190,28 @@
       "episode": "الحلقة ٥",
       "emblem": "حراء",
       "audio": "seerah-30.mp3",
-      "audio_md5": "54b3bd1e2fadc28c296c9561fe62a9b1",
-      "duration_ms": 409372,
+      "audio_md5": "73b1e11cdf2c179c3e23da4f5db0094a",
+      "duration_ms": 498968,
       "recitations": [
         {
-          "start_ms": 160082,
-          "end_ms": 182182,
+          "start_ms": 129224,
+          "end_ms": 151154,
           "surah": 96,
-          "surah_name": "العَلَقِ",
+          "surah_name": "الْعَلَق",
           "ayah_from": 1,
           "ayah_to": 5
         },
         {
-          "start_ms": 342994,
-          "end_ms": 368054,
+          "start_ms": 339518,
+          "end_ms": 364448,
           "surah": 74,
-          "surah_name": "المُدَّثِّرِ",
+          "surah_name": "الْمُدَّثِّر",
           "ayah_from": 1,
           "ayah_to": 7
         }
       ],
       "map": "",
-      "art": "dunes",
+      "art": "kaaba",
       "prophets": [
         "محمد ﷺ"
       ]
