@@ -29,12 +29,12 @@ void main() {
 
   const gold = Color(0xFFF1EBE1);
   const dim = Color(0xFF9AA0A6);
-  const lh = 1.56;
+  const lh = 1.35;
 
   Widget card({required String name, required String time, required String left, required String count}) {
     return Container(
       width: 247,
-      padding: const EdgeInsets.fromLTRB(12, 3, 12, 3),
+      padding: const EdgeInsets.fromLTRB(12, 1, 12, 5),
       decoration: BoxDecoration(
         borderRadius: BorderRadius.circular(22),
         gradient: const LinearGradient(
@@ -68,18 +68,27 @@ void main() {
               ],
             ),
           ),
-          const SizedBox(width: 10),
-          Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Text(left,
-                  maxLines: 1,
-                  style: const TextStyle(fontFamily: 'AmiriQuran', fontSize: 8.5, height: lh, color: dim)),
-              Text(count,
-                  maxLines: 1,
-                  style: const TextStyle(
-                      fontFamily: 'AmiriQuran', fontSize: 17, height: lh, color: gold, fontWeight: FontWeight.w700)),
-            ],
+          const SizedBox(width: 8),
+          // The countdown: one line, «باقي» on the number's own baseline, the
+          // pair centred in one fixed width.
+          SizedBox(
+            width: 78,
+            child: Row(
+              mainAxisSize: MainAxisSize.max,
+              mainAxisAlignment: MainAxisAlignment.center,
+              crossAxisAlignment: CrossAxisAlignment.baseline,
+              textBaseline: TextBaseline.alphabetic,
+              children: [
+                Text(left,
+                    maxLines: 1,
+                    style: const TextStyle(fontFamily: 'AmiriQuran', fontSize: 9, height: lh, color: dim)),
+                const SizedBox(width: 3),
+                Text(count,
+                    maxLines: 1,
+                    style: const TextStyle(
+                        fontFamily: 'AmiriQuran', fontSize: 16, height: lh, color: gold, fontWeight: FontWeight.w700)),
+              ],
+            ),
           ),
         ],
       ),
@@ -106,9 +115,15 @@ void main() {
           child: ListView(
             padding: const EdgeInsets.symmetric(vertical: 8),
             children: [
-              caption('the card, and under it the 55dp box his phone gives it'),
+              caption('every countdown, one fixed width: 15:07 / over an hour / two-digit hour / under a minute'),
               Center(child: card(name: 'العصر', time: '٥:١٢ م', left: 'باقي', count: '١٥:٠٧')),
-              const SizedBox(height: 8),
+              const SizedBox(height: 10),
+              Center(child: card(name: 'المغرب', time: '٦:٤٣ م', left: 'باقي', count: '٥:٣٤:١٢')),
+              const SizedBox(height: 10),
+              Center(child: card(name: 'الفجر', time: '٥:٠٩ ص', left: 'باقي', count: '١٢:٣٤:٥٦')),
+              const SizedBox(height: 10),
+              Center(child: card(name: 'العشاء', time: '٨:١٢ م', left: 'باقي', count: '٠:٥٩')),
+              caption('and the 55dp box his phone gives the card'),
               Center(
                 child: Container(
                   width: 247,
@@ -120,12 +135,6 @@ void main() {
                       style: TextStyle(fontFamily: 'Roboto', fontSize: 9, color: Color(0x88FF5555))),
                 ),
               ),
-              caption('longest prayer names'),
-              Center(child: card(name: 'المغرب', time: '٦:٤٣ م', left: 'باقي', count: '٠:٠٧')),
-              const SizedBox(height: 10),
-              Center(child: card(name: 'العشاء', time: '٨:١٢ م', left: 'باقي', count: '٣:٥٩')),
-              const SizedBox(height: 10),
-              Center(child: card(name: 'الفجر', time: '٥:٠٩ ص', left: 'باقي', count: '١٢:٥٩')),
             ],
           ),
         ),

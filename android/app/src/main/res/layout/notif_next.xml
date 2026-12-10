@@ -9,6 +9,10 @@
      size (also measured there). The old card stacked three lines and needed
      about 66dp, so the time was gone and the prayer's name was cut in half.
 
+     Arabic sets its ink low in the line box (the box keeps room for marks the
+     words do not use), so the card carries a little less room above than below
+     and the two columns read as centred on the icon beside them.
+
      This one is two columns: the prayer's name with its time under it, and the
      countdown under «باقي». Both columns come to about 41dp, so the whole card
      is about 47dp and sits inside the box with room to spare. The label
@@ -23,8 +27,8 @@
     android:gravity="center_vertical"
     android:paddingStart="12dp"
     android:paddingEnd="12dp"
-    android:paddingTop="3dp"
-    android:paddingBottom="3dp">
+    android:paddingTop="1dp"
+    android:paddingBottom="5dp">
 
     <ImageView
         android:id="@+id/ic"
@@ -50,7 +54,7 @@
             android:maxLines="1"
             android:ellipsize="end"
             android:textColor="#F1EBE1"
-            android:textSize="15sp" />
+            android:textSize="16sp" />
 
         <TextView
             android:id="@+id/body"
@@ -73,12 +77,19 @@
             android:visibility="gone" />
     </LinearLayout>
 
+    <!-- The countdown is one line, «باقي» set small on the number's own
+         baseline, and the pair centred in a column of one fixed width: one line
+         has no caption above it to push it off the card's middle, and a fixed
+         width means a countdown that grows from «٠:٥٩» to «١٢:٣٤:٥٦» stays
+         where it is instead of shoving the card around. 78dp holds the widest
+         of them (a two-digit hour, two-digit minutes and seconds) at 15sp. -->
     <LinearLayout
-        android:layout_width="wrap_content"
+        android:layout_width="78dp"
         android:layout_height="wrap_content"
-        android:layout_marginStart="10dp"
-        android:gravity="center_horizontal"
-        android:orientation="vertical">
+        android:layout_marginStart="8dp"
+        android:baselineAligned="true"
+        android:gravity="center"
+        android:orientation="horizontal">
 
         <TextView
             android:id="@+id/left"
@@ -88,17 +99,18 @@
             android:includeFontPadding="false"
             android:maxLines="1"
             android:textColor="#9AA0A6"
-            android:textSize="8.5sp" />
+            android:textSize="9sp" />
 
         <Chronometer
             android:id="@+id/count"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
+            android:layout_marginStart="3dp"
             android:fontFamily="sans-serif-medium"
             android:includeFontPadding="false"
             android:maxLines="1"
             android:textColor="#F1EBE1"
-            android:textSize="17sp"
+            android:textSize="16sp"
             android:textStyle="bold" />
     </LinearLayout>
 </LinearLayout>
