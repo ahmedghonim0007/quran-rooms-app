@@ -297,7 +297,13 @@ String storyClock(Duration d) {
 Future<Duration> reciteAyah(AyahReciter voice, StorySegment seg) async {
   final tracks = recitationTracks(voice, seg);
   if (tracks.isEmpty) return seg.start;
-  final done = app.audio.playlistDone.first;
+  // The playlist's own end, and the one-track path's end for the case where
+  // the engine would not take the ayahs as one session: either way, the end
+  // that matters is the one the engine reports, never the saved end_ms.
+  final done = Future.any<bool>([
+    app.audio.playlistDone.first.then((_) => true),
+    app.audio.completed.first.then((_) => true),
+  ]);
   try {
     await app.audio.playPlaylist(tracks, 0);
   } catch (_) {
@@ -307,7 +313,7 @@ Future<Duration> reciteAyah(AyahReciter voice, StorySegment seg) async {
   final begin = DateTime.now();
   while (true) {
     final finished = await Future.any<bool>([
-      done.then((_) => true),
+      done,
       Future<bool>.delayed(const Duration(milliseconds: 200), () => false),
     ]);
     if (finished) return seg.voiceEnd;

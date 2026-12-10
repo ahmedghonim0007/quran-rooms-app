@@ -55,6 +55,10 @@ class PlayerState2 extends BaseAudioHandler
   /// the recitation is over, however long the reciter's files were.
   Stream<void> get playlistDone => _playlistDoneCtl.stream;
 
+  /// Says the playlist in hand has ended. Only for tests, where there is no
+  /// engine to end it.
+  void debugFinishPlaylist() => _playlistDoneCtl.add(null);
+
   /// Fires when a session that held one track reaches its end: there is nothing
   /// queued behind it, so whoever started it decides what plays next. The
   /// stories player uses it to loop, shuffle or move to the next episode.
