@@ -3033,6 +3033,120 @@
       "prophets": [
         "يحيى"
       ]
+    },
+    {
+      "id": "anbiya-35",
+      "number": 235,
+      "title": "عيسى (١)",
+      "episode": "الحلقة ٣٥",
+      "emblem": "عيسى",
+      "audio": "anbiya-35.mp3",
+      "audio_md5": "c0ca6ff92e5cf65b4be163ba0f4d8f92",
+      "duration_ms": 601103,
+      "recitations": [
+        {
+          "start_ms": 38994,
+          "end_ms": 116509,
+          "surah": 19,
+          "surah_name": "مريم",
+          "ayah_from": 16,
+          "ayah_to": 21
+        },
+        {
+          "start_ms": 150553,
+          "end_ms": 217464,
+          "surah": 19,
+          "surah_name": "مريم",
+          "ayah_from": 22,
+          "ayah_to": 26
+        },
+        {
+          "start_ms": 254208,
+          "end_ms": 322487,
+          "surah": 19,
+          "surah_name": "مريم",
+          "ayah_from": 27,
+          "ayah_to": 33
+        },
+        {
+          "start_ms": 350631,
+          "end_ms": 472891,
+          "surah": 3,
+          "surah_name": "آل عمران",
+          "ayah_from": 45,
+          "ayah_to": 49
+        },
+        {
+          "start_ms": 501785,
+          "end_ms": 562464,
+          "surah": 3,
+          "surah_name": "آل عمران",
+          "ayah_from": 50,
+          "ayah_to": 52
+        }
+      ],
+      "map": "",
+      "art": "kaaba",
+      "prophets": [
+        "عيسى"
+      ]
+    },
+    {
+      "id": "anbiya-36",
+      "number": 236,
+      "title": "عيسى (٢)",
+      "episode": "الحلقة ٣٦",
+      "emblem": "عيسى",
+      "audio": "anbiya-36.mp3",
+      "audio_md5": "6c6e23768003c47fe56d4299461ff524",
+      "duration_ms": 475781,
+      "recitations": [
+        {
+          "start_ms": 29794,
+          "end_ms": 74924,
+          "surah": 61,
+          "surah_name": "الصف",
+          "ayah_from": 14,
+          "ayah_to": 14
+        },
+        {
+          "start_ms": 103268,
+          "end_ms": 183298,
+          "surah": 5,
+          "surah_name": "المائدة",
+          "ayah_from": 110,
+          "ayah_to": 111
+        },
+        {
+          "start_ms": 208342,
+          "end_ms": 247164,
+          "surah": 4,
+          "surah_name": "النساء",
+          "ayah_from": 157,
+          "ayah_to": 158
+        },
+        {
+          "start_ms": 267808,
+          "end_ms": 309403,
+          "surah": 61,
+          "surah_name": "الصف",
+          "ayah_from": 6,
+          "ayah_to": 6
+        },
+        {
+          "start_ms": 330347,
+          "end_ms": 433691,
+          "surah": 5,
+          "surah_name": "المائدة",
+          "ayah_from": 116,
+          "ayah_to": 118
+        }
+      ],
+      "map": "",
+      "art": "kaaba",
+      "prophets": [
+        "عيسى"
+      ]
     }
   ]
 }
