@@ -857,6 +857,88 @@
       "prophets": [
         "محمد ﷺ"
       ]
+    },
+    {
+      "id": "seerah-49",
+      "number": 23,
+      "title": "بني المصطلق والإفك",
+      "episode": "الحلقة ٢٣",
+      "emblem": "الإفك",
+      "audio": "seerah-49.mp3",
+      "audio_md5": "c77398f59a23b2dd3110ff36a0551104",
+      "duration_ms": 997256,
+      "recitations": [
+        {
+          "start_ms": 452367,
+          "end_ms": 547234,
+          "surah": 24,
+          "surah_name": "النُّورِ",
+          "ayah_from": 11,
+          "ayah_to": 14
+        },
+        {
+          "start_ms": 591657,
+          "end_ms": 697162,
+          "surah": 24,
+          "surah_name": "النُّورِ",
+          "ayah_from": 15,
+          "ayah_to": 20
+        },
+        {
+          "start_ms": 812845,
+          "end_ms": 865814,
+          "surah": 63,
+          "surah_name": "المُنَافِقُونَ",
+          "ayah_from": 7,
+          "ayah_to": 8
+        }
+      ],
+      "map": "",
+      "art": "dunes",
+      "prophets": [
+        "محمد ﷺ"
+      ]
+    },
+    {
+      "id": "seerah-50",
+      "number": 24,
+      "title": "الحديبية وبيعة الرضوان",
+      "episode": "الحلقة ٢٤",
+      "emblem": "الحديبية",
+      "audio": "seerah-50.mp3",
+      "audio_md5": "142f0cd71f58d1dce390d8609fef786c",
+      "duration_ms": 787972,
+      "recitations": [
+        {
+          "start_ms": 227664,
+          "end_ms": 250894,
+          "surah": 48,
+          "surah_name": "الفَتۡحِ",
+          "ayah_from": 18,
+          "ayah_to": 18
+        },
+        {
+          "start_ms": 504958,
+          "end_ms": 537038,
+          "surah": 48,
+          "surah_name": "الفَتۡحِ",
+          "ayah_from": 1,
+          "ayah_to": 3
+        },
+        {
+          "start_ms": 606472,
+          "end_ms": 643102,
+          "surah": 48,
+          "surah_name": "الفَتۡحِ",
+          "ayah_from": 27,
+          "ayah_to": 27
+        }
+      ],
+      "map": "",
+      "art": "dunes",
+      "prophets": [
+        "محمد ﷺ"
+      ]
     }
   ]
 }
