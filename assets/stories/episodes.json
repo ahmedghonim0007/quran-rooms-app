@@ -10,86 +10,86 @@
       "episode": "الحلقة ١",
       "emblem": "الجزيرة",
       "audio": "seerah-26.mp3",
-      "audio_md5": "a02bd6cb6913f2c3f2c14a28931f6f19",
-      "duration_ms": 1639548,
+      "audio_md5": "ff6fdb77afe5bb02cce2c3d4da969a8d",
+      "duration_ms": 1557950,
       "recitations": [
         {
-          "start_ms": 43262,
-          "end_ms": 89642,
+          "start_ms": 48984,
+          "end_ms": 95264,
           "surah": 16,
-          "surah_name": "النَّحۡلِ",
+          "surah_name": "النَّحْل",
           "ayah_from": 80,
           "ayah_to": 80
         },
         {
-          "start_ms": 172534,
-          "end_ms": 210514,
+          "start_ms": 180848,
+          "end_ms": 218278,
           "surah": 14,
-          "surah_name": "إِبۡرَاهِيمَ",
+          "surah_name": "إِبْرَاهِيم",
           "ayah_from": 37,
           "ayah_to": 37
         },
         {
-          "start_ms": 494066,
-          "end_ms": 515986,
+          "start_ms": 506792,
+          "end_ms": 528472,
           "surah": 2,
-          "surah_name": "البَقَرَةِ",
+          "surah_name": "الْبَقَرَة",
           "ayah_from": 127,
           "ayah_to": 127
         },
         {
-          "start_ms": 551838,
-          "end_ms": 606778,
+          "start_ms": 555406,
+          "end_ms": 610056,
           "surah": 3,
-          "surah_name": "آلِ عِمۡرَانَ",
+          "surah_name": "آل عِمْرَان",
           "ayah_from": 96,
           "ayah_to": 97
         },
         {
-          "start_ms": 881210,
-          "end_ms": 891270,
+          "start_ms": 900610,
+          "end_ms": 909790,
           "surah": 53,
-          "surah_name": "النَّجۡمِ",
+          "surah_name": "النَّجْم",
           "ayah_from": 19,
           "ayah_to": 20
         },
         {
-          "start_ms": 935362,
-          "end_ms": 947022,
+          "start_ms": 954184,
+          "end_ms": 965614,
           "surah": 17,
-          "surah_name": "الإِسۡرَاءِ",
+          "surah_name": "الْإِسْرَاء",
           "ayah_from": 81,
           "ayah_to": 81
         },
         {
-          "start_ms": 978874,
-          "end_ms": 1013554,
+          "start_ms": 994998,
+          "end_ms": 1028728,
           "surah": 5,
-          "surah_name": "المَائـِدَةِ",
+          "surah_name": "الْمَائِدَة",
           "ayah_from": 103,
           "ayah_to": 103
         },
         {
-          "start_ms": 1219206,
-          "end_ms": 1262066,
+          "start_ms": 1221092,
+          "end_ms": 1263342,
           "surah": 9,
-          "surah_name": "التَّوۡبَةِ",
+          "surah_name": "التَّوْبَة",
           "ayah_from": 37,
           "ayah_to": 37
         },
         {
-          "start_ms": 1469958,
-          "end_ms": 1478378,
+          "start_ms": 1380076,
+          "end_ms": 1388106,
           "surah": 81,
-          "surah_name": "التَّكۡوِيرِ",
+          "surah_name": "التَّكْوِير",
           "ayah_from": 8,
           "ayah_to": 9
         },
         {
-          "start_ms": 1614390,
-          "end_ms": 1639310,
+          "start_ms": 1524170,
+          "end_ms": 1548950,
           "surah": 106,
-          "surah_name": "قُرَيۡشٍ",
+          "surah_name": "قُرَيْش",
           "ayah_from": 1,
           "ayah_to": 4
         }
