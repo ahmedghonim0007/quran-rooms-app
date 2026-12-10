@@ -1,5 +1,17 @@
 # سكون
 
+## 1.0.182
+- **تسميع: the page uncovers itself.** With «إخفاء» on, every word comes back
+  in its own place between the ayah marks as he says it, in the order he says
+  it. What he has not said yet stays a faint dash, and a word he got wrong
+  comes back red. The page follows his voice instead of staying blank.
+- The microphone waits for the recognizer: a take is never sent before the
+  model is up, and a second tap while it is still coming up joins the prepare
+  that is already running instead of failing with «prepare first».
+- The listening strip says «بسمعك…» as soon as a take has come back, not only
+  while the level is above the pause line, and «بيجهز…» while the model is
+  still coming up.
+
 ## 1.0.181
 - **تسميع diagnostics.** The screen now says what the microphone path is doing:
   the model file on disk and its size, the microphone permission, frames

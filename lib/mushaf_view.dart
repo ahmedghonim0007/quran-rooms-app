@@ -988,6 +988,7 @@ class _MushafPainter extends CustomPainter {
     this.accent = const Color(0xFF3F8F6B),
     this.redWords = const <String>{},
     this.hideWords = false,
+    this.revealed = const <String>{},
   }) : super(repaint: playAt);
 
   final MushafLayout layout;
@@ -1030,6 +1031,10 @@ class _MushafPainter extends CustomPainter {
   /// True while تسميع is listening with the page hidden: the letters go, the
   /// ayah marks and the surah's name stay, so he recites from memory.
   final bool hideWords;
+
+  /// Of the hidden words, the ones he has said. They come back as he recites
+  /// and the rest stay dashes, so the page follows his voice.
+  final Set<String> revealed;
 
   /// The red painter for a word, shaped once per word and size.
   static final Map<String, TextPainter> _redCache = <String, TextPainter>{};
@@ -1215,7 +1220,8 @@ class _MushafPainter extends CustomPainter {
       '${accent.toARGB32()}|${highlight ?? ''}|'
       '${range.join(',')}|${rangeEnds.join(',')}|'
       '${marks.entries.map((e) => '${e.key}:${e.value}').join(',')}|'
-      '${hideWords ? 1 : 0}|${(redWords.toList()..sort()).join(',')}';
+      '${hideWords ? 1 : 0}|${(redWords.toList()..sort()).join(',')}|'
+      '${(revealed.toList()..sort()).join(',')}';
 
   /// How many page pictures have been recorded rather than replayed. Read by
   /// the paint count test: a warmed neighbour must never record inside a turn.
@@ -1363,7 +1369,7 @@ class _MushafPainter extends CustomPainter {
           final tp = _tps[i][k];
           final omit = _omitted[t.word];
           final low = _meem[t.word];
-          if (hideWords) {
+          if (hideWords && !revealed.contains('${t.ref}#$idx')) {
             // تسميع, from memory: the letters go, but each word leaves a faint
             // dash of its own width in its own place. The page keeps the shape
             // of a page, the ayah marks sit at the ends of the ayahs where they
@@ -1762,6 +1768,7 @@ class MushafSheet extends StatelessWidget {
     this.endRef,
     this.redWords = const <String>{},
     this.hideWords = false,
+    this.revealed = const <String>{},
   });
 
   final int page;
@@ -1798,6 +1805,10 @@ class MushafSheet extends StatelessWidget {
   /// تسميع with the page hidden: letters gone, ayah marks and the surah's name
   /// kept, so he recites from memory.
   final bool hideWords;
+
+  /// The hidden words he has already said, as 'ayah#position'. They come back
+  /// as he recites and the rest stay dashes, so the page follows his voice.
+  final Set<String> revealed;
 
   /// How far the voice has walked into [highlight].
   final ValueListenable<double>? playAt;
@@ -2139,6 +2150,7 @@ class MushafSheet extends StatelessWidget {
                               accent: p.accent,
                               redWords: redWords,
                               hideWords: hideWords,
+                              revealed: revealed,
                             ),
                             size: Size(box.maxWidth, textH),
                           ),

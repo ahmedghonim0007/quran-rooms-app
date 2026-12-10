@@ -57,6 +57,11 @@ class _TasmeePageState extends State<TasmeePage> {
   /// The words heard wrong on the page, as 'ayah#position'.
   final Set<String> red = <String>{};
 
+  /// The hidden words he has said, as 'ayah#position': the page uncovers them
+  /// one by one as he recites, and leaves the rest as dashes.
+  final Set<String> revealed = <String>{};
+  int _spoken = 0;
+
   /// What the microphone path is doing, shown on the screen: a silent failure
   /// is the one thing nobody can report from a phone.
   TasmeeStatus? status;
@@ -185,6 +190,8 @@ class _TasmeePageState extends State<TasmeePage> {
         },
       );
       _listener = l;
+      revealed.clear();
+      _spoken = 0;
       await l.start();
       if (!mounted) return;
       setState(() => listening = true);
@@ -206,6 +213,25 @@ class _TasmeePageState extends State<TasmeePage> {
   /// What the recognizer heard, lined up with where he has got to on the page.
   void _onWords(List<String> heard) {
     if (!mounted || _expected.isEmpty) return;
+    // What the page uncovers: a run from where he stopped, ending at the first
+    // word he did not say. A word he skipped stays a dash, so the page never
+    // jumps ahead of his voice.
+    final from = _spoken.clamp(0, _expected.length);
+    final walk = tasmeeAlign(_expected.sublist(from), heard, threshold: tolerance);
+    var step = 0;
+    var marked = false;
+    for (final j in walk.judged) {
+      if (j.verdict == TasmeeVerdict.missing) break;
+      step++;
+      if (j.verdict == TasmeeVerdict.wrong && red.add(j.word.key)) marked = true;
+    }
+    if (step > 0) {
+      _spoken = (_spoken + step).clamp(0, _expected.length);
+      for (final w in _expected.take(_spoken)) {
+        revealed.add(w.key);
+      }
+    }
+    if (marked) _sound.tick();
     final rest = _expected.sublist(_ptr);
     final a = tasmeeAlign(rest, heard, threshold: tolerance);
     var added = false;
@@ -330,6 +356,7 @@ class _TasmeePageState extends State<TasmeePage> {
             night: true,
             redWords: red,
             hideWords: hidden && listening,
+            revealed: revealed,
           ),
         ),
       );
@@ -348,7 +375,9 @@ class _TasmeePageState extends State<TasmeePage> {
   /// plain sentence for when nothing is arriving.
   Widget _listenStrip() {
     final rms = status?.lastRms ?? 0;
-    final live = rms >= TasmeeListener.pauseRms;
+    // It is hearing him if the level moved or a take already came back: a
+    // quiet moment between words is not the same as a dead microphone.
+    final live = rms >= TasmeeListener.pauseRms || (status?.heardRuns ?? 0) > 0;
     return Container(
       padding: const EdgeInsets.fromLTRB(18, 8, 18, 0),
       child: Row(children: [
@@ -356,7 +385,11 @@ class _TasmeePageState extends State<TasmeePage> {
         const SizedBox(width: 9),
         Flexible(
           child: Text(
-            live ? t('بسمعك…') : t('مش سامع حاجة'),
+            preparing
+              ? t('بيجهز…')
+              : live
+                  ? t('بسمعك…')
+                  : t('مش سامع حاجة'),
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
             style: TextStyle(
@@ -367,7 +400,7 @@ class _TasmeePageState extends State<TasmeePage> {
           ),
         ),
         const Spacer(),
-        Text('$_ptr ${t('كلمة')}',
+        Text('$_spoken ${t('كلمة')}',
             style: const TextStyle(
                 fontFamily: 'Cairo', fontSize: 12, color: Sx.goldLight)),
       ]),

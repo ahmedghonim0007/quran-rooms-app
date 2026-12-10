@@ -331,6 +331,7 @@ const Map<String, String> kEn = <String, String>{
   'آخر كلام': 'Last heard',
   'اختبار': 'Test',
   'بسمعك…': 'Hearing you…',
+  'بيجهز…': 'Getting ready…',
   'مش سامع حاجة': 'Not hearing anything',
   'كلمة': 'word',
   'انتقل إلى آية': 'Go to a verse',

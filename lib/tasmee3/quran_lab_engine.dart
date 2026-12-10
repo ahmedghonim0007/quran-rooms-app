@@ -19,6 +19,7 @@ class QuranLabEngine implements TasmeeEngine {
 
   final MethodChannel _ch;
   bool _ready = false;
+  Future<void>? _prep;
 
   @override
   bool get ready => _ready;
@@ -36,6 +37,21 @@ class QuranLabEngine implements TasmeeEngine {
 
   @override
   Future<void> prepare({void Function(double progress)? onProgress}) async {
+    // One prepare at a time: a second tap on the microphone while the model is
+    // still coming up must wait for the same one instead of starting another.
+    final running = _prep;
+    if (running != null) return running;
+    final f = _prepareOnce(onProgress);
+    _prep = f;
+    try {
+      await f;
+    } finally {
+      _prep = null;
+    }
+  }
+
+  Future<void> _prepareOnce(void Function(double progress)? onProgress) async {
+    if (_ready) return;
     _ch.setMethodCallHandler((call) async {
       if (call.method == 'progress' && onProgress != null) {
         onProgress((call.arguments as num).toDouble());
@@ -50,6 +66,9 @@ class QuranLabEngine implements TasmeeEngine {
   /// is opened, fed and closed here rather than across calls.
   @override
   Future<List<String>> heard(Float32List samples) async {
+    // The SDK refuses a take before its model is up; wait for it rather than
+    // dropping the words he just said.
+    if (!_ready) await prepare();
     final out = await _ch.invokeMethod<List<Object?>>('take', samples);
     if (out == null) return const <String>[];
     return out.map((e) => '$e').where((e) => e.isNotEmpty).toList(growable: false);
