@@ -112,6 +112,17 @@ class _AdhkarVoicePageState extends State<AdhkarVoicePage> {
   int _shown = -1;
 
   @override
+  void initState() {
+    super.initState();
+    // Silent on arrival, like the list behind it: the recording starts on the
+    // play button and not before.
+    final playing = audio.track;
+    if (playing != null && playing.url.startsWith('asset:assets/adhkar/')) {
+      audio.stop();
+    }
+  }
+
+  @override
   void dispose() {
     _scroll.dispose();
     super.dispose();

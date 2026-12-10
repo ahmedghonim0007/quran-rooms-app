@@ -5,6 +5,7 @@ import 'package:flutter/services.dart' show AssetManifest, rootBundle;
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'adhkar_voice.dart';
+import 'ui_sound.dart';
 import 'data.dart';
 import 'i18n.dart';
 import 'main.dart' show audio, Backdrop;
@@ -440,6 +441,12 @@ class _AdhkarListPageState extends State<AdhkarListPage> {
     } catch (_) {}
     final voice = await AdhkarVoice.load(widget.listId);
     if (!mounted) return;
+    // The screen opens silent: whatever was playing from the adhkar before it
+    // stops here, and nothing is heard again until he presses play.
+    final playing = audio.track;
+    if (playing != null && playing.url.startsWith('asset:assets/adhkar/')) {
+      audio.stop();
+    }
     setState(() {
       _list = l;
       _prog = pr;
@@ -526,10 +533,20 @@ class _AdhkarListPageState extends State<AdhkarListPage> {
 
   void _tap(AdhkarEntry e) {
     final pr = _prog;
-    if (pr == null) return;
-    final n = (pr.counts[e.id] ?? 0) + 1;
+    final l = _list;
+    if (pr == null || l == null) return;
+    final wasDone = pr.done(l);
+    final was = pr.counts[e.id] ?? 0;
+    final n = was + 1;
     setState(() => pr.counts[e.id] = n <= e.repeat ? n : e.repeat);
     pr.save(widget.listId);
+    if ((pr.counts[e.id] ?? 0) <= was) return;
+    // The last dhikr of the list closing gets its own sound, not a tick.
+    if (pr.done(l) == l.entries.length && wasDone < l.entries.length) {
+      UiSound.i.complete();
+    } else {
+      UiSound.i.tick();
+    }
   }
 
   @override
