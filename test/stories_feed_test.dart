@@ -42,8 +42,8 @@ void main() {
     expect(eps.first.episode, 'الحلقة ١');
     expect(eps.first.ready, isTrue);
     expect(eps.first.audioUrl, contains('seerah-26.mp3?v='));
-    expect(eps[6].title, 'المقاطعة والحبشة وإسلام عمر');
-    expect(eps[6].length, const Duration(milliseconds: 1220517));
+    expect(eps[6].title, 'الأذى والهجرة إلى الحبشة');
+    expect(eps[6].length, const Duration(milliseconds: 473268));
     expect(eps[8].episode, 'الحلقة ٩');
     expect(eps[9].episode, 'الحلقة ١٠');
     expect(eps[9].title, 'الهجرة');
