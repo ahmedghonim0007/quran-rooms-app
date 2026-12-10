@@ -986,6 +986,8 @@ class _MushafPainter extends CustomPainter {
     this.rangeEnds = const <String>{},
     this.playAt,
     this.accent = const Color(0xFF3F8F6B),
+    this.redWords = const <String>{},
+    this.hideWords = false,
   }) : super(repaint: playAt);
 
   final MushafLayout layout;
@@ -1019,6 +1021,41 @@ class _MushafPainter extends CustomPainter {
   final ValueListenable<double>? playAt;
 
   final Color accent;
+
+  /// Words تسميع heard wrong, as 'ayah#position'. They are drawn in red in
+  /// place, so he sees the one word he missed and the rest of the line stays as
+  /// printed.
+  final Set<String> redWords;
+
+  /// True while تسميع is listening with the page hidden: the letters go, the
+  /// ayah marks and the surah's name stay, so he recites from memory.
+  final bool hideWords;
+
+  /// The red painter for a word, shaped once per word and size.
+  static final Map<String, TextPainter> _redCache = <String, TextPainter>{};
+
+  static TextPainter _red(String word, double size) {
+    final key = '$word|${size.toStringAsFixed(2)}';
+    final hit = _redCache[key];
+    if (hit != null) return hit;
+    final tp = TextPainter(
+      text: TextSpan(
+        text: word,
+        style: TextStyle(
+          fontFamily: mushafFont,
+          fontSize: size,
+          height: 1.0,
+          color: const Color(0xFFE0483C),
+        ),
+      ),
+      textDirection: TextDirection.rtl,
+      textScaler: TextScaler.noScaling,
+      maxLines: 1,
+    )..layout();
+    if (_redCache.length > 4000) _redCache.clear();
+    _redCache[key] = tp;
+    return tp;
+  }
 
   /// One painter per word, shaped once per page, size and colour and then
   /// kept, so turning to a page that has been seen is a paint rather than a
@@ -1177,7 +1214,8 @@ class _MushafPainter extends CustomPainter {
       '${text.toARGB32()}|${orn.toARGB32()}|${paper.toARGB32()}|'
       '${accent.toARGB32()}|${highlight ?? ''}|'
       '${range.join(',')}|${rangeEnds.join(',')}|'
-      '${marks.entries.map((e) => '${e.key}:${e.value}').join(',')}';
+      '${marks.entries.map((e) => '${e.key}:${e.value}').join(',')}|'
+      '${hideWords ? 1 : 0}|${(redWords.toList()..sort()).join(',')}';
 
   /// How many page pictures have been recorded rather than replayed. Read by
   /// the paint count test: a warmed neighbour must never record inside a turn.
@@ -1296,6 +1334,9 @@ class _MushafPainter extends CustomPainter {
         );
       }
     }
+    // The word's place inside its ayah, counted across the whole page: an ayah
+    // that runs over two lines keeps counting instead of restarting at zero.
+    final wordInAyah = <String, int>{};
     for (var i = 0; i < L.lines.length; i++) {
       final line = L.lines[i];
       final y = L.top + line.slot * L.lineH + L.lineH / 2;
@@ -1309,6 +1350,17 @@ class _MushafPainter extends CustomPainter {
       final s0 = line.natural > 0 ? L.width / line.natural : 1.0;
       final scale = L.opening ? (s0 > 1.035 ? 1.035 : s0) : s0;
       final shift = L.opening ? (L.width - line.natural * scale) / 2 : 0.0;
+      if (hideWords) {
+        // تسميع: the letters are gone, so the ayah marks would float. A rule
+        // under each line keeps them sitting in the page's own lines, and the
+        // page still reads as the page he is reciting.
+        final rule = Paint()
+          ..color = Color.alphaBlend(orn.withValues(alpha: .16), paper);
+        canvas.drawRect(
+          Rect.fromLTWH(L.margin, y + L.lineH * 0.22, L.width, 1),
+          rule,
+        );
+      }
       canvas.save();
       canvas.translate(L.margin + L.width - shift, 0);
       canvas.scale(scale, 1.0);
@@ -1317,10 +1369,16 @@ class _MushafPainter extends CustomPainter {
       for (var k = 0; k < line.toks.length; k++) {
         final t = line.toks[k];
         if (t.isWord) {
+          final idx = wordInAyah[t.ref] ?? 0;
+          wordInAyah[t.ref] = idx + 1;
           final tp = _tps[i][k];
           final omit = _omitted[t.word];
           final low = _meem[t.word];
-          if (low != null) {
+          if (hideWords) {
+            // Hidden for تسميع: the slot keeps its width, so the page never
+            // reflows while he recites from memory, and the low meem words go
+            // with the rest.
+          } else if (low != null) {
             final (stripped, _) = low;
             // The small low meem - the waqf mark of the obligatory stop - is
             // not drawn. On this print it lands on the letters under it and
@@ -1329,6 +1387,9 @@ class _MushafPainter extends CustomPainter {
             // the same stripped painter the mark used to hang from, so the
             // advance is the printed one and no word on the page moves.
             stripped.paint(canvas, Offset(x - stripped.width, y - stripped.height / 2));
+          } else if (redWords.contains('${t.ref}#$idx')) {
+            final r = _red(t.word, layout.size);
+            r.paint(canvas, Offset(x - r.width, y - r.height / 2));
           } else if (omit == null) {
             tp.paint(canvas, Offset(x - tp.width, y - tp.height / 2));
           } else {
@@ -1497,6 +1558,8 @@ class _MushafPainter extends CustomPainter {
       old.accent != accent ||
       !listEquals(old.range, range) ||
       !setEquals(old.rangeEnds, rangeEnds) ||
+      !setEquals(old.redWords, redWords) ||
+      old.hideWords != hideWords ||
       !mapEquals(old.marks, marks);
 }
 
@@ -1698,6 +1761,8 @@ class MushafSheet extends StatelessWidget {
     this.playAt,
     this.onAyahLongPress,
     this.endRef,
+    this.redWords = const <String>{},
+    this.hideWords = false,
   });
 
   final int page;
@@ -1727,6 +1792,13 @@ class MushafSheet extends StatelessWidget {
 
   /// The page at night, near-black paper and cream ink. Paper is the default.
   final bool night;
+
+  /// تسميع: the words it heard wrong, as 'ayah#position', drawn in red.
+  final Set<String> redWords;
+
+  /// تسميع with the page hidden: letters gone, ayah marks and the surah's name
+  /// kept, so he recites from memory.
+  final bool hideWords;
 
   /// How far the voice has walked into [highlight].
   final ValueListenable<double>? playAt;
@@ -2028,12 +2100,16 @@ class MushafSheet extends StatelessWidget {
                         SizedBox(
                           height: basmalaH,
                           child: Center(
-                            child: page <= 2
-                                ? _OpeningBasmala(
-                                    text: quran.basmala,
-                                    fontSize: layout.size,
-                                  )
-                                : basmala,
+                            // Hidden with the letters for تسميع, and the row
+                            // kept so the page does not move.
+                            child: hideWords
+                                ? const SizedBox.shrink()
+                                : page <= 2
+                                    ? _OpeningBasmala(
+                                        text: quran.basmala,
+                                        fontSize: layout.size,
+                                      )
+                                    : basmala,
                           ),
                         ),
                       SizedBox(
@@ -2062,6 +2138,8 @@ class MushafSheet extends StatelessWidget {
                               rangeEnds: rangeEnds,
                               playAt: playAt,
                               accent: p.accent,
+                              redWords: redWords,
+                              hideWords: hideWords,
                             ),
                             size: Size(box.maxWidth, textH),
                           ),
@@ -2086,7 +2164,8 @@ class MushafSheet extends StatelessWidget {
                                 height: layout.lineH,
                                 left: 0,
                                 right: 0,
-                                child: Center(child: basmala),
+                                child: Center(
+                                    child: hideWords ? const SizedBox.shrink() : basmala),
                               ),
                           ],
                         ),

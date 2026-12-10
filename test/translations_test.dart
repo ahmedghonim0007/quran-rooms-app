@@ -13,6 +13,8 @@ import 'package:quran_rooms/langs.dart';
 /// Text that is correctly the same as the English in that language: proper
 /// nouns, brand names and loanwords the country itself uses.
 const Set<String> _sameOk = <String>{
+  // The tasmee section's own name: Arabic, kept in every language.
+  "Tasmee",
   // Prayer names, schools and country names a language writes the same way.
   "Fajr",
   "Dhuhr",

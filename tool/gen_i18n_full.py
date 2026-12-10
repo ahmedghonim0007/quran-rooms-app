@@ -37,6 +37,8 @@ ARABIC_SCRIPT = {'ar', 'fa', 'ur'}
 # Text that is correctly identical to the English in that language: proper
 # nouns, brand names and loanwords the country itself uses.
 SAME_OK = {
+    # The tasmee section's own name: it is Arabic, and every language keeps it.
+    'Tasmee',
     # Prayer names, schools and country names that a language writes the same way.
     'Fajr',
     'Dhuhr',

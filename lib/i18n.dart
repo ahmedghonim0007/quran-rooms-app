@@ -79,6 +79,17 @@ String tp(String ar, Map<String, String> vars) {
 }
 
 const Map<String, String> kEn = <String, String>{
+  'تسميع': 'Tasmee',
+  'اقرأ من حفظك': 'Recite from memory',
+  'إخفاء': 'Hide',
+  'إظهار': 'Show',
+  'ابحث عن سورة…': 'Find a surah…',
+  'إعدادات التسميع': 'Tasmee settings',
+  'ما يعديش غير لما يقول صح': 'Does not move on until it is right',
+  'يقف عند الكلمة الغلط ولا يكمّل غير لما ينطقها صح': 'Stops at the word you missed and waits until you say it right',
+  'حد التسامح': 'Tolerance',
+  'كل ما قلّ، بقى أسهل في اعتبار الكلمة صح': 'Lower is more forgiving',
+
   'انتهى وقت الفجر':
       'The Fajr time is over',
   'إشعار بوقت الشروق، من غير أذان.':
