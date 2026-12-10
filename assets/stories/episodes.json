@@ -107,12 +107,12 @@
       "episode": "الحلقة ٢",
       "emblem": "الفيل",
       "audio": "seerah-27.mp3",
-      "audio_md5": "59cfb2e0f34098091f32f0eb0d4c6279",
-      "duration_ms": 890434,
+      "audio_md5": "bcf633f6aa32f7cec370010b10c9b2a9",
+      "duration_ms": 881425,
       "recitations": [
         {
-          "start_ms": 699502,
-          "end_ms": 716422,
+          "start_ms": 677704,
+          "end_ms": 705854,
           "surah": 105,
           "surah_name": "الفِيلِ",
           "ayah_from": 1,
