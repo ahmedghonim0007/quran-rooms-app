@@ -181,6 +181,9 @@ class _PrayerTimesPageState extends State<PrayerTimesPage>
 
   /// Writes the coming days' alarms again: what the phone needs to fire the
   /// warning and the adhan with the app closed.
+  /// Whether the diagnostics are showing. Off until the title is held down.
+  bool _diagOpen = false;
+
   Future<void> _syncAlarms() async {
     final place = s.place;
     if (place == null) return;
@@ -344,6 +347,9 @@ class _PrayerTimesPageState extends State<PrayerTimesPage>
           title: t('مواقيت الصلاة'),
           sub: s.place?.label,
           action: IconBox(icon: Icons.tune_rounded, onTap: _openSettings),
+          // Held, not tapped: the diagnostics are his when he needs them and
+          // out of the way when he does not.
+          onTitleLongPress: () => setState(() => _diagOpen = !_diagOpen),
         ),
         Expanded(
           child: ListView(
@@ -670,6 +676,7 @@ class _PrayerTimesPageState extends State<PrayerTimesPage>
   /// from the device; the button posts one real notification and reads the
   /// answer back.
   Widget _diag(Pal p) {
+    if (!_diagOpen) return const SizedBox.shrink();
     if (adhan.quiet) return const SizedBox.shrink();
     String v(String k) => '${diag[k] ?? '-'}';
     final at = diag['nextAt'];

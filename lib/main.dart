@@ -559,11 +559,22 @@ class GhostButton extends StatelessWidget {
 }
 
 class TopBar extends StatelessWidget {
-  const TopBar({super.key, required this.title, this.sub, this.back = false, this.action});
+  const TopBar({
+    super.key,
+    required this.title,
+    this.sub,
+    this.back = false,
+    this.action,
+    this.onTitleLongPress,
+  });
   final String title;
   final String? sub;
   final bool back;
   final Widget? action;
+
+  /// A press that is held on the title. The prayer-times screen keeps its
+  /// diagnostics behind it, so the screen stays clean but nothing is lost.
+  final VoidCallback? onTitleLongPress;
 
   @override
   Widget build(BuildContext context) {
@@ -590,7 +601,14 @@ class TopBar extends StatelessWidget {
         ],
         Expanded(
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
-            Text(title, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800, color: p.text)),
+            GestureDetector(
+              onLongPress: onTitleLongPress,
+              behavior: HitTestBehavior.opaque,
+              child: Text(title,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800, color: p.text)),
+            ),
             if (sub != null)
               Padding(
                 padding: const EdgeInsets.only(top: 3),

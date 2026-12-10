@@ -12,8 +12,8 @@ import 'package:quran_rooms/prayer_screen.dart';
 import 'package:quran_rooms/theme.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-/// The adhan screen's diagnostics box at 393 points wide, so the row that now
-/// carries the two test buttons can be looked at before it ships.
+/// The prayer-times screen at 393 points wide: clean with the diagnostics
+/// hidden, and the same screen with them held open from the title.
 Future<void> _shot(WidgetTester tester, GlobalKey key, String path) async {
   if (!Directory('/downloads').existsSync()) return;
   await tester.runAsync(() async {
@@ -61,7 +61,7 @@ void main() {
     }
   });
 
-  testWidgets('the diagnostics box at 393', (tester) async {
+  testWidgets('the screen clean, then the diagnostics held open', (tester) async {
     SharedPreferences.setMockInitialValues(<String, Object>{'name': 'أحمد', 'prayer_v1': _cairo});
     app.prefs = await SharedPreferences.getInstance();
     i18n.gLang = 'ar';
@@ -69,6 +69,12 @@ void main() {
     tester.view.devicePixelRatio = 3;
     final key = GlobalKey();
     await tester.pumpWidget(_wrap(key, const PrayerTimesPage()));
+    await _frames(tester);
+    await tester.drag(find.byType(ListView).first, const Offset(0, -420));
+    await _frames(tester);
+    await _shot(tester, key, '/downloads/prayer_clean_393.png');
+
+    await tester.longPress(find.text('مواقيت الصلاة'));
     await _frames(tester);
     await tester.drag(find.byType(ListView).first, const Offset(0, -420));
     await _frames(tester);
