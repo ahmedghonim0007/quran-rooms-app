@@ -1796,6 +1796,746 @@
       "prophets": [
         "إسحاق"
       ]
+    },
+    {
+      "id": "anbiya-14",
+      "number": 214,
+      "title": "يعقوب",
+      "episode": "الحلقة ١٤",
+      "emblem": "يعقوب",
+      "audio": "anbiya-14.mp3",
+      "audio_md5": "effc08a0d8bfd3dbf5c56bc30506f020",
+      "duration_ms": 526456,
+      "recitations": [
+        {
+          "start_ms": 40834,
+          "end_ms": 72314,
+          "surah": 19,
+          "surah_name": "مريم",
+          "ayah_from": 49,
+          "ayah_to": 50
+        },
+        {
+          "start_ms": 135938,
+          "end_ms": 161268,
+          "surah": 29,
+          "surah_name": "العنكبوت",
+          "ayah_from": 27,
+          "ayah_to": 27
+        },
+        {
+          "start_ms": 207652,
+          "end_ms": 253452,
+          "surah": 4,
+          "surah_name": "النساء",
+          "ayah_from": 163,
+          "ayah_to": 163
+        },
+        {
+          "start_ms": 325826,
+          "end_ms": 364226,
+          "surah": 3,
+          "surah_name": "آل عمران",
+          "ayah_from": 93,
+          "ayah_to": 93
+        }
+      ],
+      "map": "",
+      "art": "kaaba",
+      "prophets": [
+        "يعقوب"
+      ]
+    },
+    {
+      "id": "anbiya-15",
+      "number": 215,
+      "title": "يوسف (١)",
+      "episode": "الحلقة ١٥",
+      "emblem": "يوسف",
+      "audio": "anbiya-15.mp3",
+      "audio_md5": "d39d0abb02b2664df80137bc00a33015",
+      "duration_ms": 597632,
+      "recitations": [
+        {
+          "start_ms": 13544,
+          "end_ms": 55634,
+          "surah": 12,
+          "surah_name": "يُوسُف",
+          "ayah_from": 1,
+          "ayah_to": 3
+        },
+        {
+          "start_ms": 55676,
+          "end_ms": 122456,
+          "surah": 12,
+          "surah_name": "يُوسُف",
+          "ayah_from": 4,
+          "ayah_to": 6
+        },
+        {
+          "start_ms": 135250,
+          "end_ms": 195573,
+          "surah": 12,
+          "surah_name": "يُوسُف",
+          "ayah_from": 7,
+          "ayah_to": 10
+        },
+        {
+          "start_ms": 195615,
+          "end_ms": 246245,
+          "surah": 12,
+          "surah_name": "يُوسُف",
+          "ayah_from": 11,
+          "ayah_to": 14
+        },
+        {
+          "start_ms": 257039,
+          "end_ms": 279567,
+          "surah": 12,
+          "surah_name": "يُوسُف",
+          "ayah_from": 15,
+          "ayah_to": 15
+        },
+        {
+          "start_ms": 279609,
+          "end_ms": 351459,
+          "surah": 12,
+          "surah_name": "يُوسُف",
+          "ayah_from": 16,
+          "ayah_to": 18
+        },
+        {
+          "start_ms": 363053,
+          "end_ms": 396671,
+          "surah": 12,
+          "surah_name": "يُوسُف",
+          "ayah_from": 19,
+          "ayah_to": 20
+        },
+        {
+          "start_ms": 396713,
+          "end_ms": 452070,
+          "surah": 12,
+          "surah_name": "يُوسُف",
+          "ayah_from": 21,
+          "ayah_to": 22
+        },
+        {
+          "start_ms": 463364,
+          "end_ms": 575742,
+          "surah": 12,
+          "surah_name": "يُوسُف",
+          "ayah_from": 23,
+          "ayah_to": 26
+        }
+      ],
+      "map": "",
+      "art": "kaaba",
+      "prophets": [
+        "يوسف"
+      ]
+    },
+    {
+      "id": "anbiya-16",
+      "number": 216,
+      "title": "يوسف (٢)",
+      "episode": "الحلقة ١٦",
+      "emblem": "يوسف",
+      "audio": "anbiya-16.mp3",
+      "audio_md5": "3379cbfc982ac349127360ce755898d0",
+      "duration_ms": 587793,
+      "recitations": [
+        {
+          "start_ms": 12844,
+          "end_ms": 51094,
+          "surah": 12,
+          "surah_name": "يُوسُف",
+          "ayah_from": 27,
+          "ayah_to": 29
+        },
+        {
+          "start_ms": 51136,
+          "end_ms": 134456,
+          "surah": 12,
+          "surah_name": "يُوسُف",
+          "ayah_from": 30,
+          "ayah_to": 32
+        },
+        {
+          "start_ms": 134498,
+          "end_ms": 172178,
+          "surah": 12,
+          "surah_name": "يُوسُف",
+          "ayah_from": 33,
+          "ayah_to": 35
+        },
+        {
+          "start_ms": 183222,
+          "end_ms": 270394,
+          "surah": 12,
+          "surah_name": "يُوسُف",
+          "ayah_from": 36,
+          "ayah_to": 38
+        },
+        {
+          "start_ms": 270436,
+          "end_ms": 331586,
+          "surah": 12,
+          "surah_name": "يُوسُف",
+          "ayah_from": 39,
+          "ayah_to": 40
+        },
+        {
+          "start_ms": 331628,
+          "end_ms": 349928,
+          "surah": 12,
+          "surah_name": "يُوسُف",
+          "ayah_from": 41,
+          "ayah_to": 41
+        },
+        {
+          "start_ms": 362822,
+          "end_ms": 420228,
+          "surah": 12,
+          "surah_name": "يُوسُف",
+          "ayah_from": 42,
+          "ayah_to": 44
+        },
+        {
+          "start_ms": 420269,
+          "end_ms": 504399,
+          "surah": 12,
+          "surah_name": "يُوسُف",
+          "ayah_from": 45,
+          "ayah_to": 49
+        },
+        {
+          "start_ms": 504441,
+          "end_ms": 565203,
+          "surah": 12,
+          "surah_name": "يُوسُف",
+          "ayah_from": 50,
+          "ayah_to": 52
+        }
+      ],
+      "map": "",
+      "art": "kaaba",
+      "prophets": [
+        "يوسف"
+      ]
+    },
+    {
+      "id": "anbiya-17",
+      "number": 217,
+      "title": "يوسف (٣)",
+      "episode": "الحلقة ١٧",
+      "emblem": "يوسف",
+      "audio": "anbiya-17.mp3",
+      "audio_md5": "ab6ae3230989e904c7a13693a553a5f7",
+      "duration_ms": 594427,
+      "recitations": [
+        {
+          "start_ms": 12644,
+          "end_ms": 92294,
+          "surah": 12,
+          "surah_name": "يُوسُف",
+          "ayah_from": 53,
+          "ayah_to": 57
+        },
+        {
+          "start_ms": 102288,
+          "end_ms": 161568,
+          "surah": 12,
+          "surah_name": "يُوسُف",
+          "ayah_from": 58,
+          "ayah_to": 62
+        },
+        {
+          "start_ms": 161610,
+          "end_ms": 321660,
+          "surah": 12,
+          "surah_name": "يُوسُف",
+          "ayah_from": 63,
+          "ayah_to": 68
+        },
+        {
+          "start_ms": 331454,
+          "end_ms": 450403,
+          "surah": 12,
+          "surah_name": "يُوسُف",
+          "ayah_from": 69,
+          "ayah_to": 76
+        },
+        {
+          "start_ms": 464497,
+          "end_ms": 585427,
+          "surah": 12,
+          "surah_name": "يُوسُف",
+          "ayah_from": 77,
+          "ayah_to": 82
+        }
+      ],
+      "map": "",
+      "art": "kaaba",
+      "prophets": [
+        "يوسف"
+      ]
+    },
+    {
+      "id": "anbiya-18",
+      "number": 218,
+      "title": "يوسف (٤)",
+      "episode": "الحلقة ١٨",
+      "emblem": "يوسف",
+      "audio": "anbiya-18.mp3",
+      "audio_md5": "12e964535e90f14ee9d1e558a71ac693",
+      "duration_ms": 565978,
+      "recitations": [
+        {
+          "start_ms": 14994,
+          "end_ms": 86745,
+          "surah": 12,
+          "surah_name": "يُوسُف",
+          "ayah_from": 83,
+          "ayah_to": 86
+        },
+        {
+          "start_ms": 97889,
+          "end_ms": 212922,
+          "surah": 12,
+          "surah_name": "يُوسُف",
+          "ayah_from": 87,
+          "ayah_to": 93
+        },
+        {
+          "start_ms": 222515,
+          "end_ms": 288232,
+          "surah": 12,
+          "surah_name": "يُوسُف",
+          "ayah_from": 94,
+          "ayah_to": 98
+        },
+        {
+          "start_ms": 288274,
+          "end_ms": 387154,
+          "surah": 12,
+          "surah_name": "يُوسُف",
+          "ayah_from": 99,
+          "ayah_to": 101
+        },
+        {
+          "start_ms": 403848,
+          "end_ms": 556978,
+          "surah": 12,
+          "surah_name": "يُوسُف",
+          "ayah_from": 102,
+          "ayah_to": 111
+        }
+      ],
+      "map": "",
+      "art": "kaaba",
+      "prophets": [
+        "يوسف"
+      ]
+    },
+    {
+      "id": "anbiya-19",
+      "number": 219,
+      "title": "شعيب",
+      "episode": "الحلقة ١٩",
+      "emblem": "شعيب",
+      "audio": "anbiya-19.mp3",
+      "audio_md5": "c0e3043768f5a4de6a51a1fce55d82f1",
+      "duration_ms": 562802,
+      "recitations": [
+        {
+          "start_ms": 43034,
+          "end_ms": 88264,
+          "surah": 11,
+          "surah_name": "هود",
+          "ayah_from": 84,
+          "ayah_to": 85
+        },
+        {
+          "start_ms": 88306,
+          "end_ms": 163036,
+          "surah": 11,
+          "surah_name": "هود",
+          "ayah_from": 86,
+          "ayah_to": 88
+        },
+        {
+          "start_ms": 170430,
+          "end_ms": 244930,
+          "surah": 11,
+          "surah_name": "هود",
+          "ayah_from": 89,
+          "ayah_to": 92
+        },
+        {
+          "start_ms": 244972,
+          "end_ms": 299902,
+          "surah": 11,
+          "surah_name": "هود",
+          "ayah_from": 93,
+          "ayah_to": 95
+        },
+        {
+          "start_ms": 337686,
+          "end_ms": 407366,
+          "surah": 26,
+          "surah_name": "الشعراء",
+          "ayah_from": 176,
+          "ayah_to": 184
+        },
+        {
+          "start_ms": 407408,
+          "end_ms": 483088,
+          "surah": 26,
+          "surah_name": "الشعراء",
+          "ayah_from": 185,
+          "ayah_to": 191
+        },
+        {
+          "start_ms": 496032,
+          "end_ms": 523712,
+          "surah": 29,
+          "surah_name": "العنكبوت",
+          "ayah_from": 36,
+          "ayah_to": 37
+        }
+      ],
+      "map": "",
+      "art": "kaaba",
+      "prophets": [
+        "شعيب"
+      ]
+    },
+    {
+      "id": "anbiya-20",
+      "number": 220,
+      "title": "أيوب",
+      "episode": "الحلقة ٢٠",
+      "emblem": "أيوب",
+      "audio": "anbiya-20.mp3",
+      "audio_md5": "3e3af924bcf4feb655fa2fd76576e850",
+      "duration_ms": 517636,
+      "recitations": [
+        {
+          "start_ms": 111304,
+          "end_ms": 164384,
+          "surah": 21,
+          "surah_name": "الأنبياء",
+          "ayah_from": 83,
+          "ayah_to": 84
+        },
+        {
+          "start_ms": 201668,
+          "end_ms": 261498,
+          "surah": 38,
+          "surah_name": "ص",
+          "ayah_from": 41,
+          "ayah_to": 44
+        },
+        {
+          "start_ms": 364902,
+          "end_ms": 393882,
+          "surah": 39,
+          "surah_name": "الزمر",
+          "ayah_from": 10,
+          "ayah_to": 10
+        },
+        {
+          "start_ms": 457356,
+          "end_ms": 475856,
+          "surah": 2,
+          "surah_name": "البقرة",
+          "ayah_from": 153,
+          "ayah_to": 153
+        }
+      ],
+      "map": "",
+      "art": "kaaba",
+      "prophets": [
+        "أيوب"
+      ]
+    },
+    {
+      "id": "anbiya-21",
+      "number": 221,
+      "title": "موسى (١)",
+      "episode": "الحلقة ٢١",
+      "emblem": "موسى",
+      "audio": "anbiya-21.mp3",
+      "audio_md5": "bae2bc7e837da72fe8b7640fa5cbca9f",
+      "duration_ms": 554957,
+      "recitations": [
+        {
+          "start_ms": 14244,
+          "end_ms": 70225,
+          "surah": 28,
+          "surah_name": "القصص",
+          "ayah_from": 3,
+          "ayah_to": 6
+        },
+        {
+          "start_ms": 70267,
+          "end_ms": 126471,
+          "surah": 28,
+          "surah_name": "القصص",
+          "ayah_from": 7,
+          "ayah_to": 9
+        },
+        {
+          "start_ms": 138714,
+          "end_ms": 199362,
+          "surah": 28,
+          "surah_name": "القصص",
+          "ayah_from": 10,
+          "ayah_to": 13
+        },
+        {
+          "start_ms": 199405,
+          "end_ms": 270655,
+          "surah": 28,
+          "surah_name": "القصص",
+          "ayah_from": 14,
+          "ayah_to": 17
+        },
+        {
+          "start_ms": 282149,
+          "end_ms": 365500,
+          "surah": 28,
+          "surah_name": "القصص",
+          "ayah_from": 18,
+          "ayah_to": 21
+        },
+        {
+          "start_ms": 374843,
+          "end_ms": 465593,
+          "surah": 28,
+          "surah_name": "القصص",
+          "ayah_from": 22,
+          "ayah_to": 25
+        },
+        {
+          "start_ms": 475187,
+          "end_ms": 531767,
+          "surah": 28,
+          "surah_name": "القصص",
+          "ayah_from": 26,
+          "ayah_to": 28
+        }
+      ],
+      "map": "",
+      "art": "kaaba",
+      "prophets": [
+        "موسى"
+      ]
+    },
+    {
+      "id": "anbiya-22",
+      "number": 222,
+      "title": "موسى (٢)",
+      "episode": "الحلقة ٢٢",
+      "emblem": "موسى",
+      "audio": "anbiya-22.mp3",
+      "audio_md5": "ed00d2ee2326dca9597be210844a0421",
+      "duration_ms": 577170,
+      "recitations": [
+        {
+          "start_ms": 12994,
+          "end_ms": 156274,
+          "surah": 28,
+          "surah_name": "القصص",
+          "ayah_from": 29,
+          "ayah_to": 35
+        },
+        {
+          "start_ms": 170418,
+          "end_ms": 205626,
+          "surah": 20,
+          "surah_name": "طه",
+          "ayah_from": 25,
+          "ayah_to": 35
+        },
+        {
+          "start_ms": 215370,
+          "end_ms": 332680,
+          "surah": 28,
+          "surah_name": "القصص",
+          "ayah_from": 36,
+          "ayah_to": 42
+        },
+        {
+          "start_ms": 346174,
+          "end_ms": 450136,
+          "surah": 20,
+          "surah_name": "طه",
+          "ayah_from": 42,
+          "ayah_to": 52
+        },
+        {
+          "start_ms": 462480,
+          "end_ms": 554281,
+          "surah": 20,
+          "surah_name": "طه",
+          "ayah_from": 53,
+          "ayah_to": 60
+        }
+      ],
+      "map": "",
+      "art": "kaaba",
+      "prophets": [
+        "موسى"
+      ]
+    },
+    {
+      "id": "anbiya-23",
+      "number": 223,
+      "title": "موسى (٣)",
+      "episode": "الحلقة ٢٣",
+      "emblem": "موسى",
+      "audio": "anbiya-23.mp3",
+      "audio_md5": "dfb15330fa5bf65c04eda1efe08b5cc9",
+      "duration_ms": 548032,
+      "recitations": [
+        {
+          "start_ms": 14744,
+          "end_ms": 241324,
+          "surah": 20,
+          "surah_name": "طه",
+          "ayah_from": 61,
+          "ayah_to": 76
+        },
+        {
+          "start_ms": 253468,
+          "end_ms": 451048,
+          "surah": 7,
+          "surah_name": "الأعراف",
+          "ayah_from": 109,
+          "ayah_to": 126
+        },
+        {
+          "start_ms": 460942,
+          "end_ms": 524592,
+          "surah": 26,
+          "surah_name": "الشعراء",
+          "ayah_from": 47,
+          "ayah_to": 51
+        }
+      ],
+      "map": "",
+      "art": "kaaba",
+      "prophets": [
+        "موسى"
+      ]
+    },
+    {
+      "id": "anbiya-24",
+      "number": 224,
+      "title": "موسى (٤)",
+      "episode": "الحلقة ٢٤",
+      "emblem": "موسى",
+      "audio": "anbiya-24.mp3",
+      "audio_md5": "2ee49930b3d1d43a22d5380b9d2f19b9",
+      "duration_ms": 568392,
+      "recitations": [
+        {
+          "start_ms": 16394,
+          "end_ms": 93181,
+          "surah": 7,
+          "surah_name": "الأعراف",
+          "ayah_from": 133,
+          "ayah_to": 136
+        },
+        {
+          "start_ms": 106675,
+          "end_ms": 182764,
+          "surah": 20,
+          "surah_name": "طه",
+          "ayah_from": 77,
+          "ayah_to": 82
+        },
+        {
+          "start_ms": 193509,
+          "end_ms": 325939,
+          "surah": 26,
+          "surah_name": "الشعراء",
+          "ayah_from": 52,
+          "ayah_to": 68
+        },
+        {
+          "start_ms": 339083,
+          "end_ms": 407113,
+          "surah": 10,
+          "surah_name": "يونس",
+          "ayah_from": 90,
+          "ayah_to": 92
+        },
+        {
+          "start_ms": 421707,
+          "end_ms": 542602,
+          "surah": 44,
+          "surah_name": "الدخان",
+          "ayah_from": 17,
+          "ayah_to": 33
+        }
+      ],
+      "map": "",
+      "art": "kaaba",
+      "prophets": [
+        "موسى"
+      ]
+    },
+    {
+      "id": "anbiya-25",
+      "number": 225,
+      "title": "موسى (٥)",
+      "episode": "الحلقة ٢٥",
+      "emblem": "موسى",
+      "audio": "anbiya-25.mp3",
+      "audio_md5": "d9a0d673aa9c1359e3e3eb8829fe0c5b",
+      "duration_ms": 551833,
+      "recitations": [
+        {
+          "start_ms": 14244,
+          "end_ms": 183374,
+          "surah": 7,
+          "surah_name": "الأعراف",
+          "ayah_from": 142,
+          "ayah_to": 147
+        },
+        {
+          "start_ms": 194768,
+          "end_ms": 395248,
+          "surah": 20,
+          "surah_name": "طه",
+          "ayah_from": 83,
+          "ayah_to": 98
+        },
+        {
+          "start_ms": 407692,
+          "end_ms": 473942,
+          "surah": 2,
+          "surah_name": "البقرة",
+          "ayah_from": 51,
+          "ayah_to": 54
+        },
+        {
+          "start_ms": 490236,
+          "end_ms": 520693,
+          "surah": 28,
+          "surah_name": "القصص",
+          "ayah_from": 43,
+          "ayah_to": 44
+        }
+      ],
+      "map": "",
+      "art": "kaaba",
+      "prophets": [
+        "موسى"
+      ]
     }
   ]
 }
