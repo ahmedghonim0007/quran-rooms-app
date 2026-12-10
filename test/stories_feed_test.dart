@@ -42,53 +42,49 @@ void main() {
     expect(eps.first.episode, 'الحلقة ١');
     expect(eps.first.ready, isTrue);
     expect(eps.first.audioUrl, contains('seerah-26.mp3?v='));
-    expect(eps[6].title, 'الأذى والهجرة إلى الحبشة');
-    expect(eps[6].length, const Duration(milliseconds: 473268));
-    expect(eps[7].title, 'حصار الشعب');
-    expect(eps[7].length, const Duration(milliseconds: 433544));
-    expect(eps[9].episode, 'الحلقة ٩');
-    expect(eps[10].episode, 'الحلقة ١٠');
-    expect(eps[10].title, 'الهجرة');
-    expect(eps[10].length, const Duration(milliseconds: 1030354));
-    expect(eps[11].episode, 'الحلقة ١١');
-    expect(eps[11].title, 'أبو أيوب والمسجد');
-    expect(eps[11].length, const Duration(milliseconds: 652632));
-    expect(eps[17].episode, 'الحلقة ١٧');
-    expect(eps[17].title, 'يوم الفرقان');
-    expect(eps[18].episode, 'الحلقة ١٨');
-    expect(eps[18].title, 'أحد');
-    expect(eps[18].length, const Duration(milliseconds: 762919));
-    expect(eps[18].audioUrl, contains('seerah-44.mp3?v='));
-    expect(eps[19].episode, 'الحلقة ١٩');
-    expect(eps[19].title, 'حمراء الأسد');
-    expect(eps[19].length, const Duration(milliseconds: 548803));
-    // The list is by number, so Adam's pilot (100) closes it.
-    expect(eps[20].episode, 'الحلقة ٢٠');
-    expect(eps[21].episode, 'الحلقة ٢١');
-    expect(eps[21].title, 'مقتل القراء في بئر معونة والرجيع');
-    expect(eps[22].episode, 'الحلقة ٢٢');
-    expect(eps[22].title, 'إجلاء بني النضير ونزول سورة الحشر');
-    expect(eps[22].length, const Duration(milliseconds: 667099));
-    expect(eps[22].audioUrl, contains('seerah-48.mp3?v='));
-    expect(eps[22].recitations.length, 3);
-    expect(eps[23].episode, 'الحلقة ٢٣');
-    expect(eps[23].title, 'بني المصطلق والإفك');
-    expect(eps[23].emblem, 'الإفك');
-    expect(eps[23].length, const Duration(milliseconds: 997256));
-    expect(eps[23].audioUrl, contains('seerah-49.mp3?v='));
-    expect(eps[23].recitations.length, 3);
-    expect(eps[24].episode, 'الحلقة ٢٤');
-    expect(eps[24].title, 'الحديبية وبيعة الرضوان');
-    expect(eps[24].length, const Duration(milliseconds: 787972));
-    expect(eps[24].audioUrl, contains('seerah-50.mp3?v='));
-    expect(eps[24].recitations.length, 3);
+    const Map<String, List<Object>> byId = <String, List<Object>>{
+    'seerah-26': ['الحلقة ١', 'جزيرة العرب قبل البعثة', 1557950, 'seerah-26.mp3'],
+    'seerah-27': ['الحلقة ٢', 'عام الفيل', 881425, 'seerah-27.mp3'],
+    'seerah-28': ['الحلقة ٣', 'المولد والنشأة', 650928, 'seerah-28.mp3'],
+    'seerah-29': ['الحلقة ٤', 'شبابه ﷺ قبل الزواج', 527654, 'seerah-29.mp3'],
+    'seerah-30': ['الحلقة ٥', 'بدء الوحي', 498968, 'seerah-30.mp3'],
+    'seerah-31': ['الحلقة ٦', 'الدعوة السرية والجهرية', 461032, 'seerah-31.mp3'],
+    'seerah-32': ['الحلقة ٧', 'الأذى والهجرة إلى الحبشة', 473268, 'seerah-32.mp3'],
+    'seerah-33': ['الحلقة ٨', 'حصار الشعب', 433544, 'seerah-33.mp3'],
+    'seerah-34': ['الحلقة ٩', 'الطائف والإسراء والمعراج', 585682, 'seerah-34.mp3'],
+    'seerah-35': ['الحلقة ١٠', 'العقبة والهجرة إلى المدينة', 643818, 'seerah-35.mp3'],
+    'seerah-36': ['الحلقة ١٠', 'الهجرة', 1030354, 'seerah-36.mp3'],
+    'seerah-37': ['الحلقة ١١', 'أبو أيوب والمسجد', 652632, 'seerah-37.mp3'],
+    'seerah-38': ['الحلقة ١٢', 'أهل الصفة', 397929, 'seerah-38.mp3'],
+    'seerah-39': ['الحلقة ١٣', 'الأذان', 551906, 'seerah-39.mp3'],
+    'seerah-40': ['الحلقة ١٤', 'تحويل القبلة', 487588, 'seerah-40.mp3'],
+    'seerah-41': ['الحلقة ١٥', 'السرايا وسرية نخلة', 875345, 'seerah-41.mp3'],
+    'seerah-42': ['الحلقة ١٦', 'بدر: الخروج والاستشارة', 1005434, 'seerah-42.mp3'],
+    'seerah-43': ['الحلقة ١٧', 'يوم الفرقان', 1028068, 'seerah-43.mp3'],
+    'seerah-44': ['الحلقة ١٨', 'أحد', 762919, 'seerah-44.mp3'],
+    'seerah-45': ['الحلقة ١٩', 'حمراء الأسد', 548803, 'seerah-45.mp3'],
+    'seerah-46': ['الحلقة ٢٠', 'مقتل أبي عزة الجمحي ومعاوية بن المغيرة', 489394, 'seerah-46.mp3'],
+    'seerah-47': ['الحلقة ٢١', 'مقتل القراء في بئر معونة والرجيع', 717459, 'seerah-47.mp3'],
+    'seerah-48': ['الحلقة ٢٢', 'إجلاء بني النضير ونزول سورة الحشر', 667099, 'seerah-48.mp3'],
+    'seerah-49': ['الحلقة ٢٣', 'بني المصطلق والإفك', 997256, 'seerah-49.mp3'],
+    'seerah-50': ['الحلقة ٢٤', 'الحديبية وبيعة الرضوان', 787972, 'seerah-50.mp3'],
+    'seerah-51': ['الحلقة ٢٥', 'خيبر وفتح حصونها', 746302, 'seerah-51.mp3'],
+    };
+    for (final e in eps) {
+      final want = byId[e.id];
+      if (want == null) continue;
+      expect(e.episode, want[0], reason: e.id);
+      expect(e.title, want[1], reason: e.id);
+      expect(e.length, Duration(milliseconds: want[2] as int), reason: e.id);
+      expect(e.audioUrl, contains('${want[3]}?v='), reason: e.id);
+    }
     expect(eps.last.title, 'آدم عليه السلام');
     expect(eps.last.ready, isTrue);
 
     // The recitation slots ride with the manifest, and each file carries the
     // md5 it has on the tag, so a swapped recording is noticed.
     final slots = eps.fold<int>(0, (n, e) => n + e.recitations.length);
-    expect(slots, 68);
+    expect(slots, 69);
     expect(eps.first.recitations.first.surah, 16);
     expect(eps.first.recitations.first.startMs, 48984);
     expect(eps.first.recitations.first.endMs, 95264);

@@ -359,25 +359,33 @@
     },
     {
       "id": "seerah-35",
-      "number": 9,
-      "title": "العقبة والهجرة",
-      "episode": "الحلقة ٩",
-      "emblem": "العقبة",
+      "number": 10,
+      "title": "العقبة والهجرة إلى المدينة",
+      "episode": "الحلقة ١٠",
+      "emblem": "الغار",
       "audio": "seerah-35.mp3",
-      "audio_md5": "3886280d30dbef9af9f62f5d9cdbe364",
-      "duration_ms": 1421741,
+      "audio_md5": "66e3d924fec6cbd575c2e7178bc725b8",
+      "duration_ms": 643818,
       "recitations": [
         {
-          "start_ms": 1357982,
-          "end_ms": 1393882,
+          "start_ms": 310124,
+          "end_ms": 325854,
+          "surah": 8,
+          "surah_name": "الْأَنْفَال",
+          "ayah_from": 30,
+          "ayah_to": 30
+        },
+        {
+          "start_ms": 517408,
+          "end_ms": 566438,
           "surah": 9,
-          "surah_name": "التَّوۡبَةِ",
-          "ayah_from": 100,
-          "ayah_to": 100
+          "surah_name": "التَّوْبَة",
+          "ayah_from": 40,
+          "ayah_to": 40
         }
       ],
       "map": "",
-      "art": "dunes",
+      "art": "kaaba",
       "prophets": [
         "محمد ﷺ"
       ]
