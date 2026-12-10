@@ -61,7 +61,7 @@ void main() {
     'seerah-41': ['الحلقة ١٦', 'فتح مكة', 567799, 'seerah-41.mp3'],
     'seerah-42': ['الحلقة ١٧', 'تبوك وعام الوفود', 652422, 'seerah-42.mp3'],
     'seerah-43': ['الحلقة ١٨', 'حجة الوداع', 648728, 'seerah-43.mp3'],
-    'seerah-44': ['الحلقة ١٨', 'أحد', 762919, 'seerah-44.mp3'],
+    'seerah-44': ['الحلقة ١٩', 'الوفاة', 612978, 'seerah-44.mp3'],
     'seerah-45': ['الحلقة ١٩', 'حمراء الأسد', 548803, 'seerah-45.mp3'],
     'seerah-46': ['الحلقة ٢٠', 'مقتل أبي عزة الجمحي ومعاوية بن المغيرة', 489394, 'seerah-46.mp3'],
     'seerah-47': ['الحلقة ٢١', 'مقتل القراء في بئر معونة والرجيع', 717459, 'seerah-47.mp3'],
@@ -84,7 +84,7 @@ void main() {
     // The recitation slots ride with the manifest, and each file carries the
     // md5 it has on the tag, so a swapped recording is noticed.
     final slots = eps.fold<int>(0, (n, e) => n + e.recitations.length);
-    expect(slots, 78);
+    expect(slots, 76);
     expect(eps.first.recitations.first.surah, 16);
     expect(eps.first.recitations.first.startMs, 48984);
     expect(eps.first.recitations.first.endMs, 95264);

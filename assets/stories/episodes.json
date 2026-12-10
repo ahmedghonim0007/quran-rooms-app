@@ -696,49 +696,33 @@
     },
     {
       "id": "seerah-44",
-      "number": 18,
-      "title": "أحد",
-      "episode": "الحلقة ١٨",
-      "emblem": "أحد",
+      "number": 19,
+      "title": "الوفاة",
+      "episode": "الحلقة ١٩",
+      "emblem": "الوفاة",
       "audio": "seerah-44.mp3",
-      "audio_md5": "f28e17d1a0108f5b2a5ffa60b2fca9ac",
-      "duration_ms": 762919,
+      "audio_md5": "c2bb14068e1a71051a65f3ee38903b43",
+      "duration_ms": 612978,
       "recitations": [
         {
-          "start_ms": 148402,
-          "end_ms": 211842,
-          "surah": 3,
-          "surah_name": "آلِ عِمۡرَانَ",
-          "ayah_from": 152,
-          "ayah_to": 152
+          "start_ms": 268284,
+          "end_ms": 295564,
+          "surah": 4,
+          "surah_name": "النِّسَاء",
+          "ayah_from": 69,
+          "ayah_to": 69
         },
         {
-          "start_ms": 361314,
-          "end_ms": 426134,
+          "start_ms": 447628,
+          "end_ms": 483108,
           "surah": 3,
-          "surah_name": "آلِ عِمۡرَانَ",
+          "surah_name": "آلِ عِمْرَان",
           "ayah_from": 144,
-          "ayah_to": 145
-        },
-        {
-          "start_ms": 530106,
-          "end_ms": 571146,
-          "surah": 3,
-          "surah_name": "آلِ عِمۡرَانَ",
-          "ayah_from": 153,
-          "ayah_to": 153
-        },
-        {
-          "start_ms": 610858,
-          "end_ms": 710478,
-          "surah": 3,
-          "surah_name": "آلِ عِمۡرَانَ",
-          "ayah_from": 165,
-          "ayah_to": 168
+          "ayah_to": 144
         }
       ],
       "map": "",
-      "art": "dunes",
+      "art": "kaaba",
       "prophets": [
         "محمد ﷺ"
       ]
