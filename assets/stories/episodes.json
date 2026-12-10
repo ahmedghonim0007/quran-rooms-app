@@ -200,6 +200,20 @@
       ]
     },
     {
+      "id": "seerah-41",
+      "number": 15,
+      "title": "السرايا وسرية نخلة",
+      "episode": "الحلقة ١٥",
+      "emblem": "السرية",
+      "audio": "seerah-41.mp3",
+      "duration_ms": 881969,
+      "map": "",
+      "art": "dunes",
+      "prophets": [
+        "محمد ﷺ"
+      ]
+    },
+    {
       "id": "anbiya-adam",
       "number": 100,
       "title": "آدم عليه السلام",
