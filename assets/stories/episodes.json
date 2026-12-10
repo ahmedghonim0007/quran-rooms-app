@@ -214,6 +214,20 @@
       ]
     },
     {
+      "id": "seerah-42",
+      "number": 16,
+      "title": "بدر: الخروج والاستشارة",
+      "episode": "الحلقة ١٦",
+      "emblem": "بدر",
+      "audio": "seerah-42.mp3",
+      "duration_ms": 1018438,
+      "map": "",
+      "art": "dunes",
+      "prophets": [
+        "محمد ﷺ"
+      ]
+    },
+    {
       "id": "anbiya-adam",
       "number": 100,
       "title": "آدم عليه السلام",
