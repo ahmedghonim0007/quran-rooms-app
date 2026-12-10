@@ -372,6 +372,7 @@ const Map<String, String> kEn = <String, String>{
   'السيرة النبوية': 'The life of the Prophet',
   'الحلقات': 'Episodes',
   'الأقدم أولًا': 'Oldest first',
+  'الأحدث أولًا': 'Newest first',
   'ابحث عن نبي…': 'Search for a prophet…',
   'متابعة الاستماع': 'Continue listening',
   '{n} حلقة': '{n} episodes',

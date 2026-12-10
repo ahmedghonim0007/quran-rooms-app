@@ -35,6 +35,11 @@ void main() {
       final l = FontLoader('Roboto')..addFont(Future.value(ByteData.sublistView(rb.readAsBytesSync())));
       await l.load();
     }
+    final amiri = File('assets/fonts/Amiri-Regular.ttf');
+    if (amiri.existsSync()) {
+      final l = FontLoader('AmiriText')..addFont(Future.value(ByteData.sublistView(amiri.readAsBytesSync())));
+      await l.load();
+    }
     final cairo = File('assets/fonts/Cairo-var.ttf');
     if (cairo.existsSync()) {
       final l = FontLoader('Cairo')..addFont(Future.value(ByteData.sublistView(cairo.readAsBytesSync())));

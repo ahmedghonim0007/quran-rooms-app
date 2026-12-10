@@ -1,16 +1,34 @@
 import 'prophets.dart' show prophetImage;
 import 'stories.dart';
 
-/// The fifteen pictures the plan drew for the seerah, in the order the art was
-/// made.
-const List<String> _kPool = <String>[
-  'c01-makkah', 'c02-hira', 'c03-wahy', 'c04-dawa', 'c05-hijra',
-  'c06-thawr', 'c07-masjid', 'c08-badr', 'c09-uhud', 'c10-khandaq',
-  'c11-hudaybiya', 'c12-fath', 'c13-suffa', 'c14-adhan', 'c15-qibla',
-];
+/// The cover each episode carries, chosen by what the episode is about rather
+/// than by its place in the list.
+///
+/// The plan's own pictures are used exactly where it drew them: the hijra for
+/// الحلقة ١٠, the mosque for الحلقة ١١, and from الحلقة ٣٦ on each stretch has
+/// its own. Everything before that is set by subject here.
+const Map<String, String> _kCover = <String, String>{
+  'seerah-26': 'c01-makkah', // جزيرة العرب قبل البعثة: the town and the Kaaba before the call
+  // c-ep02-fil and c-ep03-mawlid have not arrived yet; these two stand in
+  // until they do, and nothing else changes when they are swapped in.
+  'seerah-27': 'c12-fath', // عام الفيل
+  'seerah-28': 'c15-qibla', // المولد والنشأة
+  'seerah-29': 'c-ep04-shabab', // شبابه قبل الزواج: the Kaaba being rebuilt
+  'seerah-30': 'c02-hira', // بدء الوحي: the path up to the cave of Hira
+  'seerah-31': 'c04-dawa', // الصدع والمواجهة: the house where the first Muslims met
+  'seerah-32-33': 'c-ep07-muqataa', // المقاطعة والحبشة وإسلام عمر: the parchment on the wall
+  'seerah-34': 'c-ep08-huzn', // عام الحزن والطائف: the road out toward Ta'if
+  'seerah-35': 'c-ep09-aqaba', // العقبة والهجرة: the pass at night
+  'seerah-36': 'c05-hijra', // الهجرة: the caravan on the road (the plan's own picture)
+  'seerah-37': 'c07-masjid', // أبو أيوب والمسجد: the first courtyard mosque
+  'seerah-38': 'c13-suffa', // أهل الصفة
+  'seerah-39': 'c14-adhan', // الأذان
+  'seerah-40': 'c15-qibla', // القبلة
+  'seerah-41': 'c08-badr', // أول راية
+};
 
-/// The episodes the plan drew a picture for, by the episode's number in the
-/// plan: from الحلقة ٣٦ on, each stretch of the seerah has its own picture.
+/// The stretches the plan drew a picture for, from الحلقة ٣٦ on, by the
+/// episode's number in the plan.
 const List<List<Object>> _kPlanned = <List<Object>>[
   [36, 36, 'c05-hijra'],
   [37, 37, 'c07-masjid'],
@@ -33,22 +51,15 @@ int? planNumber(Story s) {
 }
 
 /// The cover for an episode.
-///
-/// The plan's own pictures are used exactly where it drew them. Before that
-/// point the plan only suggested one picture for a stretch of six or eight
-/// episodes, which put the same picture on every row of the list; there each
-/// episode takes the next picture in turn instead, so no two rows side by side
-/// carry the same one.
 String storyCover(Story s) {
+  final named = _kCover[s.id];
+  if (named != null) return 'assets/stories/covers/$named.jpg';
   final n = planNumber(s);
   if (n != null) {
     for (final r in _kPlanned) {
       if (n >= (r[0] as int) && n <= (r[1] as int)) {
         return 'assets/stories/covers/${r[2]}.jpg';
       }
-    }
-    if (n >= 26 && n < 36) {
-      return 'assets/stories/covers/${_kPool[(4 + n - 26) % _kPool.length]}.jpg';
     }
   }
   final who = s.prophets.isEmpty ? null : s.prophets.first;

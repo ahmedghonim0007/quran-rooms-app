@@ -117,6 +117,9 @@ class _StoryListPageState extends State<StoryListPage> {
   Widget build(BuildContext context) {
     // Only this prophet's episodes: one manifest, one list per prophet.
     final eps = StoryFeed.episodes.value.where((s) => s.prophets.contains(widget.prophet)).toList();
+    // The design lists the newest episode first, and the card at the top offers
+    // the one he was on.
+    final newestFirst = eps.reversed.toList();
     final open = _open;
     final hero = _heroOf(eps);
     return Scaffold(
@@ -150,7 +153,7 @@ class _StoryListPageState extends State<StoryListPage> {
                     ),
                     const Spacer(),
                     Text(
-                      t('الأقدم أولًا'),
+                      t('الأحدث أولًا'),
                       style: const TextStyle(
                         fontFamily: 'Cairo',
                         fontSize: 11,
@@ -184,7 +187,7 @@ class _StoryListPageState extends State<StoryListPage> {
                       ]),
                     ),
                   ),
-                for (final s in eps) ...[
+                for (final s in newestFirst) ...[
                   ValueListenableBuilder<bool>(
                     valueListenable: _playing,
                     builder: (_, playing, __) => _EpisodePlate(
@@ -235,7 +238,7 @@ class _StoryListPageState extends State<StoryListPage> {
     for (final s in eps) {
       if (s.id == _last && s.ready) return s;
     }
-    for (final s in eps) {
+    for (final s in eps.reversed) {
       if (s.ready) return s;
     }
     return null;
@@ -282,6 +285,9 @@ class _Hero extends StatelessWidget {
               boxShadow: const [
                 BoxShadow(color: Color(0xFA000000), blurRadius: 44, spreadRadius: -20, offset: Offset(0, 30)),
               ],
+            ),
+            foregroundDecoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(22),
               border: Border.all(color: const Color(0x38D4AF37)),
             ),
             child: ClipRRect(
@@ -382,9 +388,8 @@ class _Hero extends StatelessWidget {
             ),
           ),
         ]),
-        if (progress != null) ...[
-          const SizedBox(height: 11),
-          Container(
+        const SizedBox(height: 11),
+        Container(
             height: 6,
             decoration: BoxDecoration(
               borderRadius: BorderRadius.circular(6),
@@ -393,7 +398,7 @@ class _Hero extends StatelessWidget {
             ),
             child: FractionallySizedBox(
               alignment: AlignmentDirectional.centerStart,
-              widthFactor: progress!.clamp(0.02, 1.0),
+              widthFactor: (progress ?? 0).clamp(0.0, 1.0),
               child: Container(
                 decoration: BoxDecoration(
                   borderRadius: BorderRadius.circular(6),
@@ -403,7 +408,6 @@ class _Hero extends StatelessWidget {
               ),
             ),
           ),
-        ],
       ]),
     );
   }
@@ -428,7 +432,6 @@ class _EpisodePlate extends StatelessWidget {
     return Padding(
       padding: const EdgeInsets.fromLTRB(18, 0, 18, 12),
       child: Container(
-        padding: const EdgeInsets.all(11),
         decoration: BoxDecoration(
           borderRadius: BorderRadius.circular(18),
           gradient: const LinearGradient(
@@ -441,7 +444,23 @@ class _EpisodePlate extends StatelessWidget {
             BoxShadow(color: Color(0xF2000000), blurRadius: 26, spreadRadius: -16, offset: Offset(0, 18)),
           ],
         ),
-        child: Row(children: [
+        child: Stack(children: [
+          // The bevel: one line of light along the card's top edge.
+          Positioned(
+            top: 1,
+            left: 12,
+            right: 12,
+            height: 1,
+            child: DecoratedBox(
+              decoration: BoxDecoration(
+                borderRadius: BorderRadius.circular(1),
+                gradient: const LinearGradient(colors: [Color(0x00FFFFFF), Color(0x1FFFFFFF), Color(0x00FFFFFF)]),
+              ),
+            ),
+          ),
+          Padding(
+            padding: const EdgeInsets.all(11),
+            child: Row(children: [
           _Cover(story: story, lit: ready),
           const SizedBox(width: 13),
           Expanded(
@@ -504,6 +523,8 @@ class _EpisodePlate extends StatelessWidget {
                 color: ready ? const Color(0xFFE8CE84) : const Color(0x80D4AF37),
               ),
             ),
+          ),
+            ]),
           ),
         ]),
       ),

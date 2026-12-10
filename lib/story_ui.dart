@@ -77,11 +77,12 @@ class _Glows extends CustomPainter {
   const _Glows();
 
   void _glow(Canvas canvas, Size size, double w, double h, double cx, double cy, Color color, double stop) {
+    final rx = size.width * w, ry = size.height * h;
     final rect = Rect.fromLTWH(
-      size.width * cx - size.width * w / 2,
-      size.height * cy - size.height * h / 2,
-      size.width * w,
-      size.height * h,
+      size.width * cx - rx,
+      size.height * cy - ry,
+      rx * 2,
+      ry * 2,
     );
     final paint = Paint()
       ..shader = RadialGradient(
@@ -247,12 +248,11 @@ class Medallion extends StatelessWidget {
     return Container(
       width: size,
       height: size,
-      padding: EdgeInsets.all(padding),
       decoration: BoxDecoration(
         shape: BoxShape.circle,
         gradient: const SweepGradient(
-          startAngle: 2.007,
-          endAngle: 2.007 + 6.2832,
+          startAngle: 2.16,
+          endAngle: 2.16 + 6.2832,
           colors: [
             Color(0xFF5A410E),
             Color(0xFFF8E9B6),
@@ -270,77 +270,74 @@ class Medallion extends StatelessWidget {
           BoxShadow(color: Color(0x73000000), blurRadius: 0, spreadRadius: 0, offset: Offset(0, 3)),
         ],
       ),
-      child: Stack(children: [
-        Positioned.fill(
-          child: DecoratedBox(
-            decoration: BoxDecoration(
-              shape: BoxShape.circle,
-              gradient: const LinearGradient(
-                begin: Alignment.topCenter,
-                end: Alignment.bottomCenter,
-                colors: [Color(0x40FFFFFF), Color(0x00FFFFFF)],
-              ),
-              border: Border.all(color: const Color(0xB3FFFFFF), width: 1.2),
+      child: Padding(
+        padding: EdgeInsets.all(padding),
+        child: Stack(children: [
+          // The picture fills the circle right up to the frame.
+          Positioned.fill(
+            child: ClipOval(
+              child: Image.asset(image, fit: BoxFit.cover, filterQuality: FilterQuality.medium),
             ),
           ),
-        ),
-        Positioned.fill(
-          child: ClipOval(
-            child: Stack(fit: StackFit.expand, children: [
-            Image.asset(image, fit: BoxFit.cover, filterQuality: FilterQuality.medium),
-            // The well's own shadow, then the light that falls on it.
-            const DecoratedBox(
-              decoration: BoxDecoration(
-                gradient: RadialGradient(
-                  center: Alignment(-.36, -.64),
-                  radius: .9,
-                  colors: [Color(0x33FFFFFF), Color(0x00000000)],
-                  stops: [0, .62],
-                ),
-              ),
-            ),
-            const DecoratedBox(
-              decoration: BoxDecoration(
-                gradient: LinearGradient(
-                  begin: Alignment.topCenter,
-                  end: Alignment.bottomCenter,
-                  colors: [Color(0x8C000000), Color(0x00000000), Color(0xA6000000)],
-                  stops: [0, .45, 1],
-                ),
-              ),
-            ),
-            ]),
-          ),
-        ),
-        Positioned.fill(
-          child: DecoratedBox(
-            decoration: BoxDecoration(
-              shape: BoxShape.circle,
-              border: Border.all(color: const Color(0x8C000000), width: 2),
-            ),
-          ),
-        ),
-        // The gloss: a white light falling on the top of the ring, the way the
-        // design's inset shadow does it, never a bar across the picture.
-        Positioned.fill(
-          child: Padding(
-            padding: EdgeInsets.all(padding),
+          // The well's own dark line, inside the picture's edge.
+          Positioned.fill(
             child: IgnorePointer(
               child: DecoratedBox(
                 decoration: BoxDecoration(
                   shape: BoxShape.circle,
-                  gradient: const LinearGradient(
+                  border: Border.all(color: const Color(0x8C000000), width: 2),
+                ),
+              ),
+            ),
+          ),
+          // The gloss: a white light falling on the top of the ring, a dark one
+          // gathering at its bottom, the way the design's inset shadows sit.
+          Positioned.fill(
+            child: IgnorePointer(
+              child: DecoratedBox(
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  gradient: LinearGradient(
                     begin: Alignment.topCenter,
                     end: Alignment.bottomCenter,
-                    colors: [Color(0x59FFFFFF), Color(0x00FFFFFF)],
-                    stops: [0, .14],
+                    colors: const [Color(0x8CFFFFFF), Color(0x00FFFFFF), Color(0x00000000), Color(0x99000000)],
+                    stops: const [0, .10, .90, 1],
                   ),
                 ),
               ),
             ),
           ),
-        ),
-      ]),
+        ]),
+      ),
     );
+  }
+}
+
+/// A line of Arabic that may carry the honorific ﷺ. Cairo has no glyph for it,
+/// so the honorific is set in Amiri, a little larger, the way the design does.
+class Sabt extends StatelessWidget {
+  const Sabt(this.text, {super.key, required this.style, this.textAlign = TextAlign.center, this.maxLines = 1});
+  final String text;
+  final TextStyle style;
+  final TextAlign textAlign;
+  final int maxLines;
+
+  @override
+  Widget build(BuildContext context) {
+    if (!text.contains('ﷺ')) {
+      return Text(text, textAlign: textAlign, maxLines: maxLines, overflow: TextOverflow.ellipsis, style: style);
+    }
+    final parts = text.split('ﷺ');
+    final spans = <TextSpan>[];
+    for (var i = 0; i < parts.length; i++) {
+      if (parts[i].isNotEmpty) spans.add(TextSpan(text: parts[i], style: style));
+      if (i != parts.length - 1) {
+        spans.add(TextSpan(
+          text: 'ﷺ',
+          style: style.copyWith(fontFamily: 'AmiriText', fontSize: (style.fontSize ?? 16) * 1.25, height: 1),
+        ));
+      }
+    }
+    return Text.rich(TextSpan(children: spans), textAlign: textAlign, maxLines: maxLines, overflow: TextOverflow.ellipsis);
   }
 }

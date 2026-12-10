@@ -1,4 +1,3 @@
-import 'dart:ui' show FontVariation;
 import 'package:flutter/material.dart';
 
 import 'i18n.dart';
@@ -29,7 +28,9 @@ class _ProphetsPageState extends State<ProphetsPage> {
 
   @override
   Widget build(BuildContext context) {
-    final all = kProphets;
+    // The design runs the catalogue from آدم to the Prophet ﷺ, so the grid
+    // opens on آدم at the top right and closes on محمد ﷺ.
+    final all = kProphets.reversed.toList();
     final shown = _q.trim().isEmpty
         ? all
         : all.where((p) => p.name.contains(_q.trim())).toList();
@@ -90,8 +91,9 @@ class _ProphetsPageState extends State<ProphetsPage> {
   Widget _hero() => Padding(
         padding: const EdgeInsets.fromLTRB(24, 20, 24, 0),
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Text(
+          Sabt(
             tp('{n} نبيًّا · من آدم إلى محمد ﷺ', {'n': _ar(kProphets.length)}),
+            textAlign: TextAlign.start,
             style: const TextStyle(
               fontFamily: 'Cairo',
               fontSize: 11.5,
@@ -102,7 +104,7 @@ class _ProphetsPageState extends State<ProphetsPage> {
               height: 1.4,
             ),
           ),
-          const SizedBox(height: 6),
+          const SizedBox(height: 17),
           GoldText(t('قصص الأنبياء'), size: 33),
           const SizedBox(height: 7),
           Text(
@@ -118,7 +120,7 @@ class _ProphetsPageState extends State<ProphetsPage> {
       );
 
   Widget _search() => Padding(
-        padding: const EdgeInsets.fromLTRB(20, 16, 20, 0),
+        padding: const EdgeInsets.fromLTRB(20, 18, 20, 0),
         child: Container(
           height: 48,
           decoration: BoxDecoration(
@@ -159,7 +161,7 @@ class _ProphetsPageState extends State<ProphetsPage> {
       );
 
   Widget _section(int count) => Padding(
-        padding: const EdgeInsets.fromLTRB(24, 20, 24, 12),
+        padding: const EdgeInsets.fromLTRB(24, 12, 24, 10),
         child: Row(children: [
           Text(
             t('الأنبياء'),
@@ -177,14 +179,26 @@ class _ProphetsPageState extends State<ProphetsPage> {
         ]),
       );
 
+  /// Two columns of equal width with the medallion centred in each, so the
+  /// outer margin is the grid's own 18 and the gap between the two is the
+  /// design's 8 plus the slack each column carries.
   Widget _grid(List<Prophet> list) => Padding(
         padding: const EdgeInsets.symmetric(horizontal: 18),
-        child: Wrap(
-          alignment: WrapAlignment.center,
-          spacing: 8,
-          runSpacing: 20,
-          children: [for (final p in list) _tile(p)],
-        ),
+        child: Column(children: [
+          for (var i = 0; i < list.length; i += 2)
+            Padding(
+              padding: EdgeInsets.only(bottom: i + 2 < list.length ? 26 : 0),
+              child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Expanded(child: Center(child: _tile(list[i]))),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: Center(
+                    child: i + 1 < list.length ? _tile(list[i + 1]) : const SizedBox(height: 0),
+                  ),
+                ),
+              ]),
+            ),
+        ]),
       );
 
   Widget _tile(Prophet p) => GestureDetector(
@@ -197,18 +211,15 @@ class _ProphetsPageState extends State<ProphetsPage> {
           child: Column(children: [
             Medallion(image: prophetImage(p.name)),
             const SizedBox(height: 11),
-            Text(
+            Sabt(
               p.name,
-              textAlign: TextAlign.center,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
               style: const TextStyle(
                 fontFamily: 'Cairo',
                 fontSize: 16,
                 fontWeight: FontWeight.w800,
                   fontVariations: [FontVariation('wght', 800)],
                 color: Sx.ink,
-                height: 1.4,
+                height: 2.2,
                 shadows: [Shadow(color: Color(0xD9000000), blurRadius: 6, offset: Offset(0, 2))],
               ),
             ),
