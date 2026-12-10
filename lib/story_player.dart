@@ -91,6 +91,7 @@ class _StoryPlayerPageState extends State<StoryPlayerPage> {
       widget.story.audioUrl,
       'قصص الأنبياء · ${widget.story.title}',
       widget.story.episode,
+      mirror: widget.story.audioMirror,
     );
     // Picked up where he stopped, unless that is the last few seconds, where
     // starting over is what he means.
@@ -472,6 +473,23 @@ class _StoryPlayerPageState extends State<StoryPlayerPage> {
               const Spacer(),
               Text(storyClock(Duration(milliseconds: total)), style: const TextStyle(fontSize: 11, color: _dim)),
             ],
+          ),
+          // When no source answers, the spinner gives way to a sentence: the
+          // button must not go on turning with nothing behind it.
+          ListenableBuilder(
+            listenable: app.audio,
+            builder: (_, __) {
+              final e = app.audio.error;
+              final mine = StoryFeed.sameAudio(app.audio.track?.url, widget.story.audioUrl) ||
+                  StoryFeed.sameAudio(app.audio.track?.mirror, widget.story.audioUrl);
+              if (e == null || !mine) return const SizedBox.shrink();
+              return Padding(
+                padding: const EdgeInsets.only(top: 6),
+                child: Text(e,
+                    textAlign: TextAlign.center,
+                    style: const TextStyle(fontSize: 12, color: _dim)),
+              );
+            },
           ),
         ],
       ),

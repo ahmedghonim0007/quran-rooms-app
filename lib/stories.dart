@@ -108,6 +108,7 @@ class Story {
     required this.episode,
     required this.emblem,
     required this.audioUrl,
+    this.audioMirror = '',
     required this.mapAsset,
     required this.durationMs,
     required this.prophets,
@@ -128,6 +129,10 @@ class Story {
   /// the episode is about.
   final String emblem;
   final String audioUrl;
+
+  /// The same file on the mirror host, built from the manifest's `mirror`
+  /// base. Empty when no mirror is published.
+  final String audioMirror;
   final String mapAsset;
   final int durationMs;
   final List<String> prophets;
@@ -388,14 +393,17 @@ class StoryFeed {
       final j = e as Map<String, dynamic>;
       final file = (j['audio'] as String?) ?? '';
       final md5 = (j['audio_md5'] as String?) ?? '';
+      final mirrorBase = (m['mirror'] as String?) ?? '';
       final bare = (j['audio_url'] as String?) ??
           (file.isEmpty ? '' : (file.startsWith('http') ? file : '$base$file'));
       // The file keeps its name across a re-master, so the URL carries the
       // hash: a replaced episode gets an address nothing in the network can
       // answer from an old copy, and an unchanged one keeps the one it had.
-      final url = bare.isEmpty || md5.length < 8 || bare.contains('?')
-          ? bare
-          : '$bare?v=${md5.substring(0, 8)}';
+      final version = bare.isEmpty || md5.length < 8 || bare.contains('?')
+          ? ''
+          : '?v=${md5.substring(0, 8)}';
+      final url = '$bare$version';
+      final mirror = file.isEmpty || mirrorBase.isEmpty ? '' : '$mirrorBase$file$version';
       out.add(Story(
         id: (j['id'] as String?) ?? '',
         number: (j['number'] as num?)?.toInt() ?? 0,
@@ -403,6 +411,7 @@ class StoryFeed {
         episode: (j['episode'] as String?) ?? '',
         emblem: (j['emblem'] as String?) ?? '',
         audioUrl: url,
+        audioMirror: mirror,
         mapAsset: (j['map'] as String?) ?? '',
         durationMs: (j['duration_ms'] as num?)?.toInt() ?? 0,
         prophets: <String>[

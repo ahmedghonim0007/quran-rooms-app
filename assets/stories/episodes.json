@@ -2,6 +2,7 @@
   "version": 2,
   "updated": "2026-12-10",
   "base": "https://github.com/ahmedghonim0007/quran-rooms-app/releases/download/audio-stories/",
+  "mirror": "https://ahmedghonim0007.github.io/stories-audio/",
   "episodes": [
     {
       "id": "seerah-26",

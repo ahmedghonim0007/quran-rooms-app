@@ -69,6 +69,12 @@ void main() {
         builder: (c, w) => Directionality(textDirection: TextDirection.rtl, child: w!),
       );
 
+  /// The mocked engine never finishes a load, so the player's per-source
+  /// ceilings are still ticking when the tree goes. Let them run out.
+  Future<void> drain(WidgetTester tester) async {
+    await tester.pump(const Duration(seconds: 30));
+  }
+
   /// The row's own play button, not the card at the top of the page.
   Future<void> playRow(WidgetTester tester) async {
     final buttons = find.byIcon(Icons.play_arrow_rounded);
@@ -86,6 +92,7 @@ void main() {
     await playRow(tester);
     await settle(tester, 3);
     expect(calls.any((c) => c == 'load'), isTrue, reason: 'the episode never started: $calls');
+    await drain(tester);
 
     // Out of the list, back up the prophets screens: the voice is not stopped.
     calls.clear();
@@ -151,5 +158,6 @@ void main() {
     await settle(tester, 6);
     expect(find.byType(StoryPlayerPage), findsOneWidget);
     expect(app.audio.track?.url, story.audioUrl);
+    await drain(tester);
   }, timeout: const Timeout(Duration(seconds: 120)));
 }

@@ -271,6 +271,10 @@ class PlayerState2 extends BaseAudioHandler
 
   int get _at => _seq.indexOf(qi);
 
+  /// Which address carried the last episode that played: false for the file's
+  /// own host, true for its mirror.
+  bool _preferMirror = false;
+
   Future<void> _load({bool autoPlay = true}) async {
     if (tracks.isEmpty) return;
     // One track at a time from here: no playlist index may speak for it.
@@ -287,17 +291,34 @@ class PlayerState2 extends BaseAudioHandler
       if (src.startsWith('/') || src.startsWith('file:')) {
         await _p.setFilePath(src.startsWith('file:') ? Uri.parse(src).toFilePath() : src);
       } else {
-        try {
-          await _p.setUrl(src);
-        } catch (_) {
-          // A host that refuses the phone directly still plays through the
-          // relay, so one retry there instead of failing the track.
-          if (!src.contains('/audio?u=')) {
-            await _p.setUrl(app.audioRelay(src));
-          } else {
-            rethrow;
+        // Every address gets a ceiling of its own: a host that hangs must cost
+        // seconds, not a spinner that never ends. The file's own host first,
+        // then its mirror, then the relay that fetches through Cloudflare.
+        // The order is remembered: once the mirror has carried an episode, it
+        // is asked first next time, so a route that fails costs one wait and
+        // never again. The first source keeps a shorter ceiling than the rest,
+        // because it is the one most likely to hang.
+        final mirror = (track!.mirror != null && track!.mirror!.isNotEmpty && track!.mirror != src)
+            ? track!.mirror!
+            : null;
+        final sources = <String>[
+          if (_preferMirror && mirror != null) mirror else src,
+          if (mirror != null) if (_preferMirror) src else mirror,
+          if (!src.contains('/audio?u=')) app.audioRelay(src),
+        ];
+        Object? last;
+        var reached = false;
+        for (final u in sources) {
+          try {
+            await _p.setUrl(u).timeout(Duration(seconds: u == src ? 6 : 8));
+            reached = true;
+            if (mirror != null) _preferMirror = u == mirror;
+            break;
+          } catch (e) {
+            last = e;
           }
         }
+        if (!reached) throw last ?? StateError('no source');
       }
       // A new track always starts audible: the handover's fade leaves the
       // engine at zero, and that state must never be inherited by the next

@@ -47,8 +47,12 @@ const List<String> kSurahsVowelled = [
 const String kAudioUA = 'QuranRooms/1.0.3 (Android; +https://github.com/ahmedghonim0007/apps)';
 
 class Track {
-  const Track(this.url, this.title, this.sub, {this.alias});
+  const Track(this.url, this.title, this.sub, {this.alias, this.mirror});
   final String url, title, sub;
+
+  /// The same file on a second host. Played when the first one refuses or
+  /// hangs, so one bad route never leaves him with a spinner.
+  final String? mirror;
   /// Extra words that should find this track in the list's search, when the
   /// piece is known by more than one opening line.
   final String? alias;

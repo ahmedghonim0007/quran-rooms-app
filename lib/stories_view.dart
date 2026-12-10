@@ -826,7 +826,8 @@ class _InlinePlayerState extends State<_InlinePlayer> {
 
   Future<void> _play() async {
     try {
-      await app.audio.playOne(Track(_url, 'قصص الأنبياء · ${widget.story.title}', widget.story.episode));
+      await app.audio.playOne(Track(_url, 'قصص الأنبياء · ${widget.story.title}',
+          widget.story.episode, mirror: widget.story.audioMirror));
       // Pick the episode up where he left it, unless that is the last few
       // seconds of it, where starting over is what he means.
       final from = _remembered;

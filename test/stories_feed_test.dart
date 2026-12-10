@@ -98,6 +98,15 @@ void main() {
       if (e.ready) {
         expect(e.audioUrl.endsWith('?v=${e.audioMd5.substring(0, 8)}'), isTrue,
             reason: e.id);
+        // The same file on the mirror, under the same version, so a play can
+        // move to it without losing the cache-buster.
+        expect(e.audioMirror, contains('/stories-audio/'),
+            reason: e.id);
+        expect(e.audioMirror.split('/').last.split('?').first,
+            e.audioUrl.split('/').last.split('?').first,
+            reason: e.id);
+        expect(e.audioMirror.endsWith('?v=${e.audioMd5.substring(0, 8)}'), isTrue,
+            reason: e.id);
         expect(
             StoryFeed.sameAudio(e.audioUrl,
                 e.audioUrl.substring(0, e.audioUrl.indexOf('?'))),
