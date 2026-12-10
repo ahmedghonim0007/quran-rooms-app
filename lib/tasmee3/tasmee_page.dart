@@ -126,9 +126,22 @@ class _TasmeePageState extends State<TasmeePage> {
       progress = 0;
     });
     try {
-      await engine.prepare(onProgress: (v) {
-        if (mounted) setState(() => progress = v);
-      });
+      try {
+        await engine.prepare(onProgress: (v) {
+          if (mounted) setState(() => progress = v);
+        });
+      } catch (e) {
+        // Quran Lab could not come up on this phone: no licence for the
+        // install, no network for the first download, or the model refused to
+        // open. تسميع falls back to the letters-only model by itself rather
+        // than leaving him with an error and no microphone.
+        if (engine is! QuranLabEngine) rethrow;
+        engine.dispose();
+        _engine = QariEngine();
+        await engine.prepare(onProgress: (v) {
+          if (mounted) setState(() => progress = v);
+        });
+      }
       if (!mounted) return;
       setState(() => preparing = false);
       final l = TasmeeListener(engine: engine, onWords: _onWords);

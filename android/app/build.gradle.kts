@@ -22,10 +22,29 @@ android {
 
     defaultConfig {
         applicationId = "com.quranrooms.app"
-        minSdk = flutter.minSdkVersion
+        // 26, not Flutter's 24: Quran Lab's SDK asks for it, and Android 7 is
+        // gone from the phones this app is for. Nothing else in the app needs
+        // more than 24.
+        minSdk = 26
         targetSdk = flutter.targetSdkVersion
         versionCode = flutter.versionCode
         versionName = flutter.versionName
+
+        // Quran Lab's apps key. It never goes into the repository: it is read
+        // from -PQURANLAB_KEY, the environment, or android/local.properties,
+        // and an empty one simply leaves the SDK switched off.
+        val quranLabKey = (project.findProperty("QURANLAB_KEY") as String?)
+            ?: System.getenv("QURANLAB_KEY")
+            ?: (rootProject.file("local.properties").takeIf { it.exists() }?.let { f ->
+                java.util.Properties().apply { f.inputStream().use { load(it) } }
+                    .getProperty("QURANLAB_KEY")
+            })
+            ?: ""
+        buildConfigField("String", "QURANLAB_KEY", "\"$quranLabKey\"")
+    }
+
+    buildFeatures {
+        buildConfig = true
     }
 
     lint {
@@ -71,6 +90,13 @@ android {
             isShrinkResources = false
         }
     }
+}
+
+dependencies {
+    // Quran Lab's TajweedFormer: the second engine behind تسميع. It brings its
+    // own core and downloads its model on first use; with no key compiled in,
+    // the app never opens it and stays on the letters-only model.
+    implementation("ai.quranlab:tajweedformer:4.1.1")
 }
 
 kotlin {

@@ -45,6 +45,9 @@ class MainActivity : AudioServiceActivity() {
 
     override fun configureFlutterEngine(engine: FlutterEngine) {
         super.configureFlutterEngine(engine)
+        // تسميع's second engine. It answers "not available" on any build whose
+        // key is empty, and تسميع then stays on the letters-only model.
+        QuranLabBridge(this).attach(engine.dartExecutor.binaryMessenger)
         MethodChannel(engine.dartExecutor.binaryMessenger, "quranrooms/adhan")
             .setMethodCallHandler { call, result ->
                 when (call.method) {
