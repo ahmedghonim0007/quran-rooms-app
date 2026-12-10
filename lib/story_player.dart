@@ -92,6 +92,7 @@ class _StoryPlayerPageState extends State<StoryPlayerPage> {
       'قصص الأنبياء · ${widget.story.title}',
       widget.story.episode,
       mirror: widget.story.audioMirror,
+      cdn: widget.story.audioCdn.isEmpty ? null : widget.story.audioCdn,
     );
     // Picked up where he stopped, unless that is the last few seconds, where
     // starting over is what he means.

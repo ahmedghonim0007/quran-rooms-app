@@ -1079,6 +1079,55 @@
       "prophets": [
         "آدم"
       ]
+    },
+    {
+      "id": "anbiya-01",
+      "number": 201,
+      "title": "إدريس",
+      "episode": "الحلقة ١",
+      "emblem": "إدريس",
+      "audio": "anbiya-01.mp3",
+      "audio_md5": "f1bb762acca6d28b378edebac060f74c",
+      "duration_ms": 590376,
+      "recitations": [
+        {
+          "start_ms": 122304,
+          "end_ms": 138884,
+          "surah": 19,
+          "surah_name": "مَرْيَم",
+          "ayah_from": 56,
+          "ayah_to": 57
+        },
+        {
+          "start_ms": 298038,
+          "end_ms": 320068,
+          "surah": 21,
+          "surah_name": "الْأَنْبِيَاء",
+          "ayah_from": 85,
+          "ayah_to": 86
+        },
+        {
+          "start_ms": 360152,
+          "end_ms": 424402,
+          "surah": 6,
+          "surah_name": "الْأَنْعَام",
+          "ayah_from": 84,
+          "ayah_to": 86
+        },
+        {
+          "start_ms": 470586,
+          "end_ms": 479316,
+          "surah": 87,
+          "surah_name": "الْأَعْلَى",
+          "ayah_from": 18,
+          "ayah_to": 19
+        }
+      ],
+      "map": "",
+      "art": "kaaba",
+      "prophets": [
+        "إدريس"
+      ]
     }
   ]
 }

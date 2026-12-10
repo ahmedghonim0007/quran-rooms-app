@@ -109,6 +109,7 @@ class Story {
     required this.emblem,
     required this.audioUrl,
     this.audioMirror = '',
+    this.audioCdn = '',
     required this.mapAsset,
     required this.durationMs,
     required this.prophets,
@@ -133,6 +134,11 @@ class Story {
   /// The same file on the mirror host, built from the manifest's `mirror`
   /// base. Empty when no mirror is published.
   final String audioMirror;
+
+  /// The same file through jsDelivr, which answers on networks where both the
+  /// tag and the mirror are unreachable. Empty for a file the CDN refuses to
+  /// carry, which is anything over twenty megabytes.
+  final String audioCdn;
   final String mapAsset;
   final int durationMs;
   final List<String> prophets;
@@ -334,6 +340,11 @@ class StoryPlaces {
   }
 }
 
+/// jsDelivr carries a file up to twenty megabytes and refuses the rest, so the
+/// one recording above that ceiling is named here and never offered to it.
+const String kCdnBase = 'https://cdn.jsdelivr.net/gh/ahmedghonim0007/stories-audio@main/';
+const Set<String> kCdnTooBig = <String>{'seerah-26.mp3'}; // 24,928,383 bytes
+
 class StoryFeed {
   static const String bundled = 'assets/stories/episodes.json';
   static const String remote = 'https://raw.githubusercontent.com/ahmedghonim0007/quran-rooms-app/main/assets/stories/episodes.json';
@@ -411,6 +422,7 @@ class StoryFeed {
           : '?v=${md5.substring(0, 8)}';
       final url = '$bare$version';
       final mirror = file.isEmpty || mirrorBase.isEmpty ? '' : '$mirrorBase$file$version';
+      final cdn = file.isEmpty || kCdnTooBig.contains(file) ? '' : '$kCdnBase$file$version';
       out.add(Story(
         id: (j['id'] as String?) ?? '',
         number: (j['number'] as num?)?.toInt() ?? 0,
@@ -419,6 +431,7 @@ class StoryFeed {
         emblem: (j['emblem'] as String?) ?? '',
         audioUrl: url,
         audioMirror: mirror,
+        audioCdn: cdn,
         mapAsset: (j['map'] as String?) ?? '',
         durationMs: (j['duration_ms'] as num?)?.toInt() ?? 0,
         prophets: <String>[
