@@ -253,6 +253,8 @@ void main() {
   }, timeout: const Timeout(Duration(seconds: 90)));
 
   testWidgets('a prophet with no episodes says so', (tester) async {
+    // ذو الكفل has no episode of his own: he is told with اليسع in one episode,
+    // and the grid must carry that single entry, never an empty one.
     i18n.gLang = 'ar';
     await fonts();
     await tester.runAsync(() async => StoryFeed.load());
@@ -260,7 +262,7 @@ void main() {
     tester.view.devicePixelRatio = 3;
     await tester.pumpWidget(MaterialApp(
       debugShowCheckedModeBanner: false,
-      home: const StoryListPage(autoPlay: false, prophet: 'نوح'),
+      home: const StoryListPage(autoPlay: false, prophet: 'ذو الكفل'),
       builder: (c, w) => Directionality(textDirection: TextDirection.rtl, child: w!),
     ));
     for (var i = 0; i < 12; i++) {
