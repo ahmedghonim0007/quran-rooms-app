@@ -515,21 +515,37 @@
     },
     {
       "id": "seerah-39",
-      "number": 13,
-      "title": "الأذان",
-      "episode": "الحلقة ١٣",
-      "emblem": "الأذان",
+      "number": 14,
+      "title": "الحديبية",
+      "episode": "الحلقة ١٤",
+      "emblem": "الحديبية",
       "audio": "seerah-39.mp3",
-      "audio_md5": "837443a9ecb27f0511899a87c4247e1b",
-      "duration_ms": 551906,
+      "audio_md5": "a9dc2822c1f6da4ed7b662ff0b4d5083",
+      "duration_ms": 627932,
       "recitations": [
         {
-          "start_ms": 534522,
-          "end_ms": 551442,
-          "surah": 41,
-          "surah_name": "فُصِّلَتۡ",
-          "ayah_from": 33,
-          "ayah_to": 33
+          "start_ms": 387694,
+          "end_ms": 419974,
+          "surah": 48,
+          "surah_name": "الْفَتْح",
+          "ayah_from": 10,
+          "ayah_to": 10
+        },
+        {
+          "start_ms": 540038,
+          "end_ms": 567618,
+          "surah": 48,
+          "surah_name": "الْفَتْح",
+          "ayah_from": 4,
+          "ayah_to": 4
+        },
+        {
+          "start_ms": 586612,
+          "end_ms": 609442,
+          "surah": 48,
+          "surah_name": "الْفَتْح",
+          "ayah_from": 24,
+          "ayah_to": 24
         }
       ],
       "map": "",
