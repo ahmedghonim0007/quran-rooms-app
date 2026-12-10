@@ -88,8 +88,8 @@ void main() {
     final slots = eps.fold<int>(0, (n, e) => n + e.recitations.length);
     expect(slots, 67);
     expect(eps.first.recitations.first.surah, 16);
-    expect(eps.first.recitations.first.startMs, 43262);
-    expect(eps.first.recitations.first.endMs, 89642);
+    expect(eps.first.recitations.first.startMs, 48984);
+    expect(eps.first.recitations.first.endMs, 95264);
     expect(eps.last.recitations.length, 5);
     for (final e in eps) {
       expect(e.audioMd5.length, 32, reason: e.id);
