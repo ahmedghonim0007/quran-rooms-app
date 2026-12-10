@@ -256,6 +256,20 @@
       ]
     },
     {
+      "id": "seerah-45",
+      "number": 19,
+      "title": "حمراء الأسد",
+      "episode": "الحلقة ١٩",
+      "emblem": "حمراء الأسد",
+      "audio": "seerah-45.mp3",
+      "duration_ms": 558799,
+      "map": "",
+      "art": "dunes",
+      "prophets": [
+        "محمد ﷺ"
+      ]
+    },
+    {
       "id": "anbiya-adam",
       "number": 100,
       "title": "آدم عليه السلام",
