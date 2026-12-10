@@ -2609,6 +2609,79 @@
       "prophets": [
         "هارون"
       ]
+    },
+    {
+      "id": "anbiya-27",
+      "number": 227,
+      "title": "داوود (١)",
+      "episode": "الحلقة ٢٧",
+      "emblem": "داوود",
+      "audio": "anbiya-27.mp3",
+      "audio_md5": "a98103a94d74555bb1c2e53992ec3f0c",
+      "duration_ms": 532798,
+      "recitations": [
+        {
+          "start_ms": 33844,
+          "end_ms": 90244,
+          "surah": 2,
+          "surah_name": "البقرة",
+          "ayah_from": 246,
+          "ayah_to": 246
+        },
+        {
+          "start_ms": 117838,
+          "end_ms": 161718,
+          "surah": 2,
+          "surah_name": "البقرة",
+          "ayah_from": 247,
+          "ayah_to": 247
+        },
+        {
+          "start_ms": 187412,
+          "end_ms": 221742,
+          "surah": 2,
+          "surah_name": "البقرة",
+          "ayah_from": 248,
+          "ayah_to": 248
+        },
+        {
+          "start_ms": 252886,
+          "end_ms": 324286,
+          "surah": 2,
+          "surah_name": "البقرة",
+          "ayah_from": 249,
+          "ayah_to": 249
+        },
+        {
+          "start_ms": 352030,
+          "end_ms": 400110,
+          "surah": 2,
+          "surah_name": "البقرة",
+          "ayah_from": 250,
+          "ayah_to": 251
+        },
+        {
+          "start_ms": 426904,
+          "end_ms": 446334,
+          "surah": 17,
+          "surah_name": "الإسراء",
+          "ayah_from": 55,
+          "ayah_to": 55
+        },
+        {
+          "start_ms": 466378,
+          "end_ms": 499608,
+          "surah": 38,
+          "surah_name": "ص",
+          "ayah_from": 17,
+          "ayah_to": 20
+        }
+      ],
+      "map": "",
+      "art": "kaaba",
+      "prophets": [
+        "داوود"
+      ]
     }
   ]
 }
