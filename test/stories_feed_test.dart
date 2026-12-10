@@ -37,7 +37,7 @@ void main() {
     final eps = StoryFeed.episodes.value;
     // Twenty-four seerah episodes, numbered from one for him, and Adam's pilot
     // in his own list at the end.
-    expect(eps.length, 33);
+    expect(eps.length, 34);
     expect(eps.first.title, 'جزيرة العرب قبل البعثة');
     expect(eps.first.episode, 'الحلقة ١');
     expect(eps.first.ready, isTrue);
@@ -79,18 +79,25 @@ void main() {
       expect(e.length, Duration(milliseconds: want[2] as int), reason: e.id);
       expect(e.audioUrl, contains('${want[3]}?v='), reason: e.id);
     }
-    expect(eps.last.title, 'هود');
-    expect(eps.firstWhere((e) => e.id == 'anbiya-01').prophets.first, 'إدريس');
+    // The prophets' series rides behind the seerah, in number order, each
+    // row carrying its own prophet so the cover resolves.
+    final anbiya = eps.where((e) => e.id.startsWith('anbiya-')).toList();
+    expect(anbiya.length, greaterThan(1));
+    for (var i = 1; i < anbiya.length; i++) {
+      expect(anbiya[i].number > anbiya[i - 1].number, isTrue, reason: anbiya[i].id);
+    }
+    expect(anbiya.first.id, 'anbiya-adam');
+    expect(anbiya.firstWhere((e) => e.id == 'anbiya-01').prophets.first, 'إدريس');
+    expect(anbiya.skip(1).every((e) => e.recitations.isNotEmpty), isTrue);
     expect(eps.last.ready, isTrue);
 
     // The recitation slots ride with the manifest, and each file carries the
     // md5 it has on the tag, so a swapped recording is noticed.
     final slots = eps.fold<int>(0, (n, e) => n + e.recitations.length);
-    expect(slots, 99);
+    expect(slots, 105);
     expect(eps.first.recitations.first.surah, 16);
     expect(eps.first.recitations.first.startMs, 48984);
     expect(eps.first.recitations.first.endMs, 95264);
-    expect(eps.last.recitations.length, 6);
     for (final e in eps) {
       expect(e.audioMd5.length, 32, reason: e.id);
       // The hash rides in the address, so a re-master cannot be answered

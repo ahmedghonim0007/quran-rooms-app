@@ -1356,6 +1356,71 @@
       "prophets": [
         "هود"
       ]
+    },
+    {
+      "id": "anbiya-07",
+      "number": 207,
+      "title": "إبراهيم (١): الأصنام والنار",
+      "episode": "الحلقة ٧",
+      "emblem": "إبراهيم",
+      "audio": "anbiya-07.mp3",
+      "audio_md5": "d8196dad346d963a434dddaca0bfb160",
+      "duration_ms": 609734,
+      "recitations": [
+        {
+          "start_ms": 55324,
+          "end_ms": 113454,
+          "surah": 6,
+          "surah_name": "الْأَنْعَام",
+          "ayah_from": 74,
+          "ayah_to": 76
+        },
+        {
+          "start_ms": 167628,
+          "end_ms": 202858,
+          "surah": 21,
+          "surah_name": "الْأَنْبِيَاء",
+          "ayah_from": 51,
+          "ayah_to": 53
+        },
+        {
+          "start_ms": 254742,
+          "end_ms": 287972,
+          "surah": 21,
+          "surah_name": "الْأَنْبِيَاء",
+          "ayah_from": 58,
+          "ayah_to": 60
+        },
+        {
+          "start_ms": 319366,
+          "end_ms": 361746,
+          "surah": 21,
+          "surah_name": "الْأَنْبِيَاء",
+          "ayah_from": 64,
+          "ayah_to": 66
+        },
+        {
+          "start_ms": 426470,
+          "end_ms": 441350,
+          "surah": 29,
+          "surah_name": "الْعَنْكَبُوت",
+          "ayah_from": 26,
+          "ayah_to": 26
+        },
+        {
+          "start_ms": 481434,
+          "end_ms": 528464,
+          "surah": 19,
+          "surah_name": "مَرْيَم",
+          "ayah_from": 43,
+          "ayah_to": 45
+        }
+      ],
+      "map": "",
+      "art": "kaaba",
+      "prophets": [
+        "إبراهيم"
+      ]
     }
   ]
 }
