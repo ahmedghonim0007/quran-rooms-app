@@ -1584,6 +1584,63 @@
       "prophets": [
         "إبراهيم"
       ]
+    },
+    {
+      "id": "anbiya-10",
+      "number": 210,
+      "title": "إبراهيم (٤): الأضياف والبشرى والملة",
+      "episode": "الحلقة ١٠",
+      "emblem": "إبراهيم",
+      "audio": "anbiya-10.mp3",
+      "audio_md5": "a2d7b4790cbb30b03f983af9e79dc528",
+      "duration_ms": 546380,
+      "recitations": [
+        {
+          "start_ms": 26434,
+          "end_ms": 75164,
+          "surah": 51,
+          "surah_name": "الذَّارِيَات",
+          "ayah_from": 24,
+          "ayah_to": 28
+        },
+        {
+          "start_ms": 102248,
+          "end_ms": 154728,
+          "surah": 11,
+          "surah_name": "هُود",
+          "ayah_from": 69,
+          "ayah_to": 71
+        },
+        {
+          "start_ms": 183862,
+          "end_ms": 233992,
+          "surah": 15,
+          "surah_name": "الْحِجْر",
+          "ayah_from": 51,
+          "ayah_to": 56
+        },
+        {
+          "start_ms": 278176,
+          "end_ms": 315376,
+          "surah": 2,
+          "surah_name": "الْبَقَرَة",
+          "ayah_from": 130,
+          "ayah_to": 131
+        },
+        {
+          "start_ms": 352760,
+          "end_ms": 391440,
+          "surah": 3,
+          "surah_name": "آل عِمْرَان",
+          "ayah_from": 67,
+          "ayah_to": 68
+        }
+      ],
+      "map": "",
+      "art": "kaaba",
+      "prophets": [
+        "إبراهيم"
+      ]
     }
   ]
 }
