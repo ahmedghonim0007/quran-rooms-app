@@ -179,11 +179,11 @@ class _PrayerTimesPageState extends State<PrayerTimesPage>
     }
   }
 
-  /// Writes the coming days' alarms again: what the phone needs to fire the
-  /// warning and the adhan with the app closed.
   /// Whether the diagnostics are showing. Off until the title is held down.
   bool _diagOpen = false;
 
+  /// Writes the coming days' alarms again: what the phone needs to fire the
+  /// warning and the adhan with the app closed.
   Future<void> _syncAlarms() async {
     final place = s.place;
     if (place == null) return;
@@ -371,8 +371,7 @@ class _PrayerTimesPageState extends State<PrayerTimesPage>
                 _placeRow(p),
                 const SizedBox(height: 14),
                 _timesList(p, t0, nx),
-                _blockedCard(p),
-                _perms(p),
+                _notifWarning(p),
                 _diag(p),
                 const SizedBox(height: 12),
                 PrayerFooter(pal: p, style: widget.style),
@@ -749,51 +748,49 @@ class _PrayerTimesPageState extends State<PrayerTimesPage>
             ),
           ),
         ]),
+        // The three permissions live in here with the rest of the phone's own
+        // answers: he asked for a clean screen, not for fewer ways through.
+        _perms(p),
       ]),
     );
   }
 
-  /// A final refusal cannot be asked again, so the one door left is the app's
-  /// own notification switch, and it gets a card of its own.
-  Widget _blockedCard(Pal p) {
+  /// One line, and only when the phone is actually holding the app's
+  /// notifications back. The rest of what the phone decides stays behind the
+  /// held title, and battery saving never raises a warning of its own.
+  Widget _notifWarning(Pal p) {
     if (adhan.quiet) return const SizedBox.shrink();
-    if ('${diag['perm'] ?? ''}' != 'blocked') return const SizedBox.shrink();
-    return Container(
-      margin: const EdgeInsets.only(top: 10),
-      padding: const EdgeInsets.all(13),
-      decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(18),
-        color: p.tint(.10),
-        border: Border.all(color: p.tint(.45)),
-      ),
-      child: Row(children: [
-        Icon(Icons.notifications_off_outlined, size: 18, color: p.icon),
-        const SizedBox(width: 10),
-        Expanded(
-          child: Text(
-            t('الإشعارات مقفولة. عشان تسمع الأذان في وقته، لازم تسمح بيها للتطبيق.'),
-            style: TextStyle(fontSize: 11, height: 1.45, color: p.text2),
-          ),
-        ),
-        const SizedBox(width: 8),
-        InkWell(
-          onTap: () async {
-            await AdhanAlarms.openNotifSettings();
-            await _reload();
-          },
+    if (!notifOff(diag)) return const SizedBox.shrink();
+    return InkWell(
+      onTap: () async {
+        await AdhanAlarms.openNotifSettings();
+        await _reload();
+      },
+      borderRadius: BorderRadius.circular(12),
+      child: Container(
+        margin: const EdgeInsets.only(top: 10),
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
+        decoration: BoxDecoration(
           borderRadius: BorderRadius.circular(12),
-          child: Container(
-            padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 7),
-            decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(12),
-              color: p.tint(.2),
-              border: Border.all(color: p.tint(.55)),
-            ),
-            child: Text(t('افتح إعدادات الإشعارات'),
-                style: TextStyle(fontSize: 11, fontWeight: FontWeight.w800, color: p.icon)),
-          ),
+          color: p.tint(.10),
+          border: Border.all(color: p.tint(.35)),
         ),
-      ]),
+        child: Row(children: [
+          Icon(Icons.notifications_off_outlined, size: 15, color: p.icon),
+          const SizedBox(width: 8),
+          Expanded(
+            child: Text(
+              t('الإشعارات مقفولة. عشان تسمع الأذان في وقته، لازم تسمح بيها للتطبيق.'),
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(fontSize: 10.5, color: p.text2),
+            ),
+          ),
+          const SizedBox(width: 8),
+          Text(t('افتح إعدادات الإشعارات'),
+              style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.w800, color: p.icon)),
+        ]),
+      ),
     );
   }
 
@@ -1415,4 +1412,12 @@ class PrayerRowArt extends StatelessWidget {
       gaplessPlayback: true,
     );
   }
+}
+
+/// Whether the phone is holding the app's notifications back. Only its own "no"
+/// counts: a reading that has not arrived yet is not a warning, and battery
+/// saving never raises one.
+bool notifOff(Map<String, Object?> diag) {
+  final perm = '${diag['perm'] ?? ''}';
+  return perm == 'blocked' || perm == 'denied';
 }
