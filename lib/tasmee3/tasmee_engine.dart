@@ -395,3 +395,55 @@ class TasmeeListener {
     await _rec.dispose();
   }
 }
+
+/// Two recognizers behind one engine: Quran Lab's model first, the letters-only
+/// quran-asr-small for any take it cannot turn into Arabic words.
+///
+/// Quran Lab is the better listener, but its take can come back as phonemes or
+/// letters when it loses the recitation. A take with no Arabic word in it is no
+/// use to تسميع, so the same audio goes through the letters-only model instead
+/// of reaching the page as nonsense.
+class HybridEngine implements TasmeeEngine {
+  HybridEngine(this.primary, this.fallback);
+
+  final TasmeeEngine primary;
+  final TasmeeEngine fallback;
+  bool _primaryDown = false;
+
+  @override
+  bool get ready => primary.ready || fallback.ready;
+
+  @override
+  Future<void> prepare({void Function(double progress)? onProgress}) async {
+    try {
+      await primary.prepare(onProgress: onProgress);
+    } catch (e) {
+      _primaryDown = true;
+      TasmeeLog.add('primary prepare failed: $e');
+    }
+    await fallback.prepare(onProgress: onProgress);
+  }
+
+  static bool _usable(List<String> words) =>
+      words.any((w) => tasmeeNorm(w).isNotEmpty);
+
+  @override
+  Future<List<String>> heard(Float32List samples) async {
+    if (!_primaryDown) {
+      try {
+        final w = await primary.heard(samples);
+        if (_usable(w)) return w;
+        TasmeeLog.add('primary take unusable: ${w.take(8).join(" ")}');
+      } catch (e) {
+        TasmeeLog.add('primary take failed: $e');
+      }
+    }
+    return fallback.heard(samples);
+  }
+
+  @override
+  void dispose() {
+    primary.dispose();
+    fallback.dispose();
+  }
+}

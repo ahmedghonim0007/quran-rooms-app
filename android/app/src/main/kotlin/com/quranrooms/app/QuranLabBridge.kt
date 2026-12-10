@@ -68,10 +68,12 @@ class QuranLabBridge(private val ctx: android.content.Context) : MethodChannel.M
                     // The words, not the sounds: تسميع compares words with the
                     // words of the page it is showing him. The take's decoded
                     // layer is already split at its word bar.
-                    val text = heads.decoded().text
-                    result.success(
-                        text.split(Regex("\\s+")).filter { it.isNotEmpty() }
-                    )
+                    // `decoded.text` joins the take's tokens, which comes out
+                    // as single letters and phoneme marks; `decoded.words`
+                    // splits them at the model's own word bar, which is what
+                    // تسميع compares with the words of the page.
+                    val words = heads.decoded().words.map { it.text }
+                    result.success(words.filter { it.isNotBlank() })
                 } catch (e: Throwable) {
                     result.error("quranlab", e.message ?: "take failed", null)
                 }

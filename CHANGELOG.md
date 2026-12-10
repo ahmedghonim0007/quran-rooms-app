@@ -1,5 +1,14 @@
 # سكون
 
+## 1.0.184
+- **تسميع: the words the SDK actually gives.** Quran Lab's take was read from
+  `decoded.text`, which is the whole take's tokens joined — single letters and
+  phoneme marks, not words. It now reads `decoded.words`, the same tokens split
+  at the model's own word bar, which is what تسميع compares with the page.
+- The letters-only quran-asr-small now stands behind Quran Lab for every take,
+  not only when the SDK is missing: a take that carries no Arabic word falls
+  back to it instead of reaching the page as nonsense.
+
 ## 1.0.183
 - **تسميع: only what he actually said comes back.** The page uncovers a word
   only when the recognizer heard it there, one take at a time, and it stops at

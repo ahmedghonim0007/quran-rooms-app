@@ -100,7 +100,9 @@ class _TasmeePageState extends State<TasmeePage> {
     } catch (_) {}
     TasmeeLog.add('model bytes: $modelBytes');
     if (widget.engine == null && await QuranLabEngine.available()) {
-      _engine = QuranLabEngine();
+      // Quran Lab first, and the letters-only model behind it for any take it
+      // cannot turn into Arabic words.
+      _engine = HybridEngine(QuranLabEngine(), QariEngine());
     }
     final q = await QuranText.load();
     if (!mounted) return;
