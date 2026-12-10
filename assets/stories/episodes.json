@@ -10,7 +10,7 @@
       "episode": "الحلقة ١",
       "emblem": "الجزيرة",
       "audio": "seerah-26.mp3",
-      "duration_ms": 1740581,
+      "duration_ms": 1677388,
       "map": "",
       "art": "kaaba",
       "prophets": [
@@ -24,7 +24,7 @@
       "episode": "الحلقة ٢",
       "emblem": "الفيل",
       "audio": "seerah-27.mp3",
-      "duration_ms": 892845,
+      "duration_ms": 892886,
       "map": "",
       "art": "kaaba",
       "prophets": [
@@ -52,7 +52,7 @@
       "episode": "الحلقة ٤",
       "emblem": "شبابه",
       "audio": "seerah-29.mp3",
-      "duration_ms": 591041,
+      "duration_ms": 591640,
       "map": "",
       "art": "kaaba",
       "prophets": [
@@ -221,6 +221,20 @@
       "emblem": "بدر",
       "audio": "seerah-42.mp3",
       "duration_ms": 1018438,
+      "map": "",
+      "art": "dunes",
+      "prophets": [
+        "محمد ﷺ"
+      ]
+    },
+    {
+      "id": "seerah-43",
+      "number": 17,
+      "title": "يوم الفرقان",
+      "episode": "الحلقة ١٧",
+      "emblem": "بدر",
+      "audio": "seerah-43.mp3",
+      "duration_ms": 1040612,
       "map": "",
       "art": "dunes",
       "prophets": [
