@@ -41,7 +41,7 @@ void main() {
     expect(eps.first.title, 'جزيرة العرب قبل البعثة');
     expect(eps.first.episode, 'الحلقة ١');
     expect(eps.first.ready, isTrue);
-    expect(eps.first.audioUrl.endsWith('seerah-26.mp3'), isTrue);
+    expect(eps.first.audioUrl, contains('seerah-26.mp3?v='));
     expect(eps[6].title, 'المقاطعة والحبشة وإسلام عمر');
     expect(eps[6].length, const Duration(milliseconds: 1220517));
     expect(eps[8].episode, 'الحلقة ٩');
@@ -56,7 +56,7 @@ void main() {
     expect(eps[17].episode, 'الحلقة ١٨');
     expect(eps[17].title, 'أحد');
     expect(eps[17].length, const Duration(milliseconds: 762919));
-    expect(eps[17].audioUrl.endsWith('seerah-44.mp3'), isTrue);
+    expect(eps[17].audioUrl, contains('seerah-44.mp3?v='));
     expect(eps[18].episode, 'الحلقة ١٩');
     expect(eps[18].title, 'حمراء الأسد');
     expect(eps[18].length, const Duration(milliseconds: 548803));
@@ -67,18 +67,18 @@ void main() {
     expect(eps[21].episode, 'الحلقة ٢٢');
     expect(eps[21].title, 'إجلاء بني النضير ونزول سورة الحشر');
     expect(eps[21].length, const Duration(milliseconds: 667099));
-    expect(eps[21].audioUrl.endsWith('seerah-48.mp3'), isTrue);
+    expect(eps[21].audioUrl, contains('seerah-48.mp3?v='));
     expect(eps[21].recitations.length, 3);
     expect(eps[22].episode, 'الحلقة ٢٣');
     expect(eps[22].title, 'بني المصطلق والإفك');
     expect(eps[22].emblem, 'الإفك');
     expect(eps[22].length, const Duration(milliseconds: 997256));
-    expect(eps[22].audioUrl.endsWith('seerah-49.mp3'), isTrue);
+    expect(eps[22].audioUrl, contains('seerah-49.mp3?v='));
     expect(eps[22].recitations.length, 3);
     expect(eps[23].episode, 'الحلقة ٢٤');
     expect(eps[23].title, 'الحديبية وبيعة الرضوان');
     expect(eps[23].length, const Duration(milliseconds: 787972));
-    expect(eps[23].audioUrl.endsWith('seerah-50.mp3'), isTrue);
+    expect(eps[23].audioUrl, contains('seerah-50.mp3?v='));
     expect(eps[23].recitations.length, 3);
     expect(eps.last.title, 'آدم عليه السلام');
     expect(eps.last.ready, isTrue);
@@ -93,6 +93,20 @@ void main() {
     expect(eps.last.recitations.length, 5);
     for (final e in eps) {
       expect(e.audioMd5.length, 32, reason: e.id);
+      // The hash rides in the address, so a re-master cannot be answered
+      // from a copy the network already holds under the old name.
+      if (e.ready) {
+        expect(e.audioUrl.endsWith('?v=${e.audioMd5.substring(0, 8)}'), isTrue,
+            reason: e.id);
+        expect(
+            StoryFeed.sameAudio(e.audioUrl,
+                e.audioUrl.substring(0, e.audioUrl.indexOf('?'))),
+            isTrue,
+            reason: e.id);
+        expect(StoryFeed.sameAudio(e.audioUrl, 'https://example.com/other.mp3'),
+            isFalse,
+            reason: e.id);
+      }
       for (final r in e.recitations) {
         expect(r.startMs < r.endMs, isTrue, reason: e.id);
         expect(r.endMs <= e.durationMs, isTrue, reason: e.id);

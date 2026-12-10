@@ -344,7 +344,7 @@ class _StoryListPageState extends State<StoryListPage> {
   /// loaded. Null when nothing has been played, and then the card draws no bar
   /// rather than an empty one.
   double? _progressOf(Story s) {
-    if (app.audio.track?.url != s.audioUrl) return null;
+    if (!StoryFeed.sameAudio(app.audio.track?.url, s.audioUrl)) return null;
     final at = app.audio.livePosition;
     final total = s.length;
     if (at <= Duration.zero || total <= Duration.zero) return null;

@@ -106,7 +106,7 @@ class _StoryPlayerPageState extends State<StoryPlayerPage> {
   void _toggle() {
     if (app.audio.playing) {
       app.audio.pause();
-    } else if (app.audio.track?.url == widget.story.audioUrl) {
+    } else if (StoryFeed.sameAudio(app.audio.track?.url, widget.story.audioUrl)) {
       app.audio.play();
     } else {
       _play();
@@ -115,7 +115,7 @@ class _StoryPlayerPageState extends State<StoryPlayerPage> {
   }
 
   Future<void> _seekTo(Duration d) async {
-    if (app.audio.track?.url != widget.story.audioUrl) {
+    if (!StoryFeed.sameAudio(app.audio.track?.url, widget.story.audioUrl)) {
       await _play();
       await app.audio.seek(d);
     } else {

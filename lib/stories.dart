@@ -297,7 +297,7 @@ class StoryPlaces {
   static Story? storyOf(String? url) {
     if (url == null || url.isEmpty) return null;
     for (final s in StoryFeed.episodes.value) {
-      if (s.audioUrl == url) return s;
+      if (StoryFeed.sameAudio(s.audioUrl, url)) return s;
     }
     return null;
   }
@@ -368,6 +368,18 @@ class StoryFeed {
   }
 
   /// One episode per line: number, title, length and file, nothing else.
+  /// Two addresses name the same audio even when one carries the version
+  /// suffix. Everything that asks "is this the episode I am on?" asks here.
+  static bool sameAudio(String? a, String? b) {
+    if (a == null || b == null || a.isEmpty || b.isEmpty) return false;
+    return _bare(a) == _bare(b);
+  }
+
+  static String _bare(String url) {
+    final q = url.indexOf('?');
+    return q < 0 ? url : url.substring(0, q);
+  }
+
   static List<Story> parse(String raw) {
     final m = jsonDecode(raw) as Map<String, dynamic>;
     final base = (m['base'] as String?) ?? '';
@@ -375,8 +387,15 @@ class StoryFeed {
     for (final e in (m['episodes'] as List<dynamic>? ?? const <dynamic>[])) {
       final j = e as Map<String, dynamic>;
       final file = (j['audio'] as String?) ?? '';
-      final url = (j['audio_url'] as String?) ??
+      final md5 = (j['audio_md5'] as String?) ?? '';
+      final bare = (j['audio_url'] as String?) ??
           (file.isEmpty ? '' : (file.startsWith('http') ? file : '$base$file'));
+      // The file keeps its name across a re-master, so the URL carries the
+      // hash: a replaced episode gets an address nothing in the network can
+      // answer from an old copy, and an unchanged one keeps the one it had.
+      final url = bare.isEmpty || md5.length < 8 || bare.contains('?')
+          ? bare
+          : '$bare?v=${md5.substring(0, 8)}';
       out.add(Story(
         id: (j['id'] as String?) ?? '',
         number: (j['number'] as num?)?.toInt() ?? 0,
@@ -390,7 +409,7 @@ class StoryFeed {
           for (final x in (j['prophets'] as List<dynamic>? ?? const <dynamic>[])) x.toString(),
         ],
         art: (j['art'] as String?) == 'dunes' ? StoryArt.dunes : StoryArt.kaaba,
-        audioMd5: (j['audio_md5'] as String?) ?? '',
+        audioMd5: md5,
         recitations: <StoryRecitation>[
           for (final x in (j['recitations'] as List<dynamic>? ?? const <dynamic>[]))
             StoryRecitation(
