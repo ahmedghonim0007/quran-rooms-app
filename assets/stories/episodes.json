@@ -1690,6 +1690,63 @@
       "prophets": [
         "لوط"
       ]
+    },
+    {
+      "id": "anbiya-12",
+      "number": 212,
+      "title": "إسماعيل",
+      "episode": "الحلقة ١٢",
+      "emblem": "إسماعيل",
+      "audio": "anbiya-12.mp3",
+      "audio_md5": "77f494017bc1a701cec237de1f027823",
+      "duration_ms": 607970,
+      "recitations": [
+        {
+          "start_ms": 46634,
+          "end_ms": 54014,
+          "surah": 37,
+          "surah_name": "الصَّافَّات",
+          "ayah_from": 100,
+          "ayah_to": 101
+        },
+        {
+          "start_ms": 192508,
+          "end_ms": 205588,
+          "surah": 14,
+          "surah_name": "إِبْرَاهِيم",
+          "ayah_from": 39,
+          "ayah_to": 39
+        },
+        {
+          "start_ms": 280312,
+          "end_ms": 307892,
+          "surah": 19,
+          "surah_name": "مَرْيَم",
+          "ayah_from": 54,
+          "ayah_to": 55
+        },
+        {
+          "start_ms": 346226,
+          "end_ms": 377026,
+          "surah": 2,
+          "surah_name": "الْبَقَرَة",
+          "ayah_from": 124,
+          "ayah_to": 124
+        },
+        {
+          "start_ms": 468940,
+          "end_ms": 543540,
+          "surah": 3,
+          "surah_name": "آل عِمْرَان",
+          "ayah_from": 84,
+          "ayah_to": 84
+        }
+      ],
+      "map": "",
+      "art": "kaaba",
+      "prophets": [
+        "إسماعيل"
+      ]
     }
   ]
 }
