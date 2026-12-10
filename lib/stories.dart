@@ -338,6 +338,12 @@ class StoryFeed {
   static const String bundled = 'assets/stories/episodes.json';
   static const String remote = 'https://raw.githubusercontent.com/ahmedghonim0007/quran-rooms-app/main/assets/stories/episodes.json';
 
+  /// The same file through jsDelivr, for phones whose network does not reach
+  /// raw.githubusercontent. The CDN keeps its own copy for a while, so this is
+  /// a second chance, never the first: the list falls back to what the build
+  /// carries if both are silent.
+  static const String remoteFallback = 'https://cdn.jsdelivr.net/gh/ahmedghonim0007/quran-rooms-app@main/assets/stories/episodes.json';
+
   /// What the list draws: the bundled episodes first, then the fresh ones.
   static final ValueNotifier<List<Story>> episodes = ValueNotifier<List<Story>>(const <Story>[]);
 
@@ -350,7 +356,8 @@ class StoryFeed {
     _started = true;
     final local = await _read(bundled);
     if (local.isNotEmpty) episodes.value = local;
-    final fresh = await _fetch(remote);
+    var fresh = await _fetch(remote);
+    if (fresh.isEmpty) fresh = await _fetch(remoteFallback);
     if (fresh.isNotEmpty) episodes.value = fresh;
   }
 
