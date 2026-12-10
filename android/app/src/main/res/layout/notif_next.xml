@@ -1,6 +1,19 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- The next-prayer card: the prayer, its clock time, and how long is left,
-     drawn on the app's own day or night card instead of bare text. -->
+<!-- The next-prayer card: the prayer with its clock time, and how long is left,
+     drawn on the app's own day or night card instead of bare text.
+
+     The card is a DecoratedCustomViewStyle, and the phone draws its collapsed
+     form inside a fixed box: anything taller is cut off at the card's bottom
+     edge, silently. His phone gives the card 55dp, measured off his screenshot,
+     and Arabic falls back to Noto Naskh, whose lines run about 1.56x the text
+     size (also measured there). The old card stacked three lines and needed
+     about 66dp, so the time was gone and the prayer's name was cut in half.
+
+     This one is two columns: the prayer's name with its time under it, and the
+     countdown under «باقي». Both columns come to about 41dp, so the whole card
+     is about 47dp and sits inside the box with room to spare. The label
+     «الصلاة القادمة» is the line that had to go: it is kept in the layout,
+     hidden, and the notification's own content title still carries it. -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:id="@+id/card"
     android:layoutDirection="rtl"
@@ -8,16 +21,16 @@
     android:layout_height="wrap_content"
     android:orientation="horizontal"
     android:gravity="center_vertical"
-    android:paddingStart="14dp"
-    android:paddingEnd="16dp"
-    android:paddingTop="12dp"
-    android:paddingBottom="12dp">
+    android:paddingStart="12dp"
+    android:paddingEnd="12dp"
+    android:paddingTop="3dp"
+    android:paddingBottom="3dp">
 
     <ImageView
         android:id="@+id/ic"
-        android:layout_width="34dp"
-        android:layout_height="34dp"
-        android:layout_marginEnd="12dp"
+        android:layout_width="30dp"
+        android:layout_height="30dp"
+        android:layout_marginEnd="10dp"
         android:background="@android:color/transparent"
         android:contentDescription="@null"
         android:src="@drawable/ic_strip_masjid_night" />
@@ -29,38 +42,41 @@
         android:orientation="vertical">
 
         <TextView
-            android:id="@+id/label"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:fontFamily="sans-serif"
-            android:maxLines="1"
-            android:textColor="#9AA0A6"
-            android:textSize="10.5sp" />
-
-        <TextView
             android:id="@+id/title"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:fontFamily="sans-serif-medium"
+            android:includeFontPadding="false"
             android:maxLines="1"
             android:ellipsize="end"
             android:textColor="#F1EBE1"
-            android:textSize="16sp" />
+            android:textSize="15sp" />
 
         <TextView
             android:id="@+id/body"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
+            android:layout_marginTop="1dp"
             android:fontFamily="sans-serif"
+            android:includeFontPadding="false"
             android:maxLines="1"
+            android:ellipsize="end"
             android:textColor="#9AA0A6"
-            android:textSize="11.5sp" />
+            android:textSize="11sp" />
+
+        <!-- The section's own words. Hidden rather than cut: the card has no
+             room for a third line, and the prayer and its time say it plainly. -->
+        <TextView
+            android:id="@+id/label"
+            android:layout_width="0dp"
+            android:layout_height="0dp"
+            android:visibility="gone" />
     </LinearLayout>
 
     <LinearLayout
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:layout_marginStart="12dp"
+        android:layout_marginStart="10dp"
         android:gravity="center_horizontal"
         android:orientation="vertical">
 
@@ -69,16 +85,20 @@
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:fontFamily="sans-serif"
+            android:includeFontPadding="false"
+            android:maxLines="1"
             android:textColor="#9AA0A6"
-            android:textSize="10sp" />
+            android:textSize="8.5sp" />
 
         <Chronometer
             android:id="@+id/count"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:fontFamily="sans-serif-medium"
+            android:includeFontPadding="false"
+            android:maxLines="1"
             android:textColor="#F1EBE1"
-            android:textSize="20sp"
+            android:textSize="17sp"
             android:textStyle="bold" />
     </LinearLayout>
 </LinearLayout>
