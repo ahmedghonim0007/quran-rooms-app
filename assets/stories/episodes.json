@@ -130,6 +130,20 @@
       ]
     },
     {
+      "id": "seerah-36",
+      "number": 10,
+      "title": "الهجرة",
+      "episode": "الحلقة ١٠",
+      "emblem": "الهجرة",
+      "audio": "seerah-36.mp3",
+      "duration_ms": 1062374,
+      "map": "",
+      "art": "dunes",
+      "prophets": [
+        "محمد ﷺ"
+      ]
+    },
+    {
       "id": "anbiya-adam",
       "number": 100,
       "title": "آدم عليه السلام",
