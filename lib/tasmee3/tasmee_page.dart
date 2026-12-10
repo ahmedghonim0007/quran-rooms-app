@@ -8,6 +8,7 @@ import '../mushaf_view.dart';
 import '../quran_text.dart';
 import '../story_ui.dart';
 import '../ui_sound.dart';
+import 'quran_lab_engine.dart';
 import 'tasmee_core.dart';
 import 'tasmee_engine.dart';
 
@@ -31,7 +32,10 @@ class TasmeePage extends StatefulWidget {
 
 class _TasmeePageState extends State<TasmeePage> {
   QuranText? quran;
-  late final TasmeeEngine _engine = widget.engine ?? QariEngine();
+  /// Quran Lab's model when this build carries it and has its key, the
+  /// letters-only model otherwise. Chosen once, on the way in.
+  TasmeeEngine? _engine;
+  TasmeeEngine get engine => _engine ??= widget.engine ?? QariEngine();
   TasmeeListener? _listener;
   PageController? _pc;
 
@@ -63,6 +67,9 @@ class _TasmeePageState extends State<TasmeePage> {
   }
 
   Future<void> _boot() async {
+    if (widget.engine == null && await QuranLabEngine.available()) {
+      _engine = QuranLabEngine();
+    }
     final q = await QuranText.load();
     if (!mounted) return;
     setState(() {
@@ -119,12 +126,12 @@ class _TasmeePageState extends State<TasmeePage> {
       progress = 0;
     });
     try {
-      await _engine.prepare(onProgress: (v) {
+      await engine.prepare(onProgress: (v) {
         if (mounted) setState(() => progress = v);
       });
       if (!mounted) return;
       setState(() => preparing = false);
-      final l = TasmeeListener(engine: _engine, onWords: _onWords);
+      final l = TasmeeListener(engine: engine, onWords: _onWords);
       _listener = l;
       await l.start();
       if (!mounted) return;
@@ -181,7 +188,7 @@ class _TasmeePageState extends State<TasmeePage> {
   @override
   void dispose() {
     _listener?.dispose();
-    _engine.dispose();
+    engine.dispose();
     _pc?.dispose();
     super.dispose();
   }
