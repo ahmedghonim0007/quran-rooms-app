@@ -1641,6 +1641,55 @@
       "prophets": [
         "إبراهيم"
       ]
+    },
+    {
+      "id": "anbiya-11",
+      "number": 211,
+      "title": "لوط",
+      "episode": "الحلقة ١١",
+      "emblem": "لوط",
+      "audio": "anbiya-11.mp3",
+      "audio_md5": "c64bcc2da41c608f44eba1a2018b2336",
+      "duration_ms": 572546,
+      "recitations": [
+        {
+          "start_ms": 63274,
+          "end_ms": 125804,
+          "surah": 7,
+          "surah_name": "الْأَعْرَاف",
+          "ayah_from": 80,
+          "ayah_to": 82
+        },
+        {
+          "start_ms": 163288,
+          "end_ms": 227818,
+          "surah": 11,
+          "surah_name": "هُود",
+          "ayah_from": 77,
+          "ayah_to": 80
+        },
+        {
+          "start_ms": 284702,
+          "end_ms": 341882,
+          "surah": 29,
+          "surah_name": "الْعَنْكَبُوت",
+          "ayah_from": 33,
+          "ayah_to": 35
+        },
+        {
+          "start_ms": 391016,
+          "end_ms": 410196,
+          "surah": 37,
+          "surah_name": "الصَّافَّات",
+          "ayah_from": 133,
+          "ayah_to": 136
+        }
+      ],
+      "map": "",
+      "art": "kaaba",
+      "prophets": [
+        "لوط"
+      ]
     }
   ]
 }
