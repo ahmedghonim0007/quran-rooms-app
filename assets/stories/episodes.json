@@ -242,6 +242,20 @@
       ]
     },
     {
+      "id": "seerah-44",
+      "number": 18,
+      "title": "أحد",
+      "episode": "الحلقة ١٨",
+      "emblem": "أحد",
+      "audio": "seerah-44.mp3",
+      "duration_ms": 777127,
+      "map": "",
+      "art": "dunes",
+      "prophets": [
+        "محمد ﷺ"
+      ]
+    },
+    {
       "id": "anbiya-adam",
       "number": 100,
       "title": "آدم عليه السلام",

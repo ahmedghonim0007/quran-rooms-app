@@ -35,9 +35,9 @@ void main() {
       await StoryFeed.load();
     });
     final eps = StoryFeed.episodes.value;
-    // Seventeen seerah episodes, numbered from one for him, and Adam's pilot
+    // Eighteen seerah episodes, numbered from one for him, and Adam's pilot
     // in his own list at the end.
-    expect(eps.length, 18);
+    expect(eps.length, 19);
     expect(eps.first.title, 'جزيرة العرب قبل البعثة');
     expect(eps.first.episode, 'الحلقة ١');
     expect(eps.first.ready, isTrue);
@@ -53,6 +53,10 @@ void main() {
     expect(eps[10].length, const Duration(milliseconds: 655124));
     expect(eps[16].episode, 'الحلقة ١٧');
     expect(eps[16].title, 'يوم الفرقان');
+    expect(eps[17].episode, 'الحلقة ١٨');
+    expect(eps[17].title, 'أحد');
+    expect(eps[17].length, const Duration(milliseconds: 777127));
+    expect(eps[17].audioUrl.endsWith('seerah-44.mp3'), isTrue);
     expect(eps.last.title, 'آدم عليه السلام');
     expect(eps.last.ready, isTrue);
 
