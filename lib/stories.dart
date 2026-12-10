@@ -68,6 +68,33 @@ class StorySegment {
   Duration get voiceEnd => Duration(milliseconds: ayahEndHint ?? endMs);
 }
 
+/// A stretch of an episode where the narrator's own recitation sits, taken
+/// from the manifest: where it starts, where it stops, and the ayahs it covers.
+/// It is what the chosen reciter's voice replaces when the episode has no cut
+/// map of its own.
+class StoryRecitation {
+  const StoryRecitation({
+    required this.startMs,
+    required this.endMs,
+    required this.surah,
+    required this.surahName,
+    required this.ayahFrom,
+    required this.ayahTo,
+  });
+
+  final int startMs;
+
+  /// Exclusive: the narration is back at this moment, not at end_ms - 1.
+  final int endMs;
+  final int surah;
+  final String surahName;
+  final int ayahFrom;
+  final int ayahTo;
+
+  Duration get start => Duration(milliseconds: startMs);
+  Duration get end => Duration(milliseconds: endMs);
+}
+
 /// A story in the list, and where its audio and its segment map live.
 class Story {
   const Story({
@@ -81,6 +108,8 @@ class Story {
     required this.durationMs,
     required this.prophets,
     required this.art,
+    this.audioMd5 = '',
+    this.recitations = const <StoryRecitation>[],
   });
 
   final String id;
@@ -102,6 +131,14 @@ class Story {
   /// The picture in the row's medallion: the place the episode is about.
   final StoryArt art;
 
+  /// The md5 of the file as it stands on the tag, so a recording that is
+  /// swapped for a corrected one is noticed instead of played half-cut.
+  final String audioMd5;
+
+  /// The recitation slots the episode carries, in order, when its map has been
+  /// published with them.
+  final List<StoryRecitation> recitations;
+
   /// Whether the episode can be played today. An episode is listed as soon as
   /// it is known, with its status, so the section shows what is coming and not
   /// only what is finished.
@@ -112,9 +149,18 @@ class Story {
 
 /// An episode's segments, read once and shared.
 class StoryScript {
-  StoryScript(this.segments);
+  StoryScript(this.segments, {this.recitations = const <StorySegment>[]});
 
   final List<StorySegment> segments;
+
+  /// The manifest's recitation slots, turned into segments. Empty when the
+  /// episode has a cut map, because the map is the finer account of the same
+  /// voice and the two must never both claim one stretch.
+  final List<StorySegment> recitations;
+
+  /// Every stretch the episode has, from whichever of the two sources it came.
+  late final List<StorySegment> all = <StorySegment>[...segments, ...recitations]
+    ..sort((a, b) => a.startMs.compareTo(b.startMs));
 
   static final Map<String, StoryScript> _cache = <String, StoryScript>{};
 
@@ -123,12 +169,14 @@ class StoryScript {
     if (hit != null) return hit;
     // An episode can be published before its segment map is cut: the voice
     // still plays and the row still opens, with nothing on the timeline.
-    if (story.mapAsset.isEmpty) return _cache[story.id] = StoryScript(const <StorySegment>[]);
+    if (story.mapAsset.isEmpty) {
+      return _cache[story.id] = StoryScript(const <StorySegment>[], recitations: _slotsOf(story));
+    }
     final String raw;
     try {
       raw = await rootBundle.loadString(story.mapAsset);
     } catch (_) {
-      return _cache[story.id] = StoryScript(const <StorySegment>[]);
+      return _cache[story.id] = StoryScript(const <StorySegment>[], recitations: _slotsOf(story));
     }
     final m = jsonDecode(raw) as Map<String, dynamic>;
     final list = <StorySegment>[];
@@ -151,13 +199,40 @@ class StoryScript {
       ));
     }
     list.sort((a, b) => a.startMs.compareTo(b.startMs));
-    return _cache[story.id] = StoryScript(list);
+    // A map that was published empty is no map: the manifest's slots stand in.
+    return _cache[story.id] =
+        StoryScript(list, recitations: list.isEmpty ? _slotsOf(story) : const <StorySegment>[]);
+  }
+
+  /// The episode's recitation slots as segments, in the manifest's own order.
+  static List<StorySegment> _slotsOf(Story story) => <StorySegment>[
+        for (var i = 0; i < story.recitations.length; i++)
+          StorySegment(
+            id: '${story.id}-R$i',
+            kind: StoryKind.ayah,
+            label: _slotLabel(story.recitations[i]),
+            startMs: story.recitations[i].startMs,
+            endMs: story.recitations[i].endMs,
+            index: i,
+            // The recording's own recitation stops where the slot stops, so the
+            // narration is back at exactly end_ms.
+            ayahEndHint: story.recitations[i].endMs,
+            surah: story.recitations[i].surah,
+            ayahFrom: story.recitations[i].ayahFrom,
+            ayahTo: story.recitations[i].ayahTo,
+          ),
+      ];
+
+  static String _slotLabel(StoryRecitation r) {
+    final name = r.surahName.isEmpty ? '' : r.surahName;
+    final ayahs = r.ayahFrom == r.ayahTo ? '${r.ayahFrom}' : '${r.ayahFrom}–${r.ayahTo}';
+    return name.isEmpty ? ayahs : '$name $ayahs';
   }
 
   /// The segment the voice is in at [at], found by the clock and never guessed.
   StorySegment? at(Duration at) {
     final ms = at.inMilliseconds;
-    for (final s in segments) {
+    for (final s in all) {
       if (ms >= s.startMs && ms < s.endMs) return s;
     }
     return null;
@@ -299,6 +374,18 @@ class StoryFeed {
           for (final x in (j['prophets'] as List<dynamic>? ?? const <dynamic>[])) x.toString(),
         ],
         art: (j['art'] as String?) == 'dunes' ? StoryArt.dunes : StoryArt.kaaba,
+        audioMd5: (j['audio_md5'] as String?) ?? '',
+        recitations: <StoryRecitation>[
+          for (final x in (j['recitations'] as List<dynamic>? ?? const <dynamic>[]))
+            StoryRecitation(
+              startMs: ((x as Map<String, dynamic>)['start_ms'] as num?)?.toInt() ?? 0,
+              endMs: (x['end_ms'] as num?)?.toInt() ?? 0,
+              surah: (x['surah'] as num?)?.toInt() ?? 1,
+              surahName: (x['surah_name'] as String?) ?? '',
+              ayahFrom: (x['ayah_from'] as num?)?.toInt() ?? 1,
+              ayahTo: (x['ayah_to'] as num?)?.toInt() ?? 1,
+            ),
+        ],
       ));
     }
     // The plan's own order, so a gap where an episode is still missing reads as

@@ -63,6 +63,35 @@ void main() {
     expect(eps.last.title, 'آدم عليه السلام');
     expect(eps.last.ready, isTrue);
 
+    // The recitation slots ride with the manifest, and each file carries the
+    // md5 it has on the tag, so a swapped recording is noticed.
+    final slots = eps.fold<int>(0, (n, e) => n + e.recitations.length);
+    expect(slots, 49);
+    expect(eps.first.recitations.first.surah, 16);
+    expect(eps.first.recitations.first.startMs, 44520);
+    expect(eps.first.recitations.first.endMs, 91645);
+    expect(eps.last.recitations.length, 5);
+    for (final e in eps) {
+      expect(e.audioMd5.length, 32, reason: e.id);
+      for (final r in e.recitations) {
+        expect(r.startMs < r.endMs, isTrue, reason: e.id);
+        expect(r.endMs <= e.durationMs, isTrue, reason: e.id);
+        expect(r.ayahFrom <= r.ayahTo, isTrue, reason: e.id);
+      }
+    }
+
+    // An episode with no cut map still knows where its ayahs are: the manifest
+    // slots stand in, in order, and each one names the ayahs it covers.
+    final script = await tester.runAsync(() => StoryScript.load(eps.first));
+    expect(script!.segments, isEmpty);
+    expect(script.recitations.length, 10);
+    expect(script.all.length, 10);
+    final at = script.at(const Duration(milliseconds: 60000));
+    expect(at?.isAyah, isTrue);
+    expect(at?.surah, 16);
+    expect(at?.ayahFrom, 80);
+    expect(at?.voiceEnd, const Duration(milliseconds: 91645));
+
     tester.view.physicalSize = const Size(393 * 3, 852 * 3);
     tester.view.devicePixelRatio = 3;
     final key = GlobalKey();

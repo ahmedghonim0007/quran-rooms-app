@@ -883,16 +883,19 @@ class _InlinePlayerState extends State<_InlinePlayer> {
     final from = seg.ayahFrom ?? 1;
     final to = seg.ayahTo ?? from;
     setState(() => _swapping = true);
+    // Whether his own files actually played. When they did not, the episode's
+    // recorded recitation is what plays: the narration comes back where it
+    // stopped instead of stepping over the ayah.
+    var heard = false;
     try {
       await app.audio.pause();
       await app.audio.playPlaylist([for (var a = from; a <= to; a++) _voiceAyah(surah, a)], 0);
       final start = DateTime.now();
-      var began = false;
       while (mounted) {
         await Future<void>.delayed(const Duration(milliseconds: 140));
         if (app.audio.playing) {
-          began = true;
-        } else if (began || DateTime.now().difference(start) > const Duration(seconds: 6)) {
+          heard = true;
+        } else if (heard || DateTime.now().difference(start) > const Duration(seconds: 6)) {
           break;
         }
         if (DateTime.now().difference(start) > const Duration(minutes: 4)) break;
@@ -902,7 +905,7 @@ class _InlinePlayerState extends State<_InlinePlayer> {
     } finally {
       if (mounted) {
         _swapping = false;
-        await _backToNarration(seg.voiceEnd);
+        await _backToNarration(heard ? seg.voiceEnd : seg.start);
       }
     }
   }

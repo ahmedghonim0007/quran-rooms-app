@@ -56,6 +56,15 @@ class PlayerState2 extends BaseAudioHandler
   Stream<void> get completed => _completedCtl.stream;
   StreamSubscription<int?>? _idxSub;
 
+  /// The playlist's own index listener is only right while a playlist is what
+  /// is playing. Left behind, it rewrites the track of whatever comes next
+  /// from the list it was built for: the player then shows the first surah of
+  /// a queue nobody asked to hear again.
+  void _dropIdx() {
+    _idxSub?.cancel();
+    _idxSub = null;
+  }
+
   PlayerState2() {
     _p.playerStateStream.listen((s) {
       playing = s.playing && s.processingState != ProcessingState.completed;
@@ -149,6 +158,7 @@ class PlayerState2 extends BaseAudioHandler
 
   Future<void> playQueue(List<Track> q, int index) async {
     continuous = false;
+    _dropIdx();
     tracks = List<Track>.from(q);
     qi = index.clamp(0, tracks.length - 1);
     _rebuildSeq();
@@ -185,6 +195,7 @@ class PlayerState2 extends BaseAudioHandler
       await _p.setAudioSources(sources, initialIndex: qi);
       continuous = true;
       _idxSub ??= _p.currentIndexStream.listen((i) {
+        if (!continuous) return;
         if (i == null || i < 0 || i >= tracks.length || i == qi) return;
         qi = i;
         track = tracks[qi];
@@ -233,6 +244,9 @@ class PlayerState2 extends BaseAudioHandler
 
   Future<void> _load({bool autoPlay = true}) async {
     if (tracks.isEmpty) return;
+    // One track at a time from here: no playlist index may speak for it.
+    continuous = false;
+    _dropIdx();
     track = tracks[qi];
     error = null;
     loading = true;
@@ -357,6 +371,7 @@ class PlayerState2 extends BaseAudioHandler
   @override
   Future<void> stop() async {
     await _p.stop();
+    _dropIdx();
     tracks = const [];
     _seq = const [];
     track = null;
