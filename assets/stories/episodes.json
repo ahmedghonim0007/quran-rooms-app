@@ -2992,6 +2992,47 @@
       "prophets": [
         "زكريا"
       ]
+    },
+    {
+      "id": "anbiya-34",
+      "number": 234,
+      "title": "يحيى",
+      "episode": "الحلقة ٣٤",
+      "emblem": "يحيى",
+      "audio": "anbiya-34.mp3",
+      "audio_md5": "a60d9550ba19d5ed33afcaf7ec94f12a",
+      "duration_ms": 349082,
+      "recitations": [
+        {
+          "start_ms": 38194,
+          "end_ms": 79774,
+          "surah": 19,
+          "surah_name": "مريم",
+          "ayah_from": 12,
+          "ayah_to": 15
+        },
+        {
+          "start_ms": 140458,
+          "end_ms": 185288,
+          "surah": 21,
+          "surah_name": "الأنبياء",
+          "ayah_from": 89,
+          "ayah_to": 90
+        },
+        {
+          "start_ms": 213232,
+          "end_ms": 261162,
+          "surah": 19,
+          "surah_name": "مريم",
+          "ayah_from": 7,
+          "ayah_to": 9
+        }
+      ],
+      "map": "",
+      "art": "kaaba",
+      "prophets": [
+        "يحيى"
+      ]
     }
   ]
 }
