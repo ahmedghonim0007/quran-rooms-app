@@ -556,29 +556,29 @@
     },
     {
       "id": "seerah-40",
-      "number": 14,
-      "title": "تحويل القبلة",
-      "episode": "الحلقة ١٤",
-      "emblem": "القبلة",
+      "number": 15,
+      "title": "خيبر وعمرة القضاء",
+      "episode": "الحلقة ١٥",
+      "emblem": "خيبر",
       "audio": "seerah-40.mp3",
-      "audio_md5": "44de0dd4eb0bc6df07d5d563ba79d269",
-      "duration_ms": 487588,
+      "audio_md5": "0a40e02a93d66a51a4cc20b7a4998733",
+      "duration_ms": 509598,
       "recitations": [
         {
-          "start_ms": 187042,
-          "end_ms": 297362,
-          "surah": 2,
-          "surah_name": "البَقَرَةِ",
-          "ayah_from": 142,
-          "ayah_to": 143
+          "start_ms": 41094,
+          "end_ms": 52174,
+          "surah": 48,
+          "surah_name": "الْفَتْح",
+          "ayah_from": 19,
+          "ayah_to": 19
         },
         {
-          "start_ms": 344834,
-          "end_ms": 399414,
+          "start_ms": 439028,
+          "end_ms": 474308,
           "surah": 2,
-          "surah_name": "البَقَرَةِ",
-          "ayah_from": 144,
-          "ayah_to": 144
+          "surah_name": "الْبَقَرَة",
+          "ayah_from": 158,
+          "ayah_to": 158
         }
       ],
       "map": "",
