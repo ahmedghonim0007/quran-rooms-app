@@ -68,8 +68,11 @@ void main() {
     for (var i = 0; i < 14; i++) {
       await tester.pump(const Duration(milliseconds: 90));
     }
-    expect(find.text('جزيرة العرب قبل البعثة'), findsOneWidget);
-    expect(find.text('بدء الوحي'), findsOneWidget);
+    // The list opens on the newest episode, so the first thing on the screen
+    // is the one just published and the oldest is further down.
+    expect(find.text('أبو أيوب والمسجد'), findsWidgets);
+    expect(find.text('الهجرة'), findsWidgets);
+    expect(find.text('جزيرة العرب قبل البعثة'), findsNothing);
     if (Directory('/downloads').existsSync()) {
       await tester.runAsync(() async {
         final b = key.currentContext!.findRenderObject()! as RenderRepaintBoundary;
