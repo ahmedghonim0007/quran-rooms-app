@@ -117,9 +117,9 @@ class _StoryListPageState extends State<StoryListPage> {
   Widget build(BuildContext context) {
     // Only this prophet's episodes: one manifest, one list per prophet.
     final eps = StoryFeed.episodes.value.where((s) => s.prophets.contains(widget.prophet)).toList();
-    // The design lists the newest episode first, and the card at the top offers
-    // the one he was on.
-    final newestFirst = eps.reversed.toList();
+    // He wants the list read like a book: الحلقة ١ at the top and the numbers
+    // going down. The card at the top still offers the one he was on.
+    final inOrder = [...eps]..sort((a, b) => a.number.compareTo(b.number));
     final open = _open;
     final hero = _heroOf(eps);
     return Scaffold(
@@ -153,7 +153,7 @@ class _StoryListPageState extends State<StoryListPage> {
                     ),
                     const Spacer(),
                     Text(
-                      t('الأحدث أولًا'),
+                      t('الأقدم أولًا'),
                       style: const TextStyle(
                         fontFamily: 'Cairo',
                         fontSize: 11,
@@ -187,7 +187,7 @@ class _StoryListPageState extends State<StoryListPage> {
                       ]),
                     ),
                   ),
-                for (final s in newestFirst) ...[
+                for (final s in inOrder) ...[
                   ValueListenableBuilder<bool>(
                     valueListenable: _playing,
                     builder: (_, playing, __) => _EpisodePlate(
@@ -238,7 +238,7 @@ class _StoryListPageState extends State<StoryListPage> {
     for (final s in eps) {
       if (s.id == _last && s.ready) return s;
     }
-    for (final s in eps.reversed) {
+    for (final s in eps) {
       if (s.ready) return s;
     }
     return null;

@@ -35,22 +35,24 @@ void main() {
       await StoryFeed.load();
     });
     final eps = StoryFeed.episodes.value;
-    // Eleven seerah episodes, numbered from one for him, and Adam's pilot in his
-    // own row at the end.
-    expect(eps.length, 12);
+    // Seventeen seerah episodes, numbered from one for him, and Adam's pilot
+    // in his own list at the end.
+    expect(eps.length, 18);
     expect(eps.first.title, 'جزيرة العرب قبل البعثة');
     expect(eps.first.episode, 'الحلقة ١');
     expect(eps.first.ready, isTrue);
     expect(eps.first.audioUrl.endsWith('seerah-26.mp3'), isTrue);
     expect(eps[6].title, 'المقاطعة والحبشة وإسلام عمر');
-    expect(eps[6].length, const Duration(milliseconds: 1539786));
+    expect(eps[6].length, const Duration(milliseconds: 1226281));
     expect(eps[8].episode, 'الحلقة ٩');
     expect(eps[9].episode, 'الحلقة ١٠');
     expect(eps[9].title, 'الهجرة');
-    expect(eps[9].length, const Duration(milliseconds: 1062374));
+    expect(eps[9].length, const Duration(milliseconds: 1034086));
     expect(eps[10].episode, 'الحلقة ١١');
     expect(eps[10].title, 'أبو أيوب والمسجد');
-    expect(eps[10].length, const Duration(milliseconds: 654734));
+    expect(eps[10].length, const Duration(milliseconds: 655124));
+    expect(eps[16].episode, 'الحلقة ١٧');
+    expect(eps[16].title, 'يوم الفرقان');
     expect(eps.last.title, 'آدم عليه السلام');
     expect(eps.last.ready, isTrue);
 
@@ -68,11 +70,11 @@ void main() {
     for (var i = 0; i < 14; i++) {
       await tester.pump(const Duration(milliseconds: 90));
     }
-    // The list opens on the newest episode, so the first thing on the screen
-    // is the one just published and the oldest is further down.
-    expect(find.text('أبو أيوب والمسجد'), findsWidgets);
-    expect(find.text('الهجرة'), findsWidgets);
-    expect(find.text('جزيرة العرب قبل البعثة'), findsNothing);
+    // The list opens on الحلقة ١ and runs down the numbers, the way he asked.
+    expect(find.text('جزيرة العرب قبل البعثة'), findsWidgets);
+    expect(find.text('عام الفيل'), findsWidgets);
+    expect(find.text('أبو أيوب والمسجد'), findsNothing);
+    expect(find.text('يوم الفرقان'), findsNothing);
     if (Directory('/downloads').existsSync()) {
       await tester.runAsync(() async {
         final b = key.currentContext!.findRenderObject()! as RenderRepaintBoundary;
