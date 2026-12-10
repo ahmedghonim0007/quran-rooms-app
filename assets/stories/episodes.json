@@ -729,41 +729,33 @@
     },
     {
       "id": "seerah-45",
-      "number": 19,
-      "title": "حمراء الأسد",
-      "episode": "الحلقة ١٩",
-      "emblem": "حمراء الأسد",
+      "number": 26,
+      "title": "الخاتمة: من بعده ﷺ",
+      "episode": "الحلقة ٢٦",
+      "emblem": "الخاتمة",
       "audio": "seerah-45.mp3",
-      "audio_md5": "6dfd7ca1e577dd7f00d799cd2f9c17ed",
-      "duration_ms": 548803,
+      "audio_md5": "22ba8f1beed817dac7f499e1627f7bd4",
+      "duration_ms": 532328,
       "recitations": [
         {
-          "start_ms": 208522,
-          "end_ms": 227562,
-          "surah": 3,
-          "surah_name": "آلِ عِمۡرَانَ",
-          "ayah_from": 172,
-          "ayah_to": 172
+          "start_ms": 166954,
+          "end_ms": 202534,
+          "surah": 9,
+          "surah_name": "التَّوْبَة",
+          "ayah_from": 100,
+          "ayah_to": 100
         },
         {
-          "start_ms": 440214,
-          "end_ms": 460234,
-          "surah": 3,
-          "surah_name": "آلِ عِمۡرَانَ",
-          "ayah_from": 173,
-          "ayah_to": 173
-        },
-        {
-          "start_ms": 486966,
-          "end_ms": 506966,
-          "surah": 3,
-          "surah_name": "آلِ عِمۡرَانَ",
-          "ayah_from": 174,
-          "ayah_to": 174
+          "start_ms": 406128,
+          "end_ms": 413158,
+          "surah": 15,
+          "surah_name": "الْحِجْر",
+          "ayah_from": 9,
+          "ayah_to": 9
         }
       ],
       "map": "",
-      "art": "dunes",
+      "art": "kaaba",
       "prophets": [
         "محمد ﷺ"
       ]
