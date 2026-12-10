@@ -9,7 +9,6 @@ import 'i18n.dart';
 import 'main.dart' as app;
 import 'quran_text.dart';
 import 'stories.dart';
-import 'story_reciter.dart';
 import 'theme.dart';
 
 /// The stories player: its own look, a warm green-black panel with a gold rule
@@ -39,16 +38,6 @@ class _StoryPlayerPageState extends State<StoryPlayerPage> {
   StreamSubscription<Duration>? _pos;
   Duration _at = Duration.zero;
   Timer? _tick;
-  /// The reciter who takes over the ayahs. Read when the episode opens, so a
-  /// change made in the picker is heard from the next episode on, as decided.
-  AyahReciter _voice = EpisodeReciter.current.value;
-
-  /// True while the ayah belongs to the chosen reciter and the episode's own
-  /// voice is paused, so nothing on the clock moves until it comes back.
-  bool _swapping = false;
-
-  /// The ayah stretch already handed over, so it is handed over once.
-  String? _handedOver;
   QuranText? _quran;
 
   // The stories panel is its own surface: a deep green-black, a warm parchment
@@ -66,29 +55,26 @@ class _StoryPlayerPageState extends State<StoryPlayerPage> {
     super.initState();
     storiesOpen.value++;
     _pos = app.audio.pos.listen((d) {
-      if (mounted && !_swapping) setState(() => _at = d);
+      if (mounted) setState(() => _at = d);
     });
     // The player reports position a few times a second; the segment boundary
     // can fall between two reports, so the clock is carried forward each frame
     // while it is running instead of stepping.
     _tick = Timer.periodic(const Duration(milliseconds: 120), (_) {
-      if (!mounted || _swapping) return;
+      if (!mounted) return;
       final live = app.audio.livePosition;
       if (live != _at) setState(() => _at = live);
-      _maybeHandOver();
     });
     _boot();
   }
 
   Future<void> _boot() async {
-    await EpisodeReciter.load();
     final s = await StoryScript.load(widget.story);
     final q = await QuranText.load();
     if (!mounted) return;
     setState(() {
       _script = s;
       _quran = q;
-      _voice = EpisodeReciter.current.value;
     });
     if (widget.autoPlay) await _play();
   }
@@ -129,56 +115,7 @@ class _StoryPlayerPageState extends State<StoryPlayerPage> {
     setState(() {});
   }
 
-  /// When the episode reaches an ayah, the chosen reciter takes over: the
-  /// narration stops at the moment the ayah begins, the ayah is played from his
-  /// own recordings (one file per ayah, nothing seeked), and the narration comes
-  /// back at the moment the recitation ends in the episode, so nothing is
-  /// repeated and nothing is skipped.
-  void _maybeHandOver() {
-    if (_swapping) return;
-    final seg = _script?.at(_at);
-    if (seg == null || !seg.isAyah || seg.surah == null) return;
-    if (_handedOver == seg.id) return;
-    // Only once the narration has actually reached the ayah, never on a seek
-    // that lands inside it.
-    if (_at > seg.start + const Duration(milliseconds: 600)) return;
-    _handedOver = seg.id;
-    _handOver(seg);
-  }
-
-  Future<void> _handOver(StorySegment seg) async {
-    setState(() => _swapping = true);
-    var back = seg.start;
-    try {
-      // The narration steps back over a quarter of a second, then the reciter
-      // takes over; nothing is cut off in the middle of a word.
-      await app.audio.fadeOut();
-      await app.audio.pause();
-      back = await reciteAyah(_voice, seg);
-    } catch (_) {
-      // A reciter file that will not load must never leave the episode silent.
-    } finally {
-      if (mounted) {
-        _swapping = false;
-        await _backToNarration(back);
-      }
-    }
-  }
-
-  Future<void> _backToNarration(Duration at) async {
-    try {
-      // The needle goes to its place before the voice comes back, so no word is
-      // ever heard from somewhere else.
-      await app.audio.playFrom(
-        Track(widget.story.audioUrl, 'قصص الأنبياء · ${widget.story.title}', widget.story.episode),
-        at,
-      );
-    } catch (_) {}
-    if (mounted) setState(() => _at = at);
-  }
-
   Future<void> _seekTo(Duration d) async {
-    _handedOver = null;
     if (app.audio.track?.url != widget.story.audioUrl) {
       await _play();
       await app.audio.seek(d);

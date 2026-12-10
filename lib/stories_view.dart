@@ -12,7 +12,6 @@ import 'main.dart' as app;
 import 'quran_text.dart' show QuranText;
 import 'stories.dart';
 import 'story_covers.dart';
-import 'story_reciter.dart';
 import 'story_ui.dart';
 
 /// The stories section: its own surface, a deep green-black with gold, so it
@@ -208,8 +207,6 @@ class _StoryListPageState extends State<StoryListPage> {
                   title: widget.prophet == 'محمد ﷺ' ? t('السيرة النبوية') : widget.prophet,
                   trailing: Row(mainAxisSize: MainAxisSize.min, children: [
                     GoldChip(tp('{n} حلقة', {'n': _digits('${eps.length}')})),
-                    const SizedBox(width: 8),
-                    const StoryReciterButton(size: 38),
                   ]),
                 ),
                 if (hero != null)
@@ -720,9 +717,6 @@ class _InlinePlayerState extends State<_InlinePlayer> {
   StreamSubscription<void>? _done;
   Timer? _tick;
   Duration _at = Duration.zero;
-  AyahReciter _voice = EpisodeReciter.current.value;
-  bool _swapping = false;
-  String? _handedOver;
   bool _reported = false;
 
   String get _url => widget.story.audioUrl;
@@ -735,7 +729,7 @@ class _InlinePlayerState extends State<_InlinePlayer> {
     super.initState();
     storiesOpen.value++;
     _pos = app.audio.pos.listen((d) {
-      if (mounted && !_swapping) setState(() => _at = d);
+      if (mounted) setState(() => _at = d);
     });
     _done = app.audio.completed.listen((_) {
       if (!mounted) return;
@@ -743,7 +737,7 @@ class _InlinePlayerState extends State<_InlinePlayer> {
       widget.onFinished();
     });
     _tick = Timer.periodic(const Duration(milliseconds: 120), (_) {
-      if (!mounted || _swapping) return;
+      if (!mounted) return;
       final live = app.audio.livePosition;
       if (_mine && live != _at) setState(() => _at = live);
       if (_reported != _playing) {
@@ -751,21 +745,18 @@ class _InlinePlayerState extends State<_InlinePlayer> {
         widget.onPlaying(_playing);
       }
       if (_playing && _at.inSeconds % 5 == 0) _remember();
-      _maybeHandOver();
     });
     _boot();
   }
 
   Future<void> _boot() async {
     try {
-      await EpisodeReciter.load();
       final s = await StoryScript.load(widget.story);
       final q = await QuranText.load();
       if (!mounted) return;
       setState(() {
         _script = s;
         _quran = q;
-        _voice = EpisodeReciter.current.value;
       });
     } catch (_) {}
   }
@@ -831,7 +822,6 @@ class _InlinePlayerState extends State<_InlinePlayer> {
 
   Future<void> _seek(Duration d) async {
     final at = d < Duration.zero ? Duration.zero : (d > _total ? _total : d);
-    _handedOver = null;
     // The bar answers the finger at once; the engine catches up behind it.
     if (mounted) setState(() => _at = at);
     try {
@@ -863,48 +853,6 @@ class _InlinePlayerState extends State<_InlinePlayer> {
     if (i < 0) return;
     final j = (i + dir).clamp(0, segs.length - 1);
     _seek(segs[j].start);
-  }
-
-  /// When the episode reaches an ayah, the chosen reciter takes over: the
-  /// narration stops at the moment the ayah begins, the ayah is played from his
-  /// own recordings (one file per ayah, nothing seeked), and the narration comes
-  /// back at the moment the recitation ends in the episode.
-  void _maybeHandOver() {
-    if (_swapping) return;
-    final seg = _script?.at(_at);
-    if (seg == null || !seg.isAyah || seg.surah == null) return;
-    if (_handedOver == seg.id) return;
-    if (_at > seg.start + const Duration(milliseconds: 600)) return;
-    _handedOver = seg.id;
-    _handOver(seg);
-  }
-
-  Future<void> _handOver(StorySegment seg) async {
-    setState(() => _swapping = true);
-    var back = seg.start;
-    try {
-      // The narration steps back over a quarter of a second, then the reciter
-      // takes over; nothing is cut off in the middle of a word.
-      await app.audio.fadeOut();
-      await app.audio.pause();
-      back = await reciteAyah(_voice, seg);
-    } catch (_) {
-      // A reciter file that will not load must never leave the episode silent.
-    } finally {
-      if (mounted) {
-        _swapping = false;
-        await _backToNarration(back);
-      }
-    }
-  }
-
-  Future<void> _backToNarration(Duration at) async {
-    try {
-      // The needle goes to its place before the voice comes back, so no word is
-      // ever heard from somewhere else.
-      await app.audio.playFrom(Track(_url, 'قصص الأنبياء · ${widget.story.title}', widget.story.episode), at);
-    } catch (_) {}
-    if (mounted) setState(() => _at = at);
   }
 
   /// 29:52 with the app's own digits.

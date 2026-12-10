@@ -288,6 +288,12 @@ class PlayerState2 extends BaseAudioHandler
           }
         }
       }
+      // A new track always starts audible: the handover's fade leaves the
+      // engine at zero, and that state must never be inherited by the next
+      // episode or the next ayah.
+      try {
+        await _p.setVolume(1);
+      } catch (_) {}
       if (autoPlay) _p.play();
       _remember(track!);
     } catch (_) {
@@ -333,6 +339,14 @@ class PlayerState2 extends BaseAudioHandler
       }
       await Future<void>.delayed(const Duration(milliseconds: 25));
     }
+  }
+
+  /// Puts the engine back to full volume. The fade leaves it at zero, so
+  /// whatever plays next would be silent until this runs.
+  Future<void> restoreVolume() async {
+    try {
+      await _p.setVolume(1);
+    } catch (_) {}
   }
 
   Future<void> fadeIn() async {

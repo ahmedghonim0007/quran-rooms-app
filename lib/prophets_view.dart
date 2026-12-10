@@ -3,7 +3,6 @@ import 'package:flutter/material.dart';
 import 'i18n.dart';
 import 'prophets.dart';
 import 'stories.dart' show storiesOpen;
-import 'story_reciter.dart';
 import 'stories_view.dart';
 import 'story_ui.dart';
 
@@ -54,7 +53,6 @@ class _ProphetsPageState extends State<ProphetsPage> {
               children: [
                 StoryTopRow(
                   title: t('قصص الأنبياء'),
-                  trailing: const StoryReciterButton(),
                 ),
                 _hero(),
                 _search(),

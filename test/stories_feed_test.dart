@@ -35,9 +35,9 @@ void main() {
       await StoryFeed.load();
     });
     final eps = StoryFeed.episodes.value;
-    // Nineteen seerah episodes, numbered from one for him, and Adam's pilot
+    // Twenty-two seerah episodes, numbered from one for him, and Adam's pilot
     // in his own list at the end.
-    expect(eps.length, 22);
+    expect(eps.length, 23);
     expect(eps.first.title, 'جزيرة العرب قبل البعثة');
     expect(eps.first.episode, 'الحلقة ١');
     expect(eps.first.ready, isTrue);
@@ -63,13 +63,19 @@ void main() {
     // The list is by number, so Adam's pilot (100) closes it.
     expect(eps[19].episode, 'الحلقة ٢٠');
     expect(eps[20].episode, 'الحلقة ٢١');
+    expect(eps[20].title, 'مقتل القراء في بئر معونة والرجيع');
+    expect(eps[21].episode, 'الحلقة ٢٢');
+    expect(eps[21].title, 'إجلاء بني النضير ونزول سورة الحشر');
+    expect(eps[21].length, const Duration(milliseconds: 667099));
+    expect(eps[21].audioUrl.endsWith('seerah-48.mp3'), isTrue);
+    expect(eps[21].recitations.length, 3);
     expect(eps.last.title, 'آدم عليه السلام');
     expect(eps.last.ready, isTrue);
 
     // The recitation slots ride with the manifest, and each file carries the
     // md5 it has on the tag, so a swapped recording is noticed.
     final slots = eps.fold<int>(0, (n, e) => n + e.recitations.length);
-    expect(slots, 55);
+    expect(slots, 58);
     expect(eps.first.recitations.first.surah, 16);
     expect(eps.first.recitations.first.startMs, 43262);
     expect(eps.first.recitations.first.endMs, 89642);

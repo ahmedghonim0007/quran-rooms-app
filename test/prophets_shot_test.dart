@@ -15,7 +15,6 @@ import 'package:quran_rooms/story_covers.dart';
 import 'package:quran_rooms/quran_text.dart';
 import 'package:quran_rooms/stories.dart';
 import 'package:quran_rooms/stories_view.dart';
-import 'package:quran_rooms/story_reciter.dart';
 import 'package:quran_rooms/theme.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -197,29 +196,6 @@ void main() {
     final prefs = await SharedPreferences.getInstance();
     expect(prefs.getBool('story_loop'), isTrue);
     expect(prefs.getBool('story_shuffle'), isTrue);
-  }, timeout: const Timeout(Duration(seconds: 90)));
-
-  testWidgets('the reciter sheet', (tester) async {
-    i18n.gLang = 'ar';
-    await fonts();
-    tester.view.physicalSize = const Size(393 * 3, 852 * 3);
-    tester.view.devicePixelRatio = 3;
-    final key = GlobalKey();
-    await tester.pumpWidget(RepaintBoundary(
-      key: key,
-      child: MaterialApp(
-        debugShowCheckedModeBanner: false,
-        home: Scaffold(
-          backgroundColor: const Color(0xFF0B1512),
-          body: const StoryReciterSheet(),
-        ),
-        builder: (c, w) => Directionality(textDirection: TextDirection.rtl, child: w!),
-      ),
-    ));
-    for (var i = 0; i < 10; i++) {
-      await tester.pump(const Duration(milliseconds: 90));
-    }
-    await shot(tester, key, '/downloads/reciter_sheet_393.png');
   }, timeout: const Timeout(Duration(seconds: 90)));
 
   testWidgets('the Quran page and its new door', (tester) async {

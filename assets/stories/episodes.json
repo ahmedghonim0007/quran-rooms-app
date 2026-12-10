@@ -816,6 +816,47 @@
       "prophets": [
         "محمد ﷺ"
       ]
+    },
+    {
+      "id": "seerah-48",
+      "number": 22,
+      "title": "إجلاء بني النضير ونزول سورة الحشر",
+      "episode": "الحلقة ٢٢",
+      "emblem": "بني النضير",
+      "audio": "seerah-48.mp3",
+      "audio_md5": "5cbc8e3988704806c53c7625806755ee",
+      "duration_ms": 667099,
+      "recitations": [
+        {
+          "start_ms": 202837,
+          "end_ms": 221349,
+          "surah": 59,
+          "surah_name": "الحَشْرِ",
+          "ayah_from": 5,
+          "ayah_to": 5
+        },
+        {
+          "start_ms": 263337,
+          "end_ms": 332049,
+          "surah": 59,
+          "surah_name": "الحَشْرِ",
+          "ayah_from": 11,
+          "ayah_to": 12
+        },
+        {
+          "start_ms": 509082,
+          "end_ms": 580285,
+          "surah": 59,
+          "surah_name": "الحَشْرِ",
+          "ayah_from": 2,
+          "ayah_to": 3
+        }
+      ],
+      "map": "",
+      "art": "dunes",
+      "prophets": [
+        "محمد ﷺ"
+      ]
     }
   ]
 }

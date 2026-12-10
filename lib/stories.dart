@@ -157,25 +157,6 @@ class Story {
 /// episode's own, with its repeat, shuffle and next.
 final ValueNotifier<int> storiesOpen = ValueNotifier<int>(0);
 
-/// The files the chosen reciter plays for one recitation slot: one ayah each,
-/// in order, so nothing is seeked inside a recording and nothing is guessed.
-/// This is the only place the slot is turned into a queue, so both players and
-/// the test that holds them play the same thing.
-List<Track> recitationTracks(AyahReciter voice, StorySegment seg) {
-  final surah = seg.surah;
-  if (surah == null || surah < 1 || surah > 114) return const <Track>[];
-  final from = seg.ayahFrom ?? 1;
-  final to = seg.ayahTo ?? from;
-  return <Track>[
-    for (var a = from; a <= to; a++)
-      Track(
-        voice.url(surah, a),
-        '${kSurahsVowelled[surah - 1]} · ${arDigits(a)}',
-        voice.label,
-      ),
-  ];
-}
-
 /// An episode's segments, read once and shared.
 class StoryScript {
   StoryScript(this.segments, {this.recitations = const <StorySegment>[]});
@@ -287,43 +268,6 @@ String storyClock(Duration d) {
 /// moment it answers, so a finished episode goes out by uploading its audio to
 /// the `audio-stories` release and adding one line to that file. No new build,
 /// no code change.
-/// Plays the chosen reciter over one ayah and waits for him to really finish.
-///
-/// The narration is silent for the whole recitation, however long his file is:
-/// the wait ends on the playlist's own end, never on the ayah's recorded end.
-/// Returns where the narration should come back: after the ayah as recorded
-/// when his files played, and at its start when they did not, so nothing is
-/// skipped twice and nothing is heard twice.
-Future<Duration> reciteAyah(AyahReciter voice, StorySegment seg) async {
-  final tracks = recitationTracks(voice, seg);
-  if (tracks.isEmpty) return seg.start;
-  // The playlist's own end, and the one-track path's end for the case where
-  // the engine would not take the ayahs as one session: either way, the end
-  // that matters is the one the engine reports, never the saved end_ms.
-  final done = Future.any<bool>([
-    app.audio.playlistDone.first.then((_) => true),
-    app.audio.completed.first.then((_) => true),
-  ]);
-  try {
-    await app.audio.playPlaylist(tracks, 0);
-  } catch (_) {
-    return seg.start;
-  }
-  var started = false;
-  final begin = DateTime.now();
-  while (true) {
-    final finished = await Future.any<bool>([
-      done,
-      Future<bool>.delayed(const Duration(milliseconds: 200), () => false),
-    ]);
-    if (finished) return seg.voiceEnd;
-    if (app.audio.playing) started = true;
-    // A reciter whose file will not load must not leave the episode silent.
-    if (!started && DateTime.now().difference(begin) > const Duration(seconds: 12)) return seg.start;
-    if (DateTime.now().difference(begin) > const Duration(minutes: 5)) return seg.start;
-  }
-}
-
 /// Where each episode stopped, kept for the whole app.
 ///
 /// One listener on the audio engine, not one per screen: the place goes on
