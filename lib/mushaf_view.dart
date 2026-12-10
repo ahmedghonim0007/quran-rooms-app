@@ -1350,17 +1350,6 @@ class _MushafPainter extends CustomPainter {
       final s0 = line.natural > 0 ? L.width / line.natural : 1.0;
       final scale = L.opening ? (s0 > 1.035 ? 1.035 : s0) : s0;
       final shift = L.opening ? (L.width - line.natural * scale) / 2 : 0.0;
-      if (hideWords) {
-        // تسميع: the letters are gone, so the ayah marks would float. A rule
-        // under each line keeps them sitting in the page's own lines, and the
-        // page still reads as the page he is reciting.
-        final rule = Paint()
-          ..color = Color.alphaBlend(orn.withValues(alpha: .16), paper);
-        canvas.drawRect(
-          Rect.fromLTWH(L.margin, y + L.lineH * 0.22, L.width, 1),
-          rule,
-        );
-      }
       canvas.save();
       canvas.translate(L.margin + L.width - shift, 0);
       canvas.scale(scale, 1.0);
@@ -1375,9 +1364,19 @@ class _MushafPainter extends CustomPainter {
           final omit = _omitted[t.word];
           final low = _meem[t.word];
           if (hideWords) {
-            // Hidden for تسميع: the slot keeps its width, so the page never
-            // reflows while he recites from memory, and the low meem words go
-            // with the rest.
+            // تسميع, from memory: the letters go, but each word leaves a faint
+            // dash of its own width in its own place. The page keeps the shape
+            // of a page, the ayah marks sit at the ends of the ayahs where they
+            // belong, and his eye can still walk the line he is reciting.
+            final w = tp.width;
+            final h = (layout.size * 0.05).clamp(1.0, 2.4);
+            canvas.drawRRect(
+              RRect.fromRectAndRadius(
+                Rect.fromLTWH(x - w, y + layout.size * 0.26, w, h),
+                Radius.circular(h),
+              ),
+              Paint()..color = text.withValues(alpha: .17),
+            );
           } else if (low != null) {
             final (stripped, _) = low;
             // The small low meem - the waqf mark of the obligatory stop - is
