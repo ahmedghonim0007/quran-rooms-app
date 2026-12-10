@@ -292,6 +292,31 @@
       ]
     },
     {
+      "id": "seerah-33",
+      "number": 8,
+      "title": "حصار الشعب",
+      "episode": "الحلقة ٨",
+      "emblem": "الشِّعْب",
+      "audio": "seerah-33.mp3",
+      "audio_md5": "68308a71fdf8b72e5a3470917c6225aa",
+      "duration_ms": 433544,
+      "recitations": [
+        {
+          "start_ms": 190414,
+          "end_ms": 223164,
+          "surah": 94,
+          "surah_name": "الشَّرْح",
+          "ayah_from": 1,
+          "ayah_to": 8
+        }
+      ],
+      "map": "",
+      "art": "kaaba",
+      "prophets": [
+        "محمد ﷺ"
+      ]
+    },
+    {
       "id": "seerah-34",
       "number": 8,
       "title": "عام الحزن والطائف",

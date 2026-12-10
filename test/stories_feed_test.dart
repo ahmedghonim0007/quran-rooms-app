@@ -37,13 +37,15 @@ void main() {
     final eps = StoryFeed.episodes.value;
     // Twenty-four seerah episodes, numbered from one for him, and Adam's pilot
     // in his own list at the end.
-    expect(eps.length, 26);
+    expect(eps.length, 27);
     expect(eps.first.title, 'جزيرة العرب قبل البعثة');
     expect(eps.first.episode, 'الحلقة ١');
     expect(eps.first.ready, isTrue);
     expect(eps.first.audioUrl, contains('seerah-26.mp3?v='));
     expect(eps[6].title, 'الأذى والهجرة إلى الحبشة');
     expect(eps[6].length, const Duration(milliseconds: 473268));
+    expect(eps[7].title, 'حصار الشعب');
+    expect(eps[7].length, const Duration(milliseconds: 433544));
     expect(eps[8].episode, 'الحلقة ٩');
     expect(eps[9].episode, 'الحلقة ١٠');
     expect(eps[9].title, 'الهجرة');
@@ -86,7 +88,7 @@ void main() {
     // The recitation slots ride with the manifest, and each file carries the
     // md5 it has on the tag, so a swapped recording is noticed.
     final slots = eps.fold<int>(0, (n, e) => n + e.recitations.length);
-    expect(slots, 67);
+    expect(slots, 68);
     expect(eps.first.recitations.first.surah, 16);
     expect(eps.first.recitations.first.startMs, 48984);
     expect(eps.first.recitations.first.endMs, 95264);
