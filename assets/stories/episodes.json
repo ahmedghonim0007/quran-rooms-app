@@ -172,6 +172,20 @@
       ]
     },
     {
+      "id": "seerah-39",
+      "number": 13,
+      "title": "الأذان",
+      "episode": "الحلقة ١٣",
+      "emblem": "الأذان",
+      "audio": "seerah-39.mp3",
+      "duration_ms": 562038,
+      "map": "",
+      "art": "kaaba",
+      "prophets": [
+        "محمد ﷺ"
+      ]
+    },
+    {
       "id": "anbiya-adam",
       "number": 100,
       "title": "آدم عليه السلام",
