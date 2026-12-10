@@ -341,10 +341,7 @@ class StoryPlaces {
   static bool _on = false;
   static String? _wrote;
   static Duration _wroteAt = Duration.zero;
-  static Future<SharedPreferences>? _prefs;
-
-  static Future<SharedPreferences> get _p =>
-      _prefs ??= SharedPreferences.getInstance();
+  static Future<SharedPreferences> get _p => SharedPreferences.getInstance();
 
   /// Starts the single listener. Called once, when the app comes up.
   static void start() {

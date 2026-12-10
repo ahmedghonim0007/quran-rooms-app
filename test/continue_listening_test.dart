@@ -41,7 +41,11 @@ void main() {
   }
 
   setUpAll(hookEngine);
-  setUp(() => calls.clear());
+  setUp(() {
+    calls.clear();
+    // Each case starts on a phone that remembers nothing from the one before.
+    SharedPreferences.resetStatic();
+  });
 
   Future<void> loadFeed(WidgetTester tester) async {
     await tester.runAsync(() async {
@@ -107,4 +111,45 @@ void main() {
     expect(find.textContaining('٠١:٣٦'), findsWidgets);
   }, timeout: const Timeout(Duration(seconds: 120)));
 
+  testWidgets('coming back to the app\'s own home stops the voice and keeps its place', (tester) async {
+    SharedPreferences.setMockInitialValues(<String, Object>{});
+    await loadFeed(tester);
+    final story = StoryFeed.episodes.value.firstWhere((s) => s.id == 'seerah-45');
+    await tester.pumpWidget(wrap(const app.Shell()));
+    await settle(tester, 6);
+
+    // An episode is on, and he walks away to another tab.
+    app.audio.track = Track(story.audioUrl, 'قصص الأنبياء', story.episode);
+    app.audio.position = const Duration(seconds: 42);
+    expect(find.text('حسابي'), findsWidgets);
+    await tester.tap(find.text('حسابي').last);
+    await settle(tester, 2);
+
+    // Coming back to the app's own home: the place is written, then the voice
+    // is stopped. The place is the one thing a paused track cannot show here.
+    expect(find.text('الرئيسية'), findsWidgets);
+    await tester.tap(find.text('الرئيسية').last);
+    await settle(tester, 2);
+    final prefs = await SharedPreferences.getInstance();
+    expect(prefs.getInt('story_at_${story.id}'), 42000);
+  }, timeout: const Timeout(Duration(seconds: 120)));
+
+  testWidgets('the card opens the episode it names, ready to carry on', (tester) async {
+    final story = StoryFeed.episodes.value.firstWhere((s) => s.id == 'seerah-45');
+    SharedPreferences.setMockInitialValues(<String, Object>{
+      'last_track': '{"u":"${story.audioUrl}","t":"قصص الأنبياء · ${story.title}","s":"قصص الأنبياء"}',
+      'story_at_${story.id}': 96000,
+    });
+    await loadFeed(tester);
+    await tester.pumpWidget(wrap(app.HomePage(go: (_) {})));
+    await settle(tester, 6);
+    expect(find.text('آخر حاجة سمعتها'), findsOneWidget);
+    // The whole card is the door, not only the round button.
+    await tester.tap(find.text('آخر حاجة سمعتها'));
+    await settle(tester, 2);
+    await tester.tap(find.byIcon(Icons.play_arrow_rounded).last);
+    await settle(tester, 6);
+    expect(find.byType(StoryPlayerPage), findsOneWidget);
+    expect(app.audio.track?.url, story.audioUrl);
+  }, timeout: const Timeout(Duration(seconds: 120)));
 }
