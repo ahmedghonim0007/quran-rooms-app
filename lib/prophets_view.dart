@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import 'i18n.dart';
 import 'prophets.dart';
+import 'stories.dart' show storiesOpen;
 import 'story_reciter.dart';
 import 'stories_view.dart';
 import 'story_ui.dart';
@@ -22,7 +23,14 @@ class _ProphetsPageState extends State<ProphetsPage> {
   String _q = '';
 
   @override
+  void initState() {
+    super.initState();
+    storiesOpen.value++;
+  }
+
+  @override
   void dispose() {
+    storiesOpen.value = storiesOpen.value > 0 ? storiesOpen.value - 1 : 0;
     _find.dispose();
     super.dispose();
   }

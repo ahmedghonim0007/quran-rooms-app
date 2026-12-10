@@ -3,11 +3,13 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 
+import 'ayah_reciters.dart';
 import 'data.dart' show Track, kSurahsVowelled;
 import 'i18n.dart';
 import 'main.dart' as app;
 import 'quran_text.dart';
 import 'stories.dart';
+import 'story_reciter.dart';
 import 'theme.dart';
 
 /// The stories player: its own look, a warm green-black panel with a gold rule
@@ -33,11 +35,9 @@ class _StoryPlayerPageState extends State<StoryPlayerPage> {
   StreamSubscription<Duration>? _pos;
   Duration _at = Duration.zero;
   Timer? _tick;
-  StoryReciter _voice = StoryVoice.current;
-
-  /// The reciter pill stays hidden until the hand-over is heard working on the
-  /// phone; the hand-over itself is on.
-  static const bool _showVoicePill = false;
+  /// The reciter who takes over the ayahs. Read when the episode opens, so a
+  /// change made in the picker is heard from the next episode on, as decided.
+  AyahReciter _voice = EpisodeReciter.current.value;
 
   /// True while the ayah belongs to the chosen reciter and the episode's own
   /// voice is paused, so nothing on the clock moves until it comes back.
@@ -60,6 +60,7 @@ class _StoryPlayerPageState extends State<StoryPlayerPage> {
   @override
   void initState() {
     super.initState();
+    storiesOpen.value++;
     _pos = app.audio.pos.listen((d) {
       if (mounted && !_swapping) setState(() => _at = d);
     });
@@ -76,17 +77,20 @@ class _StoryPlayerPageState extends State<StoryPlayerPage> {
   }
 
   Future<void> _boot() async {
+    await EpisodeReciter.load();
     final s = await StoryScript.load(widget.story);
     final q = await QuranText.load();
     if (!mounted) return;
     setState(() {
       _script = s;
       _quran = q;
+      _voice = EpisodeReciter.current.value;
     });
   }
 
   @override
   void dispose() {
+    storiesOpen.value = storiesOpen.value > 0 ? storiesOpen.value - 1 : 0;
     _pos?.cancel();
     _tick?.cancel();
     super.dispose();
@@ -128,12 +132,6 @@ class _StoryPlayerPageState extends State<StoryPlayerPage> {
     _handOver(seg);
   }
 
-  Track _voiceAyah(int surah, int ayah) => Track(
-        _voice.url(surah, ayah),
-        '${kSurahsVowelled[surah - 1]} · ${arDigits(ayah)}',
-        _voice.name,
-      );
-
   Future<void> _handOver(StorySegment seg) async {
     final surah = seg.surah;
     if (surah == null) return;
@@ -146,7 +144,7 @@ class _StoryPlayerPageState extends State<StoryPlayerPage> {
     var heard = false;
     try {
       await app.audio.pause();
-      await app.audio.playPlaylist([for (var a = from; a <= to; a++) _voiceAyah(surah, a)], 0);
+      await app.audio.playPlaylist(recitationTracks(_voice, seg), 0);
       // The recitation ends when the player stops playing; the loading window
       // at the start is not the end, so it is waited out first.
       final start = DateTime.now();
@@ -191,62 +189,6 @@ class _StoryPlayerPageState extends State<StoryPlayerPage> {
       await app.audio.seek(d);
     }
     setState(() => _at = d);
-  }
-
-  Future<void> _pickVoice() async {
-    final chosen = await showModalBottomSheet<StoryReciter>(
-      context: context,
-      backgroundColor: _card,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(22)),
-      ),
-      builder: (ctx) => Directionality(
-        textDirection: TextDirection.rtl,
-        child: SafeArea(
-          child: ListView(
-            shrinkWrap: true,
-            padding: const EdgeInsets.fromLTRB(16, 14, 16, 16),
-            children: [
-              Text(t('القارئ في كل القصص'),
-                  style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: _ink)),
-              const SizedBox(height: 4),
-              Text(t('الآية تُتلى بصوته في أي قصة، والحكاية تظل كما هي'),
-                  style: const TextStyle(fontSize: 12, color: _dim)),
-              const SizedBox(height: 10),
-              for (final r in kStoryReciters)
-                InkWell(
-                  onTap: () => Navigator.pop(ctx, r),
-                  child: Padding(
-                    padding: const EdgeInsets.symmetric(vertical: 11, horizontal: 4),
-                    child: Row(
-                      children: [
-                        Icon(
-                          r.folder == _voice.folder
-                              ? Icons.radio_button_checked_rounded
-                              : Icons.radio_button_unchecked_rounded,
-                          size: 18,
-                          color: r.folder == _voice.folder ? _gold : _dim,
-                        ),
-                        const SizedBox(width: 10),
-                        Expanded(
-                          child: Text(r.name,
-                              style: TextStyle(
-                                  fontSize: 14,
-                                  color: _ink,
-                                  fontWeight: r.folder == _voice.folder ? FontWeight.w700 : FontWeight.w400)),
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
-            ],
-          ),
-        ),
-      ),
-    );
-    if (chosen == null) return;
-    await StoryVoice.pick(chosen);
-    if (mounted) setState(() => _voice = chosen);
   }
 
   /// The ayah text of a segment, with the ayah numbers as rosettes, in the
@@ -324,30 +266,6 @@ class _StoryPlayerPageState extends State<StoryPlayerPage> {
                 ],
               ),
             ),
-            // The reciter pill is off the screen until the hand-over below is
-            // heard working on his phone: a button that opens a list and
-            // changes nothing he can hear is worse than no button. One flag
-            // brings it back.
-            if (_showVoicePill)
-              InkWell(
-                onTap: _pickVoice,
-                borderRadius: BorderRadius.circular(30),
-                child: Container(
-                  padding: const EdgeInsets.fromLTRB(10, 7, 10, 7),
-                  decoration: BoxDecoration(
-                    color: _card,
-                    borderRadius: BorderRadius.circular(30),
-                    border: Border.all(color: _gold.withValues(alpha: 0.35)),
-                  ),
-                  child: Row(
-                    children: [
-                      const Icon(Icons.record_voice_over_rounded, size: 15, color: _gold),
-                      const SizedBox(width: 6),
-                      Text(_voice.name, style: const TextStyle(fontSize: 11.5, color: _ink)),
-                    ],
-                  ),
-                ),
-              ),
           ],
         ),
       );

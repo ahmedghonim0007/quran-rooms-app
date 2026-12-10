@@ -5,10 +5,11 @@ import 'dart:math';
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-import 'data.dart' show Track, kSurahsVowelled;
+import 'ayah_reciters.dart';
+import 'data.dart' show Track;
 import 'i18n.dart';
 import 'main.dart' as app;
-import 'quran_text.dart' show QuranText, arDigits;
+import 'quran_text.dart' show QuranText;
 import 'stories.dart';
 import 'story_covers.dart';
 import 'story_reciter.dart';
@@ -78,6 +79,7 @@ class _StoryListPageState extends State<StoryListPage> {
   @override
   void initState() {
     super.initState();
+    storiesOpen.value++;
     StoryFeed.episodes.addListener(_onFeed);
     SharedPreferences.getInstance().then((p) {
       final v = p.getString(_lastKey);
@@ -98,6 +100,7 @@ class _StoryListPageState extends State<StoryListPage> {
 
   @override
   void dispose() {
+    storiesOpen.value = storiesOpen.value > 0 ? storiesOpen.value - 1 : 0;
     StoryFeed.episodes.removeListener(_onFeed);
     _playing.dispose();
     super.dispose();
@@ -717,7 +720,7 @@ class _InlinePlayerState extends State<_InlinePlayer> {
   StreamSubscription<void>? _done;
   Timer? _tick;
   Duration _at = Duration.zero;
-  StoryReciter _voice = StoryVoice.current;
+  AyahReciter _voice = EpisodeReciter.current.value;
   bool _swapping = false;
   String? _handedOver;
   bool _reported = false;
@@ -730,6 +733,7 @@ class _InlinePlayerState extends State<_InlinePlayer> {
   @override
   void initState() {
     super.initState();
+    storiesOpen.value++;
     _pos = app.audio.pos.listen((d) {
       if (mounted && !_swapping) setState(() => _at = d);
     });
@@ -754,18 +758,21 @@ class _InlinePlayerState extends State<_InlinePlayer> {
 
   Future<void> _boot() async {
     try {
+      await EpisodeReciter.load();
       final s = await StoryScript.load(widget.story);
       final q = await QuranText.load();
       if (!mounted) return;
       setState(() {
         _script = s;
         _quran = q;
+        _voice = EpisodeReciter.current.value;
       });
     } catch (_) {}
   }
 
   @override
   void dispose() {
+    storiesOpen.value = storiesOpen.value > 0 ? storiesOpen.value - 1 : 0;
     _remember();
     _pos?.cancel();
     _done?.cancel();
@@ -871,12 +878,6 @@ class _InlinePlayerState extends State<_InlinePlayer> {
     _handOver(seg);
   }
 
-  Track _voiceAyah(int surah, int ayah) => Track(
-        _voice.url(surah, ayah),
-        '${kSurahsVowelled[surah - 1]} · ${arDigits(ayah)}',
-        _voice.name,
-      );
-
   Future<void> _handOver(StorySegment seg) async {
     final surah = seg.surah;
     if (surah == null) return;
@@ -889,7 +890,7 @@ class _InlinePlayerState extends State<_InlinePlayer> {
     var heard = false;
     try {
       await app.audio.pause();
-      await app.audio.playPlaylist([for (var a = from; a <= to; a++) _voiceAyah(surah, a)], 0);
+      await app.audio.playPlaylist(recitationTracks(_voice, seg), 0);
       final start = DateTime.now();
       while (mounted) {
         await Future<void>.delayed(const Duration(milliseconds: 140));

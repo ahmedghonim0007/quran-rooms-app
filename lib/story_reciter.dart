@@ -162,10 +162,17 @@ class _StoryReciterSheetState extends State<StoryReciterSheet> {
           ),
           Padding(
             padding: const EdgeInsets.fromLTRB(22, 0, 22, 10),
-            child: Text(
-              t('كل قارئ هنا يُقرأ آية آية'),
-              style: const TextStyle(fontFamily: 'Cairo', fontSize: 11.5, color: Sx.dim, height: 1.5),
-            ),
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Text(
+                t('كل قارئ هنا يُقرأ آية آية'),
+                style: const TextStyle(fontFamily: 'Cairo', fontSize: 11.5, color: Sx.dim, height: 1.5),
+              ),
+              const SizedBox(height: 3),
+              Text(
+                t('التغيير يمشي على الحلقة اللي بعدها'),
+                style: const TextStyle(fontFamily: 'Cairo', fontSize: 11, color: Sx.goldDeep, height: 1.5),
+              ),
+            ]),
           ),
           Padding(
             padding: const EdgeInsets.fromLTRB(18, 0, 18, 10),
@@ -205,26 +212,33 @@ class _StoryReciterSheetState extends State<StoryReciterSheet> {
                       color: const Color(0x0FFFFFFF),
                       border: Border.all(color: const Color(0x1FD4AF37)),
                     ),
-                    child: Row(children: [
-                      Expanded(
-                        child: Text(
-                          e.key,
-                          style: const TextStyle(
-                            fontFamily: 'Cairo',
-                            fontSize: 14,
-                            fontWeight: FontWeight.w700,
-                            fontVariations: [FontVariation('wght', 700)],
-                            color: Sx.inkBright,
+                    // The name is the row's own button: tapping a reciter
+                    // chooses his first edition, and the chips are there for
+                    // the ones who have more than one.
+                    child: InkWell(
+                      onTap: () => Navigator.of(context).pop(e.value.first),
+                      borderRadius: BorderRadius.circular(16),
+                      child: Row(children: [
+                        Expanded(
+                          child: Text(
+                            e.key,
+                            style: const TextStyle(
+                              fontFamily: 'Cairo',
+                              fontSize: 14,
+                              fontWeight: FontWeight.w700,
+                              fontVariations: [FontVariation('wght', 700)],
+                              color: Sx.inkBright,
+                            ),
                           ),
                         ),
-                      ),
-                      const SizedBox(width: 8),
-                      for (final r in e.value)
-                        Padding(
-                          padding: const EdgeInsetsDirectional.only(start: 6),
-                          child: _Edition(r: r, on: r.folder == chosen.folder, onTap: () => Navigator.of(context).pop(r)),
-                        ),
-                    ]),
+                        const SizedBox(width: 8),
+                        for (final r in e.value)
+                          Padding(
+                            padding: const EdgeInsetsDirectional.only(start: 6),
+                            child: _Edition(r: r, on: r.folder == chosen.folder, onTap: () => Navigator.of(context).pop(r)),
+                          ),
+                      ]),
+                    ),
                   ),
                 );
               },

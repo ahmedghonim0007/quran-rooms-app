@@ -2347,9 +2347,12 @@ class MiniPlayer extends StatelessWidget {
         // Two players can put a bar here: the recitation player, and the adhan
         // rehearsal the phone plays. Only one is ever running, and the adhan bar
         // steps in when there is no recitation to show.
-        listenable: Listenable.merge(<Listenable>[audio, AdhanPreview.i]),
+        listenable: Listenable.merge(<Listenable>[audio, AdhanPreview.i, storiesOpen]),
         builder: (_, __) {
           final p = context.p;
+          // The stories section has its own player, and only that one: the
+          // Quran bar stays out of it completely.
+          if (storiesOpen.value > 0) return const SizedBox.shrink();
           final t = audio.track;
           if (t == null) {
             return AdhanPreview.i.active ? const AdhanBar() : const SizedBox.shrink();

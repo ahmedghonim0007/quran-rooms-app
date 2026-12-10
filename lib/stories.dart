@@ -3,10 +3,12 @@ import 'dart:convert';
 import 'package:flutter/foundation.dart' show ValueNotifier;
 import 'package:http/http.dart' as http;
 
+import 'ayah_reciters.dart';
+import 'data.dart' show Track, kSurahsVowelled;
+import 'quran_text.dart' show arDigits;
 import 'story_art.dart';
 
 import 'package:flutter/services.dart' show rootBundle;
-import 'package:shared_preferences/shared_preferences.dart';
 
 /// The stories section: one episode of قصص الأنبياء, cut into the segments the
 /// narration actually has, each one timed off the delivered waveform so the
@@ -147,6 +149,30 @@ class Story {
   Duration get length => Duration(milliseconds: durationMs);
 }
 
+/// How many stories screens are open right now. The Quran player's bar is kept
+/// out of the stories section entirely: inside it, the only player is the
+/// episode's own, with its repeat, shuffle and next.
+final ValueNotifier<int> storiesOpen = ValueNotifier<int>(0);
+
+/// The files the chosen reciter plays for one recitation slot: one ayah each,
+/// in order, so nothing is seeked inside a recording and nothing is guessed.
+/// This is the only place the slot is turned into a queue, so both players and
+/// the test that holds them play the same thing.
+List<Track> recitationTracks(AyahReciter voice, StorySegment seg) {
+  final surah = seg.surah;
+  if (surah == null || surah < 1 || surah > 114) return const <Track>[];
+  final from = seg.ayahFrom ?? 1;
+  final to = seg.ayahTo ?? from;
+  return <Track>[
+    for (var a = from; a <= to; a++)
+      Track(
+        voice.url(surah, a),
+        '${kSurahsVowelled[surah - 1]} · ${arDigits(a)}',
+        voice.label,
+      ),
+  ];
+}
+
 /// An episode's segments, read once and shared.
 class StoryScript {
   StoryScript(this.segments, {this.recitations = const <StorySegment>[]});
@@ -241,61 +267,6 @@ class StoryScript {
   StorySegment? next(StorySegment s) {
     final i = segments.indexOf(s);
     return i >= 0 && i + 1 < segments.length ? segments[i + 1] : null;
-  }
-}
-
-/// A reciter whose per-ayah recordings can be played for the ayahs inside a
-/// story. Only the twelve whose folders carry the whole Quran are here: a
-/// story can quote any ayah, so a partial folder has no place in this list.
-class StoryReciter {
-  const StoryReciter(this.name, this.folder);
-
-  final String name;
-  final String folder;
-
-  String url(int surah, int ayah) =>
-      'https://everyayah.com/data/$folder/${surah.toString().padLeft(3, '0')}${ayah.toString().padLeft(3, '0')}.mp3';
-}
-
-/// The twelve, in the order he named them. The first is the default.
-const List<StoryReciter> kStoryReciters = <StoryReciter>[
-  StoryReciter('عبدالباسط عبدالصمد', 'Abdul_Basit_Murattal_192kbps'),
-  StoryReciter('محمد صديق المنشاوي', 'Minshawy_Murattal_128kbps'),
-  StoryReciter('محمود خليل الحصري', 'Husary_128kbps'),
-  StoryReciter('محمود علي البنا', 'mahmoud_ali_al_banna_32kbps'),
-  StoryReciter('ناصر القطامي', 'Nasser_Alqatami_128kbps'),
-  StoryReciter('ياسر الدوسري', 'Yasser_Ad-Dussary_128kbps'),
-  StoryReciter('سعد الغامدي', 'Ghamadi_40kbps'),
-  StoryReciter('أحمد بن علي العجمي', 'Ahmed_ibn_Ali_al-Ajamy_128kbps_ketaballah.net'),
-  StoryReciter('ماهر المعيقلي', 'MaherAlMuaiqly128kbps'),
-  StoryReciter('مشاري العفاسي', 'Alafasy_128kbps'),
-  StoryReciter('عبدالرحمن السديس', 'Abdurrahmaan_As-Sudais_192kbps'),
-  StoryReciter('سعود الشريم', 'Saood_ash-Shuraym_128kbps'),
-];
-
-/// The reciter he chose, kept for every story and every episode after this one.
-class StoryVoice {
-  static const String _key = 'story_reciter';
-
-  static StoryReciter current = kStoryReciters.first;
-
-  static Future<void> load() async {
-    try {
-      final p = await SharedPreferences.getInstance();
-      final folder = p.getString(_key);
-      if (folder == null) return;
-      for (final r in kStoryReciters) {
-        if (r.folder == folder) current = r;
-      }
-    } catch (_) {}
-  }
-
-  static Future<void> pick(StoryReciter r) async {
-    current = r;
-    try {
-      final p = await SharedPreferences.getInstance();
-      await p.setString(_key, r.folder);
-    } catch (_) {}
   }
 }
 
