@@ -1,5 +1,16 @@
 # سكون
 
+## 1.0.183
+- **تسميع: only what he actually said comes back.** The page uncovers a word
+  only when the recognizer heard it there, one take at a time, and it stops at
+  the first word it did not hear. Nothing ahead of his voice is ever uncovered,
+  and a word he has not said is never counted or coloured.
+- A take that comes back as letters, noise or phonemes is dropped whole, and a
+  word that does not resemble the one he is on is not treated as a slip in it.
+- A word he gets wrong comes back red and the page waits on it; with strict
+  mode on, that word is not counted as passed either.
+- The diagnostic line keeps its arabic order when latin and numbers sit in it.
+
 ## 1.0.182
 - **تسميع: the page uncovers itself.** With «إخفاء» on, every word comes back
   in its own place between the ayah marks as he says it, in the order he says

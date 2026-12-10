@@ -212,3 +212,53 @@ TasmeeAlignment tasmeeAlign(
   }
   return TasmeeAlignment(judged, reached);
 }
+
+/// What one take does to the page: how many words it uncovers from where he
+/// stopped, and which of them he got wrong.
+class TasmeeStep {
+  const TasmeeStep(this.reveal, this.wrong);
+
+  /// Words uncovered by this take, counting a wrong word as uncovered.
+  final int reveal;
+
+  /// The keys of the words he got wrong, as 'ayah#position'.
+  final List<String> wrong;
+}
+
+/// The rule the page follows: only what the recognizer actually heard comes
+/// back, one word at a time, and it stops where he stops.
+TasmeeStep tasmeeStep(
+  List<TasmeeWord> expected,
+  int from,
+  List<String> rawHeard, {
+  double threshold = 0.75,
+}) {
+  final heard = rawHeard.where((w) => tasmeeNorm(w).isNotEmpty).toList();
+  if (heard.isEmpty || from < 0 || from >= expected.length) {
+    return const TasmeeStep(0, <String>[]);
+  }
+  final walk = tasmeeAlign(expected.sublist(from), heard, threshold: threshold);
+  final judged = walk.judged;
+  if (judged.isEmpty) return const TasmeeStep(0, <String>[]);
+  final first = judged.first;
+  // Nothing reached the word he is on: the take is not his voice on this page.
+  if (first.verdict == TasmeeVerdict.missing) {
+    return const TasmeeStep(0, <String>[]);
+  }
+  // A word that does not even resemble the one he is on is not a slip in it,
+  // it is a take that wandered: drop it rather than colour the page with it.
+  if (first.verdict == TasmeeVerdict.wrong && first.similarity < 0.5) {
+    return const TasmeeStep(0, <String>[]);
+  }
+  var reveal = 0;
+  final wrong = <String>[];
+  for (final j in judged) {
+    if (j.verdict == TasmeeVerdict.missing) break;
+    reveal++;
+    if (j.verdict == TasmeeVerdict.wrong) {
+      wrong.add(j.word.key);
+      break;
+    }
+  }
+  return TasmeeStep(reveal, wrong);
+}

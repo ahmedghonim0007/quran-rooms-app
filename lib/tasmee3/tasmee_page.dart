@@ -74,7 +74,6 @@ class _TasmeePageState extends State<TasmeePage> {
 
   /// The page's words in reading order, and how far he has got.
   List<TasmeeWord> _expected = const <TasmeeWord>[];
-  int _ptr = 0;
 
   /// Strict mode: a wrong word stops the pointer until he says it right.
   bool strict = false;
@@ -149,7 +148,6 @@ class _TasmeePageState extends State<TasmeePage> {
       }
     }
     _expected = out;
-    _ptr = 0;
     red.clear();
   }
 
@@ -211,47 +209,27 @@ class _TasmeePageState extends State<TasmeePage> {
   }
 
   /// What the recognizer heard, lined up with where he has got to on the page.
-  void _onWords(List<String> heard) {
+  void _onWords(List<String> rawHeard) {
     if (!mounted || _expected.isEmpty) return;
-    // What the page uncovers: a run from where he stopped, ending at the first
-    // word he did not say. A word he skipped stays a dash, so the page never
-    // jumps ahead of his voice.
-    final from = _spoken.clamp(0, _expected.length);
-    final walk = tasmeeAlign(_expected.sublist(from), heard, threshold: tolerance);
-    var step = 0;
+    // Only what the recognizer actually heard comes back, and only up to the
+    // word he stopped at: the rest of the ayah stays dashes, and a word he has
+    // not said is never marked wrong.
+    final step = tasmeeStep(_expected, _spoken, rawHeard, threshold: tolerance);
+    if (step.reveal == 0) return;
     var marked = false;
-    for (final j in walk.judged) {
-      if (j.verdict == TasmeeVerdict.missing) break;
-      step++;
-      if (j.verdict == TasmeeVerdict.wrong && red.add(j.word.key)) marked = true;
+    for (final key in step.wrong) {
+      if (red.add(key)) marked = true;
     }
-    if (step > 0) {
-      _spoken = (_spoken + step).clamp(0, _expected.length);
+    // «ما يعديش غير لما يقول صح»: a word he got wrong is uncovered in red but
+    // is not counted as passed, so the next take starts on it again.
+    final passed = (strict && step.wrong.isNotEmpty) ? step.reveal - 1 : step.reveal;
+    setState(() {
+      _spoken = (_spoken + passed).clamp(0, _expected.length);
       for (final w in _expected.take(_spoken)) {
         revealed.add(w.key);
       }
-    }
-    if (marked) _sound.tick();
-    final rest = _expected.sublist(_ptr);
-    final a = tasmeeAlign(rest, heard, threshold: tolerance);
-    var added = false;
-    var stop = a.reached;
-    for (var i = 0; i < a.judged.length; i++) {
-      final j = a.judged[i];
-      if (j.verdict == TasmeeVerdict.right) continue;
-      final key = j.word.key;
-      if (j.verdict == TasmeeVerdict.wrong && red.add(key)) added = true;
-      if (strict && j.verdict == TasmeeVerdict.wrong) {
-        // «ما يعديش غير لما يقول صح»: the pointer stops at the word he missed
-        // and does not move again until he says it.
-        stop = i;
-        break;
-      }
-    }
-    setState(() {
-      _ptr = (_ptr + stop).clamp(0, _expected.length);
     });
-    if (added) _sound.tick();
+    if (marked) _sound.tick();
   }
 
   void _gotoSurah(int surah) {
@@ -431,10 +409,14 @@ class _TasmeePageState extends State<TasmeePage> {
     final where = modelPath.isEmpty ? 'missing' : modelPath.split('/').last;
     final heard = st?.lastWords ?? '';
     final err = error ?? st?.lastError;
+    // The latin and the numbers sit inside isolates, so the line keeps its
+    // arabic order instead of turning itself inside out on the screen.
+    String ltr(Object v) => '\u2066$v\u2069';
     final line =
-        '${t('الموديل')} $where $modelBytes B · '
-        '${t('الإذن')} ${micAllowed ? 'ok' : 'no'} · '
-        'f ${st?.frames ?? 0} · s ${st?.segments ?? 0} · r ${st?.heardRuns ?? 0}';
+        '${t('الموديل')} ${ltr(where)} ${ltr('$modelBytes B')} · '
+        '${t('الإذن')} ${ltr(micAllowed ? 'ok' : 'no')} · '
+        'f ${ltr(st?.frames ?? 0)} · s ${ltr(st?.segments ?? 0)} · '
+        'r ${ltr(st?.heardRuns ?? 0)}';
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.fromLTRB(14, 6, 14, 2),
@@ -454,7 +436,7 @@ class _TasmeePageState extends State<TasmeePage> {
                     style: const TextStyle(
                         fontFamily: 'AmiriText', fontSize: 13, color: Sx.goldLight)),
               if (err != null)
-                Text(err,
+                Text('\u2066$err\u2069',
                     maxLines: 3,
                     overflow: TextOverflow.ellipsis,
                     style: const TextStyle(
