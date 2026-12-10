@@ -392,25 +392,41 @@
     },
     {
       "id": "seerah-36",
-      "number": 10,
-      "title": "الهجرة",
-      "episode": "الحلقة ١٠",
-      "emblem": "الهجرة",
+      "number": 11,
+      "title": "بناء المدينة وبدر",
+      "episode": "الحلقة ١١",
+      "emblem": "بدر",
       "audio": "seerah-36.mp3",
-      "audio_md5": "730deafcbbbc46f262beb55560351862",
-      "duration_ms": 1030354,
+      "audio_md5": "ce2ae66a210f1c6993d8ec702d8a0dd2",
+      "duration_ms": 559022,
       "recitations": [
         {
-          "start_ms": 555722,
-          "end_ms": 605122,
-          "surah": 9,
-          "surah_name": "التَّوۡبَةِ",
-          "ayah_from": 40,
-          "ayah_to": 40
+          "start_ms": 303864,
+          "end_ms": 316694,
+          "surah": 3,
+          "surah_name": "آلِ عِمْرَان",
+          "ayah_from": 123,
+          "ayah_to": 123
+        },
+        {
+          "start_ms": 385328,
+          "end_ms": 399158,
+          "surah": 8,
+          "surah_name": "الْأَنْفَال",
+          "ayah_from": 9,
+          "ayah_to": 9
+        },
+        {
+          "start_ms": 432452,
+          "end_ms": 457902,
+          "surah": 8,
+          "surah_name": "الْأَنْفَال",
+          "ayah_from": 17,
+          "ayah_to": 17
         }
       ],
       "map": "",
-      "art": "dunes",
+      "art": "kaaba",
       "prophets": [
         "محمد ﷺ"
       ]
