@@ -1,6 +1,7 @@
+import 'dart:async';
 import 'dart:convert';
 
-import 'package:flutter/foundation.dart' show ValueNotifier;
+import 'package:flutter/foundation.dart' show ValueNotifier, visibleForTesting;
 import 'package:http/http.dart' as http;
 
 import 'data.dart' show Track, kSurahsVowelled;
@@ -351,25 +352,85 @@ class StoryFeed {
 
   /// The same file through jsDelivr, for phones whose network does not reach
   /// raw.githubusercontent. The CDN keeps its own copy for a while, so this is
-  /// a second chance, never the first: the list falls back to what the build
-  /// carries if both are silent.
+  /// a second chance, never the first.
   static const String remoteFallback = 'https://cdn.jsdelivr.net/gh/ahmedghonim0007/quran-rooms-app@main/assets/stories/episodes.json';
 
-  /// What the list draws: the bundled episodes first, then the fresh ones.
+  /// The last manifest that actually came off the network, kept on the phone.
+  /// A list that failed to refresh shows this instead of the copy the build
+  /// happened to carry, so a phone that has been online once keeps every
+  /// episode it has ever seen.
+  static const String cacheKey = 'stories_manifest';
+  static const String cacheAtKey = 'stories_manifest_at';
+
+  /// What the list draws: the newest manifest the phone knows, at once.
   static final ValueNotifier<List<Story>> episodes = ValueNotifier<List<Story>>(const <Story>[]);
+
+  /// True while what the list draws has not been confirmed against the repo on
+  /// this run, so the screen can say it is catching up.
+  static final ValueNotifier<bool> stale = ValueNotifier<bool>(false);
 
   static bool _started = false;
 
-  /// Reads the bundled copy at once and the repo copy after it, in the
+  /// How long to wait before trying the network again after a failure. The
+  /// first waits are short: a phone that just got signal back should catch up
+  /// while he is still looking at the list.
+  static List<Duration> retryWaits = const <Duration>[
+    Duration(seconds: 5),
+    Duration(seconds: 20),
+    Duration(minutes: 1),
+    Duration(minutes: 3),
+    Duration(minutes: 10),
+  ];
+
+  /// Overridable so a test can answer for the network.
+  static Future<http.Response> Function(Uri url) fetch = _httpGet;
+
+  static Future<http.Response> _httpGet(Uri url) =>
+      http.get(url).timeout(const Duration(seconds: 8));
+
+  /// Reads the phone's copy at once and the repo copy after it, in the
   /// background, so the list never waits on the network.
   static Future<void> load() async {
     if (_started) return;
     _started = true;
+    final cached = await _readCached();
     final local = await _read(bundled);
-    if (local.isNotEmpty) episodes.value = local;
-    var fresh = await _fetch(remote);
-    if (fresh.isEmpty) fresh = await _fetch(remoteFallback);
-    if (fresh.isNotEmpty) episodes.value = fresh;
+    // Whichever the phone already holds and is longer wins the first draw: the
+    // saved copy normally is, the build's copy is the floor.
+    final first = cached.length >= local.length ? cached : local;
+    if (first.isNotEmpty) episodes.value = first;
+    stale.value = true;
+    await _refresh(0);
+  }
+
+  /// Fetches the manifest, saves it, and keeps trying in the background when
+  /// nothing lands, instead of settling for a list that may be short.
+  static Future<void> _refresh(int attempt) async {
+    final raw = await _download();
+    if (raw != null) {
+      final fresh = parse(raw);
+      if (fresh.isNotEmpty) {
+        episodes.value = fresh;
+        stale.value = false;
+        await _save(raw);
+        return;
+      }
+    }
+    stale.value = true;
+    if (attempt >= retryWaits.length) return;
+    Timer(retryWaits[attempt], () => _refresh(attempt + 1));
+  }
+
+  static Future<String?> _download() async {
+    for (final url in <String>[remote, remoteFallback]) {
+      try {
+        final r = await fetch(Uri.parse(url));
+        if (r.statusCode == 200 && r.bodyBytes.isNotEmpty) {
+          return utf8.decode(r.bodyBytes);
+        }
+      } catch (_) {}
+    }
+    return null;
   }
 
   static Future<List<Story>> _read(String asset) async {
@@ -380,14 +441,32 @@ class StoryFeed {
     }
   }
 
-  static Future<List<Story>> _fetch(String url) async {
+  static Future<List<Story>> _readCached() async {
     try {
-      final r = await http.get(Uri.parse(url)).timeout(const Duration(seconds: 8));
-      if (r.statusCode != 200) return const <Story>[];
-      return parse(utf8.decode(r.bodyBytes));
+      final p = await SharedPreferences.getInstance();
+      final raw = p.getString(cacheKey);
+      if (raw == null || raw.isEmpty) return const <Story>[];
+      return parse(raw);
     } catch (_) {
       return const <Story>[];
     }
+  }
+
+  static Future<void> _save(String raw) async {
+    try {
+      final p = await SharedPreferences.getInstance();
+      await p.setString(cacheKey, raw);
+      await p.setInt(cacheAtKey, DateTime.now().millisecondsSinceEpoch);
+    } catch (_) {}
+  }
+
+  @visibleForTesting
+  static void resetForTest() {
+    _started = false;
+    episodes.value = const <Story>[];
+    stale.value = false;
+    fetch = _httpGet;
+    retryWaits = const <Duration>[];
   }
 
   /// One episode per line: number, title, length and file, nothing else.
