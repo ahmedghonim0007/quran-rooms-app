@@ -11,6 +11,7 @@
   "Allow exact alarms": "Benarkan penggera tepat",
   "Allow notifications": "Benarkan pemberitahuan",
   "Allowed": "Dibenarkan",
+  "Armed: {a} adhan · {r} reminders": "Dijadualkan: {a} azan · {r} peringatan",
   "As if you were with them": "Seolah kau di sana",
   "Asr": "Asar",
   "Automatic": "Automatik",
@@ -67,6 +68,7 @@
   "Next prayer card: {s}": "Kad solat seterusnya: {s}",
   "Next prayer notification": "Pemberitahuan solat seterusnya",
   "Night": "Malam",
+  "No episodes yet": "Belum ada episod",
   "No matches": "Tiada padanan",
   "No reminder": "Tanpa peringatan",
   "No saved ayahs yet": "Belum ada ayat yang disimpan",
@@ -87,6 +89,7 @@
   "Prayer times": "Waktu solat",
   "Press and hold an ayah to save it in a colour": "Tekan lama sesuatu ayat untuk menyimpannya dengan warna",
   "Press and hold the ayah to stop at": "Tekan lama ayat tempat berhenti",
+  "Prophets": "Para nabi",
   "Publisher": "Penerbit",
   "Quiet sand": "Pasir tenang",
   "Quran": "Al-Qur'an",
@@ -130,6 +133,7 @@
   "Translation": "Terjemahan",
   "Translation is not available for this app language": "Terjemahan tidak tersedia untuk bahasa aplikasi ini",
   "Translator": "Penterjemah",
+  "Try the next-prayer card": "Cuba kad solat seterusnya",
   "Tunisia": "Tunisia",
   "Turkey": "Turki",
   "Turn off battery optimisation": "Matikan pengoptimuman bateri",
@@ -158,7 +162,5 @@
   "{sub} · {n} recitations": "{sub} · {n} bacaan",
   "{sub} · {n} supplications": "{sub} · {n} doa",
   "• {name} — {n} adhan, {url}": "• {name} — {n} azan, {url}",
-  "• {name} — {n} supplications, {url}": "• {name} — {n} doa, {url}",
-  "Try the next-prayer card": "Cuba kad solat seterusnya",
-  "Armed: {a} adhan · {r} reminders": "Dijadualkan: {a} azan · {r} peringatan"
+  "• {name} — {n} supplications, {url}": "• {name} — {n} doa, {url}"
 }

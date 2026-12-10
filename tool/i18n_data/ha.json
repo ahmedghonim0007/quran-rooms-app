@@ -12,6 +12,7 @@
   "Allow exact alarms": "Ba da izinin ƙararrawa daidai",
   "Allow notifications": "Ba da izinin sanarwa",
   "Allowed": "An yarda",
+  "Armed: {a} adhan · {r} reminders": "An tsara: {a} kiran salla · {r} tunatarwa",
   "As if you were with them": "Kamar kana kana a nan",
   "Asr": "La'asar",
   "Automatic": "Ta atomatik",
@@ -68,6 +69,7 @@
   "Next prayer card: {s}": "Katin salla ta gaba: {s}",
   "Next prayer notification": "Sanarwar salla ta gaba",
   "Night": "Dare",
+  "No episodes yet": "Babu sassa tukuna",
   "No matches": "Babu sakamako",
   "No reminder": "Babu tunatarwa",
   "No saved ayahs yet": "Babu ayoyin da aka ajiye tukuna",
@@ -88,6 +90,7 @@
   "Prayer times": "Lokutan sallah",
   "Press and hold an ayah to save it in a colour": "Danna aya ka riƙe don ajiye ta da launi",
   "Press and hold the ayah to stop at": "Danna ayar da za ka tsaya ka riƙe",
+  "Prophets": "Annabawa",
   "Publisher": "Mai wallafa",
   "Quiet sand": "Yashi shiru",
   "Reading in Arabic, with no translation": "Karatu da Larabci, ba tare da fassara ba",
@@ -130,6 +133,7 @@
   "Translation": "Fassara",
   "Translation is not available for this app language": "Babu fassarar da ta dace da wannan harshen manhajar",
   "Translator": "Mai fassara",
+  "Try the next-prayer card": "Gwada katin salla ta gaba",
   "Tunisia": "Tunisiya",
   "Turkey": "Turkiyya",
   "Turn off battery optimisation": "Kashe inganta baturi",
@@ -159,7 +163,5 @@
   "{sub} · {n} recitations": "{sub} · {n} karatu",
   "{sub} · {n} supplications": "{sub} · {n} addu'o'i",
   "• {name} — {n} adhan, {url}": "• {name} — {n} kiran salla, {url}",
-  "• {name} — {n} supplications, {url}": "• {name} — {n} addu'o'i, {url}",
-  "Try the next-prayer card": "Gwada katin salla ta gaba",
-  "Armed: {a} adhan · {r} reminders": "An tsara: {a} kiran salla · {r} tunatarwa"
+  "• {name} — {n} supplications, {url}": "• {name} — {n} addu'o'i, {url}"
 }

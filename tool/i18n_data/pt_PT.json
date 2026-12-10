@@ -11,6 +11,7 @@
   "Allow exact alarms": "Permitir alarmes exatos",
   "Allow notifications": "Permitir notificações",
   "Allowed": "Permitido",
+  "Armed: {a} adhan · {r} reminders": "Programado: {a} adhan · {r} avisos",
   "As if you were with them": "Como se estivesse lá",
   "Asr": "Asr",
   "Auto-scroll": "Deslocamento automático",
@@ -78,6 +79,7 @@
   "Next prayer card: {s}": "Cartão da próxima oração: {s}",
   "Next prayer notification": "Aviso da próxima oração",
   "Night": "Noite",
+  "No episodes yet": "Ainda não há episódios",
   "No matches": "Sem resultados",
   "No reminder": "Sem aviso",
   "No saved ayahs yet": "Ainda não há ayas guardadas",
@@ -99,6 +101,7 @@
   "Preparing the clip to share…": "A preparar o vídeo para partilhar…",
   "Press and hold an ayah to save it in a colour": "Prima sem largar uma aya para a guardar com uma cor",
   "Press and hold the ayah to stop at": "Prima sem largar a aya onde quer parar",
+  "Prophets": "Profetas",
   "Publisher": "Editor",
   "Quiet sand": "Areia serena",
   "Reading in Arabic, with no translation": "Ler em árabe, sem tradução",
@@ -149,6 +152,7 @@
   "Translation": "Tradução",
   "Translation is not available for this app language": "A tradução não está disponível para este idioma da aplicação",
   "Translator": "Tradutor",
+  "Try the next-prayer card": "Testar o cartão da próxima oração",
   "Tunisia": "Tunísia",
   "Turkey": "Turquia",
   "Turn off battery optimisation": "Desativar a otimização da bateria",
@@ -178,7 +182,5 @@
   "{sub} · {n} recitations": "{sub} · {n} recitações",
   "{sub} · {n} supplications": "{sub} · {n} súplicas",
   "• {name} — {n} adhan, {url}": "• {name} — {n} adhans, {url}",
-  "• {name} — {n} supplications, {url}": "• {name} — {n} súplicas, {url}",
-  "Try the next-prayer card": "Testar o cartão da próxima oração",
-  "Armed: {a} adhan · {r} reminders": "Programado: {a} adhan · {r} avisos"
+  "• {name} — {n} supplications, {url}": "• {name} — {n} súplicas, {url}"
 }

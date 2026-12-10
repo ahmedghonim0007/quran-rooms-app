@@ -11,6 +11,7 @@
   "Allow exact alarms": "Дозволити точні будильники",
   "Allow notifications": "Дозволити сповіщення",
   "Allowed": "Дозволено",
+  "Armed: {a} adhan · {r} reminders": "Заплановано: {a} азан · {r} нагадувань",
   "As if you were with them": "Ніби ви там",
   "Asr": "Аср",
   "Automatic": "Автоматично",
@@ -67,6 +68,7 @@
   "Next prayer card: {s}": "Картка наступного намазу: {s}",
   "Next prayer notification": "Сповіщення про наступний намаз",
   "Night": "Ніч",
+  "No episodes yet": "Поки що немає епізодів",
   "No matches": "Немає збігів",
   "No reminder": "Без нагадування",
   "No saved ayahs yet": "Збережених аятів ще немає",
@@ -87,6 +89,7 @@
   "Prayer times": "Час намазу",
   "Press and hold an ayah to save it in a colour": "Натисніть і утримуйте аят, щоб зберегти його з кольором",
   "Press and hold the ayah to stop at": "Натисніть і утримуйте аят, на якому треба зупинитися",
+  "Prophets": "Пророки",
   "Publisher": "Видавець",
   "Quiet sand": "Тихий пісок",
   "Reading in Arabic, with no translation": "Читання арабською, без перекладу",
@@ -129,6 +132,7 @@
   "Translation": "Переклад",
   "Translation is not available for this app language": "Переклад недоступний для цієї мови застосунку",
   "Translator": "Перекладач",
+  "Try the next-prayer card": "Перевірити картку наступного намазу",
   "Tunisia": "Туніс",
   "Turkey": "Туреччина",
   "Turn off battery optimisation": "Вимкнути оптимізацію батареї",
@@ -157,7 +161,5 @@
   "{sub} · {n} recitations": "{sub} · {n} читань",
   "{sub} · {n} supplications": "{sub} · {n} молитов",
   "• {name} — {n} adhan, {url}": "• {name} — {n} азанів, {url}",
-  "• {name} — {n} supplications, {url}": "• {name} — {n} молитов, {url}",
-  "Try the next-prayer card": "Перевірити картку наступного намазу",
-  "Armed: {a} adhan · {r} reminders": "Заплановано: {a} азан · {r} нагадувань"
+  "• {name} — {n} supplications, {url}": "• {name} — {n} молитов, {url}"
 }

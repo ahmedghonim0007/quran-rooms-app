@@ -34,7 +34,7 @@ import 'prayer_screen.dart';
 import 'prayer_styles.dart';
 import 'photo_check.dart';
 import 'stories.dart';
-import 'stories_view.dart';
+import 'prophets_view.dart';
 import 'reels.dart';
 import 'theme.dart';
 
@@ -2004,7 +2004,7 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
                         size: art * .5, color: p.dark ? p.icon : const Color(0xFF5E4413)),
                   ),
                   t('قصص الأنبياء'),
-                  () => Navigator.push(context, MaterialPageRoute(builder: (_) => const StoryListPage())),
+                  () => Navigator.push(context, MaterialPageRoute(builder: (_) => const ProphetsPage())),
                   height: 138,
                   sub: t('كأنك معهم'),
                 ),

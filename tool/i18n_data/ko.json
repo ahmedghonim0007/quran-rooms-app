@@ -11,6 +11,7 @@
   "Allow exact alarms": "정확한 알람 허용",
   "Allow notifications": "알림 허용",
   "Allowed": "허용됨",
+  "Armed: {a} adhan · {r} reminders": "예약됨: {a} 아잔 · {r} 알림",
   "As if you were with them": "그 자리에 있는 듯이",
   "Asr": "아스르",
   "Automatic": "자동",
@@ -67,6 +68,7 @@
   "Next prayer card: {s}": "다음 예배 카드: {s}",
   "Next prayer notification": "다음 예배 알림",
   "Night": "나이트",
+  "No episodes yet": "아직 에피소드가 없습니다",
   "No matches": "결과 없음",
   "No reminder": "알림 없음",
   "No saved ayahs yet": "저장된 아야가 아직 없습니다",
@@ -87,6 +89,7 @@
   "Prayer times": "예배 시간",
   "Press and hold an ayah to save it in a colour": "아야를 길게 눌러 색으로 저장하세요",
   "Press and hold the ayah to stop at": "멈출 아야를 길게 누르세요",
+  "Prophets": "예언자",
   "Publisher": "발행자",
   "Quiet sand": "고요한 모래",
   "Reading in Arabic, with no translation": "아랍어로 읽기, 번역 없음",
@@ -129,6 +132,7 @@
   "Translation": "번역",
   "Translation is not available for this app language": "이 앱 언어에 대한 번역이 없습니다",
   "Translator": "번역자",
+  "Try the next-prayer card": "다음 예배 카드 테스트",
   "Tunisia": "튀니지",
   "Turkey": "튀르키예",
   "Turn off battery optimisation": "배터리 최적화 끄기",
@@ -157,7 +161,5 @@
   "{sub} · {n} recitations": "{sub} · 낭송 {n}개",
   "{sub} · {n} supplications": "{sub} · 두아 {n}개",
   "• {name} — {n} adhan, {url}": "• {name} — 아잔 {n}개, {url}",
-  "• {name} — {n} supplications, {url}": "• {name} — 두아 {n}개, {url}",
-  "Try the next-prayer card": "다음 예배 카드 테스트",
-  "Armed: {a} adhan · {r} reminders": "예약됨: {a} 아잔 · {r} 알림"
+  "• {name} — {n} supplications, {url}": "• {name} — 두아 {n}개, {url}"
 }

@@ -11,6 +11,7 @@
   "Allow exact alarms": "允许精确闹钟",
   "Allow notifications": "允许通知",
   "Allowed": "已允许",
+  "Armed: {a} adhan · {r} reminders": "已排程：{a} 次宣礼 · {r} 次提醒",
   "As if you were with them": "仿佛身临其境",
   "Asr": "晡礼",
   "Automatic": "自动",
@@ -73,6 +74,7 @@
   "Next prayer card: {s}": "下次礼拜卡片：{s}",
   "Next prayer notification": "下一次礼拜提醒",
   "Night": "深色",
+  "No episodes yet": "还没有剧集",
   "No matches": "没有结果",
   "No reminder": "不提醒",
   "No saved ayahs yet": "还没有保存的经文",
@@ -94,6 +96,7 @@
   "Preparing the clip to share…": "正在准备要分享的短片…",
   "Press and hold an ayah to save it in a colour": "长按一节经文即可用颜色保存",
   "Press and hold the ayah to stop at": "长按要停下的那一节",
+  "Prophets": "先知",
   "Publisher": "出版方",
   "Quiet sand": "静沙",
   "Reading in Arabic, with no translation": "以阿拉伯语阅读，无译文",
@@ -141,6 +144,7 @@
   "Translation": "翻译",
   "Translation is not available for this app language": "此应用语言暂无译文",
   "Translator": "译者",
+  "Try the next-prayer card": "测试下次礼拜卡片",
   "Tunisia": "突尼斯",
   "Turkey": "土耳其",
   "Turn off battery optimisation": "关闭电池优化",
@@ -170,7 +174,5 @@
   "{sub} · {n} recitations": "{sub} · {n} 段诵读",
   "{sub} · {n} supplications": "{sub} · {n} 段祈祷",
   "• {name} — {n} adhan, {url}": "• {name} — {n} 段宣礼，{url}",
-  "• {name} — {n} supplications, {url}": "• {name} — {n} 段祈祷，{url}",
-  "Try the next-prayer card": "测试下次礼拜卡片",
-  "Armed: {a} adhan · {r} reminders": "已排程：{a} 次宣礼 · {r} 次提醒"
+  "• {name} — {n} supplications, {url}": "• {name} — {n} 段祈祷，{url}"
 }

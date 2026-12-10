@@ -353,6 +353,8 @@ const Map<String, String> kEn = <String, String>{
   'الآية تُتلى بصوته في أي قصة، والحكاية تظل كما هي':
       'The ayah is recited in his voice in every story, and the story stays as it is',
   'قصص الأنبياء': 'Stories of the Prophets',
+  'الأنبياء': 'Prophets',
+  'لا توجد حلقات بعد': 'No episodes yet',
   'الترجمة': 'Translation',
   'عن الترجمة': 'About the translation',
   'المترجم': 'Translator',

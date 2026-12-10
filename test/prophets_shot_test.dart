@@ -1,0 +1,165 @@
+import 'dart:io';
+import 'dart:typed_data';
+import 'dart:ui' as ui;
+
+import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:quran_rooms/i18n.dart' as i18n;
+import 'package:quran_rooms/main.dart' as app;
+import 'package:quran_rooms/mushaf_view.dart';
+import 'package:quran_rooms/prophets_view.dart';
+import 'package:quran_rooms/quran_text.dart';
+import 'package:quran_rooms/stories.dart';
+import 'package:quran_rooms/stories_view.dart';
+import 'package:quran_rooms/theme.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+/// The stories section as it now opens: the prophets' page, the Prophet's own
+/// list, and the round door in the Quran page's bar.
+void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
+
+  Future<void> fonts() async {
+    final ic = File('build/unit_test_assets/fonts/MaterialIcons-Regular.otf');
+    if (ic.existsSync()) {
+      final l = FontLoader('MaterialIcons')..addFont(Future.value(ByteData.sublistView(ic.readAsBytesSync())));
+      await l.load();
+    }
+    final rb = File('/tmp/mixed.ttf');
+    if (rb.existsSync()) {
+      final l = FontLoader('Roboto')..addFont(Future.value(ByteData.sublistView(rb.readAsBytesSync())));
+      await l.load();
+    }
+    for (final f in const ['assets/fonts/KFGQPCHafs.otf', 'assets/fonts/AmiriQuran.ttf']) {
+      final b = File(f).readAsBytesSync();
+      final fam = f.contains('KFGQPC') ? 'KFGQPCHafs' : 'AmiriQuran';
+      final l = FontLoader(fam)..addFont(Future.value(ByteData.sublistView(b)));
+      await l.load();
+    }
+  }
+
+  Future<void> shot(WidgetTester tester, GlobalKey key, String path) async {
+    final png = await tester.runAsync(() async {
+      final b = key.currentContext!.findRenderObject()! as RenderRepaintBoundary;
+      final img = await b.toImage(pixelRatio: 3);
+      final d = await img.toByteData(format: ui.ImageByteFormat.png);
+      return d!.buffer.asUint8List();
+    });
+    File(path).writeAsBytesSync(png!);
+    // ignore: avoid_print
+    print('SHOT $path ${png.length} bytes');
+  }
+
+  testWidgets('prophets page', (tester) async {
+    i18n.gLang = 'ar';
+    await fonts();
+    await tester.runAsync(() async => StoryFeed.load());
+    // Tall enough for the whole catalogue, so the last rows can be looked at.
+    tester.view.physicalSize = const Size(393 * 3, 1420 * 3);
+    tester.view.devicePixelRatio = 3;
+    final key = GlobalKey();
+    await tester.pumpWidget(RepaintBoundary(
+      key: key,
+      child: MaterialApp(
+        debugShowCheckedModeBanner: false,
+        home: const ProphetsPage(),
+        builder: (c, w) => Directionality(textDirection: TextDirection.rtl, child: w!),
+      ),
+    ));
+    for (var i = 0; i < 14; i++) {
+      await tester.pump(const Duration(milliseconds: 90));
+    }
+    await shot(tester, key, '/downloads/prophets_393.png');
+  }, timeout: const Timeout(Duration(seconds: 90)));
+
+  testWidgets('seerah list', (tester) async {
+    i18n.gLang = 'ar';
+    await fonts();
+    await tester.runAsync(() async => StoryFeed.load());
+    tester.view.physicalSize = const Size(393 * 3, 852 * 3);
+    tester.view.devicePixelRatio = 3;
+    final key = GlobalKey();
+    await tester.pumpWidget(RepaintBoundary(
+      key: key,
+      child: MaterialApp(
+        debugShowCheckedModeBanner: false,
+        home: const StoryListPage(autoPlay: false),
+        builder: (c, w) => Directionality(textDirection: TextDirection.rtl, child: w!),
+      ),
+    ));
+    for (var i = 0; i < 14; i++) {
+      await tester.pump(const Duration(milliseconds: 90));
+    }
+    await shot(tester, key, '/downloads/seerah_393.png');
+  }, timeout: const Timeout(Duration(seconds: 90)));
+
+  testWidgets('the Quran page and its new door', (tester) async {
+    i18n.gLang = 'ar';
+    await fonts();
+    await tester.runAsync(() async {
+      await QuranText.load();
+      await MushafLines.ensure();
+    });
+    SharedPreferences.setMockInitialValues(<String, Object>{'ms_page': 2});
+    app.prefs = await SharedPreferences.getInstance();
+    tester.view.physicalSize = const Size(393 * 3, 852 * 3);
+    tester.view.devicePixelRatio = 3;
+    final pal = kPalettes.firstWhere((p) => p.key == 'emerald');
+    final key = GlobalKey();
+    await tester.pumpWidget(RepaintBoundary(
+      key: key,
+      child: MaterialApp(
+        debugShowCheckedModeBanner: false,
+        theme: buildTheme(pal),
+        home: Scaffold(
+          backgroundColor: pal.bg,
+          body: Material(color: Colors.transparent, child: const SafeArea(bottom: false, child: MushafTab())),
+        ),
+        builder: (c, w) => Directionality(textDirection: TextDirection.rtl, child: w!),
+      ),
+    ));
+    for (var i = 0; i < 16; i++) {
+      await tester.pump(const Duration(milliseconds: 60));
+    }
+    await shot(tester, key, '/downloads/mushaf_head_393.png');
+  }, timeout: const Timeout(Duration(seconds: 90)));
+
+  testWidgets('each prophet gets his own list', (tester) async {
+    i18n.gLang = 'ar';
+    await fonts();
+    await tester.runAsync(() async => StoryFeed.load());
+    tester.view.physicalSize = const Size(393 * 3, 852 * 3);
+    tester.view.devicePixelRatio = 3;
+    await tester.pumpWidget(MaterialApp(
+      debugShowCheckedModeBanner: false,
+      home: const StoryListPage(autoPlay: false, prophet: 'آدم'),
+      builder: (c, w) => Directionality(textDirection: TextDirection.rtl, child: w!),
+    ));
+    for (var i = 0; i < 12; i++) {
+      await tester.pump(const Duration(milliseconds: 90));
+    }
+    // Adam's pilot is his own episode; the seerah is not on his page.
+    expect(find.text('آدم عليه السلام'), findsOneWidget);
+    expect(find.text('جزيرة العرب قبل البعثة'), findsNothing);
+    expect(find.textContaining('لا توجد حلقات'), findsNothing);
+  }, timeout: const Timeout(Duration(seconds: 90)));
+
+  testWidgets('a prophet with no episodes says so', (tester) async {
+    i18n.gLang = 'ar';
+    await fonts();
+    await tester.runAsync(() async => StoryFeed.load());
+    tester.view.physicalSize = const Size(393 * 3, 852 * 3);
+    tester.view.devicePixelRatio = 3;
+    await tester.pumpWidget(MaterialApp(
+      debugShowCheckedModeBanner: false,
+      home: const StoryListPage(autoPlay: false, prophet: 'نوح'),
+      builder: (c, w) => Directionality(textDirection: TextDirection.rtl, child: w!),
+    ));
+    for (var i = 0; i < 12; i++) {
+      await tester.pump(const Duration(milliseconds: 90));
+    }
+    expect(find.text('لا توجد حلقات بعد'), findsOneWidget);
+  }, timeout: const Timeout(Duration(seconds: 90)));
+}

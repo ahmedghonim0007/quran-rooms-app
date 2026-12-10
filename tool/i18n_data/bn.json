@@ -11,6 +11,7 @@
   "Allow exact alarms": "সঠিক অ্যালার্মের অনুমতি দিন",
   "Allow notifications": "বিজ্ঞপ্তির অনুমতি দিন",
   "Allowed": "অনুমোদিত",
+  "Armed: {a} adhan · {r} reminders": "নির্ধারিত: {a} আজান · {r} রিমাইন্ডার",
   "As if you were with them": "যেন তুমি সেখানেই আছ",
   "Asr": "আসর",
   "Automatic": "স্বয়ংক্রিয়",
@@ -67,6 +68,7 @@
   "Next prayer card: {s}": "পরবর্তী নামাজ কার্ড: {s}",
   "Next prayer notification": "পরবর্তী নামাজের বিজ্ঞপ্তি",
   "Night": "রাত",
+  "No episodes yet": "এখনও কোনো পর্ব নেই",
   "No matches": "কোনো ফল নেই",
   "No reminder": "স্মরণ ছাড়া",
   "No saved ayahs yet": "এখনও কোনো আয়াত সংরক্ষিত নেই",
@@ -87,6 +89,7 @@
   "Prayer times": "নামাজের সময়",
   "Press and hold an ayah to save it in a colour": "আয়াত রঙে সংরক্ষণ করতে চেপে ধরুন",
   "Press and hold the ayah to stop at": "যে আয়াতে থামতে চান সেটি চেপে ধরুন",
+  "Prophets": "নবীগণ",
   "Publisher": "প্রকাশক",
   "Quiet sand": "শান্ত বালি",
   "Reading in Arabic, with no translation": "আরবিতে পড়া, কোনো অনুবাদ ছাড়া",
@@ -128,6 +131,7 @@
   "Translation": "অনুবাদ",
   "Translation is not available for this app language": "এই অ্যাপ ভাষার জন্য অনুবাদ নেই",
   "Translator": "অনুবাদক",
+  "Try the next-prayer card": "পরবর্তী নামাজ কার্ড পরীক্ষা করুন",
   "Tunisia": "তিউনিসিয়া",
   "Turkey": "তুরস্ক",
   "Turn off battery optimisation": "ব্যাটারি অপ্টিমাইজেশন বন্ধ করুন",
@@ -156,7 +160,5 @@
   "{sub} · {n} recitations": "{sub} · {n} তিলাওয়াত",
   "{sub} · {n} supplications": "{sub} · {n} মুনাজাত",
   "• {name} — {n} adhan, {url}": "• {name} — {n} আজান, {url}",
-  "• {name} — {n} supplications, {url}": "• {name} — {n} মুনাজাত, {url}",
-  "Try the next-prayer card": "পরবর্তী নামাজ কার্ড পরীক্ষা করুন",
-  "Armed: {a} adhan · {r} reminders": "নির্ধারিত: {a} আজান · {r} রিমাইন্ডার"
+  "• {name} — {n} supplications, {url}": "• {name} — {n} মুনাজাত, {url}"
 }

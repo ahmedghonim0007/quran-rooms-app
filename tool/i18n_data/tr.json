@@ -11,6 +11,7 @@
   "Allow exact alarms": "Kesin alarmlara izin ver",
   "Allow notifications": "Bildirimlere izin ver",
   "Allowed": "İzin verildi",
+  "Armed: {a} adhan · {r} reminders": "Planlı: {a} ezan · {r} hatırlatma",
   "As if you were with them": "Sanki oradaymışsın gibi",
   "Asr": "İkindi",
   "Automatic": "Otomatik",
@@ -67,6 +68,7 @@
   "Next prayer card: {s}": "Sonraki namaz kartı: {s}",
   "Next prayer notification": "Sonraki namaz bildirimi",
   "Night": "Gece",
+  "No episodes yet": "Henüz bölüm yok",
   "No matches": "Sonuç yok",
   "No reminder": "Hatırlatma yok",
   "No saved ayahs yet": "Henüz kayıtlı ayet yok",
@@ -87,6 +89,7 @@
   "Prayer times": "Namaz vakitleri",
   "Press and hold an ayah to save it in a colour": "Bir ayeti renkle kaydetmek için basılı tut",
   "Press and hold the ayah to stop at": "Duracağın ayeti basılı tut",
+  "Prophets": "Peygamberler",
   "Publisher": "Yayıncı",
   "Quiet sand": "Sakin kum",
   "Reading in Arabic, with no translation": "Arapça okuma, çeviri olmadan",
@@ -128,6 +131,7 @@
   "Translation": "Çeviri",
   "Translation is not available for this app language": "Bu uygulama dili için çeviri yok",
   "Translator": "Çevirmen",
+  "Try the next-prayer card": "Sonraki namaz kartını dene",
   "Tunisia": "Tunus",
   "Turkey": "Türkiye",
   "Turn off battery optimisation": "Pil optimizasyonunu kapat",
@@ -156,7 +160,5 @@
   "{sub} · {n} recitations": "{sub} · {n} tilavet",
   "{sub} · {n} supplications": "{sub} · {n} münacat",
   "• {name} — {n} adhan, {url}": "• {name} — {n} ezan, {url}",
-  "• {name} — {n} supplications, {url}": "• {name} — {n} münacat, {url}",
-  "Try the next-prayer card": "Sonraki namaz kartını dene",
-  "Armed: {a} adhan · {r} reminders": "Planlı: {a} ezan · {r} hatırlatma"
+  "• {name} — {n} supplications, {url}": "• {name} — {n} münacat, {url}"
 }

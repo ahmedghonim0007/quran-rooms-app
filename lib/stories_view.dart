@@ -15,7 +15,11 @@ import 'story_art.dart';
 /// inside the list, under the plate he pressed, with the rest of the list
 /// closed around it.
 class StoryListPage extends StatefulWidget {
-  const StoryListPage({super.key, this.autoPlay = true});
+  const StoryListPage({super.key, this.autoPlay = true, this.prophet = 'محمد ﷺ'});
+
+  /// Whose episodes this list shows. The seerah is the Prophet's own list; the
+  /// other prophets carry their own, from the same manifest.
+  final String prophet;
 
   /// Whether the row's button starts the voice as well as opening the bar.
   /// Always on in the app; the render tests turn it off, where there is no
@@ -104,7 +108,8 @@ class _StoryListPageState extends State<StoryListPage> {
 
   @override
   Widget build(BuildContext context) {
-    final eps = StoryFeed.episodes.value;
+    // Only this prophet's episodes: one manifest, one list per prophet.
+    final eps = StoryFeed.episodes.value.where((s) => s.prophets.contains(widget.prophet)).toList();
     final ready = eps.where((s) => s.ready).length;
     final open = _open;
     return Scaffold(
@@ -114,7 +119,7 @@ class _StoryListPageState extends State<StoryListPage> {
           padding: const EdgeInsets.only(bottom: 28),
           children: [
             _head(context),
-            _Hero(ready: ready),
+            _Hero(ready: ready, prophet: widget.prophet),
             Padding(
               padding: const EdgeInsets.fromLTRB(20, 24, 20, 10),
               child: Row(children: [
@@ -123,6 +128,26 @@ class _StoryListPageState extends State<StoryListPage> {
                 const Expanded(child: _Rule()),
               ]),
             ),
+            if (eps.isEmpty)
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 4, 16, 0),
+                child: Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 22),
+                  decoration: BoxDecoration(
+                    borderRadius: BorderRadius.circular(22),
+                    color: StoryListPage.card,
+                    border: Border.all(color: StoryListPage.gold.withValues(alpha: .16)),
+                  ),
+                  child: Row(children: [
+                    Icon(Icons.hourglass_empty_rounded, size: 18, color: StoryListPage.gold.withValues(alpha: .55)),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: Text(t('لا توجد حلقات بعد'),
+                          style: const TextStyle(fontSize: 13.5, color: StoryListPage.dim, height: 1.4)),
+                    ),
+                  ]),
+                ),
+              ),
             for (final s in eps) ...[
               ValueListenableBuilder<bool>(
                 valueListenable: _playing,
@@ -198,8 +223,11 @@ class _Rule extends StatelessWidget {
 /// The plate at the top of the section: the Prophet's name, large, in the
 /// mushaf's own hand, with the section named under it.
 class _Hero extends StatelessWidget {
-  const _Hero({required this.ready});
+  const _Hero({required this.ready, this.prophet = 'محمد ﷺ'});
   final int ready;
+
+  /// Whose name the plate carries, and the section it belongs to.
+  final String prophet;
 
   @override
   Widget build(BuildContext context) {
@@ -249,24 +277,13 @@ class _Hero extends StatelessWidget {
         Padding(
           padding: const EdgeInsets.fromLTRB(20, 26, 20, 20),
           child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
-            RichText(
-              textAlign: TextAlign.center,
-              text: const TextSpan(children: [
-                TextSpan(
-                  text: 'محمد ',
-                  style: TextStyle(fontFamily: 'AmiriQuran', fontSize: 44, height: 1.3, color: StoryListPage.gold),
-                ),
-                TextSpan(
-                  text: 'ﷺ',
-                  style: TextStyle(fontFamily: 'AmiriQuran', fontSize: 26, color: StoryListPage.gold),
-                ),
-              ]),
-            ),
+            _Name(prophet: prophet),
             const SizedBox(height: 10),
             Row(children: [
               const Expanded(child: _Rule()),
               const SizedBox(width: 10),
-              Text(t('السيرة النبوية'), style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: StoryListPage.ink, letterSpacing: .4)),
+              Text(prophet == 'محمد ﷺ' ? t('السيرة النبوية') : t('قصص الأنبياء'),
+                  style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: StoryListPage.ink, letterSpacing: .4)),
               const SizedBox(width: 10),
               const Expanded(child: _Rule()),
             ]),
@@ -277,6 +294,34 @@ class _Hero extends StatelessWidget {
             ),
           ]),
         ),
+      ]),
+    );
+  }
+}
+
+/// The prophet's name, large, in the mushaf's own hand. The honorific after the
+/// Prophet's name is set smaller so the name itself stays the line's subject.
+class _Name extends StatelessWidget {
+  const _Name({required this.prophet});
+  final String prophet;
+
+  @override
+  Widget build(BuildContext context) {
+    final mark = prophet.contains('ﷺ');
+    final name = mark ? prophet.replaceAll('ﷺ', '').trim() : prophet;
+    final size = name.length > 9 ? 32.0 : (name.length > 6 ? 38.0 : 44.0);
+    return RichText(
+      textAlign: TextAlign.center,
+      text: TextSpan(children: [
+        TextSpan(
+          text: mark ? '$name ' : name,
+          style: TextStyle(fontFamily: 'AmiriQuran', fontSize: size, height: 1.3, color: StoryListPage.gold),
+        ),
+        if (mark)
+          const TextSpan(
+            text: 'ﷺ',
+            style: TextStyle(fontFamily: 'AmiriQuran', fontSize: 26, color: StoryListPage.gold),
+          ),
       ]),
     );
   }

@@ -11,6 +11,7 @@
   "Allow exact alarms": "Ruhusu kengele sahihi",
   "Allow notifications": "Ruhusu arifa",
   "Allowed": "Imeruhusiwa",
+  "Armed: {a} adhan · {r} reminders": "Imepangwa: {a} adhana · {r} vikumbusho",
   "As if you were with them": "Kama ulikuwa hapo",
   "Asr": "Alasiri",
   "Automatic": "Kiotomatiki",
@@ -67,6 +68,7 @@
   "Next prayer card: {s}": "Kadi ya swala ijayo: {s}",
   "Next prayer notification": "Taarifa ya swala ijayo",
   "Night": "Usiku",
+  "No episodes yet": "Bado hakuna vipindi",
   "No matches": "Hakuna matokeo",
   "No reminder": "Bila ukumbusho",
   "No saved ayahs yet": "Hakuna aya zilizohifadhiwa bado",
@@ -87,6 +89,7 @@
   "Prayer times": "Nyakati za swala",
   "Press and hold an ayah to save it in a colour": "Bonyeza kwa muda aya ili kuihifadhi kwa rangi",
   "Press and hold the ayah to stop at": "Bonyeza kwa muda aya unayotaka kusimama",
+  "Prophets": "Manabii",
   "Publisher": "Mchapishaji",
   "Quiet sand": "Mchanga tulivu",
   "Reading in Arabic, with no translation": "Kusoma kwa Kiarabu, bila tafsiri",
@@ -129,6 +132,7 @@
   "Translation": "Tafsiri",
   "Translation is not available for this app language": "Tafsiri haipatikani kwa lugha hii ya programu",
   "Translator": "Mtafsiri",
+  "Try the next-prayer card": "Jaribu kadi ya swala ijayo",
   "Tunisia": "Tunisia",
   "Turkey": "Uturuki",
   "Turn off battery optimisation": "Zima uboreshaji wa betri",
@@ -158,7 +162,5 @@
   "{sub} · {n} recitations": "{sub} · {n} visomo",
   "{sub} · {n} supplications": "{sub} · {n} dua",
   "• {name} — {n} adhan, {url}": "• {name} — {n} adhana, {url}",
-  "• {name} — {n} supplications, {url}": "• {name} — {n} dua, {url}",
-  "Try the next-prayer card": "Jaribu kadi ya swala ijayo",
-  "Armed: {a} adhan · {r} reminders": "Imepangwa: {a} adhana · {r} vikumbusho"
+  "• {name} — {n} supplications, {url}": "• {name} — {n} dua, {url}"
 }

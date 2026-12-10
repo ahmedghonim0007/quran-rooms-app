@@ -11,6 +11,7 @@
   "Allow exact alarms": "正確なアラームを許可する",
   "Allow notifications": "通知を許可する",
   "Allowed": "許可済み",
+  "Armed: {a} adhan · {r} reminders": "予定：{a} アザーン · {r} リマインダー",
   "As if you were with them": "そこにいるかのように",
   "Asr": "アスル",
   "Automatic": "自動",
@@ -67,6 +68,7 @@
   "Next prayer card: {s}": "次の礼拝カード：{s}",
   "Next prayer notification": "次の礼拝のお知らせ",
   "Night": "ナイト",
+  "No episodes yet": "まだエピソードがありません",
   "No matches": "一致するものはありません",
   "No reminder": "通知なし",
   "No saved ayahs yet": "保存したアーヤはまだありません",
@@ -87,6 +89,7 @@
   "Prayer times": "礼拝時刻",
   "Press and hold an ayah to save it in a colour": "アーヤを長押しすると色付きで保存できます",
   "Press and hold the ayah to stop at": "止めたいアーヤを長押し",
+  "Prophets": "預言者",
   "Publisher": "発行者",
   "Quiet sand": "静かな砂",
   "Reading in Arabic, with no translation": "アラビア語で読む（翻訳なし）",
@@ -128,6 +131,7 @@
   "Translation": "翻訳",
   "Translation is not available for this app language": "このアプリ言語の翻訳はありません",
   "Translator": "翻訳者",
+  "Try the next-prayer card": "次の礼拝カードを試す",
   "Tunisia": "チュニジア",
   "Turkey": "トルコ",
   "Turn off battery optimisation": "バッテリー最適化をオフにする",
@@ -156,7 +160,5 @@
   "{sub} · {n} recitations": "{sub} · {n} 誦読",
   "{sub} · {n} supplications": "{sub} · {n} ドゥアー",
   "• {name} — {n} adhan, {url}": "• {name} — {n} アザーン、{url}",
-  "• {name} — {n} supplications, {url}": "• {name} — {n} ドゥアー、{url}",
-  "Try the next-prayer card": "次の礼拝カードを試す",
-  "Armed: {a} adhan · {r} reminders": "予定：{a} アザーン · {r} リマインダー"
+  "• {name} — {n} supplications, {url}": "• {name} — {n} ドゥアー、{url}"
 }

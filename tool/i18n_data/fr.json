@@ -12,6 +12,7 @@
   "Allow exact alarms": "Autoriser les alarmes exactes",
   "Allow notifications": "Autoriser les notifications",
   "Allowed": "Autorisé",
+  "Armed: {a} adhan · {r} reminders": "Programmé : {a} adhan · {r} rappels",
   "As if you were with them": "Comme si vous y étiez",
   "Asr": "Asr",
   "Automatic": "Automatique",
@@ -68,6 +69,7 @@
   "Next prayer card: {s}": "Carte de la prochaine prière : {s}",
   "Next prayer notification": "Notification de la prochaine prière",
   "Night": "Nuit",
+  "No episodes yet": "Pas encore d'épisodes",
   "No matches": "Aucun résultat",
   "No reminder": "Sans rappel",
   "No saved ayahs yet": "Aucun verset enregistré pour l'instant",
@@ -88,6 +90,7 @@
   "Prayer times": "Horaires de prière",
   "Press and hold an ayah to save it in a colour": "Appuyez longuement sur un verset pour l'enregistrer avec une couleur",
   "Press and hold the ayah to stop at": "Appuyez longuement sur le verset où s'arrêter",
+  "Prophets": "Prophètes",
   "Publisher": "Éditeur",
   "Quiet sand": "Sable paisible",
   "Reading in Arabic, with no translation": "Lire en arabe, sans traduction",
@@ -130,6 +133,7 @@
   "Translation": "Traduction",
   "Translation is not available for this app language": "La traduction n'est pas disponible pour cette langue de l'application",
   "Translator": "Traducteur",
+  "Try the next-prayer card": "Tester la carte de la prochaine prière",
   "Tunisia": "Tunisie",
   "Turkey": "Turquie",
   "Turn off battery optimisation": "Désactiver l'optimisation de la batterie",
@@ -158,7 +162,5 @@
   "{sub} · {n} recitations": "{sub} · {n} récitations",
   "{sub} · {n} supplications": "{sub} · {n} invocations",
   "• {name} — {n} adhan, {url}": "• {name} — {n} adhans, {url}",
-  "• {name} — {n} supplications, {url}": "• {name} — {n} invocations, {url}",
-  "Try the next-prayer card": "Tester la carte de la prochaine prière",
-  "Armed: {a} adhan · {r} reminders": "Programmé : {a} adhan · {r} rappels"
+  "• {name} — {n} supplications, {url}": "• {name} — {n} invocations, {url}"
 }

@@ -14,6 +14,7 @@
   "Allow notifications": "Permitir notificações",
   "Allowed": "Permitido",
   "App language": "Idioma do app",
+  "Armed: {a} adhan · {r} reminders": "Programado: {a} adhan · {r} avisos",
   "As if you were with them": "Como se estivesse lá",
   "Asr": "Asr",
   "Automatic": "Automático",
@@ -95,6 +96,7 @@
   "Next prayer notification": "Aviso da próxima oração",
   "Night": "Noite",
   "No account, no email. The name is saved on your phone only.": "Sem conta, sem e-mail. O nome fica salvo só no seu celular.",
+  "No episodes yet": "Ainda não há episódios",
   "No matches": "Nenhum resultado",
   "No name": "Sem nome",
   "No reminder": "Sem aviso",
@@ -120,6 +122,7 @@
   "Preparing the clip to share…": "Preparando o clipe para compartilhar…",
   "Press and hold an ayah to save it in a colour": "Toque e segure uma aya para salvá-la com uma cor",
   "Press and hold the ayah to stop at": "Toque e segure a aya onde quer parar",
+  "Prophets": "Profetas",
   "Publisher": "Editor",
   "Quiet sand": "Areia serena",
   "Quran, adhan and supplications.\nListen, and your name stays on your device.": "Alcorão, adhan e súplicas.\nOuça, e seu nome fica no seu celular.",
@@ -182,6 +185,7 @@
   "Translation": "Tradução",
   "Translation is not available for this app language": "A tradução não está disponível para este idioma do aplicativo",
   "Translator": "Tradutor",
+  "Try the next-prayer card": "Testar o cartão da próxima oração",
   "Tunisia": "Tunísia",
   "Turkey": "Turquia",
   "Turn off battery optimisation": "Desativar a otimização de bateria",
@@ -214,7 +218,5 @@
   "{sub} · {n} recitations": "{sub} · {n} recitações",
   "{sub} · {n} supplications": "{sub} · {n} súplicas",
   "• {name} — {n} adhan, {url}": "• {name} — {n} adhans, {url}",
-  "• {name} — {n} supplications, {url}": "• {name} — {n} súplicas, {url}",
-  "Try the next-prayer card": "Testar o cartão da próxima oração",
-  "Armed: {a} adhan · {r} reminders": "Programado: {a} adhan · {r} avisos"
+  "• {name} — {n} supplications, {url}": "• {name} — {n} súplicas, {url}"
 }

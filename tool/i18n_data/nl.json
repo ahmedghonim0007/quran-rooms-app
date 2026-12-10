@@ -11,6 +11,7 @@
   "Allow exact alarms": "Exacte alarms toestaan",
   "Allow notifications": "Meldingen toestaan",
   "Allowed": "Toegestaan",
+  "Armed: {a} adhan · {r} reminders": "Gepland: {a} adhan · {r} herinneringen",
   "As if you were with them": "Alsof je erbij was",
   "Asr": "Asr",
   "Automatic": "Automatisch",
@@ -67,6 +68,7 @@
   "Next prayer card: {s}": "Kaart volgende gebed: {s}",
   "Next prayer notification": "Melding volgende gebed",
   "Night": "Nacht",
+  "No episodes yet": "Nog geen afleveringen",
   "No matches": "Geen resultaten",
   "No reminder": "Geen herinnering",
   "No saved ayahs yet": "Nog geen opgeslagen verzen",
@@ -87,6 +89,7 @@
   "Prayer times": "Gebedstijden",
   "Press and hold an ayah to save it in a colour": "Houd een vers ingedrukt om het met een kleur op te slaan",
   "Press and hold the ayah to stop at": "Houd het vers ingedrukt waar je wilt stoppen",
+  "Prophets": "Profeten",
   "Publisher": "Uitgever",
   "Quiet sand": "Stil zand",
   "Reading in Arabic, with no translation": "Lezen in het Arabisch, zonder vertaling",
@@ -129,6 +132,7 @@
   "Translation": "Vertaling",
   "Translation is not available for this app language": "Er is geen vertaling voor deze app-taal",
   "Translator": "Vertaler",
+  "Try the next-prayer card": "Kaart volgende gebed testen",
   "Tunisia": "Tunesië",
   "Turkey": "Turkije",
   "Turn off battery optimisation": "Batterijoptimalisatie uitzetten",
@@ -157,7 +161,5 @@
   "{sub} · {n} recitations": "{sub} · {n} recitaties",
   "{sub} · {n} supplications": "{sub} · {n} smeekbeden",
   "• {name} — {n} adhan, {url}": "• {name} — {n} adhans, {url}",
-  "• {name} — {n} supplications, {url}": "• {name} — {n} smeekbeden, {url}",
-  "Try the next-prayer card": "Kaart volgende gebed testen",
-  "Armed: {a} adhan · {r} reminders": "Gepland: {a} adhan · {r} herinneringen"
+  "• {name} — {n} supplications, {url}": "• {name} — {n} smeekbeden, {url}"
 }

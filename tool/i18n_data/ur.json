@@ -11,6 +11,7 @@
   "Allow exact alarms": "درست الارم کی اجازت دیں",
   "Allow notifications": "اطلاعات کی اجازت دیں",
   "Allowed": "اجازت ہے",
+  "Armed: {a} adhan · {r} reminders": "شیڈول: {a} اذان · {r} یاد دہانی",
   "As if you were with them": "جیسے تم وہیں ہو",
   "Asr": "عصر",
   "Automatic": "خودکار",
@@ -67,6 +68,7 @@
   "Next prayer card: {s}": "اگلی نماز کا کارڈ: {s}",
   "Next prayer notification": "اگلی نماز کی اطلاع",
   "Night": "رات",
+  "No episodes yet": "ابھی کوئی قسط نہیں",
   "No matches": "کوئی نتیجہ نہیں",
   "No reminder": "بغیر یاد دہانی",
   "No saved ayahs yet": "ابھی کوئی آیت محفوظ نہیں",
@@ -87,6 +89,7 @@
   "Prayer times": "نماز کے اوقات",
   "Press and hold an ayah to save it in a colour": "آیت کو رنگ میں محفوظ کرنے کے لیے اسے دبا کر رکھیں",
   "Press and hold the ayah to stop at": "جس آیت پر رکنا ہے اسے دبا کر رکھیں",
+  "Prophets": "انبیاء",
   "Publisher": "ناشر",
   "Quiet sand": "پرسکون ریت",
   "Reading in Arabic, with no translation": "عربی میں پڑھنا، بغیر ترجمہ",
@@ -128,6 +131,7 @@
   "Translation": "ترجمہ",
   "Translation is not available for this app language": "اس ایپ کی زبان کے لیے ترجمہ دستیاب نہیں ہے",
   "Translator": "مترجم",
+  "Try the next-prayer card": "اگلی نماز کا کارڈ آزمائیں",
   "Tunisia": "تیونس",
   "Turkey": "ترکی",
   "Turn off battery optimisation": "بیٹری آپٹمائزیشن بند کریں",
@@ -156,7 +160,5 @@
   "{sub} · {n} recitations": "{sub} · {n} تلاوتیں",
   "{sub} · {n} supplications": "{sub} · {n} مناجات",
   "• {name} — {n} adhan, {url}": "• {name} — {n} اذان، {url}",
-  "• {name} — {n} supplications, {url}": "• {name} — {n} مناجات، {url}",
-  "Try the next-prayer card": "اگلی نماز کا کارڈ آزمائیں",
-  "Armed: {a} adhan · {r} reminders": "شیڈول: {a} اذان · {r} یاد دہانی"
+  "• {name} — {n} supplications, {url}": "• {name} — {n} مناجات، {url}"
 }

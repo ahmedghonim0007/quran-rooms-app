@@ -12,6 +12,7 @@
   "Allow exact alarms": "Exakte Alarme erlauben",
   "Allow notifications": "Benachrichtigungen erlauben",
   "Allowed": "Erlaubt",
+  "Armed: {a} adhan · {r} reminders": "Geplant: {a} Adhan · {r} Erinnerungen",
   "As if you were with them": "Als wärst du dabei",
   "Asr": "Asr",
   "Automatic": "Automatisch",
@@ -68,6 +69,7 @@
   "Next prayer card: {s}": "Karte des nächsten Gebets: {s}",
   "Next prayer notification": "Hinweis zum nächsten Gebet",
   "Night": "Nacht",
+  "No episodes yet": "Noch keine Folgen",
   "No matches": "Keine Treffer",
   "No reminder": "Keine Erinnerung",
   "No saved ayahs yet": "Noch keine Verse gespeichert",
@@ -88,6 +90,7 @@
   "Prayer times": "Gebetszeiten",
   "Press and hold an ayah to save it in a colour": "Halte einen Vers gedrückt, um ihn mit einer Farbe zu speichern",
   "Press and hold the ayah to stop at": "Halte den Vers gedrückt, bei dem du stoppen willst",
+  "Prophets": "Propheten",
   "Publisher": "Herausgeber",
   "Quiet sand": "Ruhiger Sand",
   "Reading in Arabic, with no translation": "Auf Arabisch lesen, ohne Übersetzung",
@@ -130,6 +133,7 @@
   "Translation": "Übersetzung",
   "Translation is not available for this app language": "Für diese App-Sprache ist keine Übersetzung verfügbar",
   "Translator": "Übersetzer",
+  "Try the next-prayer card": "Karte des nächsten Gebets testen",
   "Tunisia": "Tunesien",
   "Turkey": "Türkei",
   "Turn off battery optimisation": "Akku-Optimierung ausschalten",
@@ -158,7 +162,5 @@
   "{sub} · {n} recitations": "{sub} · {n} Rezitationen",
   "{sub} · {n} supplications": "{sub} · {n} Bittgebete",
   "• {name} — {n} adhan, {url}": "• {name} — {n} Adhane, {url}",
-  "• {name} — {n} supplications, {url}": "• {name} — {n} Bittgebete, {url}",
-  "Try the next-prayer card": "Karte des nächsten Gebets testen",
-  "Armed: {a} adhan · {r} reminders": "Geplant: {a} Adhan · {r} Erinnerungen"
+  "• {name} — {n} supplications, {url}": "• {name} — {n} Bittgebete, {url}"
 }
