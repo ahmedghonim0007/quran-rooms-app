@@ -17,9 +17,13 @@ import 'theme.dart';
 /// for the Quran player or the adhan card. It advances on the audio clock and
 /// on nothing else.
 class StoryPlayerPage extends StatefulWidget {
-  const StoryPlayerPage({super.key, required this.story});
+  const StoryPlayerPage({super.key, required this.story, this.autoPlay = false});
 
   final Story story;
+
+  /// Starts the episode on arrival, carrying on from the second it stopped at.
+  /// The home card enters here.
+  final bool autoPlay;
 
   @override
   State<StoryPlayerPage> createState() => _StoryPlayerPageState();
@@ -86,6 +90,7 @@ class _StoryPlayerPageState extends State<StoryPlayerPage> {
       _quran = q;
       _voice = EpisodeReciter.current.value;
     });
+    if (widget.autoPlay) await _play();
   }
 
   @override
@@ -97,11 +102,20 @@ class _StoryPlayerPageState extends State<StoryPlayerPage> {
   }
 
   Future<void> _play() async {
-    await app.audio.playOne(Track(
+    final t = Track(
       widget.story.audioUrl,
       'قصص الأنبياء · ${widget.story.title}',
       widget.story.episode,
-    ));
+    );
+    // Picked up where he stopped, unless that is the last few seconds, where
+    // starting over is what he means.
+    final from = await StoryPlaces.savedAt(widget.story.id);
+    if (from > const Duration(seconds: 5) && from < Duration(milliseconds: widget.story.durationMs) - const Duration(seconds: 10)) {
+      await app.audio.playFrom(t, from);
+      if (mounted) setState(() => _at = from);
+      return;
+    }
+    await app.audio.playOne(t);
   }
 
   void _toggle() {
@@ -133,49 +147,32 @@ class _StoryPlayerPageState extends State<StoryPlayerPage> {
   }
 
   Future<void> _handOver(StorySegment seg) async {
-    final surah = seg.surah;
-    if (surah == null) return;
-    final from = seg.ayahFrom ?? 1;
-    final to = seg.ayahTo ?? from;
     setState(() => _swapping = true);
-    // Whether his own files actually played. When they did not, the episode's
-    // recorded recitation is what plays: the narration comes back where it
-    // stopped instead of stepping over the ayah.
-    var heard = false;
+    var back = seg.start;
     try {
+      // The narration steps back over a quarter of a second, then the reciter
+      // takes over; nothing is cut off in the middle of a word.
+      await app.audio.fadeOut();
       await app.audio.pause();
-      await app.audio.playPlaylist(recitationTracks(_voice, seg), 0);
-      // The recitation ends when the player stops playing; the loading window
-      // at the start is not the end, so it is waited out first.
-      final start = DateTime.now();
-      while (mounted) {
-        await Future<void>.delayed(const Duration(milliseconds: 140));
-        if (app.audio.playing) {
-          heard = true;
-        } else if (heard || DateTime.now().difference(start) > const Duration(seconds: 6)) {
-          break;
-        }
-        if (DateTime.now().difference(start) > const Duration(minutes: 4)) break;
-      }
+      back = await reciteAyah(_voice, seg);
     } catch (_) {
-      // A reciter file that will not load must never leave the episode silent:
-      // the narration is restored in the finally below either way.
+      // A reciter file that will not load must never leave the episode silent.
     } finally {
       if (mounted) {
         _swapping = false;
-        await _backToNarration(heard ? seg.voiceEnd : seg.start);
+        await _backToNarration(back);
       }
     }
   }
 
   Future<void> _backToNarration(Duration at) async {
     try {
-      await app.audio.playOne(Track(
-        widget.story.audioUrl,
-        'قصص الأنبياء · ${widget.story.title}',
-        widget.story.episode,
-      ));
-      await app.audio.seek(at);
+      // The needle goes to its place before the voice comes back, so no word is
+      // ever heard from somewhere else.
+      await app.audio.playFrom(
+        Track(widget.story.audioUrl, 'قصص الأنبياء · ${widget.story.title}', widget.story.episode),
+        at,
+      );
     } catch (_) {}
     if (mounted) setState(() => _at = at);
   }

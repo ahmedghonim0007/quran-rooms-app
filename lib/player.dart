@@ -49,6 +49,11 @@ class PlayerState2 extends BaseAudioHandler
   final Random _rnd = Random();
 
   final StreamController<void> _completedCtl = StreamController<void>.broadcast();
+  final StreamController<void> _playlistDoneCtl = StreamController<void>.broadcast();
+
+  /// Fires when a playlist handed over as one session reaches its real end:
+  /// the recitation is over, however long the reciter's files were.
+  Stream<void> get playlistDone => _playlistDoneCtl.stream;
 
   /// Fires when a session that held one track reaches its end: there is nothing
   /// queued behind it, so whoever started it decides what plays next. The
@@ -72,8 +77,10 @@ class PlayerState2 extends BaseAudioHandler
           s.processingState == ProcessingState.buffering;
       if (s.processingState == ProcessingState.completed) {
         if (continuous) {
-          // The playlist itself has ended: there is nothing left to queue.
+          // The playlist itself has ended: there is nothing left to queue, and
+          // every ayah in it has really been heard.
           playing = false;
+          _playlistDoneCtl.add(null);
         } else if (repeatOne) {
           _p.seek(Duration.zero);
           _p.play();
@@ -94,12 +101,19 @@ class PlayerState2 extends BaseAudioHandler
     _p.positionStream.listen((d) {
       position = d;
       _posAt = DateTime.now();
+      // Whoever keeps the place of a long recording listens here, on the engine
+      // itself, so the place is kept even when no screen is open.
+      onPosition?.call(track, d);
       _publish();
     });
   }
 
   Stream<Duration> get pos => _p.positionStream;
   Duration? get dur => _p.duration;
+
+  /// Told every position the engine reports, with the track it belongs to. The
+  /// stories section keeps each episode's place on the phone from here.
+  static void Function(Track? track, Duration at)? onPosition;
 
   /// Where the voice is right now, and how long this ayah runs. The reading
   /// page reads both on every rebuild to walk the line under the ayah.
@@ -285,6 +299,48 @@ class PlayerState2 extends BaseAudioHandler
 
   @override
   Future<void> play() async => _p.play();
+
+  /// Loads one track, puts the needle where it belongs, and only then lets the
+  /// voice in: coming back from a recitation, the narrator never says a word
+  /// from the wrong place while the seek catches up.
+  Future<void> playFrom(Track t, Duration at) async {
+    tracks = <Track>[t];
+    qi = 0;
+    _rebuildSeq();
+    await _load(autoPlay: false);
+    try {
+      await _p.seek(at);
+    } catch (_) {}
+    try {
+      await _p.setVolume(0);
+    } catch (_) {}
+    await _p.play();
+    await fadeIn();
+  }
+
+  /// The voice steps back over a quarter of a second instead of cutting out,
+  /// so one reciter handing over to the other is heard as a change, not a gap.
+  Future<void> fadeOut() async {
+    for (var i = 9; i >= 0; i--) {
+      try {
+        await _p.setVolume(i / 10);
+      } catch (_) {
+        return;
+      }
+      await Future<void>.delayed(const Duration(milliseconds: 25));
+    }
+  }
+
+  Future<void> fadeIn() async {
+    for (var i = 1; i <= 10; i++) {
+      try {
+        await _p.setVolume(i / 10);
+      } catch (_) {
+        return;
+      }
+      await Future<void>.delayed(const Duration(milliseconds: 25));
+    }
+  }
 
   @override
   Future<void> pause() async => _p.pause();

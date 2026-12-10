@@ -157,6 +157,7 @@ const Map<String, String> kEn = <String, String>{
   'رواية': 'Edition',
   'كل قارئ هنا يُقرأ آية آية': 'Every reciter here plays ayah by ayah',
   'التغيير يمشي على الحلقة اللي بعدها': 'The change applies from the next episode',
+  'آخر حاجة سمعتها': 'The last thing you heard',
   'إلى': 'To',
   'من': 'From',
   'الآية': 'Ayah',

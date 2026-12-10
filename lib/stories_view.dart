@@ -777,9 +777,10 @@ class _InlinePlayerState extends State<_InlinePlayer> {
     _pos?.cancel();
     _done?.cancel();
     _tick?.cancel();
-    try {
-      if (_mine) app.audio.pause();
-    } catch (_) {}
+    // The voice is not stopped here on purpose: scrolling the episode out of
+    // sight, going back up the prophets list or leaving the app all keep it
+    // playing. The place is written by the engine's own listener, and the only
+    // thing that stops it is coming back to the app's home page.
     super.dispose();
   }
 
@@ -879,42 +880,29 @@ class _InlinePlayerState extends State<_InlinePlayer> {
   }
 
   Future<void> _handOver(StorySegment seg) async {
-    final surah = seg.surah;
-    if (surah == null) return;
-    final from = seg.ayahFrom ?? 1;
-    final to = seg.ayahTo ?? from;
     setState(() => _swapping = true);
-    // Whether his own files actually played. When they did not, the episode's
-    // recorded recitation is what plays: the narration comes back where it
-    // stopped instead of stepping over the ayah.
-    var heard = false;
+    var back = seg.start;
     try {
+      // The narration steps back over a quarter of a second, then the reciter
+      // takes over; nothing is cut off in the middle of a word.
+      await app.audio.fadeOut();
       await app.audio.pause();
-      await app.audio.playPlaylist(recitationTracks(_voice, seg), 0);
-      final start = DateTime.now();
-      while (mounted) {
-        await Future<void>.delayed(const Duration(milliseconds: 140));
-        if (app.audio.playing) {
-          heard = true;
-        } else if (heard || DateTime.now().difference(start) > const Duration(seconds: 6)) {
-          break;
-        }
-        if (DateTime.now().difference(start) > const Duration(minutes: 4)) break;
-      }
+      back = await reciteAyah(_voice, seg);
     } catch (_) {
       // A reciter file that will not load must never leave the episode silent.
     } finally {
       if (mounted) {
         _swapping = false;
-        await _backToNarration(heard ? seg.voiceEnd : seg.start);
+        await _backToNarration(back);
       }
     }
   }
 
   Future<void> _backToNarration(Duration at) async {
     try {
-      await _play();
-      await app.audio.seek(at);
+      // The needle goes to its place before the voice comes back, so no word is
+      // ever heard from somewhere else.
+      await app.audio.playFrom(Track(_url, 'قصص الأنبياء · ${widget.story.title}', widget.story.episode), at);
     } catch (_) {}
     if (mounted) setState(() => _at = at);
   }

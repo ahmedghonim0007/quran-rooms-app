@@ -5,10 +5,13 @@ import 'package:http/http.dart' as http;
 
 import 'ayah_reciters.dart';
 import 'data.dart' show Track, kSurahsVowelled;
+import 'main.dart' as app;
+import 'player.dart' show PlayerState2;
 import 'quran_text.dart' show arDigits;
 import 'story_art.dart';
 
 import 'package:flutter/services.dart' show rootBundle;
+import 'package:shared_preferences/shared_preferences.dart';
 
 /// The stories section: one episode of قصص الأنبياء, cut into the segments the
 /// narration actually has, each one timed off the delivered waveform so the
@@ -284,6 +287,102 @@ String storyClock(Duration d) {
 /// moment it answers, so a finished episode goes out by uploading its audio to
 /// the `audio-stories` release and adding one line to that file. No new build,
 /// no code change.
+/// Plays the chosen reciter over one ayah and waits for him to really finish.
+///
+/// The narration is silent for the whole recitation, however long his file is:
+/// the wait ends on the playlist's own end, never on the ayah's recorded end.
+/// Returns where the narration should come back: after the ayah as recorded
+/// when his files played, and at its start when they did not, so nothing is
+/// skipped twice and nothing is heard twice.
+Future<Duration> reciteAyah(AyahReciter voice, StorySegment seg) async {
+  final tracks = recitationTracks(voice, seg);
+  if (tracks.isEmpty) return seg.start;
+  final done = app.audio.playlistDone.first;
+  try {
+    await app.audio.playPlaylist(tracks, 0);
+  } catch (_) {
+    return seg.start;
+  }
+  var started = false;
+  final begin = DateTime.now();
+  while (true) {
+    final finished = await Future.any<bool>([
+      done.then((_) => true),
+      Future<bool>.delayed(const Duration(milliseconds: 200), () => false),
+    ]);
+    if (finished) return seg.voiceEnd;
+    if (app.audio.playing) started = true;
+    // A reciter whose file will not load must not leave the episode silent.
+    if (!started && DateTime.now().difference(begin) > const Duration(seconds: 12)) return seg.start;
+    if (DateTime.now().difference(begin) > const Duration(minutes: 5)) return seg.start;
+  }
+}
+
+/// Where each episode stopped, kept for the whole app.
+///
+/// One listener on the audio engine, not one per screen: the place goes on
+/// being written while the list is closed and while the phone is in another
+/// app, because the voice goes on playing in both. The home page reads it to
+/// offer the episode back at the exact second it stopped.
+class StoryPlaces {
+  StoryPlaces._();
+
+  static const String _prefix = 'story_at_';
+
+  /// The episode the phone's player is on right now, if it is on one.
+  static String? playing;
+
+  static bool _on = false;
+  static String? _wrote;
+  static Duration _wroteAt = Duration.zero;
+  static Future<SharedPreferences>? _prefs;
+
+  static Future<SharedPreferences> get _p =>
+      _prefs ??= SharedPreferences.getInstance();
+
+  /// Starts the single listener. Called once, when the app comes up.
+  static void start() {
+    if (_on) return;
+    _on = true;
+    PlayerState2.onPosition = save;
+  }
+
+  /// The episode a track belongs to, by the file the manifest names.
+  static Story? storyOf(String? url) {
+    if (url == null || url.isEmpty) return null;
+    for (final s in StoryFeed.episodes.value) {
+      if (s.audioUrl == url) return s;
+    }
+    return null;
+  }
+
+  /// Where this episode stopped, as the phone remembers it.
+  static Future<Duration> savedAt(String id) async {
+    try {
+      final p = await _p;
+      return Duration(milliseconds: p.getInt('$_prefix$id') ?? 0);
+    } catch (_) {
+      return Duration.zero;
+    }
+  }
+
+  /// Writes the place if the player is on an episode. Two seconds apart is
+  /// enough for a card and costs one write, not one per position report.
+  static void save(Track? track, Duration at) {
+    final story = storyOf(track?.url);
+    playing = story?.id;
+    if (story == null) return;
+    if (_wrote == story.id && (at - _wroteAt).abs() < const Duration(seconds: 2)) return;
+    _wrote = story.id;
+    _wroteAt = at;
+    final ms = at.inMilliseconds;
+    if (ms <= 0) return;
+    _p
+        .then((p) => p.setInt('$_prefix${story.id}', ms))
+        .catchError((_) => false);
+  }
+}
+
 class StoryFeed {
   static const String bundled = 'assets/stories/episodes.json';
   static const String remote = 'https://raw.githubusercontent.com/ahmedghonim0007/quran-rooms-app/main/assets/stories/episodes.json';

@@ -34,6 +34,7 @@ import 'prayer_screen.dart';
 import 'prayer_styles.dart';
 import 'photo_check.dart';
 import 'stories.dart';
+import 'story_player.dart';
 import 'prophets_view.dart';
 import 'reels.dart';
 import 'theme.dart';
@@ -295,6 +296,9 @@ Future<void> main() async {
   Dl.i.prime();
   // The episode list: the copy in the APK at once, the repo copy after it.
   StoryFeed.load();
+  // Each episode's place is kept from the engine itself, so it survives the
+  // list being closed and the phone going to another app.
+  StoryPlaces.start();
   startSkyClock();
   // The prayer alarms are written for the coming days, so they are rewritten
   // whenever the app comes back to the front: a phone that is only opened once
@@ -1706,6 +1710,12 @@ class _ShellState extends State<Shell> {
       _reelsBump.value++;
       return;
     }
+    // Coming back to the app's home is the one thing that stops the voice: the
+    // episode's place is written first, so the card there can pick it up.
+    if (i == 0 && tab != 0) {
+      StoryPlaces.save(audio.track, audio.livePosition);
+      audio.pause();
+    }
     // Entering the mushaf starts bare: no bar over the page until he taps.
     if (i == 1) mushafImmersive.value = true;
     setState(() => tab = i);
@@ -1723,6 +1733,11 @@ class HomePage extends StatefulWidget {
 
 class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
   Track? last;
+
+  /// The episode the last track belongs to, when it is one, and the second it
+  /// stopped at: the card then picks the episode up instead of starting over.
+  Story? lastStory;
+  Duration lastAt = Duration.zero;
 
   /// The saved place and method, and the two days the next prayer is picked
   /// from, so the header can carry the same next-prayer chip as the
@@ -1761,12 +1776,43 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
   Future<void> _boot() async {
     final l = await PlayerState2.lastPlayed();
     final settings = await PrayerSettings.load();
+    await StoryFeed.load();
+    final story = StoryPlaces.storyOf(l?.url);
+    final at = story == null ? Duration.zero : await StoryPlaces.savedAt(story.id);
     if (!mounted) return;
-    setState(() => last = l);
+    setState(() {
+      last = l;
+      lastStory = story;
+      lastAt = at;
+    });
     if (settings.place != null) {
       _prayer = settings;
       _computePrayerDays();
     }
+  }
+
+  /// The card's own action: an episode opens in its list and carries on from
+  /// where it stopped; anything else simply plays again.
+  void _resume() {
+    final s = lastStory;
+    if (s == null) {
+      audio.playOne(last!);
+      return;
+    }
+    Navigator.push(
+      context,
+      MaterialPageRoute(builder: (_) => StoryPlayerPage(story: s, autoPlay: true)),
+    ).then((_) {
+      if (mounted) _boot();
+    });
+  }
+
+  /// The stopped second, written the way the app writes clocks.
+  String _atClock(Duration d) {
+    final m = d.inMinutes;
+    final sec = d.inSeconds % 60;
+    return '${m.toString().padLeft(2, '0')}:${sec.toString().padLeft(2, '0')}'
+        .replaceAllMapped(RegExp(r'[0-9]'), (x) => '٠١٢٣٤٥٦٧٨٩'[int.parse(x[0]!)]);
   }
 
   void _computePrayerDays() {
@@ -1878,7 +1924,9 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
             ]),
           ),
           if (last != null) ...[
-            Sect(title: t('تابع الاستماع')),
+            // The last episode he heard comes back as itself, at the second it
+            // stopped; anything else that was playing comes back as a track.
+            Sect(title: t(lastStory != null ? 'آخر حاجة سمعتها' : 'تابع الاستماع')),
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 16),
               child: Card(
@@ -1888,19 +1936,24 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
                     width: 46,
                     height: 46,
                     decoration: BoxDecoration(borderRadius: BorderRadius.circular(16), color: p.tint(.14), border: Border.all(color: p.tint(.3))),
-                    child: Icon(Icons.play_circle_outline_rounded, color: p.icon, size: 22),
+                    child: Icon(lastStory != null ? Icons.menu_book_rounded : Icons.play_circle_outline_rounded, color: p.icon, size: 22),
                   ),
                   const SizedBox(width: 12),
                   Expanded(
                     child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                      Text(last!.title, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w700, color: p.text)),
+                      Text(lastStory?.title ?? last!.title, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w700, color: p.text)),
                       const SizedBox(height: 4),
-                      Text(last!.sub, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 11, color: p.text2)),
+                      Text(
+                        lastStory == null ? last!.sub : '${t('قصص الأنبياء')} · ${_atClock(lastAt)}',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(fontSize: 11, color: p.text2),
+                      ),
                     ]),
                   ),
                   const SizedBox(width: 8),
                   InkWell(
-                    onTap: () => audio.playOne(last!),
+                    onTap: _resume,
                     customBorder: const CircleBorder(),
                     child: Container(
                       width: 42,
