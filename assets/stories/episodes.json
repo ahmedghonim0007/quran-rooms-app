@@ -473,10 +473,133 @@
       ]
     },
     {
-      "id": "seerah-38",
+      "id": "seerah-46",
       "number": 13,
-      "title": "الخندق والأحزاب",
+      "title": "مقتل أبي عزة الجمحي ومعاوية بن المغيرة",
       "episode": "الحلقة ١٣",
+      "emblem": "أبو عزة",
+      "audio": "seerah-46.mp3",
+      "audio_md5": "87bdbfab550b2c5b4850547812610695",
+      "duration_ms": 489394,
+      "recitations": [
+        {
+          "start_ms": 134780,
+          "end_ms": 198560,
+          "surah": 16,
+          "surah_name": "النَّحۡلِ",
+          "ayah_from": 91,
+          "ayah_to": 92
+        },
+        {
+          "start_ms": 270240,
+          "end_ms": 296340,
+          "surah": 8,
+          "surah_name": "الأَنفَالِ",
+          "ayah_from": 56,
+          "ayah_to": 57
+        },
+        {
+          "start_ms": 423120,
+          "end_ms": 439620,
+          "surah": 22,
+          "surah_name": "الحَجِّ",
+          "ayah_from": 38,
+          "ayah_to": 38
+        }
+      ],
+      "map": "",
+      "art": "dunes",
+      "prophets": [
+        "محمد ﷺ"
+      ]
+    },
+    {
+      "id": "seerah-47",
+      "number": 14,
+      "title": "مقتل القراء في بئر معونة والرجيع",
+      "episode": "الحلقة ١٤",
+      "emblem": "بئر معونة",
+      "audio": "seerah-47.mp3",
+      "audio_md5": "cb311c187b12897aee4c3b18c7b66ef1",
+      "duration_ms": 717459,
+      "recitations": [
+        {
+          "start_ms": 151926,
+          "end_ms": 172422,
+          "surah": 2,
+          "surah_name": "البَقَرَةِ",
+          "ayah_from": 156,
+          "ayah_to": 156
+        },
+        {
+          "start_ms": 280015,
+          "end_ms": 333196,
+          "surah": 3,
+          "surah_name": "آل عِمرَانَ",
+          "ayah_from": 169,
+          "ayah_to": 171
+        },
+        {
+          "start_ms": 596367,
+          "end_ms": 617939,
+          "surah": 33,
+          "surah_name": "الأَحزَابِ",
+          "ayah_from": 23,
+          "ayah_to": 23
+        }
+      ],
+      "map": "",
+      "art": "dunes",
+      "prophets": [
+        "محمد ﷺ"
+      ]
+    },
+    {
+      "id": "seerah-48",
+      "number": 15,
+      "title": "إجلاء بني النضير ونزول سورة الحشر",
+      "episode": "الحلقة ١٥",
+      "emblem": "بني النضير",
+      "audio": "seerah-48.mp3",
+      "audio_md5": "0050185816c96ef2ad0d97fd50ebe8fe",
+      "duration_ms": 667099,
+      "recitations": [
+        {
+          "start_ms": 202837,
+          "end_ms": 221349,
+          "surah": 59,
+          "surah_name": "الحَشْرِ",
+          "ayah_from": 5,
+          "ayah_to": 5
+        },
+        {
+          "start_ms": 263337,
+          "end_ms": 332049,
+          "surah": 59,
+          "surah_name": "الحَشْرِ",
+          "ayah_from": 11,
+          "ayah_to": 12
+        },
+        {
+          "start_ms": 509082,
+          "end_ms": 580285,
+          "surah": 59,
+          "surah_name": "الحَشْرِ",
+          "ayah_from": 2,
+          "ayah_to": 3
+        }
+      ],
+      "map": "",
+      "art": "dunes",
+      "prophets": [
+        "محمد ﷺ"
+      ]
+    },
+    {
+      "id": "seerah-38",
+      "number": 16,
+      "title": "الخندق والأحزاب",
+      "episode": "الحلقة ١٦",
       "emblem": "الخندق",
       "audio": "seerah-38.mp3",
       "audio_md5": "e868c0f03146842c8a432c0632984f56",
@@ -514,10 +637,51 @@
       ]
     },
     {
+      "id": "seerah-49",
+      "number": 17,
+      "title": "بني المصطلق والإفك",
+      "episode": "الحلقة ١٧",
+      "emblem": "الإفك",
+      "audio": "seerah-49.mp3",
+      "audio_md5": "9e8ee490ca4b46d7e7883ce84257c38b",
+      "duration_ms": 997256,
+      "recitations": [
+        {
+          "start_ms": 452367,
+          "end_ms": 547234,
+          "surah": 24,
+          "surah_name": "النُّورِ",
+          "ayah_from": 11,
+          "ayah_to": 14
+        },
+        {
+          "start_ms": 591657,
+          "end_ms": 697162,
+          "surah": 24,
+          "surah_name": "النُّورِ",
+          "ayah_from": 15,
+          "ayah_to": 20
+        },
+        {
+          "start_ms": 812845,
+          "end_ms": 865814,
+          "surah": 63,
+          "surah_name": "المُنَافِقُونَ",
+          "ayah_from": 7,
+          "ayah_to": 8
+        }
+      ],
+      "map": "",
+      "art": "dunes",
+      "prophets": [
+        "محمد ﷺ"
+      ]
+    },
+    {
       "id": "seerah-39",
-      "number": 14,
+      "number": 18,
       "title": "الحديبية",
-      "episode": "الحلقة ١٤",
+      "episode": "الحلقة ١٨",
       "emblem": "الحديبية",
       "audio": "seerah-39.mp3",
       "audio_md5": "a9dc2822c1f6da4ed7b662ff0b4d5083",
@@ -556,9 +720,9 @@
     },
     {
       "id": "seerah-40",
-      "number": 15,
+      "number": 19,
       "title": "خيبر وعمرة القضاء",
-      "episode": "الحلقة ١٥",
+      "episode": "الحلقة ١٩",
       "emblem": "خيبر",
       "audio": "seerah-40.mp3",
       "audio_md5": "0a40e02a93d66a51a4cc20b7a4998733",
@@ -588,10 +752,76 @@
       ]
     },
     {
+      "id": "seerah-52",
+      "number": 20,
+      "title": "رسائل الملوك",
+      "episode": "الحلقة ٢٠",
+      "emblem": "الرسائل",
+      "audio": "seerah-52.mp3",
+      "audio_md5": "efe258968114649660eb7fd01014c4ec",
+      "duration_ms": 617148,
+      "recitations": [
+        {
+          "start_ms": 112224,
+          "end_ms": 161174,
+          "surah": 3,
+          "surah_name": "آلِ عِمْرَان",
+          "ayah_from": 64,
+          "ayah_to": 64
+        },
+        {
+          "start_ms": 471498,
+          "end_ms": 521078,
+          "surah": 7,
+          "surah_name": "الْأَعْرَاف",
+          "ayah_from": 158,
+          "ayah_to": 158
+        }
+      ],
+      "map": "",
+      "art": "kaaba",
+      "prophets": [
+        "محمد ﷺ"
+      ]
+    },
+    {
+      "id": "seerah-53",
+      "number": 21,
+      "title": "مؤتة",
+      "episode": "الحلقة ٢١",
+      "emblem": "مؤتة",
+      "audio": "seerah-53.mp3",
+      "audio_md5": "b2ec419b87e9f83deb5f216f16a82431",
+      "duration_ms": 578258,
+      "recitations": [
+        {
+          "start_ms": 213894,
+          "end_ms": 260774,
+          "surah": 9,
+          "surah_name": "التَّوْبَة",
+          "ayah_from": 111,
+          "ayah_to": 111
+        },
+        {
+          "start_ms": 502348,
+          "end_ms": 521728,
+          "surah": 2,
+          "surah_name": "الْبَقَرَة",
+          "ayah_from": 154,
+          "ayah_to": 154
+        }
+      ],
+      "map": "",
+      "art": "kaaba",
+      "prophets": [
+        "محمد ﷺ"
+      ]
+    },
+    {
       "id": "seerah-41",
-      "number": 16,
+      "number": 22,
       "title": "فتح مكة",
-      "episode": "الحلقة ١٦",
+      "episode": "الحلقة ٢٢",
       "emblem": "الفتح",
       "audio": "seerah-41.mp3",
       "audio_md5": "5256a1c312cd2b721a5bb0ef24c52fa8",
@@ -621,10 +851,43 @@
       ]
     },
     {
+      "id": "seerah-54",
+      "number": 23,
+      "title": "حنين والطائف",
+      "episode": "الحلقة ٢٣",
+      "emblem": "حنين",
+      "audio": "seerah-54.mp3",
+      "audio_md5": "cc4a95169457946e4aed954d54650ae8",
+      "duration_ms": 580378,
+      "recitations": [
+        {
+          "start_ms": 173704,
+          "end_ms": 233984,
+          "surah": 9,
+          "surah_name": "التَّوْبَة",
+          "ayah_from": 25,
+          "ayah_to": 27
+        },
+        {
+          "start_ms": 448528,
+          "end_ms": 499008,
+          "surah": 59,
+          "surah_name": "الْحَشْر",
+          "ayah_from": 9,
+          "ayah_to": 9
+        }
+      ],
+      "map": "",
+      "art": "kaaba",
+      "prophets": [
+        "محمد ﷺ"
+      ]
+    },
+    {
       "id": "seerah-42",
-      "number": 17,
+      "number": 24,
       "title": "تبوك وعام الوفود",
-      "episode": "الحلقة ١٧",
+      "episode": "الحلقة ٢٤",
       "emblem": "تبوك",
       "audio": "seerah-42.mp3",
       "audio_md5": "d49d819bdce6e44648d2aecd5c3f98de",
@@ -663,9 +926,9 @@
     },
     {
       "id": "seerah-43",
-      "number": 18,
+      "number": 25,
       "title": "حجة الوداع",
-      "episode": "الحلقة ١٨",
+      "episode": "الحلقة ٢٥",
       "emblem": "الوداع",
       "audio": "seerah-43.mp3",
       "audio_md5": "55b28c696a5ef42b0c28daeba8ea3826",
@@ -696,9 +959,9 @@
     },
     {
       "id": "seerah-44",
-      "number": 19,
+      "number": 26,
       "title": "الوفاة",
-      "episode": "الحلقة ١٩",
+      "episode": "الحلقة ٢٦",
       "emblem": "الوفاة",
       "audio": "seerah-44.mp3",
       "audio_md5": "c2bb14068e1a71051a65f3ee38903b43",
@@ -729,9 +992,9 @@
     },
     {
       "id": "seerah-45",
-      "number": 26,
+      "number": 27,
       "title": "الخاتمة: من بعده ﷺ",
-      "episode": "الحلقة ٢٦",
+      "episode": "الحلقة ٢٧",
       "emblem": "الخاتمة",
       "audio": "seerah-45.mp3",
       "audio_md5": "22ba8f1beed817dac7f499e1627f7bd4",
@@ -815,252 +1078,6 @@
       "art": "dunes",
       "prophets": [
         "آدم"
-      ]
-    },
-    {
-      "id": "seerah-46",
-      "number": 20,
-      "title": "مقتل أبي عزة الجمحي ومعاوية بن المغيرة",
-      "episode": "الحلقة ٢٠",
-      "emblem": "أبو عزة",
-      "audio": "seerah-46.mp3",
-      "audio_md5": "87bdbfab550b2c5b4850547812610695",
-      "duration_ms": 489394,
-      "recitations": [
-        {
-          "start_ms": 134780,
-          "end_ms": 198560,
-          "surah": 16,
-          "surah_name": "النَّحۡلِ",
-          "ayah_from": 91,
-          "ayah_to": 92
-        },
-        {
-          "start_ms": 270240,
-          "end_ms": 296340,
-          "surah": 8,
-          "surah_name": "الأَنفَالِ",
-          "ayah_from": 56,
-          "ayah_to": 57
-        },
-        {
-          "start_ms": 423120,
-          "end_ms": 439620,
-          "surah": 22,
-          "surah_name": "الحَجِّ",
-          "ayah_from": 38,
-          "ayah_to": 38
-        }
-      ],
-      "map": "",
-      "art": "dunes",
-      "prophets": [
-        "محمد ﷺ"
-      ]
-    },
-    {
-      "id": "seerah-47",
-      "number": 21,
-      "title": "مقتل القراء في بئر معونة والرجيع",
-      "episode": "الحلقة ٢١",
-      "emblem": "بئر معونة",
-      "audio": "seerah-47.mp3",
-      "audio_md5": "cb311c187b12897aee4c3b18c7b66ef1",
-      "duration_ms": 717459,
-      "recitations": [
-        {
-          "start_ms": 151926,
-          "end_ms": 172422,
-          "surah": 2,
-          "surah_name": "البَقَرَةِ",
-          "ayah_from": 156,
-          "ayah_to": 156
-        },
-        {
-          "start_ms": 280015,
-          "end_ms": 333196,
-          "surah": 3,
-          "surah_name": "آل عِمرَانَ",
-          "ayah_from": 169,
-          "ayah_to": 171
-        },
-        {
-          "start_ms": 596367,
-          "end_ms": 617939,
-          "surah": 33,
-          "surah_name": "الأَحزَابِ",
-          "ayah_from": 23,
-          "ayah_to": 23
-        }
-      ],
-      "map": "",
-      "art": "dunes",
-      "prophets": [
-        "محمد ﷺ"
-      ]
-    },
-    {
-      "id": "seerah-48",
-      "number": 22,
-      "title": "إجلاء بني النضير ونزول سورة الحشر",
-      "episode": "الحلقة ٢٢",
-      "emblem": "بني النضير",
-      "audio": "seerah-48.mp3",
-      "audio_md5": "0050185816c96ef2ad0d97fd50ebe8fe",
-      "duration_ms": 667099,
-      "recitations": [
-        {
-          "start_ms": 202837,
-          "end_ms": 221349,
-          "surah": 59,
-          "surah_name": "الحَشْرِ",
-          "ayah_from": 5,
-          "ayah_to": 5
-        },
-        {
-          "start_ms": 263337,
-          "end_ms": 332049,
-          "surah": 59,
-          "surah_name": "الحَشْرِ",
-          "ayah_from": 11,
-          "ayah_to": 12
-        },
-        {
-          "start_ms": 509082,
-          "end_ms": 580285,
-          "surah": 59,
-          "surah_name": "الحَشْرِ",
-          "ayah_from": 2,
-          "ayah_to": 3
-        }
-      ],
-      "map": "",
-      "art": "dunes",
-      "prophets": [
-        "محمد ﷺ"
-      ]
-    },
-    {
-      "id": "seerah-49",
-      "number": 23,
-      "title": "بني المصطلق والإفك",
-      "episode": "الحلقة ٢٣",
-      "emblem": "الإفك",
-      "audio": "seerah-49.mp3",
-      "audio_md5": "9e8ee490ca4b46d7e7883ce84257c38b",
-      "duration_ms": 997256,
-      "recitations": [
-        {
-          "start_ms": 452367,
-          "end_ms": 547234,
-          "surah": 24,
-          "surah_name": "النُّورِ",
-          "ayah_from": 11,
-          "ayah_to": 14
-        },
-        {
-          "start_ms": 591657,
-          "end_ms": 697162,
-          "surah": 24,
-          "surah_name": "النُّورِ",
-          "ayah_from": 15,
-          "ayah_to": 20
-        },
-        {
-          "start_ms": 812845,
-          "end_ms": 865814,
-          "surah": 63,
-          "surah_name": "المُنَافِقُونَ",
-          "ayah_from": 7,
-          "ayah_to": 8
-        }
-      ],
-      "map": "",
-      "art": "dunes",
-      "prophets": [
-        "محمد ﷺ"
-      ]
-    },
-    {
-      "id": "seerah-50",
-      "number": 24,
-      "title": "الحديبية وبيعة الرضوان",
-      "episode": "الحلقة ٢٤",
-      "emblem": "الحديبية",
-      "audio": "seerah-50.mp3",
-      "audio_md5": "94d00d827144e284088ee35425ab79d6",
-      "duration_ms": 787972,
-      "recitations": [
-        {
-          "start_ms": 227664,
-          "end_ms": 250894,
-          "surah": 48,
-          "surah_name": "الفَتۡحِ",
-          "ayah_from": 18,
-          "ayah_to": 18
-        },
-        {
-          "start_ms": 504958,
-          "end_ms": 537038,
-          "surah": 48,
-          "surah_name": "الفَتۡحِ",
-          "ayah_from": 1,
-          "ayah_to": 3
-        },
-        {
-          "start_ms": 606472,
-          "end_ms": 643102,
-          "surah": 48,
-          "surah_name": "الفَتۡحِ",
-          "ayah_from": 27,
-          "ayah_to": 27
-        }
-      ],
-      "map": "",
-      "art": "dunes",
-      "prophets": [
-        "محمد ﷺ"
-      ]
-    },
-    {
-      "id": "seerah-51",
-      "number": 25,
-      "title": "خيبر وفتح حصونها",
-      "episode": "الحلقة ٢٥",
-      "emblem": "خيبر",
-      "audio": "seerah-51.mp3",
-      "audio_md5": "9194e2e54e7689714b1c41a28d37d9cf",
-      "duration_ms": 746302,
-      "recitations": [
-        {
-          "start_ms": 180524,
-          "end_ms": 194254,
-          "surah": 61,
-          "surah_name": "الصَّفِّ",
-          "ayah_from": 13,
-          "ayah_to": 13
-        },
-        {
-          "start_ms": 399568,
-          "end_ms": 432248,
-          "surah": 48,
-          "surah_name": "الفَتۡحِ",
-          "ayah_from": 20,
-          "ayah_to": 20
-        },
-        {
-          "start_ms": 572692,
-          "end_ms": 653372,
-          "surah": 48,
-          "surah_name": "الفَتۡحِ",
-          "ayah_from": 15,
-          "ayah_to": 16
-        }
-      ],
-      "map": "",
-      "art": "dunes",
-      "prophets": [
-        "محمد ﷺ"
       ]
     }
   ]
