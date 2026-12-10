@@ -163,18 +163,18 @@
       "number": 4,
       "title": "شبابه ﷺ قبل الزواج",
       "episode": "الحلقة ٤",
-      "emblem": "شبابه",
+      "emblem": "الحجر الأسود",
       "audio": "seerah-29.mp3",
-      "audio_md5": "b694ddccf2c1ac253b91ec13a5619bb3",
-      "duration_ms": 581508,
+      "audio_md5": "da4f52ab3f564173b9bc7d6f2f66f8f2",
+      "duration_ms": 527654,
       "recitations": [
         {
-          "start_ms": 564042,
-          "end_ms": 581062,
-          "surah": 9,
-          "surah_name": "التَّوۡبَةِ",
-          "ayah_from": 128,
-          "ayah_to": 128
+          "start_ms": 326474,
+          "end_ms": 353354,
+          "surah": 68,
+          "surah_name": "الْقَلَم",
+          "ayah_from": 1,
+          "ayah_to": 4
         }
       ],
       "map": "",
