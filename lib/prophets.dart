@@ -434,3 +434,42 @@ class ProphetArtPainter extends CustomPainter {
   @override
   bool shouldRepaint(ProphetArtPainter old) => old.motif != motif;
 }
+
+/// The picture each prophet's medallion carries, by the name the grid writes.
+///
+/// The pictures are the section's own art: a scene tied to the prophet, never
+/// his face or his body. The file names follow the order the art was drawn in.
+const Map<String, String> kProphetImage = <String, String>{
+  'آدم': 'assets/stories/prophets/p01-adam.jpg',
+  'إدريس': 'assets/stories/prophets/p02-idris.jpg',
+  'نوح': 'assets/stories/prophets/p03-nuh.jpg',
+  'هود': 'assets/stories/prophets/p04-hud.jpg',
+  'صالح': 'assets/stories/prophets/p05-salih.jpg',
+  'إبراهيم': 'assets/stories/prophets/p06-ibrahim.jpg',
+  'لوط': 'assets/stories/prophets/p07-lut.jpg',
+  'إسماعيل': 'assets/stories/prophets/p08-ismail.jpg',
+  'إسحاق': 'assets/stories/prophets/p09-ishaq.jpg',
+  'يعقوب': 'assets/stories/prophets/p10-yaqub.jpg',
+  'يوسف': 'assets/stories/prophets/p11-yusuf.jpg',
+  'أيوب': 'assets/stories/prophets/p12-ayyub.jpg',
+  'شعيب': 'assets/stories/prophets/p13-shuayb.jpg',
+  'موسى': 'assets/stories/prophets/p14-musa.jpg',
+  'هارون': 'assets/stories/prophets/p15-harun.jpg',
+  'ذو الكفل': 'assets/stories/prophets/p16-dhulkifl.jpg',
+  'داود': 'assets/stories/prophets/p17-dawud.jpg',
+  'سليمان': 'assets/stories/prophets/p18-sulayman.jpg',
+  'إلياس': 'assets/stories/prophets/p19-ilyas.jpg',
+  'اليسع': 'assets/stories/prophets/p20-alyasa.jpg',
+  'يونس': 'assets/stories/prophets/p21-yunus.jpg',
+  'زكريا': 'assets/stories/prophets/p22-zakariya.jpg',
+  'يحيى': 'assets/stories/prophets/p23-yahya.jpg',
+  'عيسى': 'assets/stories/prophets/p24-isa.jpg',
+  'محمد ﷺ': 'assets/stories/prophets/p25-muhammad.jpg',
+};
+
+/// The section's own medallion, at the top of its page.
+const String kProphetsIcon = 'assets/stories/prophets/p00-icon.jpg';
+
+/// The picture for a prophet, by name.
+String prophetImage(String name) =>
+    kProphetImage[name] ?? kProphetsIcon;

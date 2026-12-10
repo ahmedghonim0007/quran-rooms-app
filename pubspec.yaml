@@ -79,6 +79,14 @@ flutter:
   uses-material-design: true
 
   fonts:
+    - family: Cairo
+      fonts:
+        - asset: assets/fonts/Cairo-var.ttf
+    - family: AmiriText
+      fonts:
+        - asset: assets/fonts/Amiri-Regular.ttf
+        - asset: assets/fonts/Amiri-Bold.ttf
+          weight: 700
     - family: AmiriQuran
       fonts:
         - asset: assets/fonts/AmiriQuran.ttf
@@ -96,6 +104,9 @@ flutter:
     - assets/cities.json
     - assets/adhkar/
     - assets/quran/uthmani.txt
+    - assets/stories/
+    - assets/stories/prophets/
+    - assets/stories/covers/
     - assets/stories/anbiya-01.json
     - assets/stories/episodes.json
     - assets/quran/translations/english.json

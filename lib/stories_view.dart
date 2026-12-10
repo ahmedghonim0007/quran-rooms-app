@@ -1,13 +1,16 @@
+import 'dart:ui' show FontVariation;
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import 'data.dart' show Track, kSurahsVowelled;
 import 'i18n.dart';
 import 'main.dart' as app;
 import 'quran_text.dart' show QuranText, arDigits;
 import 'stories.dart';
-import 'story_art.dart';
+import 'story_covers.dart';
+import 'story_ui.dart';
 
 /// The stories section: its own surface, a deep green-black with gold, so it
 /// reads as one book rather than another list. The episodes are large plates
@@ -36,13 +39,6 @@ class StoryListPage extends StatefulWidget {
   State<StoryListPage> createState() => _StoryListPageState();
 }
 
-/// The count as a word: a lone Arabic-Indic five (٥) is a circle on the screen
-/// and reads as a zero next to five episodes, so the line spells it out.
-const List<String> _kCountWords = <String>[
-  'صفر', 'واحدة', 'اثنتان', 'ثلاث', 'أربع', 'خمس', 'ست', 'سبع', 'ثمان', 'تسع', 'عشر',
-];
-
-String _readyWord(int n) => n >= 0 && n < _kCountWords.length ? _kCountWords[n] : arDigits(n);
 
 class _StoryListPageState extends State<StoryListPage> {
   /// The episode whose player is open in the list, if any. One at a time, and
@@ -64,10 +60,19 @@ class _StoryListPageState extends State<StoryListPage> {
   /// Whether the open episode is playing, for the row's button.
   final ValueNotifier<bool> _playing = ValueNotifier<bool>(false);
 
+  /// The episode he last opened here, so the card at the top offers that one.
+  String? _last;
+
+  String get _lastKey => 'story_last_${widget.prophet}';
+
   @override
   void initState() {
     super.initState();
     StoryFeed.episodes.addListener(_onFeed);
+    SharedPreferences.getInstance().then((p) {
+      final v = p.getString(_lastKey);
+      if (mounted && v != null && v != _last) setState(() => _last = v);
+    }).catchError((_) {});
   }
 
   void _onFeed() {
@@ -98,7 +103,9 @@ class _StoryListPageState extends State<StoryListPage> {
     setState(() {
       _open = story.id;
       _playing.value = false;
+      _last = story.id;
     });
+    SharedPreferences.getInstance().then((p) => p.setString(_lastKey, story.id)).catchError((_) => false);
     WidgetsBinding.instance.addPostFrameCallback((_) {
       final ctx = _keys[story.id]?.currentContext;
       if (ctx != null) Scrollable.ensureVisible(ctx, alignment: 0, duration: const Duration(milliseconds: 320), curve: Curves.easeOutCubic);
@@ -110,225 +117,300 @@ class _StoryListPageState extends State<StoryListPage> {
   Widget build(BuildContext context) {
     // Only this prophet's episodes: one manifest, one list per prophet.
     final eps = StoryFeed.episodes.value.where((s) => s.prophets.contains(widget.prophet)).toList();
-    final ready = eps.where((s) => s.ready).length;
     final open = _open;
+    final hero = _heroOf(eps);
     return Scaffold(
-      backgroundColor: StoryListPage.paper,
-      body: SafeArea(
-        child: ListView(
-          padding: const EdgeInsets.only(bottom: 28),
-          children: [
-            _head(context),
-            _Hero(ready: ready, prophet: widget.prophet),
-            Padding(
-              padding: const EdgeInsets.fromLTRB(20, 24, 20, 10),
-              child: Row(children: [
-                Text(t('الحلقات'), style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w800, color: StoryListPage.gold, letterSpacing: .6)),
-                const SizedBox(width: 12),
-                const Expanded(child: _Rule()),
-              ]),
-            ),
-            if (eps.isEmpty)
-              Padding(
-                padding: const EdgeInsets.fromLTRB(16, 4, 16, 0),
-                child: Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 22),
-                  decoration: BoxDecoration(
-                    borderRadius: BorderRadius.circular(22),
-                    color: StoryListPage.card,
-                    border: Border.all(color: StoryListPage.gold.withValues(alpha: .16)),
-                  ),
+      backgroundColor: Sx.paper,
+      body: StoryGround(
+        child: Stack(children: [
+          SafeArea(
+            bottom: false,
+            child: ListView(
+              padding: const EdgeInsets.only(bottom: 120),
+              children: [
+                StoryTopRow(
+                  title: widget.prophet == 'محمد ﷺ' ? t('السيرة النبوية') : widget.prophet,
+                  trailing: GoldChip(tp('{n} حلقة', {'n': _digits('${eps.length}')})),
+                ),
+                if (hero != null)
+                  _Hero(story: hero, progress: _progressOf(hero), onPlay: () => _tap(hero)),
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(24, 22, 24, 10),
                   child: Row(children: [
-                    Icon(Icons.hourglass_empty_rounded, size: 18, color: StoryListPage.gold.withValues(alpha: .55)),
-                    const SizedBox(width: 10),
-                    Expanded(
-                      child: Text(t('لا توجد حلقات بعد'),
-                          style: const TextStyle(fontSize: 13.5, color: StoryListPage.dim, height: 1.4)),
+                    Text(
+                      t('الحلقات'),
+                      style: const TextStyle(
+                        fontFamily: 'Cairo',
+                        fontSize: 15,
+                        fontWeight: FontWeight.w800,
+                  fontVariations: [FontVariation('wght', 800)],
+                        color: Sx.inkBright,
+                        height: 1.3,
+                      ),
+                    ),
+                    const Spacer(),
+                    Text(
+                      t('الأقدم أولًا'),
+                      style: const TextStyle(
+                        fontFamily: 'Cairo',
+                        fontSize: 11,
+                        fontWeight: FontWeight.w600,
+                        color: Sx.dim,
+                      ),
                     ),
                   ]),
                 ),
-              ),
-            for (final s in eps) ...[
-              ValueListenableBuilder<bool>(
-                valueListenable: _playing,
-                builder: (_, playing, __) => _EpisodePlate(
-                  key: _keyFor(s.id),
-                  story: s,
-                  open: s.id == open,
-                  playing: s.id == open && playing,
-                  onPlay: () => _tap(s),
-                  transport: s.id == open
-                      ? _InlinePlayer(
-                          key: _player,
-                          story: s,
-                          onPlaying: (v) => _playing.value = v,
-                        )
-                      : null,
+                if (eps.isEmpty)
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(18, 0, 18, 0),
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 20),
+                      decoration: BoxDecoration(
+                        borderRadius: BorderRadius.circular(18),
+                        gradient: const LinearGradient(
+                          begin: Alignment.topCenter,
+                          end: Alignment.bottomCenter,
+                          colors: [Color(0xEB16382C), Color(0xEB0A1D17)],
+                        ),
+                        border: Border.all(color: const Color(0x24D4AF37)),
+                      ),
+                      child: Row(children: [
+                        Icon(Icons.hourglass_empty_rounded, size: 18, color: Sx.gold.withValues(alpha: .55)),
+                        const SizedBox(width: 10),
+                        Expanded(
+                          child: Text(t('لا توجد حلقات بعد'),
+                              style: const TextStyle(fontFamily: 'Cairo', fontSize: 13, color: Sx.dim, height: 1.5)),
+                        ),
+                      ]),
+                    ),
+                  ),
+                for (final s in eps) ...[
+                  ValueListenableBuilder<bool>(
+                    valueListenable: _playing,
+                    builder: (_, playing, __) => _EpisodePlate(
+                      key: _keyFor(s.id),
+                      story: s,
+                      open: s.id == open,
+                      playing: s.id == open && playing,
+                      onPlay: () => _tap(s),
+                      transport: s.id == open
+                          ? _InlinePlayer(
+                              key: _player,
+                              story: s,
+                              onPlaying: (v) => _playing.value = v,
+                            )
+                          : null,
+                    ),
+                  ),
+                ],
+              ],
+            ),
+          ),
+          Positioned(
+            left: 0,
+            right: 0,
+            bottom: 0,
+            height: 120,
+            child: IgnorePointer(
+              child: DecoratedBox(
+                decoration: const BoxDecoration(
+                  gradient: LinearGradient(
+                    begin: Alignment.topCenter,
+                    end: Alignment.bottomCenter,
+                    colors: [Color(0x00040C0A), Color(0xFF040C0A)],
+                  ),
                 ),
               ),
-            ],
-          ],
-        ),
+            ),
+          ),
+        ]),
       ),
     );
   }
 
-  Widget _head(BuildContext context) => Padding(
-        padding: const EdgeInsets.fromLTRB(16, 16, 16, 0),
-        child: Row(children: [
-          InkWell(
-            onTap: () => Navigator.maybePop(context),
-            borderRadius: BorderRadius.circular(14),
-            child: Container(
-              width: 42,
-              height: 42,
-              decoration: BoxDecoration(
-                borderRadius: BorderRadius.circular(14),
-                color: Colors.white.withValues(alpha: .05),
-                border: Border.all(color: Colors.white.withValues(alpha: .09)),
-              ),
-              child: const Icon(Icons.arrow_forward_rounded, color: StoryListPage.ink, size: 20),
-            ),
-          ),
-          const SizedBox(width: 12),
-          Expanded(
-            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text(t('قصص الأنبياء'), style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800, color: StoryListPage.ink)),
-              const SizedBox(height: 2),
-              Text(t('كأنك معهم'), style: const TextStyle(fontSize: 13.5, color: StoryListPage.dim, letterSpacing: .2)),
-            ]),
-          ),
-        ]),
-      );
+  /// The episode the card at the top offers: the one he last opened, else the
+  /// first one that can be played today.
+  Story? _heroOf(List<Story> eps) {
+    if (eps.isEmpty) return null;
+    for (final s in eps) {
+      if (s.id == _last && s.ready) return s;
+    }
+    for (final s in eps) {
+      if (s.ready) return s;
+    }
+    return null;
+  }
+
+  /// How far into the hero's episode the voice has got, when it is the one
+  /// loaded. Null when nothing has been played, and then the card draws no bar
+  /// rather than an empty one.
+  double? _progressOf(Story s) {
+    if (app.audio.track?.url != s.audioUrl) return null;
+    final at = app.audio.livePosition;
+    final total = s.length;
+    if (at <= Duration.zero || total <= Duration.zero) return null;
+    return (at.inMilliseconds / total.inMilliseconds).clamp(0.0, 1.0);
+  }
+
 }
 
 /// Numbers the way the app writes them, for the clocks and lengths here.
 String _digits(String s) =>
     s.replaceAllMapped(RegExp(r'[0-9]'), (m) => '٠١٢٣٤٥٦٧٨٩'[int.parse(m[0]!)]);
 
-/// The gold hairline that closes a row, a diamond at its end.
-class _Rule extends StatelessWidget {
-  const _Rule();
-  @override
-  Widget build(BuildContext context) => Row(children: [
-        Expanded(child: Container(height: 1, color: StoryListPage.gold.withValues(alpha: .18))),
-        const SizedBox(width: 8),
-        Transform.rotate(
-          angle: 0.7854,
-          child: Container(width: 5, height: 5, color: StoryListPage.gold.withValues(alpha: .45)),
-        ),
-      ]);
-}
-
-/// The plate at the top of the section: the Prophet's name, large, in the
-/// mushaf's own hand, with the section named under it.
+/// The card at the top of the list: the episode he was on, its cover filling
+/// the card, and the way back into it.
 class _Hero extends StatelessWidget {
-  const _Hero({required this.ready, this.prophet = 'محمد ﷺ'});
-  final int ready;
+  const _Hero({required this.story, required this.progress, required this.onPlay});
+  final Story story;
 
-  /// Whose name the plate carries, and the section it belongs to.
-  final String prophet;
+  /// How far in the voice is, or null when it has not been started here.
+  final double? progress;
+  final VoidCallback onPlay;
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      margin: const EdgeInsets.fromLTRB(16, 16, 16, 0),
-      height: 190,
-      decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(26),
-        gradient: const LinearGradient(
-          begin: Alignment.topRight,
-          end: Alignment.bottomLeft,
-          colors: [Color(0xFF16302A), Color(0xFF0A1310)],
-        ),
-        border: Border.all(color: StoryListPage.gold.withValues(alpha: .22)),
-        boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: .18), blurRadius: 20, offset: const Offset(0, 10))],
-      ),
-      child: Stack(children: [
-        Positioned(
-          top: -40,
-          left: 0,
-          right: 0,
-          child: Center(
-            child: Container(
-              width: 240,
-              height: 240,
-              decoration: BoxDecoration(
-                shape: BoxShape.circle,
-                gradient: RadialGradient(colors: [
-                  StoryListPage.gold.withValues(alpha: .16),
-                  StoryListPage.gold.withValues(alpha: 0),
-                ]),
-              ),
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(20, 16, 20, 0),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        GestureDetector(
+          onTap: onPlay,
+          child: Container(
+            height: 186,
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(22),
+              boxShadow: const [
+                BoxShadow(color: Color(0xFA000000), blurRadius: 44, spreadRadius: -20, offset: Offset(0, 30)),
+              ],
+              border: Border.all(color: const Color(0x38D4AF37)),
+            ),
+            child: ClipRRect(
+              borderRadius: BorderRadius.circular(21),
+              child: Stack(fit: StackFit.expand, children: [
+                Image.asset(storyCover(story), fit: BoxFit.cover, filterQuality: FilterQuality.medium),
+                const DecoratedBox(
+                  decoration: BoxDecoration(
+                    gradient: LinearGradient(
+                      begin: Alignment.topCenter,
+                      end: Alignment.bottomCenter,
+                      colors: [Color(0x0D040C0A), Color(0xD9040C0A)],
+                      stops: [.3, 1],
+                    ),
+                  ),
+                ),
+                const Positioned(
+                  top: 0,
+                  left: 0,
+                  right: 0,
+                  height: 1,
+                  child: DecoratedBox(
+                    decoration: BoxDecoration(
+                      gradient: LinearGradient(colors: [Color(0x00FFFFFF), Color(0x24FFFFFF), Color(0x00FFFFFF)]),
+                    ),
+                  ),
+                ),
+                Positioned(
+                  left: 16,
+                  bottom: 16,
+                  child: Container(
+                    width: 52,
+                    height: 52,
+                    decoration: BoxDecoration(
+                      shape: BoxShape.circle,
+                      gradient: const LinearGradient(
+                        begin: Alignment.topCenter,
+                        end: Alignment.bottomCenter,
+                        colors: [Color(0xFFF9E7B0), Color(0xFFD6AB45), Color(0xFF7E5B12)],
+                        stops: [0, .46, 1],
+                      ),
+                      border: Border.all(color: const Color(0x8CFFECB4)),
+                      boxShadow: const [
+                        BoxShadow(color: Color(0xF2000000), blurRadius: 24, spreadRadius: -8, offset: Offset(0, 14)),
+                      ],
+                    ),
+                    child: const Icon(Icons.play_arrow_rounded, size: 30, color: Color(0xFF2A1C04)),
+                  ),
+                ),
+              ]),
             ),
           ),
         ),
-        Positioned.fill(
-          child: Padding(
-            padding: const EdgeInsets.all(10),
-            child: DecoratedBox(
-              decoration: BoxDecoration(
-                borderRadius: BorderRadius.circular(19),
-                border: Border.all(color: StoryListPage.gold.withValues(alpha: .16)),
+        const SizedBox(height: 12),
+        Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
+          Expanded(
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Text(
+                t('متابعة الاستماع'),
+                style: const TextStyle(
+                  fontFamily: 'Cairo',
+                  fontSize: 10.5,
+                  fontWeight: FontWeight.w800,
+                  fontVariations: [FontVariation('wght', 800)],
+                  color: Sx.goldDeep,
+                  letterSpacing: .8,
+                  height: 1.4,
+                ),
               ),
-            ),
-          ),
-        ),
-        Padding(
-          padding: const EdgeInsets.fromLTRB(20, 26, 20, 20),
-          child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
-            _Name(prophet: prophet),
-            const SizedBox(height: 10),
-            Row(children: [
-              const Expanded(child: _Rule()),
-              const SizedBox(width: 10),
-              Text(prophet == 'محمد ﷺ' ? t('السيرة النبوية') : t('قصص الأنبياء'),
-                  style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: StoryListPage.ink, letterSpacing: .4)),
-              const SizedBox(width: 10),
-              const Expanded(child: _Rule()),
+              const SizedBox(height: 3),
+              Text(
+                '${story.episode} · ${story.title}',
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: const TextStyle(
+                  fontFamily: 'Cairo',
+                  fontSize: 16.5,
+                  fontWeight: FontWeight.w800,
+                  fontVariations: [FontVariation('wght', 800)],
+                  color: Color(0xFFF3E8CE),
+                  height: 1.35,
+                ),
+              ),
             ]),
-            const SizedBox(height: 12),
-            Text(
-              tp('الحلقات الجاهزة: {n}', {'n': _readyWord(ready)}),
-              style: const TextStyle(fontSize: 11.5, color: StoryListPage.dim, letterSpacing: .3),
-            ),
-          ]),
-        ),
-      ]),
-    );
-  }
-}
-
-/// The prophet's name, large, in the mushaf's own hand. The honorific after the
-/// Prophet's name is set smaller so the name itself stays the line's subject.
-class _Name extends StatelessWidget {
-  const _Name({required this.prophet});
-  final String prophet;
-
-  @override
-  Widget build(BuildContext context) {
-    final mark = prophet.contains('ﷺ');
-    final name = mark ? prophet.replaceAll('ﷺ', '').trim() : prophet;
-    final size = name.length > 9 ? 32.0 : (name.length > 6 ? 38.0 : 44.0);
-    return RichText(
-      textAlign: TextAlign.center,
-      text: TextSpan(children: [
-        TextSpan(
-          text: mark ? '$name ' : name,
-          style: TextStyle(fontFamily: 'AmiriQuran', fontSize: size, height: 1.3, color: StoryListPage.gold),
-        ),
-        if (mark)
-          const TextSpan(
-            text: 'ﷺ',
-            style: TextStyle(fontFamily: 'AmiriQuran', fontSize: 26, color: StoryListPage.gold),
           ),
+          const SizedBox(width: 10),
+          Padding(
+            padding: const EdgeInsets.only(bottom: 2),
+            child: Text(
+              _digits(storyClock(story.length)),
+              style: const TextStyle(
+                fontFamily: 'Cairo',
+                fontSize: 12,
+                fontWeight: FontWeight.w700,
+                  fontVariations: [FontVariation('wght', 700)],
+                color: Color(0xFF9DB4A7),
+              ),
+            ),
+          ),
+        ]),
+        if (progress != null) ...[
+          const SizedBox(height: 11),
+          Container(
+            height: 6,
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(6),
+              color: Colors.white.withValues(alpha: .09),
+              boxShadow: const [BoxShadow(color: Color(0x99000000), blurRadius: 2, spreadRadius: 0, offset: Offset(0, 1))],
+            ),
+            child: FractionallySizedBox(
+              alignment: AlignmentDirectional.centerStart,
+              widthFactor: progress!.clamp(0.02, 1.0),
+              child: Container(
+                decoration: BoxDecoration(
+                  borderRadius: BorderRadius.circular(6),
+                  gradient: const LinearGradient(colors: [Color(0xFF8E6A21), Color(0xFFF2DA9A)]),
+                  boxShadow: const [BoxShadow(color: Color(0x99F2DA9A), blurRadius: 10)],
+                ),
+              ),
+            ),
+          ),
+        ],
       ]),
     );
   }
 }
 
-/// One episode: its medallion, its number and name, how long it runs, whether
-/// it can be played yet, and the button that opens the player under it.
+/// One episode: its cover with its number on it, its name, which episode it is
+/// and how long it runs, and the button that opens the player under it.
 class _EpisodePlate extends StatelessWidget {
   const _EpisodePlate({super.key, required this.story, required this.open, required this.playing, required this.onPlay, this.transport});
   final Story story;
@@ -344,38 +426,53 @@ class _EpisodePlate extends StatelessWidget {
   Widget build(BuildContext context) {
     final ready = story.ready;
     return Padding(
-      padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
+      padding: const EdgeInsets.fromLTRB(18, 0, 18, 12),
       child: Container(
-        padding: const EdgeInsets.all(14),
+        padding: const EdgeInsets.all(11),
         decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(22),
-          color: StoryListPage.card,
-          border: Border.all(color: StoryListPage.gold.withValues(alpha: open ? .45 : (ready ? .26 : .12))),
+          borderRadius: BorderRadius.circular(18),
+          gradient: const LinearGradient(
+            begin: Alignment.topCenter,
+            end: Alignment.bottomCenter,
+            colors: [Color(0xEB16382C), Color(0xEB0A1D17)],
+          ),
+          border: Border.all(color: Color(open ? 0x6BD4AF37 : 0x24D4AF37)),
+          boxShadow: const [
+            BoxShadow(color: Color(0xF2000000), blurRadius: 26, spreadRadius: -16, offset: Offset(0, 18)),
+          ],
         ),
         child: Row(children: [
-          _Medallion(art: story.art, lit: ready, word: story.emblem),
-          const SizedBox(width: 14),
+          _Cover(story: story, lit: ready),
+          const SizedBox(width: 13),
           Expanded(
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text(story.episode, style: const TextStyle(fontSize: 10.5, color: StoryListPage.dim, letterSpacing: .8)),
-              const SizedBox(height: 4),
               Text(
                 story.title,
-                maxLines: 2,
+                maxLines: 1,
                 overflow: TextOverflow.ellipsis,
-                style: const TextStyle(fontSize: 16.5, fontWeight: FontWeight.w800, color: StoryListPage.ink, height: 1.35),
+                style: const TextStyle(
+                  fontFamily: 'Cairo',
+                  fontSize: 15,
+                  fontWeight: FontWeight.w800,
+                  fontVariations: [FontVariation('wght', 800)],
+                  color: Sx.ink,
+                  height: 1.35,
+                ),
               ),
-              const SizedBox(height: 9),
-              Row(children: [
-                _Pill(text: ready ? t('جاهزة') : t('قريبًا'), lit: ready),
-                if (ready) ...[
-                  const SizedBox(width: 8),
-                  Text(
-                    _digits(storyClock(story.length)),
-                    style: const TextStyle(fontSize: 11.5, color: StoryListPage.dim, letterSpacing: .4),
-                  ),
-                ],
-              ]),
+              const SizedBox(height: 5),
+              Text(
+                ready ? '${story.episode} · ${_digits(storyClock(story.length))}' : story.episode,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: const TextStyle(
+                  fontFamily: 'Cairo',
+                  fontSize: 11.5,
+                  fontWeight: FontWeight.w600,
+                  fontVariations: [FontVariation('wght', 600)],
+                  color: Sx.dim,
+                  height: 1.4,
+                ),
+              ),
               if (transport != null) ...[
                 const SizedBox(height: 12),
                 transport!,
@@ -387,17 +484,90 @@ class _EpisodePlate extends StatelessWidget {
             onTap: ready ? onPlay : null,
             customBorder: const CircleBorder(),
             child: Container(
-              width: 46,
-              height: 46,
+              width: 40,
+              height: 40,
               decoration: BoxDecoration(
                 shape: BoxShape.circle,
-                color: ready ? StoryListPage.gold : Colors.transparent,
-                border: Border.all(color: StoryListPage.gold.withValues(alpha: ready ? .9 : .3)),
+                gradient: const LinearGradient(
+                  begin: Alignment.topCenter,
+                  end: Alignment.bottomCenter,
+                  colors: [Color(0xFF1E4A3A), Color(0xFF0D2A20)],
+                ),
+                border: Border.all(color: Color(ready ? 0x59D4AF37 : 0x24D4AF37)),
+                boxShadow: const [
+                  BoxShadow(color: Color(0xE6000000), blurRadius: 16, spreadRadius: -8, offset: Offset(0, 10)),
+                ],
               ),
               child: Icon(
                 ready ? (playing ? Icons.pause_rounded : Icons.play_arrow_rounded) : Icons.hourglass_empty_rounded,
-                size: ready ? (playing ? 24 : 27) : 18,
-                color: ready ? const Color(0xFF10201A) : StoryListPage.gold.withValues(alpha: .6),
+                size: ready ? 22 : 16,
+                color: ready ? const Color(0xFFE8CE84) : const Color(0x80D4AF37),
+              ),
+            ),
+          ),
+        ]),
+      ),
+    );
+  }
+}
+
+/// The episode's cover, with its number on it in gold.
+class _Cover extends StatelessWidget {
+  const _Cover({required this.story, required this.lit});
+  final Story story;
+  final bool lit;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      width: 74,
+      height: 74,
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(16),
+        boxShadow: const [
+          BoxShadow(color: Color(0xF2000000), blurRadius: 16, spreadRadius: -8, offset: Offset(0, 10)),
+        ],
+        border: Border.all(color: const Color(0x59D4AF37)),
+      ),
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(15),
+        child: Stack(fit: StackFit.expand, children: [
+          Image.asset(storyCover(story), fit: BoxFit.cover, filterQuality: FilterQuality.medium),
+          if (!lit) const ColoredBox(color: Color(0x8C040C0A)),
+          const Positioned(
+            top: 0,
+            left: 0,
+            right: 0,
+            height: 1,
+            child: DecoratedBox(decoration: BoxDecoration(color: Color(0x40FFFFFF))),
+          ),
+          PositionedDirectional(
+            top: 4,
+            end: 4,
+            child: Container(
+              constraints: const BoxConstraints(minWidth: 20),
+              height: 20,
+              padding: const EdgeInsets.symmetric(horizontal: 4),
+              alignment: Alignment.center,
+              decoration: BoxDecoration(
+                borderRadius: BorderRadius.circular(7),
+                gradient: const LinearGradient(
+                  begin: Alignment.topCenter,
+                  end: Alignment.bottomCenter,
+                  colors: [Color(0xFFFBEEC0), Color(0xFFC9A227)],
+                ),
+                boxShadow: const [BoxShadow(color: Color(0xE6000000), blurRadius: 8, spreadRadius: -3, offset: Offset(0, 4))],
+              ),
+              child: Text(
+                _digits('${story.number}'),
+                style: const TextStyle(
+                  fontFamily: 'Cairo',
+                  fontSize: 10.5,
+                  fontWeight: FontWeight.w900,
+                  fontVariations: [FontVariation('wght', 900)],
+                  color: Color(0xFF1A1204),
+                  height: 1,
+                ),
               ),
             ),
           ),
@@ -680,79 +850,6 @@ class _Btn extends StatelessWidget {
           width: box,
           height: box,
           child: Icon(icon, size: size, color: StoryListPage.ink),
-        ),
-      );
-}
-
-/// The drawn medallion: the episode's own word inside a gold ring, in the
-/// mushaf's hand. Lit when the episode is ready, dimmed while it is coming.
-class _Medallion extends StatelessWidget {
-  const _Medallion({required this.art, required this.lit, this.word = ''});
-  final StoryArt art;
-  final bool lit;
-  final String word;
-
-  @override
-  Widget build(BuildContext context) => Container(
-        width: 68,
-        height: 68,
-        decoration: BoxDecoration(
-          shape: BoxShape.circle,
-          border: Border.all(color: StoryListPage.gold.withValues(alpha: lit ? .60 : .26), width: 1.2),
-          boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: .35), blurRadius: 10, offset: const Offset(0, 4))],
-        ),
-        child: ClipOval(
-          child: Stack(
-            alignment: Alignment.center,
-            children: [
-              Opacity(
-                opacity: lit ? 1 : .55,
-                child: CustomPaint(painter: StoryArtPainter(art), size: const Size(68, 68)),
-              ),
-              // The place the episode is about, so two episodes never look
-              // like the same picture.
-              if (word.isNotEmpty)
-                Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 4),
-                  child: Text(
-                    word,
-                    textAlign: TextAlign.center,
-                    maxLines: 1,
-                    style: TextStyle(
-                      fontSize: 11,
-                      height: 1.1,
-                      fontWeight: FontWeight.w800,
-                      color: StoryListPage.ink,
-                      shadows: const [Shadow(color: Color(0xCC000000), blurRadius: 4)],
-                    ),
-                  ),
-                ),
-            ],
-          ),
-        ),
-      );
-}
-
-class _Pill extends StatelessWidget {
-  const _Pill({required this.text, required this.lit});
-  final String text;
-  final bool lit;
-
-  @override
-  Widget build(BuildContext context) => Container(
-        padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 3),
-        decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(20),
-          color: StoryListPage.gold.withValues(alpha: lit ? .16 : .07),
-          border: Border.all(color: StoryListPage.gold.withValues(alpha: lit ? .40 : .18)),
-        ),
-        child: Text(
-          text,
-          style: TextStyle(
-            fontSize: 10.5,
-            fontWeight: FontWeight.w700,
-            color: StoryListPage.gold.withValues(alpha: lit ? 1 : .65),
-          ),
         ),
       );
 }

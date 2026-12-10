@@ -9,7 +9,9 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:quran_rooms/i18n.dart' as i18n;
 import 'package:quran_rooms/main.dart' as app;
 import 'package:quran_rooms/mushaf_view.dart';
+import 'package:quran_rooms/prophets.dart';
 import 'package:quran_rooms/prophets_view.dart';
+import 'package:quran_rooms/story_covers.dart';
 import 'package:quran_rooms/quran_text.dart';
 import 'package:quran_rooms/stories.dart';
 import 'package:quran_rooms/stories_view.dart';
@@ -20,6 +22,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 /// list, and the round door in the Quran page's bar.
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
+  SharedPreferences.setMockInitialValues(<String, Object>{});
 
   Future<void> fonts() async {
     final ic = File('build/unit_test_assets/fonts/MaterialIcons-Regular.otf');
@@ -32,12 +35,27 @@ void main() {
       final l = FontLoader('Roboto')..addFont(Future.value(ByteData.sublistView(rb.readAsBytesSync())));
       await l.load();
     }
+    final cairo = File('assets/fonts/Cairo-var.ttf');
+    if (cairo.existsSync()) {
+      final l = FontLoader('Cairo')..addFont(Future.value(ByteData.sublistView(cairo.readAsBytesSync())));
+      await l.load();
+    }
     for (final f in const ['assets/fonts/KFGQPCHafs.otf', 'assets/fonts/AmiriQuran.ttf']) {
       final b = File(f).readAsBytesSync();
       final fam = f.contains('KFGQPC') ? 'KFGQPCHafs' : 'AmiriQuran';
       final l = FontLoader(fam)..addFont(Future.value(ByteData.sublistView(b)));
       await l.load();
     }
+  }
+
+  /// Asset images decode on a real event loop, so the frames pumped inside a
+  /// test never show them. Warm them first, or the render is all empty wells.
+  Future<void> warm(WidgetTester tester, BuildContext context, List<String> paths) async {
+    await tester.runAsync(() async {
+      for (final p in paths) {
+        await precacheImage(AssetImage(p), context);
+      }
+    });
   }
 
   Future<void> shot(WidgetTester tester, GlobalKey key, String path) async {
@@ -57,7 +75,7 @@ void main() {
     await fonts();
     await tester.runAsync(() async => StoryFeed.load());
     // Tall enough for the whole catalogue, so the last rows can be looked at.
-    tester.view.physicalSize = const Size(393 * 3, 1420 * 3);
+    tester.view.physicalSize = const Size(393 * 3, 852 * 3);
     tester.view.devicePixelRatio = 3;
     final key = GlobalKey();
     await tester.pumpWidget(RepaintBoundary(
@@ -65,9 +83,17 @@ void main() {
       child: MaterialApp(
         debugShowCheckedModeBanner: false,
         home: const ProphetsPage(),
-        builder: (c, w) => Directionality(textDirection: TextDirection.rtl, child: w!),
+        builder: (c, w) => MediaQuery(
+          data: MediaQuery.of(c).copyWith(padding: const EdgeInsets.only(top: 46, bottom: 34)),
+          child: Directionality(textDirection: TextDirection.rtl, child: w!),
+        ),
       ),
     ));
+    await warm(tester, key.currentContext!, <String>[
+      'assets/stories/pattern.png',
+      'assets/stories/prophets/p00-icon.jpg',
+      for (final p in kProphets) prophetImage(p.name),
+    ]);
     for (var i = 0; i < 14; i++) {
       await tester.pump(const Duration(milliseconds: 90));
     }
@@ -86,9 +112,16 @@ void main() {
       child: MaterialApp(
         debugShowCheckedModeBanner: false,
         home: const StoryListPage(autoPlay: false),
-        builder: (c, w) => Directionality(textDirection: TextDirection.rtl, child: w!),
+        builder: (c, w) => MediaQuery(
+          data: MediaQuery.of(c).copyWith(padding: const EdgeInsets.only(top: 46, bottom: 34)),
+          child: Directionality(textDirection: TextDirection.rtl, child: w!),
+        ),
       ),
     ));
+    await warm(tester, key.currentContext!, <String>[
+      'assets/stories/pattern.png',
+      for (final e in StoryFeed.episodes.value) storyCover(e),
+    ]);
     for (var i = 0; i < 14; i++) {
       await tester.pump(const Duration(milliseconds: 90));
     }
@@ -117,7 +150,10 @@ void main() {
           backgroundColor: pal.bg,
           body: Material(color: Colors.transparent, child: const SafeArea(bottom: false, child: MushafTab())),
         ),
-        builder: (c, w) => Directionality(textDirection: TextDirection.rtl, child: w!),
+        builder: (c, w) => MediaQuery(
+          data: MediaQuery.of(c).copyWith(padding: const EdgeInsets.only(top: 46, bottom: 34)),
+          child: Directionality(textDirection: TextDirection.rtl, child: w!),
+        ),
       ),
     ));
     for (var i = 0; i < 16; i++) {
@@ -141,7 +177,7 @@ void main() {
       await tester.pump(const Duration(milliseconds: 90));
     }
     // Adam's pilot is his own episode; the seerah is not on his page.
-    expect(find.text('آدم عليه السلام'), findsOneWidget);
+    expect(find.text('آدم'), findsOneWidget);
     expect(find.text('جزيرة العرب قبل البعثة'), findsNothing);
     expect(find.textContaining('لا توجد حلقات'), findsNothing);
   }, timeout: const Timeout(Duration(seconds: 90)));

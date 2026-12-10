@@ -1,197 +1,224 @@
+import 'dart:ui' show FontVariation;
 import 'package:flutter/material.dart';
 
 import 'i18n.dart';
 import 'prophets.dart';
 import 'stories_view.dart';
+import 'story_ui.dart';
 
-/// The prophets' page: one round medallion for each prophet, the Prophet ﷺ
-/// first, then back through the prophets named in the Quran to آدم. Tapping one
-/// opens his episodes; the seerah is the Prophet's own list, in its numbered
-/// order.
-class ProphetsPage extends StatelessWidget {
+/// The prophets' page, built to the approved design: the Prophet ﷺ first, then
+/// back through the prophets named in the Quran to آدم, each one a gold ring
+/// around his picture, his name under it and nothing else. Tapping one opens his
+/// episodes; the seerah is the Prophet's own list, in its numbered order.
+class ProphetsPage extends StatefulWidget {
   const ProphetsPage({super.key});
 
   @override
+  State<ProphetsPage> createState() => _ProphetsPageState();
+}
+
+class _ProphetsPageState extends State<ProphetsPage> {
+  final _find = TextEditingController();
+  String _q = '';
+
+  @override
+  void dispose() {
+    _find.dispose();
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) {
+    final all = kProphets;
+    final shown = _q.trim().isEmpty
+        ? all
+        : all.where((p) => p.name.contains(_q.trim())).toList();
     return Scaffold(
-      backgroundColor: StoryListPage.paper,
-      body: SafeArea(
-        child: ListView(
-          padding: const EdgeInsets.only(bottom: 28),
-          children: [
-            _head(context),
-            const Padding(
-              padding: EdgeInsets.fromLTRB(20, 16, 20, 4),
-              child: _Rule(),
+      backgroundColor: Sx.paper,
+      body: StoryGround(
+        child: Stack(children: [
+          SafeArea(
+            bottom: false,
+            child: ListView(
+              padding: const EdgeInsets.only(bottom: 130),
+              children: [
+                StoryTopRow(
+                  title: t('قصص الأنبياء'),
+                  trailing: Medallion(image: kProphetsIcon, size: 44, padding: 5),
+                ),
+                _hero(),
+                _search(),
+                _section(shown.length),
+                if (shown.isEmpty)
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(24, 30, 24, 30),
+                    child: Center(
+                      child: Text(
+                        t('لا نتائج'),
+                        style: const TextStyle(fontFamily: 'Cairo', fontSize: 13.5, color: Sx.dim),
+                      ),
+                    ),
+                  )
+                else
+                  _grid(shown),
+              ],
             ),
-            _grid(context),
-          ],
-        ),
+          ),
+          // The design fades the last row into the ground instead of cutting it.
+          Positioned(
+            left: 0,
+            right: 0,
+            bottom: 0,
+            height: 120,
+            child: IgnorePointer(
+              child: DecoratedBox(
+                decoration: const BoxDecoration(
+                  gradient: LinearGradient(
+                    begin: Alignment.topCenter,
+                    end: Alignment.bottomCenter,
+                    colors: [Color(0x00040C0A), Color(0xFF040C0A)],
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ]),
       ),
     );
   }
 
-  Widget _head(BuildContext context) => Padding(
-        padding: const EdgeInsets.fromLTRB(16, 16, 16, 0),
-        child: Row(children: [
-          InkWell(
-            onTap: () => Navigator.maybePop(context),
-            borderRadius: BorderRadius.circular(14),
-            child: Container(
-              width: 42,
-              height: 42,
-              decoration: BoxDecoration(
-                borderRadius: BorderRadius.circular(14),
-                color: Colors.white.withValues(alpha: .05),
-                border: Border.all(color: Colors.white.withValues(alpha: .09)),
-              ),
-              child: const Icon(Icons.arrow_forward_rounded, color: StoryListPage.ink, size: 20),
+  Widget _hero() => Padding(
+        padding: const EdgeInsets.fromLTRB(24, 20, 24, 0),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Text(
+            tp('{n} نبيًّا · من آدم إلى محمد ﷺ', {'n': _ar(kProphets.length)}),
+            style: const TextStyle(
+              fontFamily: 'Cairo',
+              fontSize: 11.5,
+              fontWeight: FontWeight.w700,
+                  fontVariations: [FontVariation('wght', 700)],
+              color: Sx.goldDeep,
+              letterSpacing: 1.2,
+              height: 1.4,
             ),
           ),
-          const SizedBox(width: 12),
-          Expanded(
-            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text(t('قصص الأنبياء'),
-                  style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800, color: StoryListPage.ink)),
-              const SizedBox(height: 2),
-              Text(t('كأنك معهم'), style: const TextStyle(fontSize: 13.5, color: StoryListPage.dim, letterSpacing: .2)),
-            ]),
+          const SizedBox(height: 6),
+          GoldText(t('قصص الأنبياء'), size: 33),
+          const SizedBox(height: 7),
+          Text(
+            t('سِيَر الأنبياء كما جاءت في القرآن والسنة'),
+            style: const TextStyle(
+              fontFamily: 'Cairo',
+              fontSize: 12.5,
+              color: Sx.dim,
+              height: 1.6,
+            ),
           ),
         ]),
       );
 
-  /// Three to a row, each one a medallion with its name under it. The Prophet ﷺ
-  /// is the first tile and the only one lit gold: his episodes are the ones
-  /// that are ready today.
-  Widget _grid(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(14, 10, 14, 0),
-      child: LayoutBuilder(builder: (context, box) {
-        const perRow = 3;
-        const gap = 10.0;
-        final cell = (box.maxWidth - gap * (perRow - 1)) / perRow;
-        return Wrap(
-          spacing: gap,
-          runSpacing: 16,
-          children: [
-            for (final p in kProphets)
-              SizedBox(
-                width: cell,
-                child: _ProphetTile(prophet: p),
+  Widget _search() => Padding(
+        padding: const EdgeInsets.fromLTRB(20, 16, 20, 0),
+        child: Container(
+          height: 48,
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(16),
+            gradient: const LinearGradient(
+              begin: Alignment.topCenter,
+              end: Alignment.bottomCenter,
+              colors: [Color(0xFF123027), Color(0xFF0A1D17)],
+            ),
+            border: Border.all(color: const Color(0x2ED4AF37)),
+            boxShadow: const [
+              BoxShadow(color: Color(0xB3000000), blurRadius: 14, spreadRadius: -8, offset: Offset(0, 8)),
+            ],
+          ),
+          child: Row(children: [
+            const SizedBox(width: 14),
+            const Icon(Icons.search_rounded, size: 19, color: Color(0xFF7E9689)),
+            const SizedBox(width: 8),
+            Expanded(
+              child: TextField(
+                controller: _find,
+                onChanged: (v) => setState(() => _q = v),
+                textAlignVertical: TextAlignVertical.center,
+                style: const TextStyle(fontFamily: 'Cairo', fontSize: 13, color: Sx.ink, height: 1.2),
+                cursorColor: Sx.gold,
+                decoration: InputDecoration(
+                  isDense: true,
+                  border: InputBorder.none,
+                  contentPadding: EdgeInsets.zero,
+                  hintText: t('ابحث عن نبي…'),
+                  hintStyle: const TextStyle(fontFamily: 'Cairo', fontSize: 13, color: Color(0xFF7E9689)),
+                ),
               ),
-          ],
-        );
-      }),
-    );
-  }
-}
+            ),
+            const SizedBox(width: 14),
+          ]),
+        ),
+      );
 
-class _ProphetTile extends StatelessWidget {
-  const _ProphetTile({required this.prophet});
-  final Prophet prophet;
-
-  @override
-  Widget build(BuildContext context) {
-    final lit = prophet.name == 'محمد ﷺ';
-    return InkWell(
-      borderRadius: BorderRadius.circular(18),
-      onTap: () => Navigator.push(
-        context,
-        MaterialPageRoute(builder: (_) => StoryListPage(prophet: prophet.name)),
-      ),
-      child: Padding(
-        padding: const EdgeInsets.symmetric(vertical: 6),
-        child: Column(children: [
-          _Medallion(prophet: prophet, lit: lit),
-          const SizedBox(height: 8),
-          // The honorific is the mushaf's own ligature, which the UI font does
-          // not carry: it is set in AmiriQuran, smaller, after the name.
-          RichText(
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            textAlign: TextAlign.center,
-            text: TextSpan(
-              // The root span carries the app's own text style: a RichText on
-              // its own does not inherit it, and an unstyled one draws boxes.
-              style: DefaultTextStyle.of(context).style.copyWith(
-                    fontSize: 13,
-                    fontWeight: FontWeight.w800,
-                    color: lit ? StoryListPage.ink : StoryListPage.ink.withValues(alpha: .82),
-                  ),
-              children: [
-                TextSpan(text: prophet.name.replaceAll('ﷺ', '').trim()),
-                if (prophet.name.contains('ﷺ'))
-                  const TextSpan(
-                    text: ' ﷺ',
-                    style: TextStyle(fontFamily: 'AmiriQuran', fontSize: 13, color: StoryListPage.gold),
-                  ),
-              ],
+  Widget _section(int count) => Padding(
+        padding: const EdgeInsets.fromLTRB(24, 20, 24, 12),
+        child: Row(children: [
+          Text(
+            t('الأنبياء'),
+            style: const TextStyle(
+              fontFamily: 'Cairo',
+              fontSize: 15,
+              fontWeight: FontWeight.w800,
+                  fontVariations: [FontVariation('wght', 800)],
+              color: Sx.ink,
+              height: 1.3,
             ),
           ),
+          const SizedBox(width: 10),
+          GoldChip(_ar(count), filled: true),
         ]),
-      ),
-    );
-  }
-}
+      );
 
-/// One medallion: the drawn sign inside a gold ring, with the prophet's own word
-/// under it so no two tiles read alike.
-class _Medallion extends StatelessWidget {
-  const _Medallion({required this.prophet, required this.lit});
-  final Prophet prophet;
-  final bool lit;
-
-  @override
-  Widget build(BuildContext context) {
-    return AspectRatio(
-      aspectRatio: 1,
-      child: Container(
-        decoration: BoxDecoration(
-          shape: BoxShape.circle,
-          border: Border.all(color: StoryListPage.gold.withValues(alpha: lit ? .70 : .34), width: 1.3),
-          boxShadow: [
-            BoxShadow(color: Colors.black.withValues(alpha: .40), blurRadius: 12, offset: const Offset(0, 5)),
-            if (lit)
-              BoxShadow(color: StoryListPage.gold.withValues(alpha: .18), blurRadius: 18, spreadRadius: 1),
-          ],
+  Widget _grid(List<Prophet> list) => Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 18),
+        child: Wrap(
+          alignment: WrapAlignment.center,
+          spacing: 8,
+          runSpacing: 20,
+          children: [for (final p in list) _tile(p)],
         ),
-        child: ClipOval(
-          child: Stack(alignment: Alignment.center, children: [
-            Positioned.fill(child: CustomPaint(painter: ProphetArtPainter(prophet.motif))),
-            Positioned(
-              bottom: 8,
-              left: 6,
-              right: 6,
-              child: Text(
-                prophet.word,
-                maxLines: 1,
-                textAlign: TextAlign.center,
-                style: const TextStyle(
-                  fontSize: 10.5,
-                  height: 1.1,
-                  fontWeight: FontWeight.w800,
-                  color: StoryListPage.ink,
-                  shadows: [Shadow(color: Color(0xDD000000), blurRadius: 5)],
-                ),
+      );
+
+  Widget _tile(Prophet p) => GestureDetector(
+        onTap: () => Navigator.push(
+          context,
+          MaterialPageRoute(builder: (_) => StoryListPage(prophet: p.name)),
+        ),
+        child: SizedBox(
+          width: 158,
+          child: Column(children: [
+            Medallion(image: prophetImage(p.name)),
+            const SizedBox(height: 11),
+            Text(
+              p.name,
+              textAlign: TextAlign.center,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: const TextStyle(
+                fontFamily: 'Cairo',
+                fontSize: 16,
+                fontWeight: FontWeight.w800,
+                  fontVariations: [FontVariation('wght', 800)],
+                color: Sx.ink,
+                height: 1.4,
+                shadows: [Shadow(color: Color(0xD9000000), blurRadius: 6, offset: Offset(0, 2))],
               ),
             ),
           ]),
         ),
-      ),
-    );
-  }
-}
+      );
 
-/// The gold hairline that closes a row, a diamond at its end.
-class _Rule extends StatelessWidget {
-  const _Rule();
-  @override
-  Widget build(BuildContext context) => Row(children: [
-        Expanded(child: Container(height: 1, color: StoryListPage.gold.withValues(alpha: .18))),
-        const SizedBox(width: 8),
-        Transform.rotate(
-          angle: 0.7854,
-          child: Container(width: 5, height: 5, color: StoryListPage.gold.withValues(alpha: .45)),
-        ),
-      ]);
+  static String _ar(int n) => n
+      .toString()
+      .split('')
+      .map((d) => const ['٠', '١', '٢', '٣', '٤', '٥', '٦', '٧', '٨', '٩'][int.parse(d)])
+      .join();
 }
