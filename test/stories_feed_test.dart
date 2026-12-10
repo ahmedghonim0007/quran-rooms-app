@@ -37,39 +37,42 @@ void main() {
     final eps = StoryFeed.episodes.value;
     // Nineteen seerah episodes, numbered from one for him, and Adam's pilot
     // in his own list at the end.
-    expect(eps.length, 21);
+    expect(eps.length, 22);
     expect(eps.first.title, 'جزيرة العرب قبل البعثة');
     expect(eps.first.episode, 'الحلقة ١');
     expect(eps.first.ready, isTrue);
     expect(eps.first.audioUrl.endsWith('seerah-26.mp3'), isTrue);
     expect(eps[6].title, 'المقاطعة والحبشة وإسلام عمر');
-    expect(eps[6].length, const Duration(milliseconds: 1226281));
+    expect(eps[6].length, const Duration(milliseconds: 1220517));
     expect(eps[8].episode, 'الحلقة ٩');
     expect(eps[9].episode, 'الحلقة ١٠');
     expect(eps[9].title, 'الهجرة');
-    expect(eps[9].length, const Duration(milliseconds: 1034086));
+    expect(eps[9].length, const Duration(milliseconds: 1030354));
     expect(eps[10].episode, 'الحلقة ١١');
     expect(eps[10].title, 'أبو أيوب والمسجد');
-    expect(eps[10].length, const Duration(milliseconds: 655124));
+    expect(eps[10].length, const Duration(milliseconds: 652632));
     expect(eps[16].episode, 'الحلقة ١٧');
     expect(eps[16].title, 'يوم الفرقان');
     expect(eps[17].episode, 'الحلقة ١٨');
     expect(eps[17].title, 'أحد');
-    expect(eps[17].length, const Duration(milliseconds: 777127));
+    expect(eps[17].length, const Duration(milliseconds: 762919));
     expect(eps[17].audioUrl.endsWith('seerah-44.mp3'), isTrue);
     expect(eps[18].episode, 'الحلقة ١٩');
     expect(eps[18].title, 'حمراء الأسد');
-    expect(eps[18].length, const Duration(milliseconds: 558799));
+    expect(eps[18].length, const Duration(milliseconds: 548803));
+    // The list is by number, so Adam's pilot (100) closes it.
+    expect(eps[19].episode, 'الحلقة ٢٠');
+    expect(eps[20].episode, 'الحلقة ٢١');
     expect(eps.last.title, 'آدم عليه السلام');
     expect(eps.last.ready, isTrue);
 
     // The recitation slots ride with the manifest, and each file carries the
     // md5 it has on the tag, so a swapped recording is noticed.
     final slots = eps.fold<int>(0, (n, e) => n + e.recitations.length);
-    expect(slots, 52);
+    expect(slots, 55);
     expect(eps.first.recitations.first.surah, 16);
-    expect(eps.first.recitations.first.startMs, 44520);
-    expect(eps.first.recitations.first.endMs, 91645);
+    expect(eps.first.recitations.first.startMs, 43262);
+    expect(eps.first.recitations.first.endMs, 89642);
     expect(eps.last.recitations.length, 5);
     for (final e in eps) {
       expect(e.audioMd5.length, 32, reason: e.id);
@@ -90,7 +93,7 @@ void main() {
     expect(at?.isAyah, isTrue);
     expect(at?.surah, 16);
     expect(at?.ayahFrom, 80);
-    expect(at?.voiceEnd, const Duration(milliseconds: 91645));
+    expect(at?.voiceEnd, const Duration(milliseconds: 89642));
 
     tester.view.physicalSize = const Size(393 * 3, 852 * 3);
     tester.view.devicePixelRatio = 3;
