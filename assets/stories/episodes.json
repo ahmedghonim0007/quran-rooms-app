@@ -622,66 +622,74 @@
     },
     {
       "id": "seerah-42",
-      "number": 16,
-      "title": "بدر: الخروج والاستشارة",
-      "episode": "الحلقة ١٦",
-      "emblem": "بدر",
+      "number": 17,
+      "title": "تبوك وعام الوفود",
+      "episode": "الحلقة ١٧",
+      "emblem": "تبوك",
       "audio": "seerah-42.mp3",
-      "audio_md5": "354a7b4a260922891ca635aa9ae1c4c7",
-      "duration_ms": 1005434,
+      "audio_md5": "d49d819bdce6e44648d2aecd5c3f98de",
+      "duration_ms": 652422,
       "recitations": [
         {
-          "start_ms": 519102,
-          "end_ms": 551622,
-          "surah": 8,
-          "surah_name": "الأَنفَالِ",
-          "ayah_from": 7,
-          "ayah_to": 7
+          "start_ms": 88534,
+          "end_ms": 108684,
+          "surah": 9,
+          "surah_name": "التَّوْبَة",
+          "ayah_from": 41,
+          "ayah_to": 41
         },
         {
-          "start_ms": 991534,
-          "end_ms": 1004994,
-          "surah": 3,
-          "surah_name": "آلِ عِمۡرَانَ",
-          "ayah_from": 123,
-          "ayah_to": 123
+          "start_ms": 444498,
+          "end_ms": 476878,
+          "surah": 9,
+          "surah_name": "التَّوْبَة",
+          "ayah_from": 118,
+          "ayah_to": 118
+        },
+        {
+          "start_ms": 593802,
+          "end_ms": 616282,
+          "surah": 110,
+          "surah_name": "النَّصْر",
+          "ayah_from": 1,
+          "ayah_to": 3
         }
       ],
       "map": "",
-      "art": "dunes",
+      "art": "kaaba",
       "prophets": [
         "محمد ﷺ"
       ]
     },
     {
       "id": "seerah-43",
-      "number": 17,
-      "title": "يوم الفرقان",
-      "episode": "الحلقة ١٧",
-      "emblem": "بدر",
+      "number": 18,
+      "title": "حجة الوداع",
+      "episode": "الحلقة ١٨",
+      "emblem": "الوداع",
       "audio": "seerah-43.mp3",
-      "audio_md5": "2587addcf854a0b8773995afdd4e10d9",
-      "duration_ms": 1028068,
+      "audio_md5": "55b28c696a5ef42b0c28daeba8ea3826",
+      "duration_ms": 648728,
       "recitations": [
         {
-          "start_ms": 157722,
-          "end_ms": 247242,
-          "surah": 8,
-          "surah_name": "الأَنفَالِ",
-          "ayah_from": 9,
-          "ayah_to": 12
+          "start_ms": 45644,
+          "end_ms": 62524,
+          "surah": 22,
+          "surah_name": "الْحَجّ",
+          "ayah_from": 27,
+          "ayah_to": 27
         },
         {
-          "start_ms": 965314,
-          "end_ms": 1027634,
-          "surah": 8,
-          "surah_name": "الأَنفَالِ",
-          "ayah_from": 17,
-          "ayah_to": 19
+          "start_ms": 409538,
+          "end_ms": 489468,
+          "surah": 5,
+          "surah_name": "الْمَائِدَة",
+          "ayah_from": 3,
+          "ayah_to": 3
         }
       ],
       "map": "",
-      "art": "dunes",
+      "art": "kaaba",
       "prophets": [
         "محمد ﷺ"
       ]
