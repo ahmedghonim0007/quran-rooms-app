@@ -734,6 +734,47 @@
       "prophets": [
         "آدم"
       ]
+    },
+    {
+      "id": "seerah-46",
+      "number": 20,
+      "title": "مقتل أبي عزة الجمحي ومعاوية بن المغيرة",
+      "episode": "الحلقة ٢٠",
+      "emblem": "أبو عزة",
+      "audio": "seerah-46.mp3",
+      "audio_md5": "804e52ca047def4a6d87498056de980d",
+      "duration_ms": 492184,
+      "recitations": [
+        {
+          "start_ms": 135466,
+          "end_ms": 199491,
+          "surah": 16,
+          "surah_name": "النَّحۡلِ",
+          "ayah_from": 91,
+          "ayah_to": 92
+        },
+        {
+          "start_ms": 271865,
+          "end_ms": 298213,
+          "surah": 8,
+          "surah_name": "الأَنفَالِ",
+          "ayah_from": 56,
+          "ayah_to": 57
+        },
+        {
+          "start_ms": 425679,
+          "end_ms": 442407,
+          "surah": 22,
+          "surah_name": "الحَجِّ",
+          "ayah_from": 38,
+          "ayah_to": 38
+        }
+      ],
+      "map": "",
+      "art": "dunes",
+      "prophets": [
+        "محمد ﷺ"
+      ]
     }
   ]
 }

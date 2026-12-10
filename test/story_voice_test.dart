@@ -35,7 +35,7 @@ void main() {
       await StoryFeed.load();
       episodes = StoryFeed.episodes.value;
     });
-    expect(episodes.length, 20);
+    expect(episodes.length, 21);
     final minshawy = byFolder('Minshawy_Murattal_128kbps');
     final basit = byFolder('Abdul_Basit_Murattal_192kbps');
 
@@ -58,8 +58,8 @@ void main() {
         slots++;
       }
     }
-    // 49 slots across the twenty episodes, all of them the chosen reciter.
-    expect(slots, 49);
+    // 52 slots across the twenty-one episodes, all of them the chosen reciter.
+    expect(slots, 52);
   }, timeout: const Timeout(Duration(seconds: 120)));
 
   /// The player itself, on two different episodes: the narration stops at the
