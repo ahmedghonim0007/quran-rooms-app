@@ -47,6 +47,13 @@ class PlayerState2 extends BaseAudioHandler
   bool continuous = false;
   List<int> _seq = const [];
   final Random _rnd = Random();
+
+  final StreamController<void> _completedCtl = StreamController<void>.broadcast();
+
+  /// Fires when a session that held one track reaches its end: there is nothing
+  /// queued behind it, so whoever started it decides what plays next. The
+  /// stories player uses it to loop, shuffle or move to the next episode.
+  Stream<void> get completed => _completedCtl.stream;
   StreamSubscription<int?>? _idxSub;
 
   PlayerState2() {
@@ -61,6 +68,9 @@ class PlayerState2 extends BaseAudioHandler
         } else if (repeatOne) {
           _p.seek(Duration.zero);
           _p.play();
+        } else if (_seq.length <= 1 && !shuffle) {
+          playing = false;
+          _completedCtl.add(null);
         } else {
           _advance();
         }

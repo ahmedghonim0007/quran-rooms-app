@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import 'i18n.dart';
 import 'prophets.dart';
+import 'story_reciter.dart';
 import 'stories_view.dart';
 import 'story_ui.dart';
 
@@ -45,7 +46,7 @@ class _ProphetsPageState extends State<ProphetsPage> {
               children: [
                 StoryTopRow(
                   title: t('قصص الأنبياء'),
-                  trailing: Medallion(image: kProphetsIcon, size: 44, padding: 5),
+                  trailing: const StoryReciterButton(),
                 ),
                 _hero(),
                 _search(),

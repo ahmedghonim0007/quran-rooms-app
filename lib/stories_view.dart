@@ -1,5 +1,6 @@
 import 'dart:ui' show FontVariation;
 import 'dart:async';
+import 'dart:math';
 
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -10,6 +11,7 @@ import 'main.dart' as app;
 import 'quran_text.dart' show QuranText, arDigits;
 import 'stories.dart';
 import 'story_covers.dart';
+import 'story_reciter.dart';
 import 'story_ui.dart';
 
 /// The stories section: its own surface, a deep green-black with gold, so it
@@ -63,6 +65,14 @@ class _StoryListPageState extends State<StoryListPage> {
   /// The episode he last opened here, so the card at the top offers that one.
   String? _last;
 
+  /// What happens when an episode reaches its end: repeat it, jump to a random
+  /// one from this same list, or go on to the next in order. Repeat wins when
+  /// both are on. Both are remembered on the phone.
+  bool _loop = false;
+  bool _shuffle = false;
+
+  final Random _rnd = Random();
+
   String get _lastKey => 'story_last_${widget.prophet}';
 
   @override
@@ -71,7 +81,14 @@ class _StoryListPageState extends State<StoryListPage> {
     StoryFeed.episodes.addListener(_onFeed);
     SharedPreferences.getInstance().then((p) {
       final v = p.getString(_lastKey);
-      if (mounted && v != null && v != _last) setState(() => _last = v);
+      final loop = p.getBool('story_loop') ?? false;
+      final shuffle = p.getBool('story_shuffle') ?? false;
+      if (!mounted) return;
+      setState(() {
+        if (v != null && v != _last) _last = v;
+        _loop = loop;
+        _shuffle = shuffle;
+      });
     }).catchError((_) {});
   }
 
@@ -113,6 +130,59 @@ class _StoryListPageState extends State<StoryListPage> {
     });
   }
 
+  /// This prophet's episodes in the order the list shows them.
+  List<Story> get _ordered => StoryFeed.episodes.value
+      .where((s) => s.prophets.contains(widget.prophet))
+      .toList()
+    ..sort((a, b) => a.number.compareTo(b.number));
+
+  void _setLoop() {
+    setState(() => _loop = !_loop);
+    SharedPreferences.getInstance().then((p) => p.setBool('story_loop', _loop)).catchError((_) => false);
+  }
+
+  void _setShuffle() {
+    setState(() => _shuffle = !_shuffle);
+    SharedPreferences.getInstance().then((p) => p.setBool('story_shuffle', _shuffle)).catchError((_) => false);
+  }
+
+  /// The episode ended. Repeat keeps it, shuffle takes another from this list,
+  /// and with neither set the next one in order starts by itself.
+  void _finished(Story story) {
+    if (_loop) {
+      _player.currentState?.replay();
+      return;
+    }
+    Story? next;
+    final eps = _ordered;
+    if (_shuffle) {
+      final pool = eps.where((s) => s.id != story.id && s.ready).toList();
+      if (pool.isEmpty) return;
+      next = pool[_rnd.nextInt(pool.length)];
+    } else {
+      final i = eps.indexWhere((s) => s.id == story.id);
+      if (i >= 0 && i + 1 < eps.length) next = eps[i + 1];
+    }
+    if (next == null || !next.ready) return;
+    _openAndPlay(next);
+  }
+
+  /// Opens an episode's player and starts the voice, the way pressing its own
+  /// button does, and brings it into view.
+  void _openAndPlay(Story story) {
+    setState(() {
+      _open = story.id;
+      _playing.value = false;
+      _last = story.id;
+    });
+    SharedPreferences.getInstance().then((p) => p.setString(_lastKey, story.id)).catchError((_) => false);
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      final ctx = _keys[story.id]?.currentContext;
+      if (ctx != null) Scrollable.ensureVisible(ctx, alignment: 0, duration: const Duration(milliseconds: 320), curve: Curves.easeOutCubic);
+      _player.currentState?.toggle();
+    });
+  }
+
   @override
   Widget build(BuildContext context) {
     // Only this prophet's episodes: one manifest, one list per prophet.
@@ -133,7 +203,11 @@ class _StoryListPageState extends State<StoryListPage> {
               children: [
                 StoryTopRow(
                   title: widget.prophet == 'محمد ﷺ' ? t('السيرة النبوية') : widget.prophet,
-                  trailing: GoldChip(tp('{n} حلقة', {'n': _digits('${eps.length}')})),
+                  trailing: Row(mainAxisSize: MainAxisSize.min, children: [
+                    GoldChip(tp('{n} حلقة', {'n': _digits('${eps.length}')})),
+                    const SizedBox(width: 8),
+                    const StoryReciterButton(size: 38),
+                  ]),
                 ),
                 if (hero != null)
                   _Hero(story: hero, progress: _progressOf(hero), onPlay: () => _tap(hero)),
@@ -201,6 +275,11 @@ class _StoryListPageState extends State<StoryListPage> {
                               key: _player,
                               story: s,
                               onPlaying: (v) => _playing.value = v,
+                              loop: _loop,
+                              shuffle: _shuffle,
+                              onLoop: _setLoop,
+                              onShuffle: _setShuffle,
+                              onFinished: () => _finished(s),
                             )
                           : null,
                     ),
@@ -605,9 +684,27 @@ class _Cover extends StatelessWidget {
 /// back and forward, and nothing that leaves the page. The ayahs are handed to
 /// the chosen reciter and the narration comes back where the recitation ended.
 class _InlinePlayer extends StatefulWidget {
-  const _InlinePlayer({super.key, required this.story, required this.onPlaying});
+  const _InlinePlayer({
+    super.key,
+    required this.story,
+    required this.onPlaying,
+    required this.loop,
+    required this.shuffle,
+    required this.onLoop,
+    required this.onShuffle,
+    required this.onFinished,
+  });
   final Story story;
   final ValueChanged<bool> onPlaying;
+
+  /// Repeat this episode when it ends, or take a random one from the list.
+  final bool loop;
+  final bool shuffle;
+  final VoidCallback onLoop;
+  final VoidCallback onShuffle;
+
+  /// The episode reached its end and this player is not keeping it.
+  final VoidCallback onFinished;
 
   @override
   State<_InlinePlayer> createState() => _InlinePlayerState();
@@ -617,6 +714,7 @@ class _InlinePlayerState extends State<_InlinePlayer> {
   StoryScript? _script;
   QuranText? _quran;
   StreamSubscription<Duration>? _pos;
+  StreamSubscription<void>? _done;
   Timer? _tick;
   Duration _at = Duration.zero;
   StoryReciter _voice = StoryVoice.current;
@@ -634,6 +732,11 @@ class _InlinePlayerState extends State<_InlinePlayer> {
     super.initState();
     _pos = app.audio.pos.listen((d) {
       if (mounted && !_swapping) setState(() => _at = d);
+    });
+    _done = app.audio.completed.listen((_) {
+      if (!mounted) return;
+      if (app.audio.track?.url != _url) return;
+      widget.onFinished();
     });
     _tick = Timer.periodic(const Duration(milliseconds: 120), (_) {
       if (!mounted || _swapping) return;
@@ -665,6 +768,7 @@ class _InlinePlayerState extends State<_InlinePlayer> {
   void dispose() {
     _remember();
     _pos?.cancel();
+    _done?.cancel();
     _tick?.cancel();
     try {
       if (_mine) app.audio.pause();
@@ -727,6 +831,15 @@ class _InlinePlayerState extends State<_InlinePlayer> {
         await _play();
       }
       await app.audio.seek(at);
+    } catch (_) {}
+  }
+
+  /// Repeat wins: the same episode starts again from its first second.
+  Future<void> replay() async {
+    if (mounted) setState(() => _at = Duration.zero);
+    try {
+      await app.audio.seek(Duration.zero);
+      await app.audio.play();
     } catch (_) {}
   }
 
@@ -853,12 +966,41 @@ class _InlinePlayerState extends State<_InlinePlayer> {
       ]),
       const SizedBox(height: 2),
       Row(children: [
-        Text(_clock(_at), style: const TextStyle(fontSize: 11, color: StoryListPage.dim)),
+        _ModeBtn(icon: Icons.repeat_rounded, on: widget.loop, onTap: widget.onLoop),
+        const SizedBox(width: 6),
+        _ModeBtn(icon: Icons.shuffle_rounded, on: widget.shuffle, onTap: widget.onShuffle),
         const Spacer(),
+        Text(_clock(_at), style: const TextStyle(fontSize: 11, color: StoryListPage.dim)),
+        const SizedBox(width: 10),
         Text(_clock(_total), style: const TextStyle(fontSize: 11, color: StoryListPage.dim)),
       ]),
     ]);
   }
+}
+
+/// Repeat and shuffle, on or off: a gold disc and gold icon when the mode is
+/// on, a quiet ring when it is off, so the state reads at a glance.
+class _ModeBtn extends StatelessWidget {
+  const _ModeBtn({required this.icon, required this.on, required this.onTap});
+  final IconData icon;
+  final bool on;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) => InkWell(
+        onTap: onTap,
+        customBorder: const CircleBorder(),
+        child: Container(
+          width: 34,
+          height: 34,
+          decoration: BoxDecoration(
+            shape: BoxShape.circle,
+            color: on ? const Color(0x2ED8B778) : Colors.transparent,
+            border: Border.all(color: on ? const Color(0x8CD8B778) : const Color(0x33FFFFFF)),
+          ),
+          child: Icon(icon, size: 18, color: on ? StoryListPage.gold : const Color(0x8C9AA79F)),
+        ),
+      );
 }
 
 class _Btn extends StatelessWidget {

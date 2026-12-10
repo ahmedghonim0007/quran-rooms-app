@@ -15,6 +15,7 @@ import 'package:quran_rooms/story_covers.dart';
 import 'package:quran_rooms/quran_text.dart';
 import 'package:quran_rooms/stories.dart';
 import 'package:quran_rooms/stories_view.dart';
+import 'package:quran_rooms/story_reciter.dart';
 import 'package:quran_rooms/theme.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -22,6 +23,16 @@ import 'package:shared_preferences/shared_preferences.dart';
 /// list, and the round door in the Quran page's bar.
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
+  // No audio engine in a widget test: the channel answers instead of throwing,
+  // so a bar tap or a mode toggle can be drawn without a plugin behind it.
+  TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(
+    const MethodChannel('com.ryanheise.just_audio.methods'),
+    (call) async => <String, dynamic>{},
+  );
+  TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(
+    const MethodChannel('com.ryanheise.just_audio.events'),
+    (call) async => null,
+  );
   SharedPreferences.setMockInitialValues(<String, Object>{});
 
   Future<void> fonts() async {
@@ -174,6 +185,41 @@ void main() {
     // at the point he pressed. The engine owns the real position on the phone.
     await tester.pump();
     await shot(tester, key, '/downloads/seerah_player_393.png');
+    // Both modes on: repeat wins when an episode ends, and the buttons show it.
+    await tester.tap(find.byIcon(Icons.repeat_rounded));
+    await tester.pump();
+    await tester.tap(find.byIcon(Icons.shuffle_rounded));
+    for (var i = 0; i < 4; i++) {
+      await tester.pump(const Duration(milliseconds: 90));
+    }
+    await shot(tester, key, '/downloads/seerah_player_modes_393.png');
+    // The two modes are remembered on the phone, not just held in this screen.
+    final prefs = await SharedPreferences.getInstance();
+    expect(prefs.getBool('story_loop'), isTrue);
+    expect(prefs.getBool('story_shuffle'), isTrue);
+  }, timeout: const Timeout(Duration(seconds: 90)));
+
+  testWidgets('the reciter sheet', (tester) async {
+    i18n.gLang = 'ar';
+    await fonts();
+    tester.view.physicalSize = const Size(393 * 3, 852 * 3);
+    tester.view.devicePixelRatio = 3;
+    final key = GlobalKey();
+    await tester.pumpWidget(RepaintBoundary(
+      key: key,
+      child: MaterialApp(
+        debugShowCheckedModeBanner: false,
+        home: Scaffold(
+          backgroundColor: const Color(0xFF0B1512),
+          body: const StoryReciterSheet(),
+        ),
+        builder: (c, w) => Directionality(textDirection: TextDirection.rtl, child: w!),
+      ),
+    ));
+    for (var i = 0; i < 10; i++) {
+      await tester.pump(const Duration(milliseconds: 90));
+    }
+    await shot(tester, key, '/downloads/reciter_sheet_393.png');
   }, timeout: const Timeout(Duration(seconds: 90)));
 
   testWidgets('the Quran page and its new door', (tester) async {
