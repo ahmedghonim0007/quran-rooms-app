@@ -1,4 +1,9 @@
+import 'dart:io';
+import 'dart:typed_data';
+
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:path_provider/path_provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../data.dart';
@@ -9,6 +14,8 @@ import '../quran_text.dart';
 import '../story_ui.dart';
 import '../ui_sound.dart';
 import 'quran_lab_engine.dart';
+import 'package:record/record.dart';
+
 import 'tasmee_core.dart';
 import 'tasmee_engine.dart';
 
@@ -50,6 +57,16 @@ class _TasmeePageState extends State<TasmeePage> {
   /// The words heard wrong on the page, as 'ayah#position'.
   final Set<String> red = <String>{};
 
+  /// What the microphone path is doing, shown on the screen: a silent failure
+  /// is the one thing nobody can report from a phone.
+  TasmeeStatus? status;
+
+  /// The model on disk, in bytes, or 0 when it is not there yet.
+  int modelBytes = 0;
+  String modelPath = '';
+  bool micAllowed = false;
+  bool testing = false;
+
   /// The page's words in reading order, and how far he has got.
   List<TasmeeWord> _expected = const <TasmeeWord>[];
   int _ptr = 0;
@@ -67,6 +84,17 @@ class _TasmeePageState extends State<TasmeePage> {
   }
 
   Future<void> _boot() async {
+    try {
+      final dir = await getApplicationSupportDirectory();
+      TasmeeLog.attach(File('${dir.path}/tasmee.log'));
+    } catch (_) {}
+    TasmeeLog.add('tasmee opened');
+    try {
+      final m = await TasmeeModel.modelPath();
+      modelPath = m ?? '';
+      modelBytes = m == null ? 0 : await File(m).length();
+    } catch (_) {}
+    TasmeeLog.add('model bytes: $modelBytes');
     if (widget.engine == null && await QuranLabEngine.available()) {
       _engine = QuranLabEngine();
     }
@@ -79,6 +107,11 @@ class _TasmeePageState extends State<TasmeePage> {
     });
     _loadPageWords();
     _loadSettings();
+    try {
+      micAllowed = await AudioRecorder().hasPermission();
+      TasmeeLog.add('mic permission at open: $micAllowed');
+      if (mounted) setState(() {});
+    } catch (_) {}
   }
 
   Future<void> _loadSettings() async {
@@ -144,7 +177,13 @@ class _TasmeePageState extends State<TasmeePage> {
       }
       if (!mounted) return;
       setState(() => preparing = false);
-      final l = TasmeeListener(engine: engine, onWords: _onWords);
+      final l = TasmeeListener(
+        engine: engine,
+        onWords: _onWords,
+        onStatus: (st) {
+          if (mounted) setState(() => status = st);
+        },
+      );
       _listener = l;
       await l.start();
       if (!mounted) return;
@@ -295,7 +334,206 @@ class _TasmeePageState extends State<TasmeePage> {
         ),
       );
 
-  Widget _bottom() => Container(
+  Widget _bottom() => Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          if (listening) _listenStrip(),
+          _diag(),
+          _controls(),
+        ],
+      );
+
+  /// A moving sign that the microphone is being heard, so a hidden page is
+  /// never a silent one: bars that follow the level, the words got past, and a
+  /// plain sentence for when nothing is arriving.
+  Widget _listenStrip() {
+    final rms = status?.lastRms ?? 0;
+    final live = rms >= TasmeeListener.pauseRms;
+    return Container(
+      padding: const EdgeInsets.fromLTRB(18, 8, 18, 0),
+      child: Row(children: [
+        _pulse(rms, live),
+        const SizedBox(width: 9),
+        Flexible(
+          child: Text(
+            live ? t('بسمعك…') : t('مش سامع حاجة'),
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: TextStyle(
+              fontFamily: 'Cairo',
+              fontSize: 12,
+              color: live ? Sx.goldLight : Sx.dim,
+            ),
+          ),
+        ),
+        const Spacer(),
+        Text('$_ptr ${t('كلمة')}',
+            style: const TextStyle(
+                fontFamily: 'Cairo', fontSize: 12, color: Sx.goldLight)),
+      ]),
+    );
+  }
+
+  Widget _pulse(double rms, bool live) {
+    final h = (4 + rms * 90).clamp(4.0, 20.0);
+    return Row(mainAxisSize: MainAxisSize.min, children: [
+      for (var i = 0; i < 4; i++)
+        AnimatedContainer(
+          duration: const Duration(milliseconds: 140),
+          width: 3,
+          height: i.isEven ? h : h * 0.62,
+          margin: const EdgeInsets.only(right: 3),
+          decoration: BoxDecoration(
+            color: live ? Sx.goldLight : const Color(0x558FA79B),
+            borderRadius: BorderRadius.circular(2),
+          ),
+        ),
+    ]);
+  }
+
+  /// The line Ahmed can read back to us: model, permission, how much audio
+  /// arrived, how many segments closed, what was heard, and the last error.
+  Widget _diag() {
+    final st = status;
+    final where = modelPath.isEmpty ? 'missing' : modelPath.split('/').last;
+    final heard = st?.lastWords ?? '';
+    final err = error ?? st?.lastError;
+    final line =
+        '${t('الموديل')} $where $modelBytes B · '
+        '${t('الإذن')} ${micAllowed ? 'ok' : 'no'} · '
+        'f ${st?.frames ?? 0} · s ${st?.segments ?? 0} · r ${st?.heardRuns ?? 0}';
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.fromLTRB(14, 6, 14, 2),
+      child: Row(children: [
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text(line,
+                  style: const TextStyle(
+                      fontFamily: 'Cairo', fontSize: 10.5, color: Sx.dim)),
+              if (heard.isNotEmpty)
+                Text('${t('آخر كلام')}: $heard',
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(
+                        fontFamily: 'AmiriText', fontSize: 13, color: Sx.goldLight)),
+              if (err != null)
+                Text(err,
+                    maxLines: 3,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(
+                        fontFamily: 'Cairo', fontSize: 10.5, color: Color(0xFFE0483C))),
+            ],
+          ),
+        ),
+        IconButton(
+          tooltip: t('اختبار'),
+          icon: testing
+              ? const SizedBox(
+                  width: 14,
+                  height: 14,
+                  child: CircularProgressIndicator(strokeWidth: 1.5, color: Sx.dim))
+              : const Icon(Icons.play_circle_outline, size: 18, color: Sx.dim),
+          onPressed: testing ? null : _selfTest,
+        ),
+        IconButton(
+          tooltip: t('نسخ'),
+          icon: const Icon(Icons.copy_rounded, size: 16, color: Sx.dim),
+          onPressed: () async {
+            await Clipboard.setData(ClipboardData(text: TasmeeLog.text));
+            if (!mounted) return;
+            ScaffoldMessenger.of(context).showSnackBar(
+              SnackBar(content: Text(t('نسخ')), duration: const Duration(seconds: 2)),
+            );
+          },
+        ),
+      ]),
+    );
+  }
+
+  /// Runs a recitation that ships inside the app through both recognizers.
+  /// It answers the one question a microphone cannot: does the engine hear
+  /// anything at all when the audio is known to be good?
+  Future<void> _selfTest() async {
+    setState(() => testing = true);
+    final out = <String>[];
+    TasmeeLog.add('selftest start');
+    Float32List samples = Float32List(0);
+    try {
+      final data = await rootBundle.load('assets/tasmee/selftest.wav');
+      samples = wavSamples(data.buffer.asUint8List());
+      out.add('wav ${samples.length} samples');
+      TasmeeLog.add('selftest wav ${samples.length} samples');
+    } catch (e) {
+      out.add('wav: $e');
+      TasmeeLog.add('selftest wav failed: $e');
+    }
+    if (samples.isNotEmpty) {
+      try {
+        if (await QuranLabEngine.available()) {
+          final e = QuranLabEngine();
+          try {
+            await e.prepare();
+            final w = await e.heard(samples);
+            out.add('QuranLab ${w.length}: ${w.join(' ')}');
+          } catch (err) {
+            out.add('QuranLab: $err');
+          }
+          e.dispose();
+        } else {
+          out.add('QuranLab: not available on this install');
+        }
+      } catch (err) {
+        out.add('QuranLab: $err');
+      }
+      final q = QariEngine();
+      try {
+        await q.prepare(onProgress: (p) {
+          TasmeeLog.add('selftest download ${(p * 100).round()}%');
+        });
+        final w = await q.heard(samples);
+        out.add('quran-asr-small ${w.length}: ${w.join(' ')}');
+      } catch (err) {
+        out.add('quran-asr-small: $err');
+      }
+      q.dispose();
+    }
+    for (final l in out) {
+      TasmeeLog.add('selftest: $l');
+    }
+    if (!mounted) return;
+    setState(() => testing = false);
+    await showDialog<void>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        backgroundColor: Sx.rowTop,
+        title: Text(t('اختبار'),
+            style: const TextStyle(fontFamily: 'Cairo', fontSize: 15)),
+        content: SingleChildScrollView(
+          child: SelectableText(out.join('\n'),
+              style: const TextStyle(
+                  fontFamily: 'Cairo', fontSize: 12.5, color: Sx.ink)),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () async {
+              await Clipboard.setData(ClipboardData(text: out.join('\n')));
+            },
+            child: Text(t('نسخ')),
+          ),
+          TextButton(
+            onPressed: () => Navigator.of(ctx).pop(),
+            child: Text(t('إغلاق')),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _controls() => Container(
         padding: const EdgeInsets.fromLTRB(18, 8, 18, 12),
         decoration: const BoxDecoration(
           gradient: LinearGradient(

@@ -1,5 +1,18 @@
 # سكون
 
+## 1.0.181
+- **تسميع diagnostics.** The screen now says what the microphone path is doing:
+  the model file on disk and its size, the microphone permission, frames
+  arriving from the mic, segments closed, recogniser results, the words last
+  heard, and the last error word for word. A «اختبار» button runs a recitation
+  that ships inside the app through both recognisers, which tells a microphone
+  problem apart from a model problem.
+- A listening strip while recording: bars that follow the level, «بسمعك…» or
+  «مش سامع حاجة», and how many words he has got past — so a hidden page is
+  never a silent one.
+- Every step is also written to `tasmee.log` in the app's support folder, and
+  «نسخ» copies it.
+
 ## 1.0.180
 - **تسميع** (recitation from memory): the mushaf page sideways only, a
   microphone under it, the words he misses marked red where they sit, and an

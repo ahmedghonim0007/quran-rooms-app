@@ -110,6 +110,67 @@ class TasmeeModel {
   }
 }
 
+/// What the microphone path is doing, for the screen and for the log.
+class TasmeeStatus {
+  const TasmeeStatus({
+    required this.frames,
+    required this.segments,
+    required this.heardRuns,
+    required this.lastRms,
+    required this.lastWords,
+    required this.lastError,
+  });
+
+  final int frames;
+  final int segments;
+  final int heardRuns;
+  final double lastRms;
+  final String lastWords;
+  final String? lastError;
+}
+
+/// A running log of تسميع's path, kept in memory for the screen and in a file
+/// for the times a phone misbehaves where nobody can watch it.
+class TasmeeLog {
+  static final List<String> lines = <String>[];
+  static File? _file;
+
+  static void attach(File f) => _file = f;
+
+  static void add(String line) {
+    final stamp = DateTime.now().toIso8601String().substring(11, 19);
+    lines.add('$stamp $line');
+    if (lines.length > 400) lines.removeAt(0);
+    try {
+      _file?.writeAsStringSync('$stamp $line\n', mode: FileMode.append, flush: true);
+    } catch (_) {}
+  }
+
+  static String get text => lines.join('\n');
+}
+
+/// Decodes a 16-bit mono PCM wav into the samples the recognizer wants, so a
+/// clip inside the app can be run through the same path as the microphone.
+Float32List wavSamples(Uint8List b) {
+  var i = 12;
+  while (i + 8 <= b.length) {
+    final id = String.fromCharCodes(b.sublist(i, i + 4));
+    final size = ByteData.sublistView(b, i + 4, i + 8).getUint32(0, Endian.little);
+    if (id == 'data') {
+      final end = math.min(b.length, i + 8 + size);
+      final n = (end - (i + 8)) ~/ 2;
+      final out = Float32List(n);
+      final v = ByteData.sublistView(b, i + 8, i + 8 + n * 2);
+      for (var k = 0; k < n; k++) {
+        out[k] = v.getInt16(k * 2, Endian.little) / 32768.0;
+      }
+      return out;
+    }
+    i += 8 + size + (size.isOdd ? 1 : 0);
+  }
+  return Float32List(0);
+}
+
 /// The letters-only model: quran-asr-small, int8, run by sherpa-onnx.
 class QariEngine implements TasmeeEngine {
   so.OfflineRecognizer? _rec;
@@ -122,8 +183,10 @@ class QariEngine implements TasmeeEngine {
   Future<void> prepare({void Function(double progress)? onProgress}) async {
     if (_ready) return;
     var path = await TasmeeModel.modelPath();
+    TasmeeLog.add('model on disk: ${path ?? "missing"}');
     path ??= await TasmeeModel.download(onProgress: onProgress);
     final tokens = await TasmeeModel.tokensPath();
+    TasmeeLog.add('model: $path tokens: $tokens');
     so.initBindings();
     _rec = so.OfflineRecognizer(
       so.OfflineRecognizerConfig(
@@ -170,10 +233,36 @@ class QariEngine implements TasmeeEngine {
 /// on the pause after it, is recognised, and its words go up to be lined up
 /// with the page.
 class TasmeeListener {
-  TasmeeListener({required this.engine, required this.onWords});
+  TasmeeListener({
+    required this.engine,
+    required this.onWords,
+    this.onStatus,
+  });
 
   final TasmeeEngine engine;
   final void Function(List<String> words) onWords;
+
+  /// Called as the microphone path moves: what arrived, how much of it closed
+  /// into a segment, what the recognizer said, and any error. The page shows
+  /// it, so a silent failure is never silent.
+  final void Function(TasmeeStatus status)? onStatus;
+
+  /// What the page shows while he recites.
+  int frames = 0;
+  int segments = 0;
+  int heardRuns = 0;
+  double lastRms = 0;
+  String lastWords = '';
+  String? lastError;
+
+  void _report() => onStatus?.call(TasmeeStatus(
+        frames: frames,
+        segments: segments,
+        heardRuns: heardRuns,
+        lastRms: lastRms,
+        lastWords: lastWords,
+        lastError: lastError,
+      ));
 
   static const int sampleRate = 16000;
 
@@ -194,10 +283,15 @@ class TasmeeListener {
 
   Future<void> start() async {
     if (running) return;
-    if (!await _rec.hasPermission()) {
+    final allowed = await _rec.hasPermission();
+    TasmeeLog.add('mic permission: $allowed');
+    if (!allowed) {
+      lastError = 'microphone permission not granted';
+      _report();
       throw StateError('microphone permission not granted');
     }
     await engine.prepare();
+    TasmeeLog.add('engine ready: ${engine.ready}');
     running = true;
     final stream = await _rec.startStream(const RecordConfig(
       encoder: AudioEncoder.pcm16bits,
@@ -206,7 +300,12 @@ class TasmeeListener {
       echoCancel: true,
       noiseSuppress: true,
     ));
-    _sub = stream.listen(_onBytes);
+    _sub = stream.listen(_onBytes, onError: (Object e) {
+      lastError = 'record stream: $e';
+      TasmeeLog.add(lastError!);
+      _report();
+    });
+    TasmeeLog.add('recording started at $sampleRate Hz');
   }
 
   void _onBytes(Uint8List bytes) {
@@ -228,6 +327,8 @@ class TasmeeListener {
         sum += v * v;
       }
       final rms = math.sqrt(sum / head.length);
+      frames++;
+      lastRms = rms;
       if (rms >= pauseRms) {
         _voiced++;
         _quiet = 0;
@@ -247,6 +348,8 @@ class TasmeeListener {
 
   void _flush() {
     if (_carry.isEmpty) return;
+    segments++;
+    _report();
     final samples = Float32List.fromList(_carry);
     _carry.clear();
     _quiet = 0;
@@ -260,10 +363,18 @@ class TasmeeListener {
     _busy = true;
     try {
       final words = await engine.heard(samples);
+      heardRuns++;
+      lastWords = words.join(' ');
+      TasmeeLog.add('segment ${samples.length ~/ 16}ms -> ${words.length} words: $lastWords');
+      _report();
       if (words.isNotEmpty) onWords(words);
-    } catch (_) {
+    } catch (e) {
       // A failed segment is dropped: the next pause brings the next one, and
-      // the page never stalls because one chunk of audio did not decode.
+      // the page never stalls because one chunk of audio did not decode. But
+      // the reason is kept, because a silent drop is a bug nobody can find.
+      lastError = '$e';
+      TasmeeLog.add('segment failed: $e');
+      _report();
     } finally {
       _busy = false;
     }
