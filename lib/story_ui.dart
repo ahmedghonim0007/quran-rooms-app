@@ -320,19 +320,22 @@ class Medallion extends StatelessWidget {
             ),
           ),
         ),
-        // The gloss along the top of the ring.
-        Positioned(
-          left: padding,
-          right: padding,
-          top: padding,
-          child: Container(
-            height: 10,
-            decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(10),
-              gradient: const LinearGradient(
-                begin: Alignment.topCenter,
-                end: Alignment.bottomCenter,
-                colors: [Color(0x59FFFFFF), Color(0x00FFFFFF)],
+        // The gloss: a white light falling on the top of the ring, the way the
+        // design's inset shadow does it, never a bar across the picture.
+        Positioned.fill(
+          child: Padding(
+            padding: EdgeInsets.all(padding),
+            child: IgnorePointer(
+              child: DecoratedBox(
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  gradient: const LinearGradient(
+                    begin: Alignment.topCenter,
+                    end: Alignment.bottomCenter,
+                    colors: [Color(0x59FFFFFF), Color(0x00FFFFFF)],
+                    stops: [0, .14],
+                  ),
+                ),
               ),
             ),
           ),

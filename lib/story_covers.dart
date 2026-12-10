@@ -1,13 +1,17 @@
 import 'prophets.dart' show prophetImage;
 import 'stories.dart';
 
-/// The picture an episode carries, by the number the episode has in the seerah
-/// plan rather than the number the list shows. The plan's own art covers the
-/// episodes it was drawn for; an episode outside that table falls back to the
-/// picture of the prophet it belongs to.
-const List<List<Object>> _kCoverRanges = <List<Object>>[
-  // The plan's real pictures first: these episodes are the ones they were
-  // drawn for.
+/// The fifteen pictures the plan drew for the seerah, in the order the art was
+/// made.
+const List<String> _kPool = <String>[
+  'c01-makkah', 'c02-hira', 'c03-wahy', 'c04-dawa', 'c05-hijra',
+  'c06-thawr', 'c07-masjid', 'c08-badr', 'c09-uhud', 'c10-khandaq',
+  'c11-hudaybiya', 'c12-fath', 'c13-suffa', 'c14-adhan', 'c15-qibla',
+];
+
+/// The episodes the plan drew a picture for, by the episode's number in the
+/// plan: from الحلقة ٣٦ on, each stretch of the seerah has its own picture.
+const List<List<Object>> _kPlanned = <List<Object>>[
   [36, 36, 'c05-hijra'],
   [37, 37, 'c07-masjid'],
   [38, 38, 'c13-suffa'],
@@ -18,13 +22,6 @@ const List<List<Object>> _kCoverRanges = <List<Object>>[
   [49, 52, 'c10-khandaq'],
   [53, 56, 'c11-hudaybiya'],
   [57, 60, 'c12-fath'],
-  // Then the stretches the plan suggested a picture for.
-  [1, 6, 'c01-makkah'],
-  [7, 10, 'c02-hira'],
-  [11, 14, 'c03-wahy'],
-  [15, 22, 'c04-dawa'],
-  [23, 30, 'c05-hijra'],
-  [31, 35, 'c06-thawr'],
 ];
 
 /// The episode's number in the plan, read from its id: seerah-36 is the plan's
@@ -36,13 +33,22 @@ int? planNumber(Story s) {
 }
 
 /// The cover for an episode.
+///
+/// The plan's own pictures are used exactly where it drew them. Before that
+/// point the plan only suggested one picture for a stretch of six or eight
+/// episodes, which put the same picture on every row of the list; there each
+/// episode takes the next picture in turn instead, so no two rows side by side
+/// carry the same one.
 String storyCover(Story s) {
   final n = planNumber(s);
   if (n != null) {
-    for (final r in _kCoverRanges) {
+    for (final r in _kPlanned) {
       if (n >= (r[0] as int) && n <= (r[1] as int)) {
         return 'assets/stories/covers/${r[2]}.jpg';
       }
+    }
+    if (n >= 26 && n < 36) {
+      return 'assets/stories/covers/${_kPool[(4 + n - 26) % _kPool.length]}.jpg';
     }
   }
   final who = s.prophets.isEmpty ? null : s.prophets.first;
