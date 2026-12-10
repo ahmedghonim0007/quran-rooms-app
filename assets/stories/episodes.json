@@ -589,33 +589,33 @@
     },
     {
       "id": "seerah-41",
-      "number": 15,
-      "title": "السرايا وسرية نخلة",
-      "episode": "الحلقة ١٥",
-      "emblem": "السرية",
+      "number": 16,
+      "title": "فتح مكة",
+      "episode": "الحلقة ١٦",
+      "emblem": "الفتح",
       "audio": "seerah-41.mp3",
-      "audio_md5": "15f2fef4932e99b089bde7c981db113b",
-      "duration_ms": 875345,
+      "audio_md5": "5256a1c312cd2b721a5bb0ef24c52fa8",
+      "duration_ms": 567799,
       "recitations": [
         {
-          "start_ms": 622182,
-          "end_ms": 722442,
-          "surah": 2,
-          "surah_name": "البَقَرَةِ",
-          "ayah_from": 217,
-          "ayah_to": 217
+          "start_ms": 36794,
+          "end_ms": 61844,
+          "surah": 28,
+          "surah_name": "الْقَصَص",
+          "ayah_from": 85,
+          "ayah_to": 85
         },
         {
-          "start_ms": 803554,
-          "end_ms": 829674,
-          "surah": 2,
-          "surah_name": "البَقَرَةِ",
-          "ayah_from": 218,
-          "ayah_to": 218
+          "start_ms": 463188,
+          "end_ms": 496318,
+          "surah": 4,
+          "surah_name": "النِّسَاء",
+          "ayah_from": 58,
+          "ayah_to": 58
         }
       ],
       "map": "",
-      "art": "dunes",
+      "art": "kaaba",
       "prophets": [
         "محمد ﷺ"
       ]
