@@ -1234,6 +1234,128 @@
       "prophets": [
         "نوح"
       ]
+    },
+    {
+      "id": "anbiya-04",
+      "number": 204,
+      "title": "نوح (٣): الابن والقرون من بعده",
+      "episode": "الحلقة ٤",
+      "emblem": "نوح",
+      "audio": "anbiya-04.mp3",
+      "audio_md5": "878934aae2411d9ca47918acc6a66f31",
+      "duration_ms": 557660,
+      "recitations": [
+        {
+          "start_ms": 54574,
+          "end_ms": 93454,
+          "surah": 11,
+          "surah_name": "هُود",
+          "ayah_from": 42,
+          "ayah_to": 43
+        },
+        {
+          "start_ms": 142478,
+          "end_ms": 196808,
+          "surah": 11,
+          "surah_name": "هُود",
+          "ayah_from": 45,
+          "ayah_to": 47
+        },
+        {
+          "start_ms": 290022,
+          "end_ms": 316152,
+          "surah": 71,
+          "surah_name": "نُوح",
+          "ayah_from": 26,
+          "ayah_to": 27
+        },
+        {
+          "start_ms": 358936,
+          "end_ms": 383536,
+          "surah": 11,
+          "surah_name": "هُود",
+          "ayah_from": 48,
+          "ayah_to": 48
+        },
+        {
+          "start_ms": 502340,
+          "end_ms": 523270,
+          "surah": 71,
+          "surah_name": "نُوح",
+          "ayah_from": 28,
+          "ayah_to": 28
+        }
+      ],
+      "map": "",
+      "art": "kaaba",
+      "prophets": [
+        "نوح"
+      ]
+    },
+    {
+      "id": "anbiya-05",
+      "number": 205,
+      "title": "هود",
+      "episode": "الحلقة ٥",
+      "emblem": "هود",
+      "audio": "anbiya-05.mp3",
+      "audio_md5": "41ced21f649ad708464638df4e6e5259",
+      "duration_ms": 549234,
+      "recitations": [
+        {
+          "start_ms": 39584,
+          "end_ms": 53564,
+          "surah": 89,
+          "surah_name": "الْفَجْر",
+          "ayah_from": 6,
+          "ayah_to": 8
+        },
+        {
+          "start_ms": 89748,
+          "end_ms": 108928,
+          "surah": 26,
+          "surah_name": "الشُّعَرَاء",
+          "ayah_from": 132,
+          "ayah_to": 134
+        },
+        {
+          "start_ms": 127812,
+          "end_ms": 158292,
+          "surah": 11,
+          "surah_name": "هُود",
+          "ayah_from": 50,
+          "ayah_to": 51
+        },
+        {
+          "start_ms": 210666,
+          "end_ms": 268616,
+          "surah": 41,
+          "surah_name": "فُصِّلَت",
+          "ayah_from": 15,
+          "ayah_to": 16
+        },
+        {
+          "start_ms": 300850,
+          "end_ms": 339080,
+          "surah": 69,
+          "surah_name": "الْحَاقَّة",
+          "ayah_from": 6,
+          "ayah_to": 8
+        },
+        {
+          "start_ms": 412204,
+          "end_ms": 439034,
+          "surah": 11,
+          "surah_name": "هُود",
+          "ayah_from": 58,
+          "ayah_to": 58
+        }
+      ],
+      "map": "",
+      "art": "kaaba",
+      "prophets": [
+        "هود"
+      ]
     }
   ]
 }
