@@ -3,7 +3,6 @@ import 'dart:convert';
 import 'package:flutter/foundation.dart' show ValueNotifier;
 import 'package:http/http.dart' as http;
 
-import 'ayah_reciters.dart';
 import 'data.dart' show Track, kSurahsVowelled;
 import 'main.dart' as app;
 import 'player.dart' show PlayerState2;

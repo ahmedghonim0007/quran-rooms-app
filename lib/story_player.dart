@@ -3,7 +3,6 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 
-import 'ayah_reciters.dart';
 import 'data.dart' show Track, kSurahsVowelled;
 import 'i18n.dart';
 import 'main.dart' as app;

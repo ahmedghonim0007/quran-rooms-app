@@ -5,7 +5,6 @@ import 'dart:math';
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-import 'ayah_reciters.dart';
 import 'data.dart' show Track;
 import 'i18n.dart';
 import 'main.dart' as app;
