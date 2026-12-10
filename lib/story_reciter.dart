@@ -3,6 +3,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import 'ayah_reciters.dart';
 import 'i18n.dart';
+import 'prophets.dart';
 import 'story_ui.dart';
 
 /// The voice that recites inside the episodes.
@@ -47,8 +48,9 @@ class EpisodeReciter {
   }
 }
 
-/// The round mark at the top of the stories screens: it opens the reciter
-/// picker, and it is the only door to the voice that recites inside episodes.
+/// The round mark at the top of the stories screens, kept exactly as the design
+/// drew it, with a small label under it saying what it now does: it opens the
+/// reciter picker, the only door to the voice that recites inside episodes.
 class StoryReciterButton extends StatelessWidget {
   const StoryReciterButton({super.key, this.size = 44});
 
@@ -59,27 +61,27 @@ class StoryReciterButton extends StatelessWidget {
         valueListenable: EpisodeReciter.current,
         builder: (_, r, __) => Semantics(
           button: true,
-          label: '${t('القارئ')}: ${r.name}',
+          label: '${t('اختيار القارئ')}: ${r.name}',
           child: InkWell(
             onTap: () => showStoryReciterSheet(context),
-            customBorder: const CircleBorder(),
-            child: Container(
-              width: size,
-              height: size,
-              decoration: BoxDecoration(
-                shape: BoxShape.circle,
-                gradient: const LinearGradient(
-                  begin: Alignment.topCenter,
-                  end: Alignment.bottomCenter,
-                  colors: [Color(0xFF1B4032), Color(0xFF0B1F18)],
+            borderRadius: BorderRadius.circular(14),
+            child: Column(mainAxisSize: MainAxisSize.min, children: [
+              Medallion(image: kProphetsIcon, size: size, padding: 5),
+              const SizedBox(height: 3),
+              Text(
+                t('اختيار القارئ'),
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: const TextStyle(
+                  fontFamily: 'Cairo',
+                  fontSize: 9.5,
+                  fontWeight: FontWeight.w700,
+                  fontVariations: [FontVariation('wght', 700)],
+                  color: Sx.goldDeep,
+                  height: 1.2,
                 ),
-                border: Border.all(color: const Color(0x8CD4AF37), width: 1.4),
-                boxShadow: const [
-                  BoxShadow(color: Color(0x99000000), blurRadius: 12, spreadRadius: -4, offset: Offset(0, 4)),
-                ],
               ),
-              child: Icon(Icons.record_voice_over_rounded, size: size * .46, color: Sx.gold),
-            ),
+            ]),
           ),
         ),
       );

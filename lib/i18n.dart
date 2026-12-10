@@ -137,6 +137,7 @@ const Map<String, String> kEn = <String, String>{
   'من آية ... إلى آية ...': 'From ayah ... to ayah ...',
   'بصوت القارئ': 'Recited by',
   'القارئ': 'Reciter',
+  'اختيار القارئ': 'Choose the reciter',
   'الآيتان على صفحتين مختلفتين': 'The two ayahs are on different pages',
   'الآيتان على صفحة واحدة': 'Both ayahs are on one page',
   'رملي هادئ': 'Quiet sand',
