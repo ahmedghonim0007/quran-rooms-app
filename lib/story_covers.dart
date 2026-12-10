@@ -9,10 +9,8 @@ import 'stories.dart';
 /// its own. Everything before that is set by subject here.
 const Map<String, String> _kCover = <String, String>{
   'seerah-26': 'c01-makkah', // جزيرة العرب قبل البعثة: the town and the Kaaba before the call
-  // c-ep02-fil and c-ep03-mawlid have not arrived yet; these two stand in
-  // until they do, and nothing else changes when they are swapped in.
-  'seerah-27': 'c12-fath', // عام الفيل
-  'seerah-28': 'c15-qibla', // المولد والنشأة
+  'seerah-27': 'c-ep02-fil', // عام الفيل: the army that came at the Kaaba
+  'seerah-28': 'c-ep03-mawlid', // المولد والنشأة: the quarter he was born in
   'seerah-29': 'c-ep04-shabab', // شبابه قبل الزواج: the Kaaba being rebuilt
   'seerah-30': 'c02-hira', // بدء الوحي: the path up to the cave of Hira
   'seerah-31': 'c04-dawa', // الصدع والمواجهة: the house where the first Muslims met
