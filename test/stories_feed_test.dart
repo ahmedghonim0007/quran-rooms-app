@@ -35,12 +35,18 @@ void main() {
       await StoryFeed.load();
     });
     final eps = StoryFeed.episodes.value;
-    expect(eps.length, 5);
-    expect(eps.first.title, 'المولد والنشأة');
+    // Nine seerah episodes, numbered from one for him, and Adam's pilot in his
+    // own row at the end.
+    expect(eps.length, 10);
+    expect(eps.first.title, 'جزيرة العرب قبل البعثة');
+    expect(eps.first.episode, 'الحلقة ١');
     expect(eps.first.ready, isTrue);
-    expect(eps.first.audioUrl.endsWith('anbiya-01.mp3'), isTrue);
-    expect(eps[3].title, 'المقاطعة والحبشة وإسلام عمر');
-    expect(eps[3].length, const Duration(milliseconds: 1539785));
+    expect(eps.first.audioUrl.endsWith('seerah-26.mp3'), isTrue);
+    expect(eps[6].title, 'المقاطعة والحبشة وإسلام عمر');
+    expect(eps[6].length, const Duration(milliseconds: 1539786));
+    expect(eps[8].episode, 'الحلقة ٩');
+    expect(eps.last.title, 'آدم عليه السلام');
+    expect(eps.last.ready, isTrue);
 
     tester.view.physicalSize = const Size(393 * 3, 852 * 3);
     tester.view.devicePixelRatio = 3;
@@ -56,8 +62,8 @@ void main() {
     for (var i = 0; i < 14; i++) {
       await tester.pump(const Duration(milliseconds: 90));
     }
-    expect(find.text('المولد والنشأة'), findsOneWidget);
-    expect(find.text('عام الحزن والطائف والإسراء والمعراج'), findsOneWidget);
+    expect(find.text('جزيرة العرب قبل البعثة'), findsOneWidget);
+    expect(find.text('بدء الوحي'), findsOneWidget);
     if (Directory('/downloads').existsSync()) {
       await tester.runAsync(() async {
         final b = key.currentContext!.findRenderObject()! as RenderRepaintBoundary;

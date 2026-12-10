@@ -1,16 +1,16 @@
 {
-  "version": 1,
-  "updated": "2026-12-09",
+  "version": 2,
+  "updated": "2026-12-10",
   "base": "https://github.com/ahmedghonim0007/quran-rooms-app/releases/download/audio-stories/",
   "episodes": [
     {
-      "id": "anbiya-01",
-      "number": 28,
-      "title": "المولد والنشأة",
-      "episode": "الحلقة ٢٨",
-      "emblem": "مكة",
-      "audio": "anbiya-01.mp3",
-      "duration_ms": 1297329,
+      "id": "seerah-26",
+      "number": 1,
+      "title": "جزيرة العرب قبل البعثة",
+      "episode": "الحلقة ١",
+      "emblem": "الجزيرة",
+      "audio": "seerah-26.mp3",
+      "duration_ms": 1740581,
       "map": "",
       "art": "kaaba",
       "prophets": [
@@ -18,13 +18,55 @@
       ]
     },
     {
-      "id": "anbiya-02",
-      "number": 30,
+      "id": "seerah-27",
+      "number": 2,
+      "title": "عام الفيل",
+      "episode": "الحلقة ٢",
+      "emblem": "الفيل",
+      "audio": "seerah-27.mp3",
+      "duration_ms": 892845,
+      "map": "",
+      "art": "kaaba",
+      "prophets": [
+        "محمد ﷺ"
+      ]
+    },
+    {
+      "id": "seerah-28",
+      "number": 3,
+      "title": "المولد والنشأة",
+      "episode": "الحلقة ٣",
+      "emblem": "مكة",
+      "audio": "seerah-28.mp3",
+      "duration_ms": 1297330,
+      "map": "",
+      "art": "kaaba",
+      "prophets": [
+        "محمد ﷺ"
+      ]
+    },
+    {
+      "id": "seerah-29",
+      "number": 4,
+      "title": "شبابه ﷺ قبل الزواج",
+      "episode": "الحلقة ٤",
+      "emblem": "شبابه",
+      "audio": "seerah-29.mp3",
+      "duration_ms": 591041,
+      "map": "",
+      "art": "kaaba",
+      "prophets": [
+        "محمد ﷺ"
+      ]
+    },
+    {
+      "id": "seerah-30",
+      "number": 5,
       "title": "بدء الوحي",
-      "episode": "الحلقة ٣٠",
+      "episode": "الحلقة ٥",
       "emblem": "حراء",
-      "audio": "anbiya-02.mp3",
-      "duration_ms": 795744,
+      "audio": "seerah-30.mp3",
+      "duration_ms": 795745,
       "map": "",
       "art": "dunes",
       "prophets": [
@@ -32,12 +74,12 @@
       ]
     },
     {
-      "id": "anbiya-03",
-      "number": 31,
+      "id": "seerah-31",
+      "number": 6,
       "title": "الصدع والمواجهة",
-      "episode": "الحلقة ٣١",
+      "episode": "الحلقة ٦",
       "emblem": "الصفا",
-      "audio": "anbiya-03.mp3",
+      "audio": "seerah-31.mp3",
       "duration_ms": 674160,
       "map": "",
       "art": "dunes",
@@ -46,13 +88,13 @@
       ]
     },
     {
-      "id": "anbiya-04",
-      "number": 32,
+      "id": "seerah-32-33",
+      "number": 7,
       "title": "المقاطعة والحبشة وإسلام عمر",
-      "episode": "الحلقة ٣٢",
-      "emblem": "الحبشة",
-      "audio": "anbiya-04.mp3",
-      "duration_ms": 1539785,
+      "episode": "الحلقة ٧",
+      "emblem": "الشعب",
+      "audio": "seerah-32-33.mp3",
+      "duration_ms": 1539786,
       "map": "",
       "art": "dunes",
       "prophets": [
@@ -60,17 +102,45 @@
       ]
     },
     {
-      "id": "anbiya-05",
-      "number": 34,
-      "title": "عام الحزن والطائف والإسراء والمعراج",
-      "episode": "الحلقة ٣٤",
+      "id": "seerah-34",
+      "number": 8,
+      "title": "عام الحزن والطائف",
+      "episode": "الحلقة ٨",
       "emblem": "الطائف",
-      "audio": "anbiya-05.mp3",
-      "duration_ms": 1190516,
+      "audio": "seerah-34.mp3",
+      "duration_ms": 1190517,
       "map": "",
       "art": "dunes",
       "prophets": [
         "محمد ﷺ"
+      ]
+    },
+    {
+      "id": "seerah-35",
+      "number": 9,
+      "title": "العقبة والهجرة",
+      "episode": "الحلقة ٩",
+      "emblem": "العقبة",
+      "audio": "seerah-35.mp3",
+      "duration_ms": 1188944,
+      "map": "",
+      "art": "dunes",
+      "prophets": [
+        "محمد ﷺ"
+      ]
+    },
+    {
+      "id": "anbiya-adam",
+      "number": 100,
+      "title": "آدم عليه السلام",
+      "episode": "الحلقة ١",
+      "emblem": "آدم",
+      "audio": "story-anbiya-01-v6.mp3",
+      "duration_ms": 1796810,
+      "map": "",
+      "art": "dunes",
+      "prophets": [
+        "آدم"
       ]
     }
   ]
