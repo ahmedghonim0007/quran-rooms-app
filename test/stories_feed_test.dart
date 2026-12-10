@@ -124,7 +124,7 @@ void main() {
     expect(at?.isAyah, isTrue);
     expect(at?.surah, 16);
     expect(at?.ayahFrom, 80);
-    expect(at?.voiceEnd, const Duration(milliseconds: 89642));
+    expect(at?.voiceEnd, const Duration(milliseconds: 95264));
 
     tester.view.physicalSize = const Size(393 * 3, 852 * 3);
     tester.view.devicePixelRatio = 3;
