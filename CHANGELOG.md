@@ -1,5 +1,9 @@
 # سكون
 
+## 1.0.185
+- **تسميع is gone.** The tile, the screen, the engines, the settings and the
+  model download are out of the app. Everything else is as it was.
+
 ## 1.0.184
 - **تسميع: the words the SDK actually gives.** Quran Lab's take was read from
   `decoded.text`, which is the whole take's tokens joined — single letters and
