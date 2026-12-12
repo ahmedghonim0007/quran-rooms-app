@@ -239,22 +239,34 @@ class _QuranRadioCardState extends State<QuranRadioCard>
 
   Widget _mandala(Pal p, double s, double x, double y, double w, double h, bool cw) {
     final turn = _spin.value * math.pi * 2 * (cw ? 1 : -1);
+    final art = Transform.rotate(
+      angle: turn,
+      child: ColorFiltered(
+        colorFilter:
+            ColorFilter.mode(p.accent.withValues(alpha: 0.34), BlendMode.srcIn),
+        child: Image.asset('assets/radio/${cw ? 'mandala_tr' : 'mandala_bl'}.png',
+            filterQuality: FilterQuality.medium),
+      ),
+    );
     return Positioned(
       left: x * s,
       top: y * s,
       width: w * s,
       height: h * s,
-      child: Opacity(
-        opacity: 0.45,
-        child: Transform.rotate(
-          angle: turn,
-          child: ColorFiltered(
-            colorFilter: ColorFilter.mode(p.accent, BlendMode.srcIn),
-            child: Image.asset('assets/radio/${cw ? 'mandala_tr' : 'mandala_bl'}.png',
-                filterQuality: FilterQuality.medium),
-          ),
-        ),
-      ),
+      // The corner ornament fades out before it reaches the text, so nothing
+      // ever sits behind the words.
+      child: cw
+          ? ShaderMask(
+              blendMode: BlendMode.dstIn,
+              shaderCallback: (r) => const LinearGradient(
+                begin: Alignment.centerLeft,
+                end: Alignment.centerRight,
+                colors: [Color(0x00000000), Color(0xFF000000)],
+                stops: [0.34, 0.50],
+              ).createShader(r),
+              child: art,
+            )
+          : art,
     );
   }
 
