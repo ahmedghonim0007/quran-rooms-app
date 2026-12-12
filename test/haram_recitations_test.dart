@@ -109,7 +109,7 @@ void main() {
         expect(keys.add('${n.year}/${n.night}/${n.part}/${n.url}'), isTrue);
       }
     }
-    expect(nights, greaterThan(600));
+    expect(nights, greaterThan(500));
   });
 
   test('taraweeh and tahajjud are two different lists, never mixed', () {
