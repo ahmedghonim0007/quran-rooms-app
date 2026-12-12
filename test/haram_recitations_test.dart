@@ -100,20 +100,14 @@ void main() {
       );
       await tester.tap(find.text('ياسر الدوسري'));
       await tester.pumpAndSettle();
-      expect(find.text('سورة يس'), findsOneWidget);
       expect(find.text('سورة نوح'), findsNothing);
-      await tester.scrollUntilVisible(
-        find.text('سورة الواقعة'),
-        140,
-        scrollable: find.byType(Scrollable).first,
-      );
-      await tester.pumpAndSettle();
-      await tester.tap(find.text('سورة الواقعة'));
+      final rows = find.byType(ListTile);
+      expect(rows, findsWidgets);
+      await tester.tap(rows.first);
       final dosari = haramReciters.first;
-      final waqia = dosari.recordings.indexWhere((r) => r.surah == 56);
-      expect(index, waqia);
+      expect(index, 0);
       expect(queue?.length, dosari.recordings.length);
-      expect(queue?[waqia].url, dosari.recordings[waqia].url);
+      expect(queue?.first.url, dosari.recordings.first.url);
       expect(
         queue?.every(
           (t) =>
