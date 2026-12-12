@@ -20,6 +20,7 @@ import 'api.dart';
 import 'countries.dart';
 import 'i18n.dart';
 import 'lighting.dart';
+import 'quran_radio.dart';
 import 'prayer_header.dart';
 import 'langs.dart';
 import 'data.dart';
@@ -1875,17 +1876,17 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
     final p = context.p;
     final art = _art(context);
     final next = _next();
-    return Backdrop(
+    return ColoredBox(
+      color: p.bg,
       child: RefreshIndicator(
         onRefresh: _boot,
         color: p.accent,
         child: ListView(padding: const EdgeInsets.only(bottom: 20), children: [
-          // The same header as the prayer-times screen, from the same
-          // component: the masjid art, the slow clouds, the birds, the day sun
-          // and the night moon, all following the real clock.
+          // The home page carries the Egyptian Quran Radio in the same round
+          // shape as the readers' circles: the broadcast itself, live.
           const Padding(
-            padding: EdgeInsets.fromLTRB(16, 14, 16, 0),
-            child: PrayerHeader(height: 190),
+            padding: EdgeInsets.fromLTRB(16, 22, 16, 0),
+            child: QuranRadioTile(),
           ),
           // The next prayer, a little below the picture: its name, its clock
           // time and how long is left, ticking. One calm row, not three chips.
