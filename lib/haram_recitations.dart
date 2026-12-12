@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 
 import 'data.dart';
+import 'downloads.dart';
+import 'haram_nights.dart';
 import 'i18n.dart';
 import 'main.dart' as app;
 import 'story_ui.dart';
@@ -18,6 +20,10 @@ class HaramReciter {
   final String id, name, venue, credit, license;
   final String? photoSource;
   final List<HaramRecording> recordings;
+
+  /// The taraweeh and tahajjud nights he led in the Haram, as the season's own
+  /// night pages name him; each entry is one part of one night.
+  List<HaramNight> get nights => kNights[id] ?? const [];
 
   /// A portrait only when we hold one with clear rights; otherwise the reader's
   /// name is set inside the same gold circle.
@@ -3797,11 +3803,43 @@ class _ReciterPage extends StatefulWidget {
 class _ReciterPageState extends State<_ReciterPage> {
   HaramReciter get reader => widget.reader;
 
+  /// A stable id for one file, so a download stays the same track even after
+  /// the list around it changes. The name comes from the original file, not
+  /// from the row's position.
+  static String _fileId(String kind, String reader, String url) {
+    final name = url.split('/').last.replaceAll(RegExp(r'\.mp3$'), '');
+    return '${kind}_${reader}_$name';
+  }
+
   @override
   Widget build(BuildContext context) {
+    final recs = reader.recordings;
+    final recIds = [
+      for (final r in recs) _fileId('r', reader.id, r.url),
+    ];
+    final items = [
+      for (var i = 0; i < recs.length; i++) DlItem(recs[i].url, '${recs[i].year}-${recs[i].surah}.mp3'),
+    ];
+    final setId = 'H${reader.id}_${recs.length}';
     final tracks = [
-      for (final r in reader.recordings)
-        Track(r.url, r.title, reader.name, directOnly: true),
+      for (var i = 0; i < recs.length; i++)
+        Track(Dl.i.localPath(recIds[i], 0) ?? recs[i].url, recs[i].title,
+            reader.name, directOnly: true),
+    ];
+    final nights = reader.nights;
+    final nightIds = [
+      for (final n in nights) _fileId('n', reader.id, n.url),
+    ];
+    final nItems = [
+      for (var i = 0; i < nights.length; i++)
+        DlItem(nights[i].url, 'n${nights[i].year}-${nights[i].night}.mp3'),
+    ];
+    final nSetId = 'N${reader.id}_${nights.length}';
+    final nTracks = [
+      for (var i = 0; i < nights.length; i++)
+        Track(Dl.i.localPath(nightIds[i], 0) ?? nights[i].url,
+            'ليلة ${_arabic(nights[i].night)} · ${nights[i].part}', reader.name,
+            directOnly: true),
     ];
     return Scaffold(
       backgroundColor: Sx.paper,
@@ -3823,7 +3861,14 @@ class _ReciterPageState extends State<_ReciterPage> {
               ),
               Center(child: Text(t(reader.venue), style: _secondary)),
               const SizedBox(height: 17),
-              for (var i = 0; i < tracks.length; i++)
+              _sectionHead('السور الكاملة', recs.length,
+                  app.DlButton(
+                    id: setId,
+                    items: items,
+                    title: reader.name,
+                    sub: 'السور الكاملة',
+                  )),
+              for (var i = 0; i < recs.length; i++)
                 Padding(
                   padding: const EdgeInsets.fromLTRB(18, 0, 18, 8),
                   child: Material(
@@ -3837,23 +3882,113 @@ class _ReciterPageState extends State<_ReciterPage> {
                         Icons.play_circle_outline_rounded,
                         color: Sx.goldLight,
                       ),
-                      title: Text(tracks[i].title, style: _nameStyle),
+                      title: Text(recs[i].title, style: _nameStyle),
                       subtitle: Text(
-                        '${_hijri(reader.recordings[i].year)} · ${reader.recordings[i].ayahs}',
+                        '${_hijri(recs[i].year)} · ${recs[i].ayahs}',
                         style: _secondary,
+                      ),
+                      trailing: app.DlRowButton(
+                        id: recIds[i],
+                        index: 0,
+                        items: [items[i]],
+                        total: 1,
                       ),
                       onTap: () =>
                           (widget.onPlay ?? app.audio.playQueue)(tracks, i),
                     ),
                   ),
                 ),
+              if (nights.isNotEmpty) ...[
+                const SizedBox(height: 10),
+                _sectionHead('ليالي التراويح', nights.length,
+                    app.DlButton(
+                      id: nSetId,
+                      items: nItems,
+                      title: reader.name,
+                      sub: 'ليالي التراويح',
+                    )),
+                ..._nightRows(nights, nTracks, nightIds, nItems),
+              ],
             ],
           ),
         ),
       ),
     );
   }
+
+  Widget _sectionHead(String title, int count, Widget action) => Padding(
+    padding: const EdgeInsets.fromLTRB(22, 6, 14, 10),
+    child: Row(
+      children: [
+        Text(title, style: _nameStyle.copyWith(fontSize: 17, color: Sx.goldLight)),
+        const SizedBox(width: 8),
+        Text('${_arabic(count)}', style: _secondary),
+        const Spacer(),
+        action,
+      ],
+    ),
+  );
+
+
+  List<Widget> _nightRows(List<HaramNight> nights, List<Track> tracks,
+      List<String> ids, List<DlItem> items) {
+    final out = <Widget>[];
+    var lastYear = 0;
+    for (var i = 0; i < nights.length; i++) {
+      final n = nights[i];
+      if (n.year != lastYear) {
+        lastYear = n.year;
+        out.add(_yearHead(n.year));
+      }
+      out.add(Padding(
+        padding: const EdgeInsets.fromLTRB(18, 0, 18, 8),
+        child: Material(
+          color: Sx.rowTop,
+          borderRadius: BorderRadius.circular(16),
+          child: ListTile(
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(16),
+            ),
+            leading: const Icon(Icons.nightlight_round, color: Sx.goldLight),
+            title: Text('ليلة ${_arabic(n.night)} · ${n.part}', style: _nameStyle),
+            subtitle: Text(
+              [
+                _hijri(n.year),
+                t(n.venue == 'M' ? 'الحرم المكي' : 'المسجد النبوي'),
+                if (n.kind == 'tahajjud') 'تهجد',
+                if ((n.surahs ?? '').isNotEmpty) n.surahs!,
+              ].join(' · '),
+              style: _secondary,
+            ),
+            trailing: app.DlRowButton(
+              id: ids[i],
+              index: 0,
+              items: [items[i]],
+              total: 1,
+            ),
+            onTap: () => (widget.onPlay ?? app.audio.playQueue)(tracks, i),
+          ),
+        ),
+      ));
+    }
+    return out;
+  }
+
+  Widget _yearHead(int year) => Padding(
+    padding: const EdgeInsets.fromLTRB(24, 6, 24, 8),
+    child: Row(
+      children: [
+        Text(_hijri(year), style: _secondary.copyWith(color: Sx.goldLight)),
+        const SizedBox(width: 10),
+        const Expanded(child: Divider(color: Color(0x28D4AF37))),
+      ],
+    ),
+  );
 }
+
+String _arabic(int n) => gLang == 'ar'
+    ? n.toString().split('').map((d) => '٠١٢٣٤٥٦٧٨٩'[int.parse(d)]).join()
+    : '$n';
 
 String _hijri(int year) {
   if (gLang != 'ar') return '$year AH';

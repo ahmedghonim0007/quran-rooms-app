@@ -85,6 +85,28 @@ void main() {
     expect(dosari.recordings.map((r) => r.year).toSet().length, greaterThanOrEqualTo(3));
   });
 
+
+  test('every taraweeh night is a whole original file over https', () {
+    var nights = 0;
+    for (final reader in haramReciters) {
+      final keys = <String>{};
+      for (final n in reader.nights) {
+        nights++;
+        final uri = Uri.parse(n.url);
+        expect(uri.scheme, 'https');
+        expect(uri.host, 'archive.org');
+        expect(uri.path, contains('/download/'));
+        expect(uri.path.endsWith('.mp3'), isTrue);
+        expect(n.part, isNotEmpty);
+        expect(n.year, greaterThanOrEqualTo(1434));
+        expect(n.night, inInclusiveRange(1, 30));
+        expect(n.venue, anyOf('M', 'D'));
+        expect(keys.add('${n.year}/${n.night}/${n.part}/${n.url}'), isTrue);
+      }
+    }
+    expect(nights, greaterThan(300));
+  });
+
   testWidgets(
     'a reciter opens only their surahs and tapping plays the whole file',
     (tester) async {
