@@ -71,6 +71,19 @@ class Dl {
     return _root = '${d.path}/quran_audio';
   }
 
+  /// Test only: throw away what is in memory and read the saved state again,
+  /// exactly the way a fresh launch does. Nothing here survives except what
+  /// was written to storage.
+  @visibleForTesting
+  Future<void> reloadFromStorage() async {
+    _have.clear();
+    _bytes.clear();
+    _total.clear();
+    _jobs.clear();
+    _loading = null;
+    await ensureLoaded();
+  }
+
   Future<void> prime() async {
     await ensureLoaded();
     await root();

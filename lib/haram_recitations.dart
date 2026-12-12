@@ -3908,8 +3908,8 @@ class _ReciterPageState extends State<_ReciterPage> {
                         items: [items[i]],
                         total: 1,
                       ),
-                      onTap: () =>
-                          (widget.onPlay ?? app.audio.playQueue)(tracks, i),
+                      onTap: () => (widget.onPlay ?? app.audio.playQueue)(
+                          _fresh(tracks, recIds), i),
                     ),
                   ),
                 ),
@@ -3957,6 +3957,24 @@ class _ReciterPageState extends State<_ReciterPage> {
   );
 
 
+  /// The queue as it is at the moment of the tap. A file downloaded a second
+  /// ago must play from the device on the very next tap, without waiting for
+  /// the page to be rebuilt.
+  List<Track> _fresh(List<Track> base, List<String> ids) => [
+    for (var j = 0; j < base.length; j++)
+      Track(
+        Dl.i.localPath(ids[j], 0) ?? base[j].url,
+        base[j].title,
+        base[j].sub,
+        alias: base[j].alias,
+        mirror: base[j].mirror,
+        cdn: base[j].cdn,
+        directOnly: base[j].directOnly,
+        clipStart: base[j].clipStart,
+        clipEnd: base[j].clipEnd,
+      ),
+  ];
+
   List<Widget> _nightRows(List<HaramNight> nights, List<Track> tracks,
       List<String> ids, List<DlItem> items, List<int> order) {
     final out = <Widget>[];
@@ -3998,7 +4016,8 @@ class _ReciterPageState extends State<_ReciterPage> {
               items: [items[i]],
               total: 1,
             ),
-            onTap: () => (widget.onPlay ?? app.audio.playQueue)(tracks, i),
+            onTap: () => (widget.onPlay ?? app.audio.playQueue)(
+                _fresh(tracks, ids), i),
           ),
         ),
       ));
