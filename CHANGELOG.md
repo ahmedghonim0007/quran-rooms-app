@@ -1,5 +1,11 @@
 # سكون
 
+## 1.0.186
+- Added Haramain Recitations to the home screen. The first collection is
+  three short audio excerpts by Yasser Al-Dosari at Masjid al-Haram.
+  The app plays only the selected time range from the original source.
+  No media is included in the package, and video is not in this release.
+
 ## 1.0.185
 - **تسميع is gone.** The tile, the screen, the engines, the settings and the
   model download are out of the app. Everything else is as it was.

@@ -20,11 +20,17 @@ void main() {
             uri.path,
             contains(
               reader.venue == 'الحرم المكي'
-                  ? '/makkah_1447/'
+                  ? '/makkah_${recording.year}/'
                   : '/madinah_1442/',
             ),
           );
           expect(urls.add(recording.url), isTrue);
+          expect(recording.startMs, greaterThanOrEqualTo(0));
+          expect(
+            recording.endMs - recording.startMs,
+            inInclusiveRange(25000, 60000),
+          );
+          expect(recording.lastAyah, greaterThanOrEqualTo(recording.firstAyah));
         }
       }
     },
@@ -49,14 +55,21 @@ void main() {
       );
       await tester.tap(find.text('ياسر الدوسري'));
       await tester.pumpAndSettle();
-      expect(find.text('سورة الشورى'), findsOneWidget);
+      expect(find.text('سورة ق'), findsOneWidget);
       expect(find.text('سورة نوح'), findsNothing);
       await tester.tap(find.text('سورة الواقعة'));
-      expect(index, 1);
+      expect(index, 2);
       expect(queue?.length, 3);
-      expect(queue?[1].url, haramReciters.first.recordings[1].url);
+      expect(queue?[2].url, haramReciters.first.recordings[2].url);
       expect(
-        queue?.every((t) => t.directOnly && t.mirror == null && t.cdn == null),
+        queue?.every(
+          (t) =>
+              t.directOnly &&
+              t.mirror == null &&
+              t.cdn == null &&
+              t.clipStart != null &&
+              t.clipEnd != null,
+        ),
         isTrue,
       );
     },

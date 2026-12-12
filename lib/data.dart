@@ -47,11 +47,13 @@ const List<String> kSurahsVowelled = [
 const String kAudioUA = 'QuranRooms/1.0.3 (Android; +https://github.com/ahmedghonim0007/apps)';
 
 class Track {
-  const Track(this.url, this.title, this.sub, {this.alias, this.mirror, this.cdn, this.directOnly = false});
+  const Track(this.url, this.title, this.sub, {this.alias, this.mirror, this.cdn, this.directOnly = false, this.clipStart, this.clipEnd})
+      : assert((clipStart == null) == (clipEnd == null));
   final String url, title, sub;
 
   /// Audio that the provider authorizes for direct streaming, not proxying.
   final bool directOnly;
+  final Duration? clipStart, clipEnd;
 
   /// The same file on a second host. Played when the first one refuses or
   /// hangs, so one bad route never leaves him with a spinner.

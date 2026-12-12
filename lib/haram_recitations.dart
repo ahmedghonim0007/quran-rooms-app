@@ -22,16 +22,34 @@ class HaramReciter {
 }
 
 class HaramRecording {
-  const HaramRecording(this.surah, this.url, this.duration);
-  final int surah;
-  final String url, duration;
+  const HaramRecording(
+    this.surah,
+    this.url,
+    this.startMs,
+    this.endMs,
+    this.firstAyah,
+    this.lastAyah, {
+    this.year = 1447,
+  });
+  final int surah, year, firstAyah, lastAyah, startMs, endMs;
+  final String url;
 
-  String get title => tp('سورة {name}', {'name': kSurahs[surah - 1]});
+  String get title => _surahTitle(surah);
+  Duration get start => Duration(milliseconds: startMs);
+  Duration get end => Duration(milliseconds: endMs);
+  String get duration {
+    final seconds = (endMs - startMs + 500) ~/ 1000;
+    return '${seconds ~/ 60}:${(seconds % 60).toString().padLeft(2, '0')}';
+  }
+
+  String get ayahs => '\u2066$firstAyah–$lastAyah\u2069';
 }
 
-// QuranicAudio publishes the original audio by venue/year. Cross-check the
-// individual surah/imam credits against the matching Midad album (465940 for
-// Makkah 1447, 464422 for Madinah 1442). Exclude all multi-imam tracks.
+String _surahTitle(int surah) =>
+    tp('سورة {name}', {'name': kSurahs[surah - 1]});
+
+// Original streams, no derived audio assets. The first release is a curated
+// pilot for Dosari only. Keep other reciters out until their windows are checked.
 const haramReciters = <HaramReciter>[
   HaramReciter(
     'dosari',
@@ -42,89 +60,30 @@ const haramReciters = <HaramReciter>[
     'https://commons.wikimedia.org/wiki/File:Yasser_Al-Dosari.jpg',
     [
       HaramRecording(
-        42,
-        'https://download.quranicaudio.com/quran/makkah_1447/mp3/042.mp3',
-        '13:56',
+        50,
+        'https://download.quranicaudio.com/quran/makkah_1444/mp3/050.mp3',
+        202120,
+        253390,
+        19,
+        22,
+        year: 1444,
+      ),
+      HaramRecording(
+        24,
+        'https://download.quranicaudio.com/quran/makkah_1444/mp3/024.mp3',
+        5510,
+        65390,
+        1,
+        3,
+        year: 1444,
       ),
       HaramRecording(
         56,
         'https://download.quranicaudio.com/quran/makkah_1447/mp3/056.mp3',
-        '7:49',
-      ),
-      HaramRecording(
-        57,
-        'https://download.quranicaudio.com/quran/makkah_1447/mp3/057.mp3',
-        '10:19',
-      ),
-    ],
-  ),
-  HaramReciter(
-    'maher',
-    'ماهر المعيقلي',
-    'الحرم المكي',
-    'وليد أيوب',
-    'CC BY-SA 3.0',
-    'https://commons.m.wikimedia.org/wiki/File:Maher_Al_Mueaqly.png',
-    [
-      HaramRecording(
-        15,
-        'https://download.quranicaudio.com/quran/makkah_1447/mp3/015.mp3',
-        '11:32',
-      ),
-      HaramRecording(
-        71,
-        'https://download.quranicaudio.com/quran/makkah_1447/mp3/071.mp3',
-        '4:03',
-      ),
-      HaramRecording(
-        72,
-        'https://download.quranicaudio.com/quran/makkah_1447/mp3/072.mp3',
-        '4:40',
-      ),
-      HaramRecording(
-        75,
-        'https://download.quranicaudio.com/quran/makkah_1447/mp3/075.mp3',
-        '2:53',
-      ),
-      HaramRecording(
-        76,
-        'https://download.quranicaudio.com/quran/makkah_1447/mp3/076.mp3',
-        '4:41',
-      ),
-    ],
-  ),
-  HaramReciter(
-    'talib',
-    'أحمد بن طالب حميد',
-    'المسجد النبوي',
-    'SirAbdulbarr',
-    'CC0 1.0',
-    'https://commons.wikimedia.org/wiki/File:%D8%A3%D8%AD%D9%85%D8%AF_%D8%A8%D9%86_%D8%B7%D8%A7%D9%84%D8%A8.jpg',
-    [
-      HaramRecording(
+        3590,
+        59880,
         1,
-        'https://download.quranicaudio.com/quran/madinah_1442/001.mp3',
-        '0:44',
-      ),
-      HaramRecording(
-        35,
-        'https://download.quranicaudio.com/quran/madinah_1442/035.mp3',
-        '13:36',
-      ),
-      HaramRecording(
-        50,
-        'https://download.quranicaudio.com/quran/madinah_1442/050.mp3',
-        '7:39',
-      ),
-      HaramRecording(
-        55,
-        'https://download.quranicaudio.com/quran/madinah_1442/055.mp3',
-        '8:05',
-      ),
-      HaramRecording(
-        56,
-        'https://download.quranicaudio.com/quran/madinah_1442/056.mp3',
-        '8:24',
+        14,
       ),
     ],
   ),
@@ -161,7 +120,8 @@ class HaramRecitationsPage extends StatelessWidget {
               child: GoldText(t(_sectionTitle), size: 32),
             ),
             _group(context, 'الحرم المكي'),
-            _group(context, 'المسجد النبوي'),
+            if (haramReciters.any((r) => r.venue == 'المسجد النبوي'))
+              _group(context, 'المسجد النبوي'),
           ],
         ),
       ),
@@ -266,32 +226,37 @@ class _Portrait extends StatelessWidget {
   );
 }
 
-class _ReciterPage extends StatelessWidget {
+class _ReciterPage extends StatefulWidget {
   const _ReciterPage({required this.reader, this.onPlay});
   final HaramPlay? onPlay;
   final HaramReciter reader;
+
+  @override
+  State<_ReciterPage> createState() => _ReciterPageState();
+}
+
+class _ReciterPageState extends State<_ReciterPage> {
+  HaramReciter get reader => widget.reader;
 
   String get _album => reader.venue == 'الحرم المكي'
       ? 'https://quranicaudio.com/quran/179'
       : 'https://quranicaudio.com/quran/149';
 
-  Future<void> _open(BuildContext context, String url) async {
-    try {
-      if (await launchUrl(Uri.parse(url), mode: LaunchMode.externalApplication))
-        return;
-    } catch (_) {
-      // No browser available, or rejected by the operating system.
-    }
-    if (!context.mounted) return;
-    ScaffoldMessenger.of(context)
-        .showSnackBar(SnackBar(content: Text(t('تعذر فتح المصدر'))));
-  }
+  Future<void> _open(BuildContext context, String url) =>
+      _openSource(context, Uri.parse(url));
 
   @override
   Widget build(BuildContext context) {
     final tracks = [
       for (final r in reader.recordings)
-        Track(r.url, r.title, reader.name, directOnly: true),
+        Track(
+          r.url,
+          r.title,
+          reader.name,
+          directOnly: true,
+          clipStart: r.start,
+          clipEnd: r.end,
+        ),
     ];
     return Scaffold(
       backgroundColor: Sx.paper,
@@ -311,12 +276,7 @@ class _ReciterPage extends StatelessWidget {
                   style: _nameStyle.copyWith(fontSize: 19),
                 ),
               ),
-              Center(
-                child: Text(
-                  '${t(reader.venue)} · ${gLang == 'ar' ? (reader.venue == 'الحرم المكي' ? '١٤٤٧ هـ' : '١٤٤٢ هـ') : (reader.venue == 'الحرم المكي' ? '1447 AH' : '1442 AH')}',
-                  style: _secondary,
-                ),
-              ),
+              Center(child: Text(t(reader.venue), style: _secondary)),
               const SizedBox(height: 17),
               for (var i = 0; i < tracks.length; i++)
                 Padding(
@@ -333,13 +293,27 @@ class _ReciterPage extends StatelessWidget {
                         color: Sx.goldLight,
                       ),
                       title: Text(tracks[i].title, style: _nameStyle),
+                      subtitle: Text(
+                        '${_hijri(reader.recordings[i].year)} · ${reader.recordings[i].ayahs}',
+                        style: _secondary,
+                      ),
                       trailing: Text(
                         reader.recordings[i].duration,
                         style: _secondary,
                         textDirection: TextDirection.ltr,
                       ),
-                      onTap: () => (onPlay ?? app.audio.playQueue)(tracks, i),
+                      onTap: () =>
+                          (widget.onPlay ?? app.audio.playQueue)(tracks, i),
                     ),
+                  ),
+                ),
+              if (reader.id == 'dosari')
+                TextButton(
+                  onPressed: () =>
+                      _open(context, 'https://quranicaudio.com/quran/176'),
+                  child: Text(
+                    '${t('المصدر')}: Quran Foundation · ${_hijri(1444)}',
+                    style: _secondary,
                   ),
                 ),
               TextButton(
@@ -362,4 +336,25 @@ class _ReciterPage extends StatelessWidget {
       ),
     );
   }
+}
+
+String _hijri(int year) {
+  if (gLang != 'ar') return '$year AH';
+  final digits = year
+      .toString()
+      .split('')
+      .map((d) => '٠١٢٣٤٥٦٧٨٩'[int.parse(d)])
+      .join();
+  return '$digits هـ';
+}
+
+Future<void> _openSource(BuildContext context, Uri url) async {
+  try {
+    if (await launchUrl(url, mode: LaunchMode.externalApplication)) return;
+  } catch (_) {
+    // The operating system may not have a matching app.
+  }
+  if (!context.mounted) return;
+  ScaffoldMessenger.of(context)
+      .showSnackBar(SnackBar(content: Text(t('تعذر فتح المصدر'))));
 }

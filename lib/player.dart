@@ -305,6 +305,8 @@ class PlayerState2 extends BaseAudioHandler
             ? track!.cdn!
             : null;
         final directOnly = track!.directOnly;
+        final start = track!.clipStart;
+        final end = track!.clipEnd;
         final sources = <String>[
           if (_preferMirror && mirror != null) mirror else src,
           if (mirror != null) if (_preferMirror) src else mirror,
@@ -315,7 +317,11 @@ class PlayerState2 extends BaseAudioHandler
         var reached = false;
         for (final u in sources) {
           try {
-            await _p.setUrl(u).timeout(Duration(seconds: u == src ? 6 : 8));
+            final load = start == null
+                ? _p.setUrl(u)
+                : _p.setAudioSource(ClippingAudioSource(
+                    child: AudioSource.uri(Uri.parse(u)), start: start, end: end));
+            await load.timeout(Duration(seconds: u == src ? 6 : 8));
             reached = true;
             if (mirror != null) _preferMirror = u == mirror;
             break;
@@ -495,7 +501,9 @@ class PlayerState2 extends BaseAudioHandler
   Future<void> _remember(Track t) async {
     try {
       final p = await SharedPreferences.getInstance();
-      await p.setString('last_track', jsonEncode({'u': t.url, 't': t.title, 's': t.sub}));
+      await p.setString('last_track', jsonEncode({'u': t.url, 't': t.title, 's': t.sub,
+        if (t.directOnly) 'direct': true, if (t.clipStart != null) 'start': t.clipStart!.inMilliseconds,
+        if (t.clipEnd != null) 'end': t.clipEnd!.inMilliseconds}));
       await p.setInt('plays', (p.getInt('plays') ?? 0) + 1);
     } catch (_) {}
   }
@@ -508,7 +516,13 @@ class PlayerState2 extends BaseAudioHandler
       final j = jsonDecode(raw) as Map<String, dynamic>;
       final url = j['u'] as String? ?? '';
       if (url.isEmpty) return null;
-      return Track(url, j['t'] as String? ?? '', j['s'] as String? ?? '');
+      final start = j['start'] as int?, end = j['end'] as int?;
+      if ((start == null) != (end == null) ||
+          (start != null && (start < 0 || end! <= start))) return null;
+      return Track(url, j['t'] as String? ?? '', j['s'] as String? ?? '',
+        directOnly: j['direct'] == true,
+        clipStart: start == null ? null : Duration(milliseconds: start),
+        clipEnd: end == null ? null : Duration(milliseconds: end));
     } catch (_) {
       return null;
     }
