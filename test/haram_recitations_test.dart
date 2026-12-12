@@ -30,7 +30,11 @@ void main() {
       expect(reader.recordings.length, greaterThanOrEqualTo(5));
       expect(ids.add(reader.id), isTrue);
       expect(names.add(reader.name), isTrue);
-      expect(File('assets/haram/${reader.id}.jpg').existsSync(), isTrue);
+      if (reader.portrait != null) {
+        expect(File('assets/haram/${reader.id}.jpg').existsSync(), isTrue);
+      } else {
+        expect(reader.photoSource, isNull);
+      }
       final keys = reader.recordings.map((r) => '${r.year}/${r.surah}').toList();
       expect(keys.toSet().length, keys.length);
     }
@@ -48,7 +52,7 @@ void main() {
           contains(
             reader.venue == 'الحرم المكي'
                 ? '/makkah_${recording.year}/'
-                : '/madinah_1442/',
+                : '/madinah_${recording.year}/',
           ),
         );
         expect(uri.path.endsWith('.mp3'), isTrue);

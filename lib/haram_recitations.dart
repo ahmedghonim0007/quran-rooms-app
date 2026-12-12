@@ -16,9 +16,13 @@ class HaramReciter {
     this.photoSource,
     this.recordings,
   );
-  final String id, name, venue, credit, license, photoSource;
+  final String id, name, venue, credit, license;
+  final String? photoSource;
   final List<HaramRecording> recordings;
-  String get portrait => 'assets/haram/$id.jpg';
+
+  /// A portrait only when we hold one with clear rights; otherwise the reader's
+  /// name is set inside the same gold circle.
+  String? get portrait => photoSource == null ? null : 'assets/haram/$id.jpg';
 }
 
 class HaramRecording {
@@ -52,7 +56,10 @@ const _albumPages = <String, String>{
   'makkah_1445': 'https://quranicaudio.com/quran/177',
   'makkah_1446': 'https://quranicaudio.com/quran/178',
   'makkah_1447': 'https://quranicaudio.com/quran/179',
+  'madinah_1440': 'https://quranicaudio.com/quran/147',
+  'madinah_1441': 'https://quranicaudio.com/quran/148',
   'madinah_1442': 'https://quranicaudio.com/quran/149',
+  'madinah_1443': 'https://quranicaudio.com/quran/171',
 };
 
 String _surahTitle(int surah) =>
@@ -60,8 +67,7 @@ String _surahTitle(int surah) =>
 
 // Every track below is a whole surah, streamed from the original recording of
 // that season: no cut window, no re-encode, no added takbir. Each one is a surah
-// the reader is named for in that Makkah Taraweeh season, either in the album's
-// per-surah credit or in the published night-by-night record.
+// the reader is named for in that season's album credit or night-by-night record.
 const haramReciters = <HaramReciter>[
   HaramReciter(
     'dosari',
@@ -1987,6 +1993,111 @@ const haramReciters = <HaramReciter>[
     'https://commons.wikimedia.org/wiki/File:أحمد_بن_طالب.jpg',
     [
       HaramRecording(
+        22,
+        'https://download.quranicaudio.com/quran/madinah_1440/022.mp3',
+        year: 1440,
+      ),
+      HaramRecording(
+        48,
+        'https://download.quranicaudio.com/quran/madinah_1440/048.mp3',
+        year: 1440,
+      ),
+      HaramRecording(
+        49,
+        'https://download.quranicaudio.com/quran/madinah_1440/049.mp3',
+        year: 1440,
+      ),
+      HaramRecording(
+        50,
+        'https://download.quranicaudio.com/quran/madinah_1440/050.mp3',
+        year: 1440,
+      ),
+      HaramRecording(
+        72,
+        'https://download.quranicaudio.com/quran/madinah_1440/072.mp3',
+        year: 1440,
+      ),
+      HaramRecording(
+        73,
+        'https://download.quranicaudio.com/quran/madinah_1440/073.mp3',
+        year: 1440,
+      ),
+      HaramRecording(
+        74,
+        'https://download.quranicaudio.com/quran/madinah_1440/074.mp3',
+        year: 1440,
+      ),
+      HaramRecording(
+        87,
+        'https://download.quranicaudio.com/quran/madinah_1440/087.mp3',
+        year: 1440,
+      ),
+      HaramRecording(
+        109,
+        'https://download.quranicaudio.com/quran/madinah_1440/109.mp3',
+        year: 1440,
+      ),
+      HaramRecording(
+        112,
+        'https://download.quranicaudio.com/quran/madinah_1440/112.mp3',
+        year: 1440,
+      ),
+      HaramRecording(
+        66,
+        'https://download.quranicaudio.com/quran/madinah_1441/066.mp3',
+        year: 1441,
+      ),
+      HaramRecording(
+        72,
+        'https://download.quranicaudio.com/quran/madinah_1441/072.mp3',
+        year: 1441,
+      ),
+      HaramRecording(
+        87,
+        'https://download.quranicaudio.com/quran/madinah_1441/087.mp3',
+        year: 1441,
+      ),
+      HaramRecording(
+        109,
+        'https://download.quranicaudio.com/quran/madinah_1441/109.mp3',
+        year: 1441,
+      ),
+      HaramRecording(
+        112,
+        'https://download.quranicaudio.com/quran/madinah_1441/112.mp3',
+        year: 1441,
+      ),
+      HaramRecording(
+        32,
+        'https://download.quranicaudio.com/quran/madinah_1443/mp3/032.mp3',
+        year: 1443,
+      ),
+      HaramRecording(
+        50,
+        'https://download.quranicaudio.com/quran/madinah_1443/mp3/050.mp3',
+        year: 1443,
+      ),
+      HaramRecording(
+        51,
+        'https://download.quranicaudio.com/quran/madinah_1443/mp3/051.mp3',
+        year: 1443,
+      ),
+      HaramRecording(
+        52,
+        'https://download.quranicaudio.com/quran/madinah_1443/mp3/052.mp3',
+        year: 1443,
+      ),
+      HaramRecording(
+        53,
+        'https://download.quranicaudio.com/quran/madinah_1443/mp3/053.mp3',
+        year: 1443,
+      ),
+      HaramRecording(
+        54,
+        'https://download.quranicaudio.com/quran/madinah_1443/mp3/054.mp3',
+        year: 1443,
+      ),
+      HaramRecording(
         1,
         'https://download.quranicaudio.com/quran/madinah_1442/001.mp3',
         year: 1442,
@@ -2015,6 +2126,681 @@ const haramReciters = <HaramReciter>[
         56,
         'https://download.quranicaudio.com/quran/madinah_1442/056.mp3',
         year: 1442,
+      ),
+    ],
+  ),
+  HaramReciter(
+    'qasim',
+    'عبدالمحسن القاسم',
+    'المسجد النبوي',
+    '',
+    '',
+    null,
+    [
+      HaramRecording(
+        20,
+        'https://download.quranicaudio.com/quran/madinah_1440/020.mp3',
+        year: 1440,
+      ),
+      HaramRecording(
+        63,
+        'https://download.quranicaudio.com/quran/madinah_1440/063.mp3',
+        year: 1440,
+      ),
+      HaramRecording(
+        64,
+        'https://download.quranicaudio.com/quran/madinah_1440/064.mp3',
+        year: 1440,
+      ),
+      HaramRecording(
+        66,
+        'https://download.quranicaudio.com/quran/madinah_1440/066.mp3',
+        year: 1440,
+      ),
+      HaramRecording(
+        94,
+        'https://download.quranicaudio.com/quran/madinah_1440/094.mp3',
+        year: 1440,
+      ),
+      HaramRecording(
+        97,
+        'https://download.quranicaudio.com/quran/madinah_1440/097.mp3',
+        year: 1440,
+      ),
+      HaramRecording(
+        103,
+        'https://download.quranicaudio.com/quran/madinah_1440/103.mp3',
+        year: 1440,
+      ),
+      HaramRecording(
+        108,
+        'https://download.quranicaudio.com/quran/madinah_1440/108.mp3',
+        year: 1440,
+      ),
+      HaramRecording(
+        109,
+        'https://download.quranicaudio.com/quran/madinah_1440/109.mp3',
+        year: 1440,
+      ),
+      HaramRecording(
+        110,
+        'https://download.quranicaudio.com/quran/madinah_1440/110.mp3',
+        year: 1440,
+      ),
+      HaramRecording(
+        111,
+        'https://download.quranicaudio.com/quran/madinah_1440/111.mp3',
+        year: 1440,
+      ),
+      HaramRecording(
+        112,
+        'https://download.quranicaudio.com/quran/madinah_1440/112.mp3',
+        year: 1440,
+      ),
+      HaramRecording(
+        26,
+        'https://download.quranicaudio.com/quran/madinah_1443/mp3/026.mp3',
+        year: 1443,
+      ),
+      HaramRecording(
+        27,
+        'https://download.quranicaudio.com/quran/madinah_1443/mp3/027.mp3',
+        year: 1443,
+      ),
+      HaramRecording(
+        74,
+        'https://download.quranicaudio.com/quran/madinah_1443/mp3/074.mp3',
+        year: 1443,
+      ),
+      HaramRecording(
+        75,
+        'https://download.quranicaudio.com/quran/madinah_1443/mp3/075.mp3',
+        year: 1443,
+      ),
+      HaramRecording(
+        76,
+        'https://download.quranicaudio.com/quran/madinah_1443/mp3/076.mp3',
+        year: 1443,
+      ),
+      HaramRecording(
+        77,
+        'https://download.quranicaudio.com/quran/madinah_1443/mp3/077.mp3',
+        year: 1443,
+      ),
+      HaramRecording(
+        78,
+        'https://download.quranicaudio.com/quran/madinah_1443/mp3/078.mp3',
+        year: 1443,
+      ),
+      HaramRecording(
+        79,
+        'https://download.quranicaudio.com/quran/madinah_1443/mp3/079.mp3',
+        year: 1443,
+      ),
+      HaramRecording(
+        87,
+        'https://download.quranicaudio.com/quran/madinah_1443/mp3/087.mp3',
+        year: 1443,
+      ),
+      HaramRecording(
+        99,
+        'https://download.quranicaudio.com/quran/madinah_1443/mp3/099.mp3',
+        year: 1443,
+      ),
+      HaramRecording(
+        107,
+        'https://download.quranicaudio.com/quran/madinah_1443/mp3/107.mp3',
+        year: 1443,
+      ),
+      HaramRecording(
+        109,
+        'https://download.quranicaudio.com/quran/madinah_1443/mp3/109.mp3',
+        year: 1443,
+      ),
+      HaramRecording(
+        112,
+        'https://download.quranicaudio.com/quran/madinah_1443/mp3/112.mp3',
+        year: 1443,
+      ),
+    ],
+  ),
+  HaramReciter(
+    'budayr',
+    'صلاح البدير',
+    'المسجد النبوي',
+    '',
+    '',
+    null,
+    [
+      HaramRecording(
+        99,
+        'https://download.quranicaudio.com/quran/madinah_1440/099.mp3',
+        year: 1440,
+      ),
+      HaramRecording(
+        101,
+        'https://download.quranicaudio.com/quran/madinah_1440/101.mp3',
+        year: 1440,
+      ),
+      HaramRecording(
+        109,
+        'https://download.quranicaudio.com/quran/madinah_1440/109.mp3',
+        year: 1440,
+      ),
+      HaramRecording(
+        112,
+        'https://download.quranicaudio.com/quran/madinah_1440/112.mp3',
+        year: 1440,
+      ),
+      HaramRecording(
+        87,
+        'https://download.quranicaudio.com/quran/madinah_1441/087.mp3',
+        year: 1441,
+      ),
+      HaramRecording(
+        90,
+        'https://download.quranicaudio.com/quran/madinah_1441/090.mp3',
+        year: 1441,
+      ),
+      HaramRecording(
+        99,
+        'https://download.quranicaudio.com/quran/madinah_1441/099.mp3',
+        year: 1441,
+      ),
+      HaramRecording(
+        109,
+        'https://download.quranicaudio.com/quran/madinah_1441/109.mp3',
+        year: 1441,
+      ),
+      HaramRecording(
+        110,
+        'https://download.quranicaudio.com/quran/madinah_1441/110.mp3',
+        year: 1441,
+      ),
+      HaramRecording(
+        112,
+        'https://download.quranicaudio.com/quran/madinah_1441/112.mp3',
+        year: 1441,
+      ),
+      HaramRecording(
+        114,
+        'https://download.quranicaudio.com/quran/madinah_1441/114.mp3',
+        year: 1441,
+      ),
+      HaramRecording(
+        36,
+        'https://download.quranicaudio.com/quran/madinah_1443/mp3/036.mp3',
+        year: 1443,
+      ),
+      HaramRecording(
+        87,
+        'https://download.quranicaudio.com/quran/madinah_1443/mp3/087.mp3',
+        year: 1443,
+      ),
+      HaramRecording(
+        92,
+        'https://download.quranicaudio.com/quran/madinah_1443/mp3/092.mp3',
+        year: 1443,
+      ),
+      HaramRecording(
+        93,
+        'https://download.quranicaudio.com/quran/madinah_1443/mp3/093.mp3',
+        year: 1443,
+      ),
+      HaramRecording(
+        94,
+        'https://download.quranicaudio.com/quran/madinah_1443/mp3/094.mp3',
+        year: 1443,
+      ),
+      HaramRecording(
+        95,
+        'https://download.quranicaudio.com/quran/madinah_1443/mp3/095.mp3',
+        year: 1443,
+      ),
+      HaramRecording(
+        96,
+        'https://download.quranicaudio.com/quran/madinah_1443/mp3/096.mp3',
+        year: 1443,
+      ),
+      HaramRecording(
+        97,
+        'https://download.quranicaudio.com/quran/madinah_1443/mp3/097.mp3',
+        year: 1443,
+      ),
+      HaramRecording(
+        98,
+        'https://download.quranicaudio.com/quran/madinah_1443/mp3/098.mp3',
+        year: 1443,
+      ),
+      HaramRecording(
+        99,
+        'https://download.quranicaudio.com/quran/madinah_1443/mp3/099.mp3',
+        year: 1443,
+      ),
+      HaramRecording(
+        100,
+        'https://download.quranicaudio.com/quran/madinah_1443/mp3/100.mp3',
+        year: 1443,
+      ),
+      HaramRecording(
+        101,
+        'https://download.quranicaudio.com/quran/madinah_1443/mp3/101.mp3',
+        year: 1443,
+      ),
+      HaramRecording(
+        102,
+        'https://download.quranicaudio.com/quran/madinah_1443/mp3/102.mp3',
+        year: 1443,
+      ),
+      HaramRecording(
+        103,
+        'https://download.quranicaudio.com/quran/madinah_1443/mp3/103.mp3',
+        year: 1443,
+      ),
+      HaramRecording(
+        104,
+        'https://download.quranicaudio.com/quran/madinah_1443/mp3/104.mp3',
+        year: 1443,
+      ),
+      HaramRecording(
+        105,
+        'https://download.quranicaudio.com/quran/madinah_1443/mp3/105.mp3',
+        year: 1443,
+      ),
+      HaramRecording(
+        106,
+        'https://download.quranicaudio.com/quran/madinah_1443/mp3/106.mp3',
+        year: 1443,
+      ),
+      HaramRecording(
+        107,
+        'https://download.quranicaudio.com/quran/madinah_1443/mp3/107.mp3',
+        year: 1443,
+      ),
+      HaramRecording(
+        108,
+        'https://download.quranicaudio.com/quran/madinah_1443/mp3/108.mp3',
+        year: 1443,
+      ),
+      HaramRecording(
+        109,
+        'https://download.quranicaudio.com/quran/madinah_1443/mp3/109.mp3',
+        year: 1443,
+      ),
+      HaramRecording(
+        110,
+        'https://download.quranicaudio.com/quran/madinah_1443/mp3/110.mp3',
+        year: 1443,
+      ),
+      HaramRecording(
+        111,
+        'https://download.quranicaudio.com/quran/madinah_1443/mp3/111.mp3',
+        year: 1443,
+      ),
+      HaramRecording(
+        112,
+        'https://download.quranicaudio.com/quran/madinah_1443/mp3/112.mp3',
+        year: 1443,
+      ),
+      HaramRecording(
+        113,
+        'https://download.quranicaudio.com/quran/madinah_1443/mp3/113.mp3',
+        year: 1443,
+      ),
+      HaramRecording(
+        114,
+        'https://download.quranicaudio.com/quran/madinah_1443/mp3/114.mp3',
+        year: 1443,
+      ),
+    ],
+  ),
+  HaramReciter(
+    'buayjaan',
+    'عبدالله البعيجان',
+    'المسجد النبوي',
+    '',
+    '',
+    null,
+    [
+      HaramRecording(
+        21,
+        'https://download.quranicaudio.com/quran/madinah_1440/021.mp3',
+        year: 1440,
+      ),
+      HaramRecording(
+        46,
+        'https://download.quranicaudio.com/quran/madinah_1440/046.mp3',
+        year: 1440,
+      ),
+      HaramRecording(
+        47,
+        'https://download.quranicaudio.com/quran/madinah_1440/047.mp3',
+        year: 1440,
+      ),
+      HaramRecording(
+        67,
+        'https://download.quranicaudio.com/quran/madinah_1440/067.mp3',
+        year: 1440,
+      ),
+      HaramRecording(
+        68,
+        'https://download.quranicaudio.com/quran/madinah_1440/068.mp3',
+        year: 1440,
+      ),
+      HaramRecording(
+        69,
+        'https://download.quranicaudio.com/quran/madinah_1440/069.mp3',
+        year: 1440,
+      ),
+      HaramRecording(
+        70,
+        'https://download.quranicaudio.com/quran/madinah_1440/070.mp3',
+        year: 1440,
+      ),
+      HaramRecording(
+        109,
+        'https://download.quranicaudio.com/quran/madinah_1440/109.mp3',
+        year: 1440,
+      ),
+      HaramRecording(
+        112,
+        'https://download.quranicaudio.com/quran/madinah_1440/112.mp3',
+        year: 1440,
+      ),
+      HaramRecording(
+        63,
+        'https://download.quranicaudio.com/quran/madinah_1441/063.mp3',
+        year: 1441,
+      ),
+      HaramRecording(
+        64,
+        'https://download.quranicaudio.com/quran/madinah_1441/064.mp3',
+        year: 1441,
+      ),
+      HaramRecording(
+        73,
+        'https://download.quranicaudio.com/quran/madinah_1441/073.mp3',
+        year: 1441,
+      ),
+      HaramRecording(
+        87,
+        'https://download.quranicaudio.com/quran/madinah_1441/087.mp3',
+        year: 1441,
+      ),
+      HaramRecording(
+        109,
+        'https://download.quranicaudio.com/quran/madinah_1441/109.mp3',
+        year: 1441,
+      ),
+      HaramRecording(
+        112,
+        'https://download.quranicaudio.com/quran/madinah_1441/112.mp3',
+        year: 1441,
+      ),
+      HaramRecording(
+        44,
+        'https://download.quranicaudio.com/quran/madinah_1443/mp3/044.mp3',
+        year: 1443,
+      ),
+      HaramRecording(
+        45,
+        'https://download.quranicaudio.com/quran/madinah_1443/mp3/045.mp3',
+        year: 1443,
+      ),
+      HaramRecording(
+        46,
+        'https://download.quranicaudio.com/quran/madinah_1443/mp3/046.mp3',
+        year: 1443,
+      ),
+    ],
+  ),
+  HaramReciter(
+    'hudhaify',
+    'أحمد الحذيفي',
+    'المسجد النبوي',
+    '',
+    '',
+    null,
+    [
+      HaramRecording(
+        58,
+        'https://download.quranicaudio.com/quran/madinah_1440/058.mp3',
+        year: 1440,
+      ),
+      HaramRecording(
+        59,
+        'https://download.quranicaudio.com/quran/madinah_1440/059.mp3',
+        year: 1440,
+      ),
+      HaramRecording(
+        61,
+        'https://download.quranicaudio.com/quran/madinah_1440/061.mp3',
+        year: 1440,
+      ),
+      HaramRecording(
+        43,
+        'https://download.quranicaudio.com/quran/madinah_1441/043.mp3',
+        year: 1441,
+      ),
+      HaramRecording(
+        44,
+        'https://download.quranicaudio.com/quran/madinah_1441/044.mp3',
+        year: 1441,
+      ),
+      HaramRecording(
+        78,
+        'https://download.quranicaudio.com/quran/madinah_1441/078.mp3',
+        year: 1441,
+      ),
+      HaramRecording(
+        79,
+        'https://download.quranicaudio.com/quran/madinah_1441/079.mp3',
+        year: 1441,
+      ),
+      HaramRecording(
+        80,
+        'https://download.quranicaudio.com/quran/madinah_1441/080.mp3',
+        year: 1441,
+      ),
+      HaramRecording(
+        87,
+        'https://download.quranicaudio.com/quran/madinah_1441/087.mp3',
+        year: 1441,
+      ),
+      HaramRecording(
+        99,
+        'https://download.quranicaudio.com/quran/madinah_1441/099.mp3',
+        year: 1441,
+      ),
+      HaramRecording(
+        109,
+        'https://download.quranicaudio.com/quran/madinah_1441/109.mp3',
+        year: 1441,
+      ),
+      HaramRecording(
+        110,
+        'https://download.quranicaudio.com/quran/madinah_1441/110.mp3',
+        year: 1441,
+      ),
+      HaramRecording(
+        112,
+        'https://download.quranicaudio.com/quran/madinah_1441/112.mp3',
+        year: 1441,
+      ),
+      HaramRecording(
+        43,
+        'https://download.quranicaudio.com/quran/madinah_1443/mp3/043.mp3',
+        year: 1443,
+      ),
+      HaramRecording(
+        47,
+        'https://download.quranicaudio.com/quran/madinah_1443/mp3/047.mp3',
+        year: 1443,
+      ),
+      HaramRecording(
+        48,
+        'https://download.quranicaudio.com/quran/madinah_1443/mp3/048.mp3',
+        year: 1443,
+      ),
+      HaramRecording(
+        49,
+        'https://download.quranicaudio.com/quran/madinah_1443/mp3/049.mp3',
+        year: 1443,
+      ),
+      HaramRecording(
+        63,
+        'https://download.quranicaudio.com/quran/madinah_1443/mp3/063.mp3',
+        year: 1443,
+      ),
+      HaramRecording(
+        64,
+        'https://download.quranicaudio.com/quran/madinah_1443/mp3/064.mp3',
+        year: 1443,
+      ),
+      HaramRecording(
+        65,
+        'https://download.quranicaudio.com/quran/madinah_1443/mp3/065.mp3',
+        year: 1443,
+      ),
+      HaramRecording(
+        66,
+        'https://download.quranicaudio.com/quran/madinah_1443/mp3/066.mp3',
+        year: 1443,
+      ),
+      HaramRecording(
+        87,
+        'https://download.quranicaudio.com/quran/madinah_1443/mp3/087.mp3',
+        year: 1443,
+      ),
+      HaramRecording(
+        109,
+        'https://download.quranicaudio.com/quran/madinah_1443/mp3/109.mp3',
+        year: 1443,
+      ),
+      HaramRecording(
+        112,
+        'https://download.quranicaudio.com/quran/madinah_1443/mp3/112.mp3',
+        year: 1443,
+      ),
+    ],
+  ),
+  HaramReciter(
+    'muhanna',
+    'خالد المهنا',
+    'المسجد النبوي',
+    '',
+    '',
+    null,
+    [
+      HaramRecording(
+        42,
+        'https://download.quranicaudio.com/quran/madinah_1441/042.mp3',
+        year: 1441,
+      ),
+      HaramRecording(
+        89,
+        'https://download.quranicaudio.com/quran/madinah_1441/089.mp3',
+        year: 1441,
+      ),
+      HaramRecording(
+        38,
+        'https://download.quranicaudio.com/quran/madinah_1443/mp3/038.mp3',
+        year: 1443,
+      ),
+      HaramRecording(
+        67,
+        'https://download.quranicaudio.com/quran/madinah_1443/mp3/067.mp3',
+        year: 1443,
+      ),
+      HaramRecording(
+        68,
+        'https://download.quranicaudio.com/quran/madinah_1443/mp3/068.mp3',
+        year: 1443,
+      ),
+      HaramRecording(
+        69,
+        'https://download.quranicaudio.com/quran/madinah_1443/mp3/069.mp3',
+        year: 1443,
+      ),
+      HaramRecording(
+        70,
+        'https://download.quranicaudio.com/quran/madinah_1443/mp3/070.mp3',
+        year: 1443,
+      ),
+      HaramRecording(
+        71,
+        'https://download.quranicaudio.com/quran/madinah_1443/mp3/071.mp3',
+        year: 1443,
+      ),
+      HaramRecording(
+        72,
+        'https://download.quranicaudio.com/quran/madinah_1443/mp3/072.mp3',
+        year: 1443,
+      ),
+      HaramRecording(
+        73,
+        'https://download.quranicaudio.com/quran/madinah_1443/mp3/073.mp3',
+        year: 1443,
+      ),
+      HaramRecording(
+        80,
+        'https://download.quranicaudio.com/quran/madinah_1443/mp3/080.mp3',
+        year: 1443,
+      ),
+      HaramRecording(
+        81,
+        'https://download.quranicaudio.com/quran/madinah_1443/mp3/081.mp3',
+        year: 1443,
+      ),
+      HaramRecording(
+        82,
+        'https://download.quranicaudio.com/quran/madinah_1443/mp3/082.mp3',
+        year: 1443,
+      ),
+      HaramRecording(
+        83,
+        'https://download.quranicaudio.com/quran/madinah_1443/mp3/083.mp3',
+        year: 1443,
+      ),
+      HaramRecording(
+        84,
+        'https://download.quranicaudio.com/quran/madinah_1443/mp3/084.mp3',
+        year: 1443,
+      ),
+      HaramRecording(
+        85,
+        'https://download.quranicaudio.com/quran/madinah_1443/mp3/085.mp3',
+        year: 1443,
+      ),
+      HaramRecording(
+        86,
+        'https://download.quranicaudio.com/quran/madinah_1443/mp3/086.mp3',
+        year: 1443,
+      ),
+      HaramRecording(
+        87,
+        'https://download.quranicaudio.com/quran/madinah_1443/mp3/087.mp3',
+        year: 1443,
+      ),
+      HaramRecording(
+        88,
+        'https://download.quranicaudio.com/quran/madinah_1443/mp3/088.mp3',
+        year: 1443,
+      ),
+      HaramRecording(
+        89,
+        'https://download.quranicaudio.com/quran/madinah_1443/mp3/089.mp3',
+        year: 1443,
+      ),
+      HaramRecording(
+        90,
+        'https://download.quranicaudio.com/quran/madinah_1443/mp3/090.mp3',
+        year: 1443,
+      ),
+      HaramRecording(
+        91,
+        'https://download.quranicaudio.com/quran/madinah_1443/mp3/091.mp3',
+        year: 1443,
       ),
     ],
   ),
@@ -2147,11 +2933,40 @@ class _Portrait extends StatelessWidget {
       padding: const EdgeInsets.all(2),
       decoration: const BoxDecoration(shape: BoxShape.circle, color: Sx.paper),
       child: ClipOval(
-        child: Image.asset(
-          reader.portrait,
-          fit: BoxFit.cover,
-          excludeFromSemantics: true,
-        ),
+        child: reader.portrait == null
+            ? DecoratedBox(
+                decoration: const BoxDecoration(
+                  shape: BoxShape.circle,
+                  gradient: LinearGradient(
+                    begin: Alignment.topRight,
+                    end: Alignment.bottomLeft,
+                    colors: [Color(0xFF1B2A22), Color(0xFF0E1712)],
+                  ),
+                ),
+                child: Center(
+                  child: Padding(
+                    padding: const EdgeInsets.all(10),
+                    child: Text(
+                      reader.name,
+                      textAlign: TextAlign.center,
+                      textDirection: TextDirection.rtl,
+                      style: const TextStyle(
+                        fontFamily: 'Cairo',
+                        color: Sx.goldLight,
+                        fontSize: 13,
+                        height: 1.35,
+                        fontWeight: FontWeight.w700,
+                        fontVariations: [FontVariation('wght', 700)],
+                      ),
+                    ),
+                  ),
+                ),
+              )
+            : Image.asset(
+                reader.portrait!,
+                fit: BoxFit.cover,
+                excludeFromSemantics: true,
+              ),
       ),
     ),
   );
@@ -2238,8 +3053,9 @@ class _ReciterPageState extends State<_ReciterPage> {
                     style: _secondary,
                   ),
                 ),
-              TextButton(
-                onPressed: () => _open(context, reader.photoSource),
+              if (reader.photoSource != null)
+                TextButton(
+                  onPressed: () => _open(context, reader.photoSource!),
                 child: Text(
                   '${t('مصدر الصورة')}: \u2068${reader.credit}\u2069 · \u2066${reader.license}\u2069',
                   style: _secondary,
