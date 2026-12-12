@@ -107,6 +107,7 @@ flutter:
     - assets/adhkar/
     - assets/sfx/
     - assets/haram/
+    - assets/radio/
     - assets/quran/uthmani.txt
     - assets/stories/
     - assets/stories/prophets/

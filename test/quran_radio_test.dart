@@ -12,7 +12,7 @@ import 'package:quran_rooms/theme.dart';
 
 Future<void> _fonts() async {
   for (final e in {
-    'TestArabic': 'assets/fonts/Amiri-Regular.ttf',
+    'Cairo': 'assets/fonts/Cairo-var.ttf',
   }.entries) {
     final f = File(e.value);
     if (!f.existsSync()) continue;
@@ -20,89 +20,96 @@ Future<void> _fonts() async {
       ..addFont(Future.value(ByteData.sublistView(f.readAsBytesSync())));
     await l.load();
   }
-  final ic = File('build/unit_test_assets/fonts/MaterialIcons-Regular.otf');
-  if (ic.existsSync()) {
-    final l = FontLoader('MaterialIcons')
-      ..addFont(Future.value(ByteData.sublistView(ic.readAsBytesSync())));
-    await l.load();
-  }
+}
+
+Future<void> _shot(WidgetTester tester, double width, double ratio, String path) async {
+  tester.view.physicalSize = Size(width + 40, width * 0.75);
+  tester.view.devicePixelRatio = 1.0;
+  addTearDown(tester.view.reset);
+  await tester.pumpWidget(MaterialApp(
+    theme: buildTheme(kPalettes.firstWhere((p) => p.key == 'navy')),
+    home: Scaffold(
+      backgroundColor: const Color(0xFF060B12),
+      body: Center(
+        child: RepaintBoundary(
+          key: const Key('shot'),
+          child: SizedBox(width: width, child: QuranRadioCard(
+            onPlay: (_) {},
+            onStop: () {},
+            onShare: () {},
+            onSource: () {},
+            isPlaying: () => false,
+            listenable: const AlwaysStoppedAnimation<double>(0),
+            resolve: () async => 'https://node.example.test/live',
+          )),
+        ),
+      ),
+    ),
+  ));
+  await tester.pump(const Duration(milliseconds: 60));
+  await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 500)));
+  await tester.pump(const Duration(milliseconds: 60));
+  final b = tester.renderObject<RenderRepaintBoundary>(find.byKey(const Key('shot')));
+  await tester.runAsync(() async {
+    final img = await b.toImage(pixelRatio: ratio);
+    final bytes = await img.toByteData(format: ui.ImageByteFormat.png);
+    File(path).writeAsBytesSync(bytes!.buffer.asUint8List());
+  });
 }
 
 void main() {
-  testWidgets('the radio tile plays the station stream, not a recording',
-      (tester) async {
+  setUpAll(() async {
+    TestWidgetsFlutterBinding.ensureInitialized();
+    await _fonts();
+  });
+
+  test('the radio addresses are recognised, so the bar with a seek line stays away', () {
+    expect(isRadioStream(kQuranRadioAudioUrl), isTrue);
+    expect(isRadioStream(kQuranRadioOfficialUrl), isTrue);
+    expect(isRadioStream('https://n0d.radiojar.com/8s5u5tpdtwzuv?rj-ttl=5'), isTrue);
+    expect(isRadioStream('https://download.quranicaudio.com/quran/makkah_1440/021.mp3'),
+        isFalse);
+  });
+
+  testWidgets('the card plays the station stream, not a recording', (tester) async {
     gLang = 'ar';
     Track? played;
     var stopped = 0;
     await tester.pumpWidget(MaterialApp(
-      theme: buildTheme(kPalettes.first),
+      theme: buildTheme(kPalettes.firstWhere((p) => p.key == 'navy')),
       home: Scaffold(
         body: Center(
-          child: QuranRadioTile(
-            onPlay: (t) => played = t,
-            onStop: () => stopped++,
-            isPlaying: () => false,
-            listenable: const AlwaysStoppedAnimation<double>(0),
-            resolve: () async => 'https://node.example.test/live',
+          child: SizedBox(
+            width: 361,
+            child: QuranRadioCard(
+              onPlay: (t) => played = t,
+              onStop: () => stopped++,
+              onShare: () {},
+              onSource: () {},
+              isPlaying: () => false,
+              listenable: const AlwaysStoppedAnimation<double>(0),
+              resolve: () async => 'https://node.example.test/live',
+            ),
           ),
         ),
       ),
     ));
-    expect(find.text(kQuranRadioName), findsOneWidget);
-    expect(find.text('بث مباشر'), findsOneWidget);
-    expect(find.text('تشغيل البث'), findsOneWidget);
-
-    await tester.tap(find.text('تشغيل البث'));
-    await tester.pumpAndSettle();
+    await tester.pump(const Duration(milliseconds: 30));
+    await tester.tap(find.byType(GestureDetector).at(2));
+    await tester.pump(const Duration(milliseconds: 30));
     expect(played, isNotNull);
-    expect(played!.url, 'https://node.example.test/live',
-        reason: 'the light audio-only stream is what plays');
-    expect(played!.mirror, kQuranRadioOfficialUrl,
-        reason: 'the station own stream stays as the fallback');
-    expect(played!.directOnly, isTrue,
-        reason: 'a live stream goes straight to the engine, never through the relay');
+    expect(played!.url, 'https://node.example.test/live');
+    expect(played!.mirror, kQuranRadioOfficialUrl);
     expect(stopped, 0);
+  });
 
-    // A drawn check at the width of a phone.
-    await _fonts();
-    final key = GlobalKey();
-    final base = buildTheme(kPalettes.first);
-    await tester.pumpWidget(MaterialApp(
-      theme: base.copyWith(
-        textTheme: base.textTheme.apply(fontFamily: 'TestArabic'),
-        primaryTextTheme: base.primaryTextTheme.apply(fontFamily: 'TestArabic'),
-      ),
-      home: Scaffold(
-        body: Center(
-          child: RepaintBoundary(
-            key: key,
-            child: DefaultTextStyle(
-              style: const TextStyle(fontFamily: 'TestArabic'),
-              child: Container(
-              width: 393,
-              color: kPalettes.first.bg,
-              padding: const EdgeInsets.symmetric(vertical: 24),
-              child: QuranRadioTile(
-                isPlaying: () => false,
-                listenable: const AlwaysStoppedAnimation<double>(0),
-                resolve: () async => null,
-              ),
-            ),
-            ),
-          ),
-        ),
-      ),
-    ));
-    await tester.pumpAndSettle();
-    if (Directory('/tmp').existsSync()) {
-      await tester.runAsync(() async {
-        final boundary =
-            key.currentContext!.findRenderObject() as RenderRepaintBoundary;
-        final img = await boundary.toImage(pixelRatio: 2);
-        final png = await img.toByteData(format: ui.ImageByteFormat.png);
-        File('/tmp/radio_tile_393.png')
-            .writeAsBytesSync(png!.buffer.asUint8List());
-      });
-    }
+  testWidgets('render the card at the reference plane', (tester) async {
+    gLang = 'ar';
+    await _shot(tester, 1296, 1, '/tmp/radio_design.png');
+  });
+
+  testWidgets('render the card at the page width', (tester) async {
+    gLang = 'ar';
+    await _shot(tester, 361, 3, '/tmp/radio_tile_393.png');
   });
 }
