@@ -548,6 +548,18 @@ class PlayerState2 extends BaseAudioHandler
     _publish();
   }
 
+  /// Silences the voice without losing the place, and brings it back.
+  bool muted = false;
+
+  Future<void> toggleMute() async {
+    muted = !muted;
+    try {
+      await _p.setVolume(muted ? 0 : 1);
+    } catch (_) {}
+    notifyListeners();
+    _publish();
+  }
+
   @override
   Future<void> stop() async {
     await _p.stop();

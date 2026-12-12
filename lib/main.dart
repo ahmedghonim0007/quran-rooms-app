@@ -1828,6 +1828,17 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
     });
   }
 
+  /// What the radio says it carries right now: the adhan line when a prayer is
+  /// due inside the quarter hour, and the station's own steady state otherwise.
+  /// No programme name is ever guessed: the stream does not carry one.
+  String? _radioNow() {
+    final n = _next();
+    if (n == null) return null;
+    final left = n.time.difference(prayerNow());
+    if (left.isNegative || left.inMinutes > 15) return null;
+    return 'حان الآن موعد أذان ${t(kPrayerKeys[n.index])}';
+  }
+
   /// The prayer the header names, or null until a place is set.
   NextTime? _next() {
     final t0 = _today, t1 = _tomorrow;
@@ -1884,9 +1895,9 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
         child: ListView(padding: const EdgeInsets.only(bottom: 20), children: [
           // The home page carries the Egyptian Quran Radio in the same round
           // shape as the readers' circles: the broadcast itself, live.
-          const Padding(
-            padding: EdgeInsets.fromLTRB(16, 22, 16, 0),
-            child: QuranRadioTile(),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 22, 16, 0),
+            child: QuranRadioCard(nowText: _radioNow()),
           ),
           // The next prayer, a little below the picture: its name, its clock
           // time and how long is left, ticking. One calm row, not three chips.
@@ -2434,6 +2445,9 @@ class MiniPlayer extends StatelessWidget {
           if (t == null) {
             return AdhanPreview.i.active ? const AdhanBar() : const SizedBox.shrink();
           }
+          // The live radio has no length and no place to seek: its own card is
+          // the whole control, so the bar with the progress line stays away.
+          if (isRadioStream(t.url)) return const SizedBox.shrink();
           final total = audio.dur ?? Duration.zero;
           final maxMs = total.inMilliseconds.toDouble();
           return Container(
