@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:quran_rooms/data.dart';
@@ -5,39 +7,82 @@ import 'package:quran_rooms/haram_recitations.dart';
 import 'package:quran_rooms/i18n.dart';
 import 'package:quran_rooms/theme.dart';
 
+/// Ayah counts read straight from the bundled Uthmani text, so the list in
+/// code cannot drift from the text the app already ships.
+List<int> _countsFromText() {
+  final counts = List<int>.filled(114, 0);
+  for (final line in File('assets/quran/uthmani.txt').readAsLinesSync()) {
+    final parts = line.split('|');
+    if (parts.length < 3) continue;
+    final surah = int.tryParse(parts[0]);
+    final ayah = int.tryParse(parts[1]);
+    if (surah == null || ayah == null) continue;
+    if (ayah > counts[surah - 1]) counts[surah - 1] = ayah;
+  }
+  return counts;
+}
+
 void main() {
-  test(
-    'venue-specific audio sources are HTTPS, unique, and from QuranicAudio',
-    () {
-      final urls = <String>{};
-      for (final reader in haramReciters) {
-        expect(reader.recordings, isNotEmpty);
-        for (final recording in reader.recordings) {
-          final uri = Uri.parse(recording.url);
-          expect(uri.scheme, 'https');
-          expect(uri.host, 'download.quranicaudio.com');
-          expect(
-            uri.path,
-            contains(
-              reader.venue == 'الحرم المكي'
-                  ? '/makkah_${recording.year}/'
-                  : '/madinah_1442/',
-            ),
-          );
-          expect(urls.add(recording.url), isTrue);
-          expect(recording.startMs, greaterThanOrEqualTo(0));
-          expect(
-            recording.endMs - recording.startMs,
-            inInclusiveRange(25000, 60000),
-          );
-          expect(recording.lastAyah, greaterThanOrEqualTo(recording.firstAyah));
-        }
+  test('every reciter has five to eight whole surahs and a portrait', () {
+    final ids = <String>{};
+    final names = <String>{};
+    for (final reader in haramReciters) {
+      expect(reader.recordings.length, inInclusiveRange(5, 8));
+      expect(ids.add(reader.id), isTrue);
+      expect(names.add(reader.name), isTrue);
+      expect(File('assets/haram/${reader.id}.jpg').existsSync(), isTrue);
+      final surahs = reader.recordings.map((r) => r.surah).toList();
+      expect(surahs.toSet().length, surahs.length);
+    }
+    expect(haramReciters.length, greaterThanOrEqualTo(6));
+  });
+
+  test('clips are gone: every entry is the untouched original file', () {
+    for (final reader in haramReciters) {
+      for (final recording in reader.recordings) {
+        final uri = Uri.parse(recording.url);
+        expect(uri.scheme, 'https');
+        expect(uri.host, 'download.quranicaudio.com');
+        expect(
+          uri.path,
+          contains(
+            reader.venue == 'الحرم المكي'
+                ? '/makkah_${recording.year}/'
+                : '/madinah_1442/',
+          ),
+        );
+        expect(uri.path.endsWith('.mp3'), isTrue);
+        expect(recording.albumUrl, startsWith('https://quranicaudio.com/quran/'));
       }
-    },
-  );
+    }
+    final tracks = [
+      for (final reader in haramReciters)
+        for (final r in reader.recordings) Track(r.url, r.title, reader.name),
+    ];
+    expect(tracks.every((t) => t.clipStart == null && t.clipEnd == null), isTrue);
+  });
+
+  test('surah ranges match the bundled Uthmani text', () {
+    final counts = _countsFromText();
+    expect(counts, kAyahCounts);
+    for (final reader in haramReciters) {
+      for (final r in reader.recordings) {
+        expect(r.ayahCount, counts[r.surah - 1]);
+        expect(r.ayahs, contains('1–${counts[r.surah - 1]}'));
+      }
+    }
+  });
+
+  test('a reader carries the seasons he actually recited in', () {
+    final sudais = haramReciters.firstWhere((r) => r.id == 'sudais');
+    expect(sudais.recordings.map((r) => r.year).toSet().length, 4);
+    expect(sudais.recordings.map((r) => r.albumUrl).toSet().length, 4);
+    final dosari = haramReciters.firstWhere((r) => r.id == 'dosari');
+    expect(dosari.recordings.map((r) => r.year).toSet().length, 3);
+  });
 
   testWidgets(
-    'a reciter opens only their recordings and tapping plays in-app',
+    'a reciter opens only their surahs and tapping plays the whole file',
     (tester) async {
       gLang = 'ar';
       List<Track>? queue;
@@ -55,20 +100,28 @@ void main() {
       );
       await tester.tap(find.text('ياسر الدوسري'));
       await tester.pumpAndSettle();
-      expect(find.text('سورة ق'), findsOneWidget);
+      expect(find.text('سورة يس'), findsOneWidget);
       expect(find.text('سورة نوح'), findsNothing);
+      await tester.scrollUntilVisible(
+        find.text('سورة الواقعة'),
+        140,
+        scrollable: find.byType(Scrollable).first,
+      );
+      await tester.pumpAndSettle();
       await tester.tap(find.text('سورة الواقعة'));
-      expect(index, 2);
-      expect(queue?.length, 3);
-      expect(queue?[2].url, haramReciters.first.recordings[2].url);
+      final dosari = haramReciters.first;
+      final waqia = dosari.recordings.indexWhere((r) => r.surah == 56);
+      expect(index, waqia);
+      expect(queue?.length, dosari.recordings.length);
+      expect(queue?[waqia].url, dosari.recordings[waqia].url);
       expect(
         queue?.every(
           (t) =>
               t.directOnly &&
               t.mirror == null &&
               t.cdn == null &&
-              t.clipStart != null &&
-              t.clipEnd != null,
+              t.clipStart == null &&
+              t.clipEnd == null,
         ),
         isTrue,
       );

@@ -10,12 +10,32 @@ https://commons.m.wikimedia.org/wiki/File:Maher_Al_Mueaqly.png
 https://creativecommons.org/licenses/by-sa/3.0/
 Adapted portrait maher.jpg under CC BY-SA 3.0.
 
+Bandar Baleela (cropped).jpg, محبين يحيى الزعبي, Wikimedia Commons, CC BY-SA 4.0.
+https://commons.wikimedia.org/wiki/File:Bandar_Baleela_(cropped).jpg
+https://creativecommons.org/licenses/by-sa/4.0/
+Adapted portrait bandar.jpg under CC BY-SA 4.0.
+
+Abdullah Al Juhany (Cropped).png, الشيخ هيثم الدخين, Wikimedia Commons, CC BY-SA 4.0.
+https://commons.wikimedia.org/wiki/File:Abdullah_Al_Juhany_(Cropped).png
+https://creativecommons.org/licenses/by-sa/4.0/
+Adapted portrait juhany.jpg under CC BY-SA 4.0.
+
+Abdul-Rahman Al-Sudais (Cropped, 2011).jpg, Prime Minister's Office, Government of India, Wikimedia Commons, GODL-India.
+https://commons.wikimedia.org/wiki/File:Abdul-Rahman_Al-Sudais_(Cropped,_2011).jpg
+https://data.gov.in/sites/default/files/Gazette_Notification_OGDL.pdf
+Adapted portrait sudais.jpg under the Government Open Data License - India.
+
 أحمد بن طالب.jpg, SirAbdulbarr, Wikimedia Commons, CC0 1.0.
 https://commons.wikimedia.org/wiki/File:%D8%A3%D8%AD%D9%85%D8%AF_%D8%A8%D9%86_%D8%B7%D8%A7%D9%84%D8%A8.jpg
 https://creativecommons.org/publicdomain/zero/1.0/
 Adapted portrait talib.jpg under CC0 1.0.
 
-Audio and video are not copied, extracted, bundled or hosted by this app. The app streams audio directly from Quran Foundation / QuranicAudio.
-https://quranicaudio.com/quran/179
-https://quranicaudio.com/quran/149
+Audio and video are not copied, extracted, bundled or hosted by this app. The app streams the original
+recording of the whole surah, from its first ayah to its last, with no cut, no re-encode and no added
+takbir. Sources, credited in each reader page:
+https://quranicaudio.com/quran/179  Makkah Taraweeh 1447
+https://quranicaudio.com/quran/178  Makkah Taraweeh 1446
+https://quranicaudio.com/quran/176  Makkah Taraweeh 1444
+https://quranicaudio.com/quran/154  Makkah Taraweeh 1442
+https://quranicaudio.com/quran/149  Madinah Taraweeh 1442
 https://api-docs.quran.foundation/legal/developer-terms/

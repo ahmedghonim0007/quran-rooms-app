@@ -22,34 +22,42 @@ class HaramReciter {
 }
 
 class HaramRecording {
-  const HaramRecording(
-    this.surah,
-    this.url,
-    this.startMs,
-    this.endMs,
-    this.firstAyah,
-    this.lastAyah, {
-    this.year = 1447,
-  });
-  final int surah, year, firstAyah, lastAyah, startMs, endMs;
+  const HaramRecording(this.surah, this.url, {required this.year});
+  final int surah, year;
   final String url;
 
   String get title => _surahTitle(surah);
-  Duration get start => Duration(milliseconds: startMs);
-  Duration get end => Duration(milliseconds: endMs);
-  String get duration {
-    final seconds = (endMs - startMs + 500) ~/ 1000;
-    return '${seconds ~/ 60}:${(seconds % 60).toString().padLeft(2, '0')}';
-  }
+  int get ayahCount => kAyahCounts[surah - 1];
 
-  String get ayahs => '\u2066$firstAyah–$lastAyah\u2069';
+  /// The whole surah, as recited in that season: the app streams the original
+  /// file from its first ayah to its last without cutting or re-encoding.
+  String get ayahs => '\u20661–$ayahCount\u2069';
+
+  /// The QuranicAudio page of the season this original recording belongs to.
+  String get albumUrl {
+    final folder = url.split('/')[4];
+    return _albumPages[folder] ?? 'https://quranicaudio.com/section/2';
+  }
 }
+
+/// Ayah counts of the 114 surahs, taken from the bundled Uthmani text.
+const kAyahCounts = <int>[7, 286, 200, 176, 120, 165, 206, 75, 129, 109, 123, 111, 43, 52, 99, 128, 111, 110, 98, 135, 112, 78, 118, 64, 77, 227, 93, 88, 69, 60, 34, 30, 73, 54, 45, 83, 182, 88, 75, 85, 54, 53, 89, 59, 37, 35, 38, 29, 18, 45, 60, 49, 62, 55, 78, 96, 29, 22, 24, 13, 14, 11, 11, 18, 12, 12, 30, 52, 52, 44, 28, 28, 20, 56, 40, 31, 50, 40, 46, 42, 29, 19, 36, 25, 22, 17, 19, 26, 30, 20, 15, 21, 11, 8, 8, 19, 5, 8, 8, 11, 11, 8, 3, 9, 5, 4, 7, 3, 6, 3, 5, 4, 5, 6];
+
+const _albumPages = <String, String>{
+  'makkah_1442': 'https://quranicaudio.com/quran/154',
+  'makkah_1444': 'https://quranicaudio.com/quran/176',
+  'makkah_1446': 'https://quranicaudio.com/quran/178',
+  'makkah_1447': 'https://quranicaudio.com/quran/179',
+  'madinah_1442': 'https://quranicaudio.com/quran/149',
+};
 
 String _surahTitle(int surah) =>
     tp('سورة {name}', {'name': kSurahs[surah - 1]});
 
-// Original streams, no derived audio assets. The first release is a curated
-// pilot for Dosari only. Keep other reciters out until their windows are checked.
+// Full surahs, streamed from the original recording of that season: no cut
+// window, no re-encode, no added takbir. Each entry is a surah the reader is
+// credited with reciting in that Makkah or Madinah Taraweeh season, and the
+// file was checked to begin at the surah's first ayah and end at its last.
 const haramReciters = <HaramReciter>[
   HaramReciter(
     'dosari',
@@ -60,30 +68,259 @@ const haramReciters = <HaramReciter>[
     'https://commons.wikimedia.org/wiki/File:Yasser_Al-Dosari.jpg',
     [
       HaramRecording(
-        50,
-        'https://download.quranicaudio.com/quran/makkah_1444/mp3/050.mp3',
-        202120,
-        253390,
-        19,
-        22,
+        36,
+        'https://download.quranicaudio.com/quran/makkah_1442/036.mp3',
+        year: 1442,
+      ),
+      HaramRecording(
+        78,
+        'https://download.quranicaudio.com/quran/makkah_1442/078.mp3',
+        year: 1442,
+      ),
+      HaramRecording(
+        49,
+        'https://download.quranicaudio.com/quran/makkah_1444/mp3/049.mp3',
         year: 1444,
       ),
       HaramRecording(
-        24,
-        'https://download.quranicaudio.com/quran/makkah_1444/mp3/024.mp3',
-        5510,
-        65390,
-        1,
-        3,
+        67,
+        'https://download.quranicaudio.com/quran/makkah_1444/mp3/067.mp3',
         year: 1444,
+      ),
+      HaramRecording(
+        42,
+        'https://download.quranicaudio.com/quran/makkah_1447/mp3/042.mp3',
+        year: 1447,
       ),
       HaramRecording(
         56,
         'https://download.quranicaudio.com/quran/makkah_1447/mp3/056.mp3',
-        3590,
-        59880,
+        year: 1447,
+      ),
+      HaramRecording(
+        57,
+        'https://download.quranicaudio.com/quran/makkah_1447/mp3/057.mp3',
+        year: 1447,
+      ),
+    ],
+  ),
+  HaramReciter(
+    'maher',
+    'ماهر المعيقلي',
+    'الحرم المكي',
+    'وليد أيوب',
+    'CC BY-SA 3.0',
+    'https://commons.wikimedia.org/wiki/File:Maher_Al_Mueaqly.png',
+    [
+      HaramRecording(
+        25,
+        'https://download.quranicaudio.com/quran/makkah_1444/mp3/025.mp3',
+        year: 1444,
+      ),
+      HaramRecording(
+        47,
+        'https://download.quranicaudio.com/quran/makkah_1446/mp3/047.mp3',
+        year: 1446,
+      ),
+      HaramRecording(
+        78,
+        'https://download.quranicaudio.com/quran/makkah_1446/mp3/078.mp3',
+        year: 1446,
+      ),
+      HaramRecording(
+        15,
+        'https://download.quranicaudio.com/quran/makkah_1447/mp3/015.mp3',
+        year: 1447,
+      ),
+      HaramRecording(
+        71,
+        'https://download.quranicaudio.com/quran/makkah_1447/mp3/071.mp3',
+        year: 1447,
+      ),
+      HaramRecording(
+        72,
+        'https://download.quranicaudio.com/quran/makkah_1447/mp3/072.mp3',
+        year: 1447,
+      ),
+      HaramRecording(
+        76,
+        'https://download.quranicaudio.com/quran/makkah_1447/mp3/076.mp3',
+        year: 1447,
+      ),
+    ],
+  ),
+  HaramReciter(
+    'bandar',
+    'بندر بليلة',
+    'الحرم المكي',
+    'محبين يحيى الزعبي',
+    'CC BY-SA 4.0',
+    'https://commons.wikimedia.org/wiki/File:Bandar_Baleela_(cropped).jpg',
+    [
+      HaramRecording(
+        55,
+        'https://download.quranicaudio.com/quran/makkah_1444/mp3/055.mp3',
+        year: 1444,
+      ),
+      HaramRecording(
+        27,
+        'https://download.quranicaudio.com/quran/makkah_1447/mp3/027.mp3',
+        year: 1447,
+      ),
+      HaramRecording(
+        36,
+        'https://download.quranicaudio.com/quran/makkah_1447/mp3/036.mp3',
+        year: 1447,
+      ),
+      HaramRecording(
+        50,
+        'https://download.quranicaudio.com/quran/makkah_1447/mp3/050.mp3',
+        year: 1447,
+      ),
+      HaramRecording(
+        78,
+        'https://download.quranicaudio.com/quran/makkah_1447/mp3/078.mp3',
+        year: 1447,
+      ),
+      HaramRecording(
+        79,
+        'https://download.quranicaudio.com/quran/makkah_1447/mp3/079.mp3',
+        year: 1447,
+      ),
+      HaramRecording(
+        80,
+        'https://download.quranicaudio.com/quran/makkah_1447/mp3/080.mp3',
+        year: 1447,
+      ),
+    ],
+  ),
+  HaramReciter(
+    'juhany',
+    'عبدالله عواد الجهني',
+    'الحرم المكي',
+    'الشيخ هيثم الدخين',
+    'CC BY-SA 4.0',
+    'https://commons.wikimedia.org/wiki/File:Abdullah_Al_Juhany_(Cropped).png',
+    [
+      HaramRecording(
+        37,
+        'https://download.quranicaudio.com/quran/makkah_1442/037.mp3',
+        year: 1442,
+      ),
+      HaramRecording(
+        38,
+        'https://download.quranicaudio.com/quran/makkah_1442/038.mp3',
+        year: 1442,
+      ),
+      HaramRecording(
+        35,
+        'https://download.quranicaudio.com/quran/makkah_1444/mp3/035.mp3',
+        year: 1444,
+      ),
+      HaramRecording(
+        44,
+        'https://download.quranicaudio.com/quran/makkah_1444/mp3/044.mp3',
+        year: 1444,
+      ),
+      HaramRecording(
+        59,
+        'https://download.quranicaudio.com/quran/makkah_1444/mp3/059.mp3',
+        year: 1444,
+      ),
+      HaramRecording(
+        61,
+        'https://download.quranicaudio.com/quran/makkah_1444/mp3/061.mp3',
+        year: 1444,
+      ),
+      HaramRecording(
+        56,
+        'https://download.quranicaudio.com/quran/makkah_1446/mp3/056.mp3',
+        year: 1446,
+      ),
+    ],
+  ),
+  HaramReciter(
+    'sudais',
+    'عبدالرحمن السديس',
+    'الحرم المكي',
+    'Prime Minister\'s Office (GODL-India)',
+    'GODL-India',
+    'https://commons.wikimedia.org/wiki/File:Abdul-Rahman_Al-Sudais_(Cropped,_2011).jpg',
+    [
+      HaramRecording(
+        53,
+        'https://download.quranicaudio.com/quran/makkah_1442/053.mp3',
+        year: 1442,
+      ),
+      HaramRecording(
+        57,
+        'https://download.quranicaudio.com/quran/makkah_1444/mp3/057.mp3',
+        year: 1444,
+      ),
+      HaramRecording(
+        109,
+        'https://download.quranicaudio.com/quran/makkah_1446/mp3/109.mp3',
+        year: 1446,
+      ),
+      HaramRecording(
+        110,
+        'https://download.quranicaudio.com/quran/makkah_1446/mp3/110.mp3',
+        year: 1446,
+      ),
+      HaramRecording(
+        113,
+        'https://download.quranicaudio.com/quran/makkah_1446/mp3/113.mp3',
+        year: 1446,
+      ),
+      HaramRecording(
+        114,
+        'https://download.quranicaudio.com/quran/makkah_1446/mp3/114.mp3',
+        year: 1446,
+      ),
+      HaramRecording(
+        61,
+        'https://download.quranicaudio.com/quran/makkah_1447/mp3/061.mp3',
+        year: 1447,
+      ),
+    ],
+  ),
+  HaramReciter(
+    'talib',
+    'أحمد بن طالب حميد',
+    'المسجد النبوي',
+    'SirAbdulbarr',
+    'CC0 1.0',
+    'https://commons.wikimedia.org/wiki/File:أحمد_بن_طالب.jpg',
+    [
+      HaramRecording(
         1,
-        14,
+        'https://download.quranicaudio.com/quran/madinah_1442/001.mp3',
+        year: 1442,
+      ),
+      HaramRecording(
+        35,
+        'https://download.quranicaudio.com/quran/madinah_1442/035.mp3',
+        year: 1442,
+      ),
+      HaramRecording(
+        50,
+        'https://download.quranicaudio.com/quran/madinah_1442/050.mp3',
+        year: 1442,
+      ),
+      HaramRecording(
+        54,
+        'https://download.quranicaudio.com/quran/madinah_1442/054.mp3',
+        year: 1442,
+      ),
+      HaramRecording(
+        55,
+        'https://download.quranicaudio.com/quran/madinah_1442/055.mp3',
+        year: 1442,
+      ),
+      HaramRecording(
+        56,
+        'https://download.quranicaudio.com/quran/madinah_1442/056.mp3',
+        year: 1442,
       ),
     ],
   ),
@@ -238,25 +475,22 @@ class _ReciterPage extends StatefulWidget {
 class _ReciterPageState extends State<_ReciterPage> {
   HaramReciter get reader => widget.reader;
 
-  String get _album => reader.venue == 'الحرم المكي'
-      ? 'https://quranicaudio.com/quran/179'
-      : 'https://quranicaudio.com/quran/149';
-
   Future<void> _open(BuildContext context, String url) =>
       _openSource(context, Uri.parse(url));
+
+  List<_Album> get _albums {
+    final seen = <String>{};
+    return [
+      for (final r in reader.recordings)
+        if (seen.add(r.albumUrl)) _Album(r.year, r.albumUrl),
+    ];
+  }
 
   @override
   Widget build(BuildContext context) {
     final tracks = [
       for (final r in reader.recordings)
-        Track(
-          r.url,
-          r.title,
-          reader.name,
-          directOnly: true,
-          clipStart: r.start,
-          clipEnd: r.end,
-        ),
+        Track(r.url, r.title, reader.name, directOnly: true),
     ];
     return Scaffold(
       backgroundColor: Sx.paper,
@@ -297,32 +531,19 @@ class _ReciterPageState extends State<_ReciterPage> {
                         '${_hijri(reader.recordings[i].year)} · ${reader.recordings[i].ayahs}',
                         style: _secondary,
                       ),
-                      trailing: Text(
-                        reader.recordings[i].duration,
-                        style: _secondary,
-                        textDirection: TextDirection.ltr,
-                      ),
                       onTap: () =>
                           (widget.onPlay ?? app.audio.playQueue)(tracks, i),
                     ),
                   ),
                 ),
-              if (reader.id == 'dosari')
+              for (final album in _albums)
                 TextButton(
-                  onPressed: () =>
-                      _open(context, 'https://quranicaudio.com/quran/176'),
+                  onPressed: () => _open(context, album.url),
                   child: Text(
-                    '${t('المصدر')}: Quran Foundation · ${_hijri(1444)}',
+                    '${t('المصدر')}: \u2066${_hijri(album.year)} · QuranicAudio\u2069',
                     style: _secondary,
                   ),
                 ),
-              TextButton(
-                onPressed: () => _open(context, _album),
-                child: Text(
-                  '${t('المصدر')}: \u2066Quran Foundation · QuranicAudio\u2069',
-                  style: _secondary,
-                ),
-              ),
               TextButton(
                 onPressed: () => _open(context, reader.photoSource),
                 child: Text(
@@ -336,6 +557,12 @@ class _ReciterPageState extends State<_ReciterPage> {
       ),
     );
   }
+}
+
+class _Album {
+  const _Album(this.year, this.url);
+  final int year;
+  final String url;
 }
 
 String _hijri(int year) {
