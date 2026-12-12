@@ -106,6 +106,7 @@ flutter:
     - assets/cities.json
     - assets/adhkar/
     - assets/sfx/
+    - assets/haram/
     - assets/quran/uthmani.txt
     - assets/stories/
     - assets/stories/prophets/

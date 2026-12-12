@@ -304,11 +304,12 @@ class PlayerState2 extends BaseAudioHandler
         final cdn = (track!.cdn != null && track!.cdn!.isNotEmpty && track!.cdn != src)
             ? track!.cdn!
             : null;
+        final directOnly = track!.directOnly;
         final sources = <String>[
           if (_preferMirror && mirror != null) mirror else src,
           if (mirror != null) if (_preferMirror) src else mirror,
           if (cdn != null) cdn,
-          if (!src.contains('/audio?u=')) app.audioRelay(src),
+          if (!directOnly && !src.contains('/audio?u=')) app.audioRelay(src),
         ];
         Object? last;
         var reached = false;

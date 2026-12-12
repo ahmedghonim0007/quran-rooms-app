@@ -1,0 +1,21 @@
+Portrait credits (all images in this directory were cropped square and resized; the app displays a circular crop):
+
+Yasser Al-Dosari.jpg, MAL MALDIVE, Wikimedia Commons, CC BY-SA 4.0.
+https://commons.wikimedia.org/wiki/File:Yasser_Al-Dosari.jpg
+https://creativecommons.org/licenses/by-sa/4.0/
+Adapted portrait dosari.jpg under CC BY-SA 4.0.
+
+Maher Al Mueaqly.png, وليد أيوب, Wikimedia Commons, CC BY-SA 3.0.
+https://commons.m.wikimedia.org/wiki/File:Maher_Al_Mueaqly.png
+https://creativecommons.org/licenses/by-sa/3.0/
+Adapted portrait maher.jpg under CC BY-SA 3.0.
+
+أحمد بن طالب.jpg, SirAbdulbarr, Wikimedia Commons, CC0 1.0.
+https://commons.wikimedia.org/wiki/File:%D8%A3%D8%AD%D9%85%D8%AF_%D8%A8%D9%86_%D8%B7%D8%A7%D9%84%D8%A8.jpg
+https://creativecommons.org/publicdomain/zero/1.0/
+Adapted portrait talib.jpg under CC0 1.0.
+
+Audio and video are not copied, extracted, bundled or hosted by this app. The app streams audio directly from Quran Foundation / QuranicAudio.
+https://quranicaudio.com/quran/179
+https://quranicaudio.com/quran/149
+https://api-docs.quran.foundation/legal/developer-terms/

@@ -36,6 +36,7 @@ import 'photo_check.dart';
 import 'stories.dart';
 import 'story_player.dart';
 import 'prophets_view.dart';
+import 'haram_recitations.dart';
 import 'reels.dart';
 import 'theme.dart';
 
@@ -2062,9 +2063,31 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
                   sub: t('كأنك معهم'),
                 ),
               ],
+              const SizedBox(width: 8),
+              _tile(
+                p,
+                Container(
+                  width: art,
+                  height: art,
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    gradient: RadialGradient(
+                      colors: p.dark
+                          ? [Color.alphaBlend(p.tint(.55), p.raised), Color.alphaBlend(p.tint(.2), p.bg)]
+                          : const [Color(0xFFEBD8AC), Color(0xFF9A7642)],
+                    ),
+                    border: Border.all(color: p.dark ? p.tint(.4) : const Color(0xFF8A6A2E), width: 1.5),
+                  ),
+                  child: Icon(Icons.mosque_rounded, size: art * .52,
+                      color: p.dark ? p.icon : const Color(0xFF5E4413)),
+                ),
+                t('تلاوات الحرم'),
+                () => Navigator.push(context, MaterialPageRoute(builder: (_) => const HaramRecitationsPage())),
+                height: 138,
+              ),
               // The rest of the row stays empty: each tile keeps exactly the
               // width of one of the four above.
-              for (var i = 0; i < (kStoriesLive ? 2 : 3); i++) ...[
+              for (var i = 0; i < (kStoriesLive ? 1 : 2); i++) ...[
                 const SizedBox(width: 8),
                 const Expanded(child: SizedBox()),
               ],
