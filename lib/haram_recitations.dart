@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:url_launcher/url_launcher.dart';
 
 import 'data.dart';
 import 'i18n.dart';
@@ -3798,17 +3797,6 @@ class _ReciterPage extends StatefulWidget {
 class _ReciterPageState extends State<_ReciterPage> {
   HaramReciter get reader => widget.reader;
 
-  Future<void> _open(BuildContext context, String url) =>
-      _openSource(context, Uri.parse(url));
-
-  List<_Album> get _albums {
-    final seen = <String>{};
-    return [
-      for (final r in reader.recordings)
-        if (seen.add(r.albumUrl)) _Album(r.year, r.albumUrl),
-    ];
-  }
-
   @override
   Widget build(BuildContext context) {
     final tracks = [
@@ -3859,34 +3847,12 @@ class _ReciterPageState extends State<_ReciterPage> {
                     ),
                   ),
                 ),
-              for (final album in _albums)
-                TextButton(
-                  onPressed: () => _open(context, album.url),
-                  child: Text(
-                    '${t('المصدر')}: \u2066${_hijri(album.year)} · QuranicAudio\u2069',
-                    style: _secondary,
-                  ),
-                ),
-              if (reader.photoSource != null)
-                TextButton(
-                  onPressed: () => _open(context, reader.photoSource!),
-                child: Text(
-                  '${t('مصدر الصورة')}: \u2068${reader.credit}\u2069 · \u2066${reader.license}\u2069',
-                  style: _secondary,
-                ),
-              ),
             ],
           ),
         ),
       ),
     );
   }
-}
-
-class _Album {
-  const _Album(this.year, this.url);
-  final int year;
-  final String url;
 }
 
 String _hijri(int year) {
@@ -3897,15 +3863,4 @@ String _hijri(int year) {
       .map((d) => '٠١٢٣٤٥٦٧٨٩'[int.parse(d)])
       .join();
   return '$digits هـ';
-}
-
-Future<void> _openSource(BuildContext context, Uri url) async {
-  try {
-    if (await launchUrl(url, mode: LaunchMode.externalApplication)) return;
-  } catch (_) {
-    // The operating system may not have a matching app.
-  }
-  if (!context.mounted) return;
-  ScaffoldMessenger.of(context)
-      .showSnackBar(SnackBar(content: Text(t('تعذر فتح المصدر'))));
 }

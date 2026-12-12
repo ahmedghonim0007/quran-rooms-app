@@ -4040,6 +4040,42 @@ class _SettingsPageState extends State<SettingsPage> {
                 padding: const EdgeInsets.only(bottom: 6),
                 child: Text(tp('• {name} — {n} ابتهال، {url}', {'name': m.name, 'n': '${m.tracks.length}', 'url': m.itemUrl}), style: TextStyle(fontSize: 11, height: 1.7, color: p.text2)),
               ),
+            const SizedBox(height: 12),
+            Text(t('تلاوات الحرم'), style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: p.text)),
+            const SizedBox(height: 6),
+            Text('Quran Foundation · QuranicAudio — Makkah 1440-1447, Madinah 1440-1446', style: TextStyle(fontSize: 11, height: 1.7, color: p.text2)),
+            InkWell(
+              onTap: () => launchUrl(Uri.parse('https://quranicaudio.com/section/2'), mode: LaunchMode.externalApplication),
+              child: Padding(
+                padding: const EdgeInsets.symmetric(vertical: 2),
+                child: Text('quranicaudio.com/section/2', style: TextStyle(fontSize: 11, color: p.accent, decoration: TextDecoration.underline)),
+              ),
+            ),
+            InkWell(
+              onTap: () => launchUrl(Uri.parse('https://api-docs.quran.foundation/legal/developer-terms/'), mode: LaunchMode.externalApplication),
+              child: Padding(
+                padding: const EdgeInsets.symmetric(vertical: 2),
+                child: Text('api-docs.quran.foundation/legal/developer-terms', style: TextStyle(fontSize: 11, color: p.accent, decoration: TextDecoration.underline)),
+              ),
+            ),
+            const SizedBox(height: 6),
+            for (final r in haramReciters)
+              Padding(
+                padding: const EdgeInsets.only(bottom: 5),
+                child: Text(
+                  '• ${r.name} — ${t(r.venue)}${r.photoSource == null ? '' : ' · ${r.credit} · ${r.license}'}',
+                  style: TextStyle(fontSize: 11, height: 1.7, color: p.text2),
+                ),
+              ),
+            for (final r in haramReciters)
+              if (r.photoSource != null)
+                InkWell(
+                  onTap: () => launchUrl(Uri.parse(r.photoSource!), mode: LaunchMode.externalApplication),
+                  child: Padding(
+                    padding: const EdgeInsets.only(bottom: 3),
+                    child: Text('${r.name}: ${r.photoSource}', style: TextStyle(fontSize: 10, color: p.accent, decoration: TextDecoration.underline)),
+                  ),
+                ),
             const SizedBox(height: 10),
             Text(
               t('التسجيلات هنا مستخدمة على أساس انتهاء مدة حمايتها. لأي صاحب حق يريد مراجعة أو إزالة تسجيل، راسلنا على ahmedghonim0007@gmail.com وسنتصرف فوراً.'),
