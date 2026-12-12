@@ -205,8 +205,6 @@ class _QuranRadioCardState extends State<QuranRadioCard>
     await _start(official: _official);
   }
 
-  void _swap() => _start(official: !_official);
-
   @override
   Widget build(BuildContext context) {
     final p = context.p;
@@ -562,10 +560,8 @@ class _G {
   static const List<double> barHr = [116, 63, 27, 70, 65, 32, 16, 8];
 
   static const double ctlCy = 493.5;
-  static const double volL = 446, volT = 478, volW = 37, volH = 32;
+  static const double volW = 37, volH = 32;
   static const double volRL = 812, volRT = 478;
-  static const double prevCx = 545.5;
-  static const double nextCx = 748.5;
   static const double playCx = 647.5;
   static const double tailL = 914, tailT = 467, tailW = 158, tailH = 53;
 
