@@ -11,6 +11,32 @@ import 'data.dart';
 import 'main.dart' as app;
 import 'i18n.dart';
 
+/// What a source load did inside its ceiling.
+enum LoadGrace {
+  /// The engine opened the source within the ceiling.
+  ready,
+
+  /// Still opening when the ceiling passed. Not a failure: the load goes on.
+  pending,
+}
+
+/// Waits for [load] up to [ceiling]. A load that is still running at the
+/// ceiling is handed to [adopt] to finish in the background, so a slow file
+/// never puts an error on the row while it is about to play.
+Future<LoadGrace> awaitLoadGrace<T>(
+  Future<T> load,
+  Duration ceiling,
+  void Function(Future<T>) adopt,
+) async {
+  try {
+    await load.timeout(ceiling);
+    return LoadGrace.ready;
+  } on TimeoutException {
+    adopt(load);
+    return LoadGrace.pending;
+  }
+}
+
 /// One player for the whole app: surah recitations and adhan recordings.
 ///
 /// It is also the app's media session, so the same queue keeps playing when the
@@ -244,6 +270,25 @@ class PlayerState2 extends BaseAudioHandler
     _publish();
   }
 
+  /// A load that is taking longer than the ceiling is still a live load. It
+  /// finishes on its own: either the recitation starts, or the engine reports
+  /// a real error, and only then does the row say the connection failed.
+  void _adopt(Future<void> load, Track tr) {
+    load.then((_) {
+      if (!identical(track, tr)) return;
+      loading = false;
+      notifyListeners();
+      _publish();
+    }).catchError((Object e) {
+      if (!identical(track, tr)) return;
+      error = t('تعذر التشغيل، تأكد من الاتصال');
+      loading = false;
+      playing = false;
+      notifyListeners();
+      _publish();
+    });
+  }
+
   static AudioSource _sourceOf(String url) {
     // Bundled recordings (the adhkar) live in the app's asset bundle, written
     // as asset:<key> so they stay apart from the network urls.
@@ -283,6 +328,7 @@ class PlayerState2 extends BaseAudioHandler
     track = tracks[qi];
     error = null;
     loading = true;
+    var started = false;
     notifyListeners();
     _publish();
     try {
@@ -321,9 +367,26 @@ class PlayerState2 extends BaseAudioHandler
                 ? _p.setUrl(u)
                 : _p.setAudioSource(ClippingAudioSource(
                     child: AudioSource.uri(Uri.parse(u)), start: start, end: end));
-            await load.timeout(Duration(seconds: u == src ? 6 : 8));
+            // Start the moment the engine has audio, without waiting for the
+            // whole source to be ready: the tap must never sit on a spinner
+            // while a 40 MB file is being opened.
+            if (autoPlay) {
+              started = true;
+              unawaited(_p.play().catchError((Object _) {}));
+            }
+            // Slow is not broken. Past the ceiling the engine is still
+            // fetching the file, so the load finishes in the background
+            // instead of the row saying the connection failed while the
+            // recitation is about to start.
+            final grace = await awaitLoadGrace(
+              load,
+              Duration(seconds: u == src ? 12 : 8),
+              (f) => _adopt(f, track!),
+            );
+            if (grace == LoadGrace.ready && mirror != null) {
+              _preferMirror = u == mirror;
+            }
             reached = true;
-            if (mirror != null) _preferMirror = u == mirror;
             break;
           } catch (e) {
             last = e;
@@ -337,7 +400,7 @@ class PlayerState2 extends BaseAudioHandler
       try {
         await _p.setVolume(1);
       } catch (_) {}
-      if (autoPlay) _p.play();
+      if (autoPlay && !started) _p.play();
       _remember(track!);
     } catch (_) {
       error = t('تعذر التشغيل، تأكد من الاتصال');
