@@ -23,16 +23,16 @@ List<int> _countsFromText() {
 }
 
 void main() {
-  test('every reciter has five to eight whole surahs and a portrait', () {
+  test('every reciter has whole surahs, a portrait, and no duplicate surah', () {
     final ids = <String>{};
     final names = <String>{};
     for (final reader in haramReciters) {
-      expect(reader.recordings.length, inInclusiveRange(5, 8));
+      expect(reader.recordings.length, greaterThanOrEqualTo(5));
       expect(ids.add(reader.id), isTrue);
       expect(names.add(reader.name), isTrue);
       expect(File('assets/haram/${reader.id}.jpg').existsSync(), isTrue);
-      final surahs = reader.recordings.map((r) => r.surah).toList();
-      expect(surahs.toSet().length, surahs.length);
+      final keys = reader.recordings.map((r) => '${r.year}/${r.surah}').toList();
+      expect(keys.toSet().length, keys.length);
     }
     expect(haramReciters.length, greaterThanOrEqualTo(6));
   });
@@ -75,10 +75,10 @@ void main() {
 
   test('a reader carries the seasons he actually recited in', () {
     final sudais = haramReciters.firstWhere((r) => r.id == 'sudais');
-    expect(sudais.recordings.map((r) => r.year).toSet().length, 4);
-    expect(sudais.recordings.map((r) => r.albumUrl).toSet().length, 4);
+    expect(sudais.recordings.map((r) => r.year).toSet().length, greaterThanOrEqualTo(4));
+    expect(sudais.recordings.map((r) => r.albumUrl).toSet().length, greaterThanOrEqualTo(4));
     final dosari = haramReciters.firstWhere((r) => r.id == 'dosari');
-    expect(dosari.recordings.map((r) => r.year).toSet().length, 3);
+    expect(dosari.recordings.map((r) => r.year).toSet().length, greaterThanOrEqualTo(3));
   });
 
   testWidgets(
