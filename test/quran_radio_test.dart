@@ -43,6 +43,7 @@ void main() {
             onStop: () => stopped++,
             isPlaying: () => false,
             listenable: const AlwaysStoppedAnimation<double>(0),
+            resolve: () async => 'https://node.example.test/live',
           ),
         ),
       ),
@@ -54,7 +55,10 @@ void main() {
     await tester.tap(find.text('تشغيل البث'));
     await tester.pumpAndSettle();
     expect(played, isNotNull);
-    expect(played!.url, kQuranRadioUrl);
+    expect(played!.url, 'https://node.example.test/live',
+        reason: 'the light audio-only stream is what plays');
+    expect(played!.mirror, kQuranRadioOfficialUrl,
+        reason: 'the station own stream stays as the fallback');
     expect(played!.directOnly, isTrue,
         reason: 'a live stream goes straight to the engine, never through the relay');
     expect(stopped, 0);
@@ -62,8 +66,12 @@ void main() {
     // A drawn check at the width of a phone.
     await _fonts();
     final key = GlobalKey();
+    final base = buildTheme(kPalettes.first);
     await tester.pumpWidget(MaterialApp(
-      theme: buildTheme(kPalettes.first),
+      theme: base.copyWith(
+        textTheme: base.textTheme.apply(fontFamily: 'TestArabic'),
+        primaryTextTheme: base.primaryTextTheme.apply(fontFamily: 'TestArabic'),
+      ),
       home: Scaffold(
         body: Center(
           child: RepaintBoundary(
@@ -77,6 +85,7 @@ void main() {
               child: QuranRadioTile(
                 isPlaying: () => false,
                 listenable: const AlwaysStoppedAnimation<double>(0),
+                resolve: () async => null,
               ),
             ),
             ),

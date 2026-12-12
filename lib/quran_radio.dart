@@ -1,4 +1,8 @@
+import 'dart:async';
+import 'dart:convert';
+
 import 'package:flutter/material.dart';
+import 'package:http/http.dart' as http;
 
 import 'data.dart';
 import 'main.dart' as app;
@@ -9,8 +13,54 @@ import 'theme.dart';
 /// site: the player on misrquran.gov.eg is fed this HLS address, and it is the
 /// only address the station itself publishes. It carries the broadcast as it
 /// goes out, not a recording.
-const String kQuranRadioUrl =
+const String kQuranRadioOfficialUrl =
     'https://service.webvideocore.net/CL1olYogIrDWvwqiIKK7eCxOS4PStqG9DuEjAr2ZjZQtvS3d4y9r0cvRhvS17SGN/a_7a4vuubc6mo8.m3u8';
+
+/// The audio-only stream of the same broadcast: about ١١٤ kbps, roughly a
+/// third of the official one, because the official player carries video with
+/// the sound. Its entry address answers with a redirect to a node; the node is
+/// asked over https, because a phone refuses a plain http stream.
+const String kQuranRadioAudioUrl = 'https://n0e.radiojar.com/8s5u5tpdtwzuv';
+
+/// The address to hand the player: the light stream when it answers, the
+/// station's own stream when it does not.
+String? _resolved;
+Future<String?>? _resolving;
+
+Future<String?> resolveQuranRadio({http.Client? client}) {
+  final done = _resolved;
+  if (done != null) return Future.value(done);
+  return _resolving ??= _resolve(client).whenComplete(() => _resolving = null);
+}
+
+Future<String?> _resolve(http.Client? client) async {
+  final c = client ?? http.Client();
+  try {
+    final res = await c
+        .get(Uri.parse(kQuranRadioAudioUrl))
+        .timeout(const Duration(seconds: 6));
+    // The entry itself may already be the stream.
+    if (res.statusCode == 200 && (res.headers['content-type'] ?? '').contains('audio')) {
+      return _resolved = kQuranRadioAudioUrl;
+    }
+  } catch (_) {}
+  try {
+    final req = http.Request('GET', Uri.parse(kQuranRadioAudioUrl))
+      ..followRedirects = false
+      ..headers['Range'] = 'bytes=0-0';
+    final res = await c.send(req).timeout(const Duration(seconds: 6));
+    var loc = res.headers['location'] ?? '';
+    res.stream.drain<void>();
+    if (loc.isNotEmpty) {
+      if (loc.startsWith('http://')) loc = 'https://${loc.substring(7)}';
+      return _resolved = loc;
+    }
+  } catch (_) {}
+  finally {
+    if (client == null) c.close();
+  }
+  return null;
+}
 
 const String kQuranRadioName = 'إذاعة القرآن الكريم المصرية';
 const String kQuranRadioSub = 'بث مباشر من القاهرة';
@@ -26,6 +76,7 @@ class QuranRadioTile extends StatefulWidget {
     this.size = 132,
     this.isPlaying,
     this.listenable,
+    this.resolve,
   });
 
   /// Test hooks: the real page leaves them null and uses the app's player.
@@ -34,31 +85,49 @@ class QuranRadioTile extends StatefulWidget {
   final double size;
   final bool Function()? isPlaying;
   final Listenable? listenable;
+  final Future<String?> Function()? resolve;
 
   @override
   State<QuranRadioTile> createState() => _QuranRadioTileState();
 }
 
 class _QuranRadioTileState extends State<QuranRadioTile> {
-  static const Track _track = Track(
-    kQuranRadioUrl,
-    kQuranRadioName,
-    kQuranRadioSub,
-    directOnly: true,
-  );
+  String? _primary;
 
-  bool get _mine => app.audio.track?.url == kQuranRadioUrl;
+  @override
+  void initState() {
+    super.initState();
+    // Warm the light stream's address while the page is open, so the tap
+    // starts the sound instead of starting a redirect.
+    (widget.resolve ?? resolveQuranRadio)().then((u) {
+      if (mounted) setState(() => _primary = u);
+    });
+  }
+
+  bool get _mine =>
+      app.audio.track?.url == _primary ||
+      app.audio.track?.url == kQuranRadioAudioUrl ||
+      app.audio.track?.url == kQuranRadioOfficialUrl;
 
   bool get _on =>
       widget.isPlaying?.call() ??
       (_mine && (app.audio.playing || app.audio.loading));
 
-  void _toggle() {
+  Future<void> _toggle() async {
     if (_on) {
       (widget.onStop ?? app.audio.stop)();
       return;
     }
-    (widget.onPlay ?? app.audio.playOne)(_track);
+    final u = _primary ?? await (widget.resolve ?? resolveQuranRadio)();
+    if (!mounted) return;
+    final track = Track(
+      u ?? kQuranRadioOfficialUrl,
+      kQuranRadioName,
+      kQuranRadioSub,
+      mirror: u == null ? null : kQuranRadioOfficialUrl,
+      directOnly: true,
+    );
+    (widget.onPlay ?? app.audio.playOne)(track);
   }
 
   @override
@@ -142,6 +211,11 @@ class _QuranRadioTileState extends State<QuranRadioTile> {
             Text(
               kQuranRadioSub,
               style: TextStyle(fontSize: 12, color: p.text2),
+            ),
+            const SizedBox(height: 2),
+            Text(
+              'صوت فقط · نحو ٥٠ ميجا في الساعة',
+              style: TextStyle(fontSize: 10.5, color: p.dim),
             ),
             const SizedBox(height: 12),
             Material(
