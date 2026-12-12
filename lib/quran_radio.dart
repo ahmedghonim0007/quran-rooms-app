@@ -547,7 +547,7 @@ class _G {
   static const double tagL = 407, tagT = 113, tagS = 21, tagLs = 0.4;
 
   static const double headL = 482.4, headT = 232, headS = 47;
-  static const double nowL = 483.8, nowT = 303, nowS = 33, nowMaxW = 640;
+  static const double nowL = 483.8, nowT = 302, nowS = 34, nowMaxW = 690;
   static const double subL = 483, subT = 352, subS = 30.5;
 
   static const double medL = 163, medT = 207, medW = 211, medH = 211;
