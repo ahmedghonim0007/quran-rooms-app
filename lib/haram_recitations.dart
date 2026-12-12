@@ -2317,9 +2317,9 @@ const haramReciters = <HaramReciter>[
     'shamsan',
     'وليد الشمسان',
     'الحرم المكي',
+    'الصورة من المستخدم أحمد غنيم',
     '',
-    '',
-    null,
+    'user',
     [
       HaramRecording(
         31,

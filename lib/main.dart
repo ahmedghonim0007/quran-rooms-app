@@ -4064,12 +4064,16 @@ class _SettingsPageState extends State<SettingsPage> {
               Padding(
                 padding: const EdgeInsets.only(bottom: 5),
                 child: Text(
-                  '• ${r.name} — ${t(r.venue)}${r.photoSource == null ? '' : ' · ${r.credit} · ${r.license}'}',
+                  [
+                    '• ${r.name} — ${t(r.venue)}',
+                    if (r.photoSource != null && r.credit.isNotEmpty) r.credit,
+                    if (r.photoSource != null && r.license.isNotEmpty) r.license,
+                  ].join(' · '),
                   style: TextStyle(fontSize: 11, height: 1.7, color: p.text2),
                 ),
               ),
             for (final r in haramReciters)
-              if (r.photoSource != null)
+              if (r.photoSource != null && r.photoSource!.startsWith('http'))
                 InkWell(
                   onTap: () => launchUrl(Uri.parse(r.photoSource!), mode: LaunchMode.externalApplication),
                   child: Padding(
