@@ -243,7 +243,7 @@ class _QuranRadioCardState extends State<QuranRadioCard>
                       clipBehavior: Clip.hardEdge,
                       children: [
                         _corner(p, s, _G.manTrCx, _G.manTrCy),
-                        _corner(p, s, _G.manBlCx, _G.manBlCy),
+                        _corner(p, s, _G.manBlCx, _G.manBlCy, mirror: true),
                         _medallion(p, s),
                         ..._bars(p, s, on ? _wave.value : -1),
                         ..._titleBlock(p, s),
@@ -275,13 +275,26 @@ class _QuranRadioCardState extends State<QuranRadioCard>
         ),
       );
 
-  Widget _corner(Pal p, double s, double cx, double cy) => Positioned(
+  // The station card's corner spray, taken from the reference artwork itself.
+  // Its centre sits outside the card in that artwork, so the whole ornament is
+  // rebuilt from its own visible line work by its eight-fold symmetry and set
+  // here small and complete, with no edge cut off by the card.
+  Widget _corner(Pal p, double s, double cx, double cy, {bool mirror = false}) =>
+      Positioned(
         left: (cx - _G.cornerR) * s,
         top: (cy - _G.cornerR) * s,
         width: _G.cornerR * 2 * s,
         height: _G.cornerR * 2 * s,
-        child: CustomPaint(
-          painter: _OrnamentPainter(p.accent.withValues(alpha: 0.30)),
+        child: Opacity(
+          opacity: 0.30,
+          child: Transform.flip(
+            flipX: mirror,
+            child: ColorFiltered(
+              colorFilter: ColorFilter.mode(p.accent, BlendMode.srcIn),
+              child: Image.asset('assets/radio/mandala_full.png',
+                  filterQuality: FilterQuality.medium),
+            ),
+          ),
         ),
       );
 
@@ -565,59 +578,9 @@ class _G {
   static const double playCx = 647.5;
   static const double tailL = 914, tailT = 467, tailW = 158, tailH = 53;
 
-  static const double cornerR = 72;
+  static const double cornerR = 75;
   static const double manTrCx = 1208, manTrCy = 88;
   static const double manBlCx = 88, manBlCy = 582;
-}
-
-/// A small, whole mandala for a card corner: rings, eight petals and a star.
-/// Drawn rather than cropped, so nothing is cut off by the card's edge.
-class _OrnamentPainter extends CustomPainter {
-  _OrnamentPainter(this.color);
-
-  final Color color;
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final c = size.center(Offset.zero);
-    final r = size.width / 2;
-    final p = Paint()
-      ..style = PaintingStyle.stroke
-      ..strokeCap = StrokeCap.round
-      ..color = color;
-
-    canvas.drawCircle(c, r * 0.96, p..strokeWidth = r * 0.030);
-    canvas.drawCircle(c, r * 0.70, p..strokeWidth = r * 0.022);
-
-    for (var i = 0; i < 8; i++) {
-      final a = i * math.pi / 4;
-      canvas.save();
-      canvas.translate(c.dx + math.cos(a) * r * 0.83, c.dy + math.sin(a) * r * 0.83);
-      canvas.rotate(a);
-      canvas.drawOval(
-          Rect.fromCenter(center: Offset.zero, width: r * 0.34, height: r * 0.17),
-          p..strokeWidth = r * 0.020);
-      canvas.restore();
-    }
-
-    final star = Path();
-    for (var i = 0; i < 16; i++) {
-      final a = -math.pi / 2 + i * math.pi / 8;
-      final rad = i.isEven ? r * 0.40 : r * 0.16;
-      final pt = Offset(c.dx + math.cos(a) * rad, c.dy + math.sin(a) * rad);
-      if (i == 0) {
-        star.moveTo(pt.dx, pt.dy);
-      } else {
-        star.lineTo(pt.dx, pt.dy);
-      }
-    }
-    star.close();
-    canvas.drawPath(star, p..strokeWidth = r * 0.020);
-    canvas.drawCircle(c, r * 0.055, Paint()..color = color);
-  }
-
-  @override
-  bool shouldRepaint(_OrnamentPainter old) => old.color != color;
 }
 
 bool isRadioStream(String url) =>
