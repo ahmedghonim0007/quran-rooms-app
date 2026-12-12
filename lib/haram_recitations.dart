@@ -2657,10 +2657,9 @@ const haramReciters = <HaramReciter>[
     'budayr',
     'صلاح البدير',
     'المسجد النبوي',
-    '',
-    '',
-    null,
-    [
+    'Salah Al Budair',
+    'CC BY-SA 4.0',
+    'https://commons.wikimedia.org/wiki/File:Salah_Ibn_Mohammed_Al_Budair.jpg',    [
       HaramRecording(
         99,
         'https://download.quranicaudio.com/quran/madinah_1440/099.mp3',
@@ -2937,10 +2936,9 @@ const haramReciters = <HaramReciter>[
     'qasim',
     'عبدالمحسن القاسم',
     'المسجد النبوي',
-    '',
-    '',
-    null,
-    [
+    'শেখ শরীফ',
+    'CC BY 4.0',
+    'https://commons.wikimedia.org/wiki/File:Abdul_Mohsin_Al-Qasim.jpg',    [
       HaramRecording(
         20,
         'https://download.quranicaudio.com/quran/madinah_1440/020.mp3',
@@ -3132,10 +3130,9 @@ const haramReciters = <HaramReciter>[
     'hudhaify',
     'أحمد الحذيفي',
     'المسجد النبوي',
-    '',
-    '',
-    null,
-    [
+    'Lectures from Al-Masjid Al-Haram',
+    'CC BY 4.0',
+    'https://commons.wikimedia.org/wiki/File:Ahmad_Ali_al-Hudhaify_1.png',    [
       HaramRecording(
         58,
         'https://download.quranicaudio.com/quran/madinah_1440/058.mp3',
@@ -3329,13 +3326,21 @@ const haramReciters = <HaramReciter>[
     ],
   ),
   HaramReciter(
+    'ali',
+    'علي الحذيفي',
+    'المسجد النبوي',
+    'آيات',
+    'CC BY 3.0',
+    'https://commons.wikimedia.org/wiki/File:Ali_al-Hudhayfi.jpg',
+    [],
+  ),
+  HaramReciter(
     'muhanna',
     'خالد المهنا',
     'المسجد النبوي',
-    '',
-    '',
-    null,
-    [
+    'Lectures from Al-Masjid Al-Haram',
+    'CC BY 4.0',
+    'https://commons.wikimedia.org/wiki/File:Khalid_al-Muhanna.png',    [
       HaramRecording(
         42,
         'https://download.quranicaudio.com/quran/madinah_1441/042.mp3',
@@ -3482,10 +3487,9 @@ const haramReciters = <HaramReciter>[
     'buayjaan',
     'عبدالله البعيجان',
     'المسجد النبوي',
-    '',
-    '',
-    null,
-    [
+    'ثورة صرمان 2025',
+    'CC0',
+    'https://commons.wikimedia.org/wiki/File:Abdullah_Al-Baijan.jpg',    [
       HaramRecording(
         21,
         'https://download.quranicaudio.com/quran/madinah_1440/021.mp3',
@@ -3827,6 +3831,16 @@ class _ReciterPageState extends State<_ReciterPage> {
             reader.name, directOnly: true),
     ];
     final nights = reader.nights;
+    // The nights he led in taraweeh and the nights he led in tahajjud are two
+    // separate lists on his page: no row mixes the two prayers.
+    final tarIdx = [
+      for (var i = 0; i < nights.length; i++)
+        if (nights[i].kind != 'tahajjud') i,
+    ];
+    final tahIdx = [
+      for (var i = 0; i < nights.length; i++)
+        if (nights[i].kind == 'tahajjud') i,
+    ];
     final nightIds = [
       for (final n in nights) _fileId('n', reader.id, n.url),
     ];
@@ -3861,13 +3875,14 @@ class _ReciterPageState extends State<_ReciterPage> {
               ),
               Center(child: Text(t(reader.venue), style: _secondary)),
               const SizedBox(height: 17),
-              _sectionHead('السور الكاملة', recs.length,
-                  app.DlButton(
-                    id: setId,
-                    items: items,
-                    title: reader.name,
-                    sub: 'السور الكاملة',
-                  )),
+              if (recs.isNotEmpty) ...[
+                _sectionHead('السور الكاملة', recs.length,
+                    app.DlButton(
+                      id: setId,
+                      items: items,
+                      title: reader.name,
+                      sub: 'السور الكاملة',
+                    )),
               for (var i = 0; i < recs.length; i++)
                 Padding(
                   padding: const EdgeInsets.fromLTRB(18, 0, 18, 8),
@@ -3898,16 +3913,28 @@ class _ReciterPageState extends State<_ReciterPage> {
                     ),
                   ),
                 ),
-              if (nights.isNotEmpty) ...[
+              ],
+              if (tarIdx.isNotEmpty) ...[
                 const SizedBox(height: 10),
-                _sectionHead('ليالي التراويح', nights.length,
+                _sectionHead('ليالي التراويح', tarIdx.length,
                     app.DlButton(
-                      id: nSetId,
-                      items: nItems,
+                      id: '${nSetId}_t',
+                      items: [for (final i in tarIdx) nItems[i]],
                       title: reader.name,
                       sub: 'ليالي التراويح',
                     )),
-                ..._nightRows(nights, nTracks, nightIds, nItems),
+                ..._nightRows(nights, nTracks, nightIds, nItems, tarIdx),
+              ],
+              if (tahIdx.isNotEmpty) ...[
+                const SizedBox(height: 10),
+                _sectionHead('ليالي التهجد', tahIdx.length,
+                    app.DlButton(
+                      id: '${nSetId}_h',
+                      items: [for (final i in tahIdx) nItems[i]],
+                      title: reader.name,
+                      sub: 'ليالي التهجد',
+                    )),
+                ..._nightRows(nights, nTracks, nightIds, nItems, tahIdx),
               ],
             ],
           ),
@@ -3931,10 +3958,10 @@ class _ReciterPageState extends State<_ReciterPage> {
 
 
   List<Widget> _nightRows(List<HaramNight> nights, List<Track> tracks,
-      List<String> ids, List<DlItem> items) {
+      List<String> ids, List<DlItem> items, List<int> order) {
     final out = <Widget>[];
     var lastYear = 0;
-    for (var i = 0; i < nights.length; i++) {
+    for (final i in order) {
       final n = nights[i];
       if (n.year != lastYear) {
         lastYear = n.year;
@@ -3949,13 +3976,18 @@ class _ReciterPageState extends State<_ReciterPage> {
             shape: RoundedRectangleBorder(
               borderRadius: BorderRadius.circular(16),
             ),
-            leading: const Icon(Icons.nightlight_round, color: Sx.goldLight),
+            leading: Icon(
+              n.kind == 'tahajjud'
+                  ? Icons.dark_mode_rounded
+                  : Icons.nightlight_round,
+              color: Sx.goldLight,
+            ),
             title: Text('ليلة ${_arabic(n.night)} · ${n.part}', style: _nameStyle),
             subtitle: Text(
               [
+                n.kind == 'tahajjud' ? 'تهجد' : 'تراويح',
                 _hijri(n.year),
                 t(n.venue == 'M' ? 'الحرم المكي' : 'المسجد النبوي'),
-                if (n.kind == 'tahajjud') 'تهجد',
                 if ((n.surahs ?? '').isNotEmpty) n.surahs!,
               ].join(' · '),
               style: _secondary,

@@ -27,7 +27,12 @@ void main() {
     final ids = <String>{};
     final names = <String>{};
     for (final reader in haramReciters) {
-      expect(reader.recordings.length, greaterThanOrEqualTo(5));
+      // A reader can carry only the nights he led, with no whole-surah album.
+      if (reader.recordings.isEmpty) {
+        expect(reader.nights, isNotEmpty);
+      } else {
+        expect(reader.recordings.length, greaterThanOrEqualTo(5));
+      }
       expect(ids.add(reader.id), isTrue);
       expect(names.add(reader.name), isTrue);
       if (reader.portrait != null) {
@@ -104,7 +109,24 @@ void main() {
         expect(keys.add('${n.year}/${n.night}/${n.part}/${n.url}'), isTrue);
       }
     }
-    expect(nights, greaterThan(300));
+    expect(nights, greaterThan(600));
+  });
+
+  test('taraweeh and tahajjud are two different lists, never mixed', () {
+    var tar = 0;
+    var tah = 0;
+    for (final reader in haramReciters) {
+      for (final n in reader.nights) {
+        expect(n.kind, anyOf('taraweeh', 'tahajjud'));
+        if (n.kind == 'tahajjud') {
+          tah++;
+        } else {
+          tar++;
+        }
+      }
+    }
+    expect(tar, greaterThan(300));
+    expect(tah, greaterThan(200));
   });
 
   testWidgets(
