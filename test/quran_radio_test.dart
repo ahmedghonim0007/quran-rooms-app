@@ -8,6 +8,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:quran_rooms/data.dart';
 import 'package:quran_rooms/i18n.dart';
 import 'package:quran_rooms/quran_radio.dart';
+import 'package:quran_rooms/radio_schedule.dart';
 import 'package:quran_rooms/theme.dart';
 
 Future<void> _fonts() async {
@@ -41,6 +42,7 @@ Future<void> _shot(WidgetTester tester, double width, double ratio, String path)
             isPlaying: () => false,
             listenable: const AlwaysStoppedAnimation<double>(0),
             resolve: () async => 'https://node.example.test/live',
+            loadSchedule: () async => _sample(),
           )),
         ),
       ),
@@ -55,6 +57,18 @@ Future<void> _shot(WidgetTester tester, double width, double ratio, String path)
     final bytes = await img.toByteData(format: ui.ImageByteFormat.png);
     File(path).writeAsBytesSync(bytes!.buffer.asUint8List());
   });
+}
+
+List<RadioSlot> _sample() {
+  final now = DateTime.now();
+  final day = DateTime(now.year, now.month, now.day);
+  return [
+    RadioSlot(now.subtract(const Duration(minutes: 10)),
+        now.add(const Duration(minutes: 20)),
+        'المصحف المرتل للقارئ الشيخ عبد الباسط عبد الصمد'),
+    RadioSlot(day.add(const Duration(hours: 20)), day.add(const Duration(hours: 21)),
+        'الختمة المرتلة'),
+  ];
 }
 
 void main() {
@@ -95,7 +109,7 @@ void main() {
       ),
     ));
     await tester.pump(const Duration(milliseconds: 30));
-    await tester.tap(find.byType(GestureDetector).at(2));
+    await tester.tap(find.byKey(const Key('radio-play')));
     await tester.pump(const Duration(milliseconds: 30));
     expect(played, isNotNull);
     expect(played!.url, 'https://node.example.test/live');

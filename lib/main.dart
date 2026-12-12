@@ -1831,14 +1831,6 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
   /// What the radio says it carries right now: the adhan line when a prayer is
   /// due inside the quarter hour, and the station's own steady state otherwise.
   /// No programme name is ever guessed: the stream does not carry one.
-  String? _radioNow() {
-    final n = _next();
-    if (n == null) return null;
-    final left = n.time.difference(prayerNow());
-    if (left.isNegative || left.inMinutes > 15) return null;
-    return 'حان الآن موعد أذان ${t(kPrayerKeys[n.index])}';
-  }
-
   /// The prayer the header names, or null until a place is set.
   NextTime? _next() {
     final t0 = _today, t1 = _tomorrow;
@@ -1897,7 +1889,7 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
           // shape as the readers' circles: the broadcast itself, live.
           Padding(
             padding: const EdgeInsets.fromLTRB(16, 22, 16, 0),
-            child: QuranRadioCard(nowText: _radioNow()),
+            child: const QuranRadioCard(),
           ),
           // The next prayer, a little below the picture: its name, its clock
           // time and how long is left, ticking. One calm row, not three chips.
