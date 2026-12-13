@@ -46,7 +46,13 @@ Widget icon3d(String name, double size, Pal p, {bool frame = true}) {
             : const [Color(0xFF16273D), Color(0xFF0B1524)],
       ),
       // The mock-up's hairline: gold, thin, and never a second frame inside.
-      border: Border.all(color: p.accent.withValues(alpha: p.dark ? .45 : .60), width: 1),
+      // It stays gold on every look, because the picture inside it is gold; a
+      // look whose accent is dark green or black would otherwise lose the frame
+      // altogether against the navy square.
+      border: Border.all(
+        color: const Color(0xFFD9C08A).withValues(alpha: p.dark ? .42 : .58),
+        width: 1,
+      ),
     ),
     child: Padding(padding: EdgeInsets.all(size * .11), child: image),
   );

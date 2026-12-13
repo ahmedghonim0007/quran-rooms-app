@@ -118,7 +118,8 @@ void main() {
       await _frames(tester);
       await _shot(tester, k, '/downloads/v3_home_$key.png');
       await tester.pumpWidget(const SizedBox.shrink());
-      await tester.pump(const Duration(seconds: 1));
+      // Let the story feed's own timer come due so the tree closes clean.
+      await tester.pump(const Duration(seconds: 6));
     });
   }
 
@@ -136,7 +137,8 @@ void main() {
       await _frames(tester);
       await _shot(tester, k, '/downloads/v3_prayer_${hour < 18 ? 'day' : 'night'}.png');
       await tester.pumpWidget(const SizedBox.shrink());
-      await tester.pump(const Duration(seconds: 1));
+      // Let the story feed's own timer come due so the tree closes clean.
+      await tester.pump(const Duration(seconds: 6));
     });
   }
 }
