@@ -6,6 +6,7 @@ import 'package:quran_rooms/qiraat.dart';
 void main() {
   _voiceTests();
   _scheduleTests();
+  _directTests();
   TestWidgetsFlutterBinding.ensureInitialized();
 
   test('the catalogue loads all twenty narrations', () async {
@@ -228,5 +229,28 @@ void _scheduleTests() {
     expect(chainOk(r, [first, 'https://dn710007.ca.archive.org/0/items/other/001.mp3']), isFalse);
     expect(chainOk(r, [first, 'https://dn710007.ca.archive.org/0/items/khalladsaltani/002.mp3']), isFalse);
     expect(chainOk(r, [first, 'https://evil.example/0/items/khalladsaltani/001.mp3']), isFalse);
+  });
+}
+
+void _directTests() {
+  test('a surah can be queued without resolving its redirect first', () async {
+    final q = await Qiraat.load();
+    final hafs = q.riwayahs.firstWhere((r) => r.id == 'hafs_an_asim');
+    final ajmi = hafs.reciters.firstWhere((r) => r.name.contains('العجمي'));
+    // The folder measured for him, and the surah file inside it.
+    expect(ajmi.directUrlFor(1), '${ajmi.cdnDir}001.mp3');
+    expect(ajmi.directUrlFor(114), '${ajmi.cdnDir}114.mp3');
+    // A community host has no such folder: its own address is the file.
+    final khallad = q.riwayahs.firstWhere((r) => r.id == 'khallad_an_hamzah').reciters.single;
+    expect(khallad.directUrlFor(2), '${khallad.base}002.mp3');
+    // Every surah of every narration has one, and they are all distinct.
+    for (final r in q.riwayahs) {
+      final urls = <String>{};
+      for (final e in r.schedule.entries) {
+        final u = e.value.directUrlFor(e.key);
+        expect(u, startsWith('https://'), reason: r.name);
+        expect(urls.add(u), isTrue, reason: '${r.name} surah ${e.key} repeats a url');
+      }
+    }
   });
 }

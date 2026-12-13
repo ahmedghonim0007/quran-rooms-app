@@ -264,6 +264,11 @@ Widget userAvatar(Pal p, double size, {double letterSize = 19}) {
 /// The version the phone actually installed, read once.
 final Future<PackageInfo> _appVersionInfo = PackageInfo.fromPlatform();
 
+/// The same version, kept where code that runs in the very first frame can read
+/// it without waiting: the update card is built before anything is awaited.
+String kAppVersion = '';
+int kAppCode = 0;
+
 /// The app's own name and version, for the footers that state it.
 Widget versionLine(Pal p, {double size = 10, Color? color}) {
   return FutureBuilder<PackageInfo>(
@@ -408,6 +413,11 @@ Future<void> main() async {
         androidNotificationIcon: 'mipmap/ic_launcher',
       ),
     );
+  } catch (_) {}
+  try {
+    final pi = await _appVersionInfo;
+    kAppVersion = pi.version;
+    kAppCode = int.tryParse(pi.buildNumber) ?? 0;
   } catch (_) {}
   try {
     prefs = await SharedPreferences.getInstance();
@@ -2524,7 +2534,7 @@ class MiniPlayer extends StatelessWidget {
           if (isRadioStream(t.url)) return const SizedBox.shrink();
           // A surah of the recitations keeps playing wherever he goes, and the
           // bar follows him in the shape he approved for it.
-          if (qiraatOn.value) {
+          if (qiraatOn.value && kSurahs.contains(t.title)) {
             return QiraatBar(
               title: t.title,
               sub: t.sub,

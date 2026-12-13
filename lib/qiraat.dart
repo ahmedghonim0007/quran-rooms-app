@@ -139,6 +139,16 @@ class QiraatReciter {
   final int? sizeMb;
   final String? style;
 
+  /// Where the file really is, without the redirect that would have to be
+  /// followed: the folder this man's links were measured to resolve to. A queue
+  /// of a whole narration can be built from these at once, and a missing file
+  /// stops there instead of quietly turning into another reciter's voice.
+  String directUrlFor(int surah) {
+    final name = files[surah] ?? '${surah.toString().padLeft(3, '0')}.mp3';
+    if (cdnDir.startsWith('@')) return '$base$name';
+    return '$cdnDir$name';
+  }
+
   String urlFor(int surah) =>
       '$base${files[surah] ?? '${surah.toString().padLeft(3, '0')}.mp3'}';
 

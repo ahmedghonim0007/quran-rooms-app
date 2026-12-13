@@ -4,7 +4,7 @@ import 'dart:io';
 import 'package:flutter/material.dart';
 
 import 'i18n.dart';
-import 'main.dart' show Backdrop;
+import 'main.dart' show Backdrop, kAppCode;
 import 'theme.dart';
 import 'update_card.dart';
 import 'update_engine.dart';
@@ -51,11 +51,17 @@ class _UpdateHostState extends State<UpdateHost> {
   void initState() {
     super.initState();
     if (!UpdateHost.enabled) return;
-    // After the first frame, never before it: the home page is what he sees
-    // when the app opens.
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (mounted) _check();
-    });
+    // What we already know, in the very first frame: the card is part of the
+    // home page's own paint instead of arriving a second later.
+    final known = UpdateEngine.remembered(kAppCode);
+    if (known != null) {
+      _info = known;
+      _total = known.size;
+      _boot = _Boot.update;
+    }
+    // And the check starts now, in parallel with startup, so a fresh answer is
+    // usually in hand before he has looked at anything.
+    _check();
   }
 
   Future<void> _check() async {
@@ -65,7 +71,7 @@ class _UpdateHostState extends State<UpdateHost> {
     } catch (_) {
       info = null;
     }
-    if (!mounted || _boot == _Boot.update) return;
+    if (!mounted) return;
     if (info == null) {
       // Nothing to install, or nothing answered. Both are the same from here on
       // purpose: being current and being unable to reach the server must never
@@ -77,8 +83,11 @@ class _UpdateHostState extends State<UpdateHost> {
     final mine = await UpdateEngine.installed();
     final found = info;
     final patch = found.patchFrom(mine.version);
-    if (!mounted || _boot == _Boot.update) return;
-    // A real update: the card comes up over the home page he is already in.
+    if (!mounted) return;
+    // Keep it: the next launch shows the card without waiting for this answer.
+    UpdateEngine.remember(found);
+    // A real update: the card is up over the home page he is already in — or,
+    // when the cached answer was older, it takes the newer one now.
     setState(() {
       _info = found;
       _total = patch?.size ?? found.size;

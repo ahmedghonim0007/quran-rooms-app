@@ -7,6 +7,7 @@ import 'package:http/http.dart' as http;
 import 'package:package_info_plus/package_info_plus.dart';
 import 'package:path_provider/path_provider.dart';
 
+import 'main.dart' show prefs;
 import 'update_patch.dart';
 
 /// Where the app looks for the update manifest: an asset on the latest GitHub
@@ -82,6 +83,43 @@ class UpdateEngine {
   final http.Client _client;
 
   static const MethodChannel _install = MethodChannel('quranrooms/install');
+
+  /// The newest version we already know about, kept on the phone so the card can
+  /// be up in the very first frame without waiting for a network answer. Null
+  /// when it is not newer than what is installed.
+  static UpdateInfo? remembered(int installedCode) {
+    try {
+      final raw = prefs?.getString(cacheKey);
+      if (raw == null) return null;
+      final info = UpdateInfo.fromJson(jsonDecode(raw) as Map<String, dynamic>);
+      if (info == null) return null;
+      return info.versionCode > installedCode ? info : null;
+    } catch (_) {
+      return null;
+    }
+  }
+
+  /// Keep this answer for the next launch.
+  static void remember(UpdateInfo info) {
+    try {
+      prefs?.setString(
+          cacheKey,
+          jsonEncode(<String, dynamic>{
+            'version': info.version,
+            'versionCode': info.versionCode,
+            'size': info.size,
+            'sha256': info.sha256,
+            'apk': info.apkUrl,
+            'notes': info.notes,
+            'patches': {
+              for (final e in info.patches.entries)
+                e.key: {'url': e.value.url, 'size': e.value.size, 'sha256': e.value.sha256},
+            },
+          }));
+    } catch (_) {}
+  }
+
+  static const String cacheKey = 'upd_known_v1';
 
   /// The installed version, as the phone reports it.
   static Future<({String version, int code})> installed() async {

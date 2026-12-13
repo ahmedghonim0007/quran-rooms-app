@@ -2,7 +2,6 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:http/http.dart' as http;
-import 'package:just_audio/just_audio.dart';
 
 import 'data.dart' show kSurahs;
 import 'i18n.dart';
@@ -403,7 +402,6 @@ class QiraatSurahsPage extends StatefulWidget {
 }
 
 class _QiraatSurahsPageState extends State<QiraatSurahsPage> {
-  int? _surah;
   List<QiraatAppearance> _appearances = const [];
   bool _busy = false;
   String? _problem;
@@ -418,16 +416,10 @@ class _QiraatSurahsPageState extends State<QiraatSurahsPage> {
   /// Which surah of this page is the one playing right now, if any.
   int? get _live {
     final tr = audio.track;
-    if (tr == null) return null;
-    for (final s in _allSurahs) {
-      if (tr.url == _resolved[s]) return s;
-    }
-    return null;
+    if (tr == null || !qiraatOn.value) return null;
+    final i = kSurahs.indexOf(tr.title);
+    return i < 0 ? null : i + 1;
   }
-
-  /// The URL each surah was actually played from, after the redirect chain was
-  /// checked. Kept so the row can tell which one is playing.
-  final Map<int, String> _resolved = <int, String>{};
 
   /// More than one voice in this narration: the gaps are filled, so the list
   /// opens on every surah and says whose voice each one is.
@@ -439,6 +431,30 @@ class _QiraatSurahsPageState extends State<QiraatSurahsPage> {
         for (final e in widget.riwayah.schedule.entries) e.key: e.value.name,
       };
 
+  /// The whole narration as one queue: every surah, each from the voice that
+  /// really has it. Built from the measured folders, so no surah needs a
+  /// redirect resolved before it can play — which is what lets the next one,
+  /// a shuffle, or a repeat of the list work without a network pause.
+  List<Track> get _queue {
+    final book = widget.riwayah;
+    final all = book.schedule.keys.toList()..sort();
+    return [
+      for (final s in all)
+        Track(
+          (book.schedule[s] ?? widget.reciter).directUrlFor(s),
+          kSurahs[s - 1],
+          _subFor(book.schedule[s] ?? widget.reciter),
+          directOnly: true,
+        ),
+    ];
+  }
+
+  String _subFor(QiraatReciter r) {
+    final voice = nameWithoutStyle(r.name);
+    if (voice != widget.shownName) return voice;
+    return widget.takeLabel == null ? widget.shownName : '${widget.shownName} · ${widget.takeLabel}';
+  }
+
   Future<void> _tap(int surah) async {
     if (_busy) return;
     final live = _live;
@@ -446,45 +462,18 @@ class _QiraatSurahsPageState extends State<QiraatSurahsPage> {
       audio.playing ? await audio.pause() : await audio.play();
       return;
     }
+    final q = _queue;
+    final at = q.indexWhere((t) => t.title == kSurahs[surah - 1]);
+    if (at < 0) return;
     setState(() {
       _busy = true;
       _problem = null;
     });
-    // The voice that really has this surah: his own, or the man filling the gap.
-    final voice = widget.riwayah.schedule[surah] ?? widget.reciter;
-    final url = voice.urlFor(surah);
-    final hops = await resolveChain(url);
-    if (!mounted) return;
-    if (hops == null) {
-      setState(() {
-        _busy = false;
-        _problem = t('تعذّر الاتصال بالسيرفر. حاول مرة أخرى.');
-      });
-      return;
-    }
-    if (!chainOk(voice, hops)) {
-      setState(() {
-        _busy = false;
-        _problem = t('الملف مش متاح');
-      });
-      return;
-    }
     try {
-      // The app's own player, not one owned by this page: leaving the screen
-      // must not stop the recitation, and the bar stays reachable everywhere.
-      _resolved[surah] = hops.last;
       qiraatOn.value = true;
-      await audio.playOne(Track(
-        hops.last,
-        kSurahs[surah - 1],
-        widget.takeLabel == null ? widget.shownName : '${widget.shownName} · ${widget.takeLabel}',
-        directOnly: true,
-      ));
+      await audio.playQueue(q, at);
       if (!mounted) return;
-      setState(() {
-        _busy = false;
-        _surah = surah;
-      });
+      setState(() => _busy = false);
     } catch (_) {
       if (!mounted) return;
       setState(() {
@@ -512,13 +501,6 @@ class _QiraatSurahsPageState extends State<QiraatSurahsPage> {
 
   void _toggle() {
     audio.playing ? audio.pause() : audio.play();
-  }
-
-  static String _clock(Duration d) {
-    final m = d.inMinutes.remainder(60).toString().padLeft(2, '0');
-    final s = d.inSeconds.remainder(60).toString().padLeft(2, '0');
-    final h = d.inHours;
-    return h > 0 ? '$h:$m:$s' : '$m:$s';
   }
 
   @override
