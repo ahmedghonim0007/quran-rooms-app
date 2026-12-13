@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:io';
 import 'dart:ui' as ui;
 
@@ -7,6 +8,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:quran_rooms/i18n.dart' as i18n;
 import 'package:quran_rooms/lighting.dart';
+import 'package:quran_rooms/tajweed_data.dart';
 import 'package:quran_rooms/tajweed_view.dart';
 import 'package:quran_rooms/theme.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -42,6 +44,35 @@ Widget _page(GlobalKey key, Pal p, {Widget home = const TajweedPage()}) => Repai
         builder: (c, w) => Directionality(textDirection: TextDirection.rtl, child: w!),
       ),
     );
+
+
+/// Decode every lesson thumbnail into the image cache first: a FileImage decode
+/// never finishes inside a plain pump, so the rows would render empty.
+Future<void> _warmThumbs(WidgetTester tester) async {
+  await tester.runAsync(() async {
+    for (final c in kTajweedCourses) {
+      for (final l in c.lessons) {
+        final provider = tajweedImageHook?.call(lessonThumb(l.youtubeId));
+        if (provider == null) continue;
+        final done = Completer<void>();
+        final stream = provider.resolve(ImageConfiguration.empty);
+        late ImageStreamListener listener;
+        listener = ImageStreamListener(
+          (_, __) {
+            if (!done.isCompleted) done.complete();
+            stream.removeListener(listener);
+          },
+          onError: (e, st) {
+            if (!done.isCompleted) done.complete();
+            stream.removeListener(listener);
+          },
+        );
+        stream.addListener(listener);
+        await done.future;
+      }
+    }
+  });
+}
 
 void main() {
   setUpAll(() async {
@@ -81,6 +112,37 @@ void main() {
       await _shot(tester, key, '/downloads/tajweed_home_$k.png');
     });
   }
+
+  test('every lesson has its real YouTube thumbnail on disk', () {
+    final missing = <String>[
+      for (final c in kTajweedCourses)
+        for (final l in c.lessons)
+          if (!File('/tmp/thumbs/${l.youtubeId}.jpg').existsSync()) l.youtubeId,
+    ];
+    expect(missing, isEmpty, reason: 'download hqdefault for these ids into /tmp/thumbs first');
+  });
+
+  testWidgets('every course shows its thumbnails', (tester) async {
+    tester.view.physicalSize = const Size(1179, 2550);
+    tester.view.devicePixelRatio = 3;
+    for (var i = 0; i < kTajweedCourses.length; i++) {
+      // Unlock up to this course by marking the ones before it finished. The page
+      // reloads the list from prefs, so the unlock has to be written there.
+      SharedPreferences.setMockInitialValues(<String, Object>{
+        'tajweed_done': <String>[for (var j = 0; j < i; j++) kTajweedCourses[j].id],
+      });
+      tajweedDone.value = <String>{for (var j = 0; j < i; j++) kTajweedCourses[j].id};
+      final key = GlobalKey();
+      await _warmThumbs(tester);
+      await tester.pumpWidget(_page(key, _pal('violet')));
+      await _frames(tester);
+      await tester.tap(find.text(kTajweedCourses[i].title).first);
+      await tester.pump(const Duration(milliseconds: 600));
+      await _frames(tester);
+      await _shot(tester, key, '/downloads/tajweed_course_${i + 1}_thumbs.png');
+    }
+    tajweedDone.value = <String>{};
+  });
 
   testWidgets('course list and finish', (tester) async {
     tester.view.physicalSize = const Size(1179, 2550);
