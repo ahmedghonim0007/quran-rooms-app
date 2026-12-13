@@ -4328,6 +4328,18 @@ class _SettingsPageState extends State<SettingsPage> {
     if (mounted) setState(() {});
   }
 
+  /// عنوان قسم في «عن التطبيق».
+  Widget _aboutHead(Pal p, String title) => Padding(
+        padding: const EdgeInsets.only(top: 12, bottom: 4),
+        child: Text(title, style: TextStyle(fontSize: 12, fontWeight: FontWeight.w800, color: p.text)),
+      );
+
+  /// سطر واحد من الحقوق تحت العنوان.
+  Widget _aboutLine(Pal p, String text) => Padding(
+        padding: const EdgeInsets.only(bottom: 4),
+        child: Text(text, style: TextStyle(fontSize: 11, height: 1.8, color: p.text2)),
+      );
+
   void about() {
     final p = context.p;
     showDialog(
@@ -4336,12 +4348,20 @@ class _SettingsPageState extends State<SettingsPage> {
         title: Text(t('عن التطبيق')),
         content: SingleChildScrollView(
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            versionLine(p, size: 12.5, color: p.text),
-            const SizedBox(height: 10),
-            Text(t('التلاوات من mp3quran.net، والأذان من ويكيميديا كومنز وأرشيف الإنترنت، والابتهالات من أرشيف الإنترنت:'), style: TextStyle(fontSize: 11.5, color: p.text2)),
-            const SizedBox(height: 8),
-            Text(t('أذكار الصباح والمساء بصوت محمد جبريل:'), style: TextStyle(fontSize: 11.5, color: p.text2)),
-            const SizedBox(height: 8),
+            // شكر واعتمادات وحقوق فقط: مفيش أرقام إصدارات ولا سجل تغييرات هنا.
+            Text(t('سكون تطبيق مجاني، بلا إعلانات ولا اشتراكات.'), style: TextStyle(fontSize: 11.5, height: 1.8, color: p.text2)),
+            _aboutHead(p, t('المطوّر')),
+            _aboutLine(p, t('أحمد غنيم')),
+            _aboutHead(p, t('القرآن الكريم')),
+            _aboutLine(p, t('النص بالرسم العثماني من Quran.com — مؤسسة القرآن.')),
+            _aboutLine(p, t('التلاوات من mp3quran.net، وأذان الحرم من quranicaudio.com.')),
+            _aboutHead(p, t('الأذكار')),
+            _aboutLine(p, t('حصن المسلم من أذكار الكتاب والسنة — سعيد بن علي بن وهف القحطاني.')),
+            _aboutLine(p, t('النصوص من صحيح البخاري وصحيح مسلم وسنن أبي داود وجامع الترمذي وسنن ابن ماجه وسنن النسائي والقرآن الكريم.')),
+            _aboutLine(p, t('أذكار الصباح والمساء بصوت محمد جبريل، من أرشيف الإنترنت.')),
+            _aboutLine(p, t('صوت حصن المسلم: ملفات أُعدّت لهذا التطبيق.')),
+            _aboutHead(p, t('الأذان والابتهالات')),
+            _aboutLine(p, t('من ويكيميديا كومنز وأرشيف الإنترنت.')),
             for (final z in kMuezzinin)
               Padding(
                 padding: const EdgeInsets.only(bottom: 6),
@@ -4352,9 +4372,7 @@ class _SettingsPageState extends State<SettingsPage> {
                 padding: const EdgeInsets.only(bottom: 6),
                 child: Text(tp('• {name} — {n} ابتهال، {url}', {'name': m.name, 'n': '${m.tracks.length}', 'url': m.itemUrl}), style: TextStyle(fontSize: 11, height: 1.7, color: p.text2)),
               ),
-            const SizedBox(height: 12),
-            Text(t('تلاوات الحرم'), style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: p.text)),
-            const SizedBox(height: 6),
+            _aboutHead(p, t('تلاوات الحرم')),
             Text('Quran Foundation · QuranicAudio — Makkah 1440-1447, Madinah 1440-1446', style: TextStyle(fontSize: 11, height: 1.7, color: p.text2)),
             InkWell(
               onTap: () => launchUrl(Uri.parse('https://quranicaudio.com/section/2'), mode: LaunchMode.externalApplication),
@@ -4392,6 +4410,8 @@ class _SettingsPageState extends State<SettingsPage> {
                     child: Text('${r.name}: ${r.photoSource}', style: TextStyle(fontSize: 10, color: p.accent, decoration: TextDecoration.underline)),
                   ),
                 ),
+            _aboutHead(p, t('الخطوط')),
+            _aboutLine(p, t('Cairo وAmiri وQahiri برخصة SIL Open Font License، وخطوط مجمع الملك فهد لطباعة المصحف الشريف.')),
             const SizedBox(height: 10),
             Text(
               t('التسجيلات هنا مستخدمة على أساس انتهاء مدة حمايتها. لأي صاحب حق يريد مراجعة أو إزالة تسجيل، راسلنا على ahmedghonim0007@gmail.com وسنتصرف فوراً.'),
