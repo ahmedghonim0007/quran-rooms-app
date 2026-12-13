@@ -1419,10 +1419,6 @@ class PrayerRowArt extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final name = kRowArt[index.clamp(0, kRowArt.length - 1)];
-    // Sunrise has no modelled picture yet. The old object read as a smudge on a
-    // pale card and as a stray ball on the dark one, so the row carries no
-    // picture at all until its own model arrives.
-    if (name == 'sunrise') return SizedBox(width: size, height: size);
     return icon3d(name, size, context.p, frame: false);
   }
 }

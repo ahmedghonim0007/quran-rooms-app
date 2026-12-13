@@ -1964,32 +1964,19 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
     return nextAfter(t0, t1, prayerNow());
   }
 
-  /// One home tile: the palette's own metal icon on a raised card, label under it.
+  /// One home tile: the modelled picture in its own square frame, the name under
+  /// it. No capsule around it: the frame is the shape, and every tile is the
+  /// same square so the row reads as one line.
   Widget _tile(Pal p, Widget art, String label, VoidCallback onTap, {double height = 152, String? sub}) => Expanded(
         child: Column(children: [
           InkWell(
             onTap: onTap,
-            borderRadius: BorderRadius.circular(28),
-            child: Container(
-              height: height,
-              decoration: BoxDecoration(
-                borderRadius: BorderRadius.circular(28),
-                gradient: LinearGradient(
-                  begin: Alignment.topLeft,
-                  end: Alignment.bottomRight,
-                  colors: p.dark
-                      ? [p.line(.085), p.line(.025)]
-                      : [Colors.white, Color.alphaBlend(p.tint(.05), p.surface)],
-                ),
-                border: Border.all(color: p.line(.10)),
-                boxShadow: p.dark
-                    ? [BoxShadow(color: Colors.black.withValues(alpha: .30), blurRadius: 26, offset: const Offset(0, 14))]
-                    : null,
-              ),
-              child: Center(child: Padding(padding: const EdgeInsets.all(10), child: art)),
-            ),
+            borderRadius: BorderRadius.circular(22),
+            // The picture is the tile: it sits straight on the ground with the
+            // name right under it, so every tile in the row lines up.
+            child: Padding(padding: const EdgeInsets.symmetric(vertical: 2), child: art),
           ),
-          const SizedBox(height: 10),
+          const SizedBox(height: 8),
           Text(label, textAlign: TextAlign.center, maxLines: 2, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w800, color: p.text)),
           if (sub != null) ...[
             const SizedBox(height: 2),
@@ -2000,7 +1987,7 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
 
   /// The four home tiles share the row evenly, so the art shrinks with the
   /// screen instead of overflowing on a narrow phone.
-  double _art(BuildContext c) => ((MediaQuery.sizeOf(c).width - 56) / 4 - 24).clamp(46.0, 84.0);
+  double _art(BuildContext c) => ((MediaQuery.sizeOf(c).width - 56) / 4 - 6).clamp(58.0, 104.0);
 
   @override
   Widget build(BuildContext context) {
