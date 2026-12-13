@@ -93,7 +93,6 @@ void main() {
     SharedPreferences.setMockInitialValues(<String, Object>{'name': 'أحمد', 'age': 19, 'gender': 'male', 'country': 'مصر'});
     i18n.gLang = 'ar';
     tajweedPlayerLive = false;
-    tajweedQualityHook = const <String>['auto', 'hd1080', 'hd720', 'large', 'medium', 'small'];
     tajweedDone.value = <String>{};
     tajweedImageHook = (url) {
       final f = File('/tmp/thumbs/${url.split('/vi/').last.split('/').first}.jpg');

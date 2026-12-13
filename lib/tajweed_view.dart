@@ -45,9 +45,6 @@ bool tajweedPlayerLive = true;
 /// The harness can hand local pictures to the list instead of the network.
 ImageProvider? Function(String url)? tajweedImageHook;
 
-/// The harness cannot ask YouTube for its quality list, so it can set it here.
-List<String>? tajweedQualityHook;
-
 ImageProvider _picture(String url) => tajweedImageHook?.call(url) ?? NetworkImage(url);
 
 String lessonThumb(String id) => 'https://i.ytimg.com/vi/$id/hqdefault.jpg';
@@ -410,8 +407,6 @@ class _TajweedLessonPageState extends State<TajweedLessonPage> {
   static const String _origin = 'https://com.quranrooms.app';
 
   WebViewController? _web;
-  List<String> _qualities = const <String>['auto'];
-  String _quality = 'auto';
   bool _failed = false;
   bool _wide = false;
   int _attempt = 0;
@@ -419,22 +414,10 @@ class _TajweedLessonPageState extends State<TajweedLessonPage> {
   Timer? _guard;
   final List<String> _codes = <String>[];
 
-  static const Map<String, String> _names = <String, String>{
-    'auto': 'تلقائي',
-    'hd1080': '1080p',
-    'hd720': '720p',
-    'large': '480p',
-    'medium': '360p',
-    'small': '240p',
-  };
-
   @override
   void initState() {
     super.initState();
-    if (!tajweedPlayerLive) {
-      _qualities = tajweedQualityHook ?? const <String>['auto'];
-      return;
-    }
+    if (!tajweedPlayerLive) return;
     _boot();
   }
 
@@ -515,7 +498,6 @@ function onYouTubeIframeAPIReady(){
     onError:function(e){post('error:'+e.data);}
   }});
 }
-function setQ(q){try{player.setPlaybackQuality(q);}catch(e){}}
 window.onresize=function(){try{player.setSize(window.innerWidth,window.innerHeight);}catch(e){}};
 </script></body></html>""";
 
@@ -523,22 +505,11 @@ window.onresize=function(){try{player.setSize(window.innerWidth,window.innerHeig
     final text = m.message;
     if (text.startsWith('ready:')) {
       _guard?.cancel();
-      final list = text.substring(6).split(',').where(_names.containsKey).toList();
       if (!mounted) return;
-      setState(() {
-        _ready = true;
-        _qualities = <String>['auto', ...list];
-      });
+      setState(() => _ready = true);
     } else if (text.startsWith('error:')) {
       _fail('youtube ${text.substring(6)}');
     }
-  }
-
-  Future<void> _setQuality(String q) async {
-    setState(() => _quality = q);
-    try {
-      await _web?.runJavaScript("setQ('$q')");
-    } catch (_) {}
   }
 
   Future<void> _toggleWide() async {
@@ -647,47 +618,6 @@ window.onresize=function(){try{player.setSize(window.innerWidth,window.innerHeig
               ),
             ]),
           ),
-          if (!_failed && _attempt == 0) ...[
-            Padding(
-              padding: const EdgeInsets.fromLTRB(16, 14, 16, 0),
-              child: Row(children: [
-                Icon(Icons.tune_rounded, size: 16, color: p.text2),
-                const SizedBox(width: 8),
-                Text(t('الجودة'), style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: p.text2)),
-                if (!_ready) ...[
-                  const SizedBox(width: 10),
-                  SizedBox(width: 12, height: 12, child: CircularProgressIndicator(strokeWidth: 1.6, color: p.dim)),
-                ],
-              ]),
-            ),
-            Padding(
-              padding: const EdgeInsets.fromLTRB(16, 10, 16, 0),
-              child: Wrap(
-                spacing: 8,
-                runSpacing: 8,
-                children: [
-                  for (final q in _qualities)
-                    GestureDetector(
-                      onTap: () => _setQuality(q),
-                      child: Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
-                        decoration: BoxDecoration(
-                          borderRadius: BorderRadius.circular(12),
-                          color: _quality == q ? p.accent : p.raised,
-                          border: Border.all(color: _quality == q ? p.accent : p.line(.12)),
-                        ),
-                        child: Text(_names[q] ?? q,
-                            style: TextStyle(
-                              fontSize: 12,
-                              fontWeight: FontWeight.w700,
-                              color: _quality == q ? p.onAccent : p.text2,
-                            )),
-                      ),
-                    ),
-                ],
-              ),
-            ),
-          ],
           Padding(
             padding: const EdgeInsets.fromLTRB(18, 18, 18, 24),
             child: Text(widget.lesson.title,

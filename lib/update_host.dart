@@ -44,9 +44,14 @@ class _UpdateHostState extends State<UpdateHost> {
   Future<void> _check() async {
     final info = await _engine.check();
     if (!mounted || info == null) return;
+    // The size on the card is the size of the download this phone will make:
+    // the patch from the version it is running, or the whole file without one.
+    final mine = await UpdateEngine.installed();
+    final patch = info.patchFrom(mine.version);
+    if (!mounted) return;
     setState(() {
       _info = info;
-      _total = info.patches.isNotEmpty ? info.patches.values.first.size : info.size;
+      _total = patch?.size ?? info.size;
     });
   }
 
