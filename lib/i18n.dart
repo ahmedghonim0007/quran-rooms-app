@@ -74,6 +74,11 @@ String tp(String ar, Map<String, String> vars) {
 }
 
 const Map<String, String> kEn = <String, String>{
+  'حذف الملف؟': 'Delete the file?',
+  'هل أنت متأكد من الحذف؟ لو حذفته هتحتاج تنزّله تاني من النت.':
+      'Are you sure? Once it is gone you will have to download it again.',
+  'لا، سيبه': 'No, keep it',
+  'نعم، احذفه': 'Yes, delete it',
   'تسميع': 'Tasmee',
   'اقرأ من حفظك': 'Recite from memory',
   'إخفاء': 'Hide',

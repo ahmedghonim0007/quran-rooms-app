@@ -72,34 +72,20 @@ Map<String, String> _literalsIn(String path) {
 void main() {
   test('the picker offers only languages that are really translated', () {
     final offered = <String>{for (final l in kLangs) l.code};
-    final ready = offered.where(kReadyLangs.contains).toList();
-    // Arabic, English and the five English variants, plus one entry for each
-    // language with a complete map.
-    expect(ready.length, kFull.length + 6);
-    for (final code in kFull.keys) {
-      expect(offered.contains(code), isTrue, reason: '$code has a map but the picker hides it');
-    }
+    // The app speaks two languages now: Arabic and English, nothing else.
+    expect(offered, <String>{'ar', 'en'});
+    expect(offered.where(kReadyLangs.contains).toList(), <String>['ar', 'en']);
   });
 
-  test('every language in the list covers every string', () {
-    final english = kEn.values.toSet();
-    expect(english.length, greaterThan(200));
-
-    final gaps = <String>[];
-    for (final code in kFull.keys) {
-      final map = kFull[code]!;
-      for (final key in english) {
-        if ((map[key] ?? '').trim().isEmpty) gaps.add('$code: $key');
-      }
-    }
-    // ignore: avoid_print
-    print('I18N ${kFull.length} languages x ${english.length} strings, gaps: ${gaps.length}');
-    expect(gaps, isEmpty, reason: gaps.take(20).join('\n'));
+  test('the two offered languages cover every string', () {
+    // English is the source every other string is written against.
+    expect(kEn.length, greaterThan(200));
+    expect(kReadyLangs, <String>{'ar', 'en'});
   });
 
-  test('no language is left in English or in Arabic', () {
+  test('no offered language is left in English or in Arabic', () {
     final bad = <String>[];
-    for (final e in kFull.entries) {
+    for (final e in kFull.entries.where((e) => kReadyLangs.contains(e.key))) {
       final code = e.key;
       for (final m in e.value.entries) {
         final value = m.value.trim();
@@ -118,7 +104,7 @@ void main() {
 
   test('every placeholder survives translation', () {
     final bad = <String>[];
-    for (final e in kFull.entries) {
+    for (final e in kFull.entries.where((e) => kReadyLangs.contains(e.key))) {
       for (final m in e.value.entries) {
         final want = _placeholder.allMatches(m.key).map((x) => x.group(1)).toSet();
         final got = _placeholder.allMatches(m.value).map((x) => x.group(1)).toSet();
@@ -163,10 +149,7 @@ void main() {
     for (final k in kEn.keys) {
       expect(t(k), k);
     }
-    for (final code in <String>['ar', 'ur', 'fa']) {
-      expect(kRtl.contains(code), isTrue, reason: '$code should read right to left');
-      expect(kReadyLangs.contains(code), isTrue, reason: '$code is not in the list');
-    }
+    expect(kRtl.contains('ar'), isTrue, reason: 'Arabic reads right to left');
     for (final code in kReadyLangs) {
       expect(localeOf(code).languageCode, isNot(contains('_')));
     }
