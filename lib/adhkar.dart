@@ -1,7 +1,7 @@
 import 'dart:convert';
 
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart' show AssetManifest, rootBundle;
+import 'package:flutter/services.dart' show rootBundle;
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'adhkar_voice.dart';
@@ -422,7 +422,6 @@ class _AdhkarListPageState extends State<AdhkarListPage> {
   /// timings and the texts that the voice actually says.
   AdhkarVoice? _voice;
   AdhkarProgress? _prog;
-  Set<String> _bundled = const <String>{};
 
   @override
   void initState() {
@@ -434,11 +433,6 @@ class _AdhkarListPageState extends State<AdhkarListPage> {
     final d = await AdhkarData.load();
     final l = d.byId(widget.listId);
     final pr = await AdhkarProgress.load(widget.listId);
-    var keys = const <String>{};
-    try {
-      final m = await AssetManifest.loadFromAssetBundle(rootBundle);
-      keys = m.listAssets().toSet();
-    } catch (_) {}
     final voice = await AdhkarVoice.load(widget.listId);
     if (!mounted) return;
     // The screen opens silent: whatever was playing from the adhkar before it
@@ -450,7 +444,6 @@ class _AdhkarListPageState extends State<AdhkarListPage> {
     setState(() {
       _list = l;
       _prog = pr;
-      _bundled = keys;
       _voice = voice;
     });
   }
@@ -524,12 +517,6 @@ class _AdhkarListPageState extends State<AdhkarListPage> {
           child: Icon(icon, color: p.onAccent, size: 22),
         ),
       );
-
-  /// One dhikr alone, from its own recording. The counter is not touched.
-  void _playOne(AdhkarList l, AdhkarEntry e) {
-    if (e.audio.isEmpty) return;
-    audio.playOne(Track('asset:assets/adhkar/${e.audio}', t(l.title), '${e.repeat}x'));
-  }
 
   void _tap(AdhkarEntry e) {
     final pr = _prog;
@@ -668,19 +655,6 @@ class _AdhkarListPageState extends State<AdhkarListPage> {
               if (done) Icon(Icons.check_rounded, size: 18, color: p.accent),
               const Spacer(),
               Text(t('اضغط للعد'), style: TextStyle(color: p.dim, fontSize: 11.5)),
-              if (_bundled.contains('assets/adhkar/${e.audio}')) ...[
-                const SizedBox(width: 8),
-                InkWell(
-                  onTap: () => _playOne(list, e),
-                  customBorder: const CircleBorder(),
-                  child: Container(
-                    width: 30,
-                    height: 30,
-                    decoration: BoxDecoration(shape: BoxShape.circle, color: p.line(.07)),
-                    child: Icon(Icons.play_arrow_rounded, size: 18, color: p.accent),
-                  ),
-                ),
-              ],
             ]),
           ],
         ),
