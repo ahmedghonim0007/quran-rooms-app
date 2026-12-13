@@ -2605,13 +2605,15 @@ class _PageIndexState extends State<_PageIndex> {
   int tab = 0;
   int? open;
 
-  /// The juz he is reading, so the index opens on it instead of on the top.
+  /// The juz he is reading, so the list scrolls to it instead of to the top.
   final GlobalKey _hereKey = GlobalKey();
 
   @override
   void initState() {
     super.initState();
-    open = kPageJuz[widget.current - 1];
+    // Every juz starts closed: the list is a list of parts, and a part opens
+    // when he taps it, not before.
+    open = null;
     WidgetsBinding.instance.addPostFrameCallback((_) {
       final c = _hereKey.currentContext;
       if (c != null && mounted) Scrollable.ensureVisible(c, alignment: .12);

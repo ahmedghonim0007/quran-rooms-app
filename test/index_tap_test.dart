@@ -6,6 +6,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:quran_rooms/main.dart' as app;
 import 'package:quran_rooms/i18n.dart' as i18n;
+import 'package:quran_rooms/mushaf_pages.dart';
 import 'package:quran_rooms/mushaf_view.dart';
 import 'package:quran_rooms/quran_text.dart';
 import 'package:quran_rooms/theme.dart';
@@ -26,6 +27,8 @@ void main() {
     for (var i = 0; i < 12; i++) {
       await tester.pump(const Duration(milliseconds: 40));
     }
+    expect(find.text('الشعراء'), findsNothing, reason: 'the juz opens closed, so no surahs yet');
+    await _openJuzOf(tester, 370);
     expect(find.text('الشعراء'), findsOneWidget, reason: 'the surahs of his juz are listed');
 
     await tester.tap(find.text('الشعراء'));
@@ -44,6 +47,7 @@ void main() {
     for (var i = 0; i < 12; i++) {
       await tester.pump(const Duration(milliseconds: 40));
     }
+    await _openJuzOf(tester, 370);
     await tester.tap(find.text('النمل'));
     for (var i = 0; i < 30; i++) {
       await tester.pump(const Duration(milliseconds: 50));
@@ -92,6 +96,16 @@ Future<void> _boot(WidgetTester tester, int page) async {
     builder: (c, w) => Directionality(textDirection: TextDirection.rtl, child: w!),
   ));
   for (var i = 0; i < 20; i++) {
+    await tester.pump(const Duration(milliseconds: 40));
+  }
+}
+
+/// Opens the juz that holds [page]: every juz starts closed now, so the surah
+/// list only appears once its juz is tapped.
+Future<void> _openJuzOf(WidgetTester tester, int page) async {
+  final juz = kPageJuz[page - 1];
+  await tester.tap(find.text('الجزء ${arDigits(juz)}').first);
+  for (var i = 0; i < 12; i++) {
     await tester.pump(const Duration(milliseconds: 40));
   }
 }
