@@ -48,6 +48,8 @@ const Map<String, int> kTrackSeconds = <String, int>{
   'https://archive.org/download/Athan_Mawsoa_mp3/096-3.mp3': 203,
   'https://archive.org/download/Athan_Mawsoa_mp3/084-3.mp3': 182,
   'https://github.com/ahmedghonim0007/quran-rooms-app/releases/download/adhan-audio/qassas-full.m4a': 221,
+  'https://github.com/ahmedghonim0007/quran-rooms-app/releases/download/adhan-audio-v2/adhan-youssef-maaty.mp3': 250,
+  'https://github.com/ahmedghonim0007/quran-rooms-app/releases/download/adhan-audio-v2/adhan-naqshabandi-2.mp3': 198,
   'https://archive.org/download/00021621440/000216%20%20%D8%A7%D8%B0%D8%A7%D9%86%20%D9%85%D9%85%D9%8A%D8%B2%20%D9%84%D9%84%D9%85%D8%A4%D8%B0%D9%86%20%D9%85%D8%AD%D9%85%D8%AF%20%D8%A8%D9%86%20%D9%85%D8%B1%D9%88%D8%A7%D9%86%20%D9%82%D8%B5%D8%A7%D8%B5%20%D8%B9%D8%B4%D8%A7%D8%A1%202%20%D8%B1%D8%A8%D9%8A%D8%B9%20%D8%A7%D9%84%D8%A7%D9%88%D9%84%201440%D9%87%D9%80.mp4': 206,
   'https://archive.org/download/00004331440/000043%20%20%D8%A7%D8%B0%D8%A7%D9%86%20%D8%A7%D9%84%D9%85%D8%A4%D8%B0%D9%86%20%D9%85%D8%AD%D9%85%D8%AF%20%D9%85%D8%B1%D9%88%D8%A7%D9%86%20%D9%82%D8%B5%D8%A7%D8%B5%20%D9%85%D9%86%20%D8%A7%D9%84%D9%85%D8%B3%D8%AC%D8%AF%20%D8%A7%D9%84%D9%86%D8%A8%D9%88%D9%8A%20%D9%84%D8%B5%D9%84%D8%A7%D8%A9%20%D8%A7%D9%84%D8%B9%D8%B5%D8%B1%203%20%D8%B5%D9%81%D8%B1%201440%D9%87%D9%80.mp4': 232,
   'https://github.com/ahmedghonim0007/quran-rooms-app/releases/download/audio-ibtihal/adhan-refaat-cairo-clean.mp3': 232,

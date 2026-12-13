@@ -2042,21 +2042,21 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
                 // The prayer tile wears the hour: the light falls on it from
                 // wherever the sun is, warm at maghrib, bright at noon, and a
                 // cool moon-glow at night.
-                tile3d('clock', art),
+                Icon(Icons.access_time_rounded, size: art * .74, color: p.accent),
                 t('مواقيت الصلاة'),
                 () => Navigator.push(context, MaterialPageRoute(builder: (_) => const PrayerTimesPage())),
                 height: 138,
               ),
               const SizedBox(width: 8),
-              _tile(p, tile3d('mosque', art), t('الأذان'),
+              _tile(p, ThemeIcon('adhan', size: art), t('الأذان'),
                   () => Navigator.push(context, MaterialPageRoute(builder: (_) => const AdhanPage())), height: 138),
               const SizedBox(width: 8),
-              _tile(p, tile3d('tasbih', art), t('الابتهالات'),
+              _tile(p, ThemeIcon('ibtihal', size: art), t('الابتهالات'),
                   () => Navigator.push(context, MaterialPageRoute(builder: (_) => const IbtihalPage())), height: 138),
               const SizedBox(width: 8),
               _tile(
                 p,
-                tile3d('headphone', art),
+                Icon(Icons.headphones_rounded, size: art * .74, color: p.accent),
                 t('القرآن الصوتي'),
                 () => Navigator.push(context, MaterialPageRoute(builder: (_) => const QuranAudioPage())),
                 height: 138,
@@ -2070,7 +2070,7 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
             child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
               _tile(
                 p,
-                tile3d('crescent', art),
+                Icon(Icons.nightlight_round, size: art * .74, color: p.accent),
                 t('قائمة الأذكار'),
                 () => Navigator.push(context, MaterialPageRoute(builder: (_) => const AdhkarPage())),
                 height: 138,
@@ -2079,7 +2079,7 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
                 const SizedBox(width: 8),
                 _tile(
                   p,
-                  tile3d('book', art),
+                  Icon(Icons.auto_stories_rounded, size: art * .74, color: p.accent),
                   t('قصص الأنبياء'),
                   () => Navigator.push(context, MaterialPageRoute(builder: (_) => const ProphetsPage())),
                   height: 138,
@@ -2089,7 +2089,7 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
               const SizedBox(width: 8),
               _tile(
                 p,
-                tile3d('kaaba', art),
+                Icon(Icons.mosque_rounded, size: art * .78, color: p.accent),
                 t('تلاوات الحرم'),
                 () => Navigator.push(context, MaterialPageRoute(builder: (_) => const HaramRecitationsPage())),
                 height: 138,
