@@ -1411,12 +1411,20 @@ class PrayerRowArt extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final name = kRowArt[index.clamp(0, kRowArt.length - 1)];
-    return Image.asset(
+    final art = Image.asset(
       'assets/icons/prayer/${dark ? 'gold' : 'bronze'}/$name.png',
       width: size,
       height: size,
       filterQuality: FilterQuality.medium,
       gaplessPlayback: true,
+    );
+    if (dark) return art;
+    // The bronze art is cream and gold: on a pale card it was almost invisible,
+    // so there it is drawn in the theme's own ink. Dark grounds keep the lit
+    // art as it is.
+    return ColorFiltered(
+      colorFilter: ColorFilter.mode(context.p.accent, BlendMode.srcIn),
+      child: art,
     );
   }
 }

@@ -88,7 +88,7 @@ void main() {
     }
   });
 
-  for (final key in const ['rose', 'ivory']) {
+  for (final key in const ['rose', 'ivory', 'teal', 'mono', 'sand', 'calm']) {
     testWidgets('prayer screen on $key', (tester) async {
       await _boot(tester);
       final pal = kPalettes.firstWhere((p) => p.key == key);
