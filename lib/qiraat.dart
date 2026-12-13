@@ -53,6 +53,7 @@ const List<String> wantedReciters = [
   'مشاري العفاسي',
   'ماهر المعيقلي',
   'بندر بليلة',
+  'أحمد ديبان',
 ];
 
 /// Whether this is one of the names he asked for, forgiving the spelling the
