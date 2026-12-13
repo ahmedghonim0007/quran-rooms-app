@@ -816,7 +816,7 @@ class Sect extends StatelessWidget {
         if (action != null)
           TextButton(
             onPressed: onAction,
-            style: TextButton.styleFrom(padding: const EdgeInsets.symmetric(horizontal: 8), minimumSize: Size.zero, tapTargetSize: MaterialTapTargetSize.shrinkWrap),
+            style: TextButton.styleFrom(padding: const EdgeInsets.symmetric(horizontal: 12), minimumSize: Size.zero, tapTargetSize: MaterialTapTargetSize.shrinkWrap),
             child: Text(action!, style: TextStyle(fontSize: 11.5, color: p.icon, fontWeight: FontWeight.w700)),
           ),
       ]),
@@ -1914,7 +1914,7 @@ class _HomeDateState extends State<HomeDate> {
         // can never land on top of the dates and the plaque can never run into
         // the name beside it.
         return Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 8),
+          padding: const EdgeInsets.symmetric(horizontal: 12),
           child: FittedBox(
             fit: BoxFit.scaleDown,
             child: SizedBox(
