@@ -19,6 +19,13 @@ android {
     packaging {
         jniLibs {
             excludes += listOf("**/x86_64/**", "**/x86/**")
+            // The arm64-only build (legacyLibs=true in the workflow) must not
+            // carry the 32-bit plugin libraries: libflutter and libapp are
+            // 64-bit only, so nothing could load them, and they cost about
+            // 14 MB of the download.
+            if (project.findProperty("legacyLibs") == "true") {
+                excludes += "**/armeabi-v7a/**"
+            }
         }
     }
 
@@ -32,15 +39,6 @@ android {
         versionCode = flutter.versionCode
         versionName = flutter.versionName
 
-        // A build asked for arm64 only must not carry the other ABI's plugin
-        // libraries: nothing can load them next to a 64-bit engine, and they
-        // cost about 14 MB of the download.
-        val targetPlatforms = (project.findProperty("target-platform") as String?) ?: ""
-        if (targetPlatforms.isNotEmpty() && !targetPlatforms.contains("android-arm,")) {
-            ndk {
-                abiFilters += if (targetPlatforms.contains("android-arm64")) "arm64-v8a" else "armeabi-v7a"
-            }
-        }
 
         // Quran Lab's apps key. It never goes into the repository: it is read
         // from -PQURANLAB_KEY, the environment, or android/local.properties,
