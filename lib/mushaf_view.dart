@@ -2776,7 +2776,7 @@ class _PageIndexState extends State<_PageIndex> {
             Padding(
               padding: const EdgeInsets.fromLTRB(12, 2, 12, 8),
               child: Row(children: [
-                _tabChip(p, 0, isArabic ? 'السور' : 'Surahs'),
+                _tabChip(p, 0, isArabic ? 'الأجزاء' : 'Juz'),
                 const SizedBox(width: 8),
                 _tabChip(p, 1, isArabic ? 'الأرباع' : 'Quarters'),
               ]),
@@ -3388,11 +3388,18 @@ class _MushafTabState extends State<MushafTab> {
     final p = context.p;
     final chosen = await showModalBottomSheet<int>(
       context: context,
+      isScrollControlled: true,
       backgroundColor: p.surface,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(22)),
       ),
-      builder: (ctx) => const _SurahSheet(),
+      builder: (ctx) => Padding(
+        padding: EdgeInsets.only(bottom: MediaQuery.of(ctx).viewInsets.bottom),
+        child: SizedBox(
+          height: MediaQuery.of(ctx).size.height * 0.8,
+          child: const _SurahSheet(),
+        ),
+      ),
     );
     if (chosen != null) _goTo(chosen);
   }
@@ -4536,6 +4543,11 @@ class _AyahSheetState extends State<_AyahSheet> {
   );
 }
 
+/// The surah sheet on its own, for the render harness: it is private, and the
+/// shot is the only way to look at it without a phone.
+@visibleForTesting
+Widget surahSheetForShot() => const _SurahSheet();
+
 class _SurahSheet extends StatefulWidget {
   const _SurahSheet();
   @override
@@ -4543,17 +4555,132 @@ class _SurahSheet extends StatefulWidget {
 }
 
 class _SurahSheetState extends State<_SurahSheet> {
+  /// What he typed into the surah filter.
   String q = '';
 
-  /// The surah whose ayahs are open, if any. Tapping a surah opens its ayahs;
-  /// tapping an ayah goes straight to that ayah's page.
-  int? open;
+  /// True while the sheet is showing ayah search instead of the surah list.
+  bool searching = false;
+  final TextEditingController _words = TextEditingController();
+  final TextEditingController _surah = TextEditingController();
+
+  /// Every ayah of the mushaf, normalized once, with the surah and ayah it came
+  /// from. Built the first time he searches, so a search never walks the whole
+  /// text again on each letter.
+  static List<String>? _norm;
+  static List<int>? _surahOf;
+  static List<int>? _ayahOf;
+
+  @override
+  void dispose() {
+    _words.dispose();
+    _surah.dispose();
+    super.dispose();
+  }
+
+  void _corpus(QuranText quran) {
+    if (_norm != null) return;
+    final text = <String>[];
+    final surah = <int>[];
+    final ayah = <int>[];
+    for (var s = 1; s <= 114; s++) {
+      final n = quran.ayahCount(s);
+      for (var a = 1; a <= n; a++) {
+        text.add(arSearchNorm(quran.ayah(s, a)));
+        surah.add(s);
+        ayah.add(a);
+      }
+    }
+    _norm = text;
+    _surahOf = surah;
+    _ayahOf = ayah;
+  }
+
+  /// The word a character offset falls in, in the normalized text, which has
+  /// the same words as the real one.
+  static int _wordAt(List<String> words, int at) {
+    var seen = 0;
+    for (var i = 0; i < words.length; i++) {
+      seen += words[i].length + 1;
+      if (at < seen) return i;
+    }
+    return words.isEmpty ? 0 : words.length - 1;
+  }
+
+  /// A preview that starts at the match and stops on a whole word, so a line is
+  /// never cut in the middle of one.
+  static String _preview(String text, String nq) {
+    final w = text.split(RegExp(r'\s+')).where((e) => e.isNotEmpty).toList();
+    if (w.isEmpty) return text;
+    final nw = w.map(arSearchNorm).toList();
+    final at = nq.isEmpty ? -1 : nw.join(' ').indexOf(nq);
+    final from = at < 0 ? 0 : _wordAt(nw, at);
+    const span = 14;
+    final to = (from + span) > w.length ? w.length : from + span;
+    final part = w.sublist(from, to).join(' ');
+    return '${from > 0 ? '… ' : ''}$part${to < w.length ? ' …' : ''}';
+  }
+
+  Widget _head(Pal c, String title, {Widget? action, VoidCallback? back}) => Padding(
+        padding: const EdgeInsets.fromLTRB(8, 8, 12, 4),
+        child: Row(
+          children: [
+            if (back != null)
+              IconButton(
+                onPressed: back,
+                icon: Icon(Icons.arrow_forward_rounded, color: c.icon, size: 20),
+                tooltip: t('رجوع'),
+                visualDensity: VisualDensity.compact,
+              )
+            else
+              const SizedBox(width: 6),
+            Expanded(
+              child: Text(title,
+                  style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: c.text)),
+            ),
+            if (action != null) action,
+          ],
+        ),
+      );
+
+  Widget _field(Pal c, TextEditingController ctl, String hint,
+          {bool autofocus = false, ValueChanged<String>? onChanged}) =>
+      Padding(
+        padding: const EdgeInsets.fromLTRB(16, 2, 16, 8),
+        child: TextField(
+          controller: ctl,
+          autofocus: autofocus,
+          onChanged: onChanged,
+          style: TextStyle(color: c.text, fontSize: 12.5),
+          textDirection: TextDirection.rtl,
+          decoration: InputDecoration(
+            hintText: hint,
+            hintStyle: TextStyle(color: c.dim),
+            prefixIcon: Icon(Icons.search_rounded, color: c.icon, size: 18),
+            filled: true,
+            fillColor: c.line(.05),
+            contentPadding: const EdgeInsets.symmetric(vertical: 12),
+            border: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(14),
+              borderSide: BorderSide(color: c.line(.11)),
+            ),
+            enabledBorder: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(14),
+              borderSide: BorderSide(color: c.line(.11)),
+            ),
+            focusedBorder: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(14),
+              borderSide: BorderSide(color: c.tint(.55)),
+            ),
+          ),
+        ),
+      );
 
   @override
   Widget build(BuildContext context) {
     final c = context.p;
     final quran = QuranText.instance;
-    if (open != null && quran != null) return _ayahs(context, c, quran, open!);
+    if (quran == null) return const SizedBox.shrink();
+    if (searching) return _searchView(context, c, quran);
     final nq = arSearchNorm(q.trim());
     final idx = <int>[
       for (var i = 0; i < 114; i++)
@@ -4564,51 +4691,20 @@ class _SurahSheetState extends State<_SurahSheet> {
         textDirection: TextDirection.rtl,
         child: Column(
           children: [
-            Padding(
-              padding: const EdgeInsets.fromLTRB(16, 14, 16, 6),
-              child: TextField(
-                onChanged: (v) => setState(() => q = v),
-                style: TextStyle(color: c.text, fontSize: 12.5),
-                textDirection: TextDirection.rtl,
-                decoration: InputDecoration(
-                  hintText: t('ابحث عن سورة'),
-                  hintStyle: TextStyle(color: c.dim),
-                  prefixIcon: Icon(
-                    Icons.search_rounded,
-                    color: c.icon,
-                    size: 18,
-                  ),
-                  filled: true,
-                  fillColor: c.line(.05),
-                  contentPadding: const EdgeInsets.symmetric(vertical: 12),
-                  border: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(14),
-                    borderSide: BorderSide(color: c.line(.11)),
-                  ),
-                  enabledBorder: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(14),
-                    borderSide: BorderSide(color: c.line(.11)),
-                  ),
-                  focusedBorder: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(14),
-                    borderSide: BorderSide(color: c.tint(.55)),
-                  ),
-                ),
+            _head(
+              c,
+              t('فهرس السور'),
+              action: IconButton(
+                onPressed: () => setState(() => searching = true),
+                icon: Icon(Icons.search_rounded, color: c.icon, size: 20),
+                tooltip: t('ابحث عن آية'),
+                visualDensity: VisualDensity.compact,
               ),
             ),
-            Padding(
-              padding: const EdgeInsets.fromLTRB(20, 0, 20, 4),
-              child: Row(
-                children: [
-                  Text(
-                    t('افتح سورة لعرض آياتها'),
-                    style: TextStyle(fontSize: 10.5, color: c.dim),
-                  ),
-                ],
-              ),
-            ),
+            _field(c, _surah, t('ابحث عن سورة'), onChanged: (v) => setState(() => q = v)),
             Expanded(
               child: ListView.builder(
+                padding: const EdgeInsets.fromLTRB(10, 2, 10, 14),
                 itemCount: idx.length,
                 itemBuilder: (_, k) {
                   final i = idx[k];
@@ -4627,7 +4723,8 @@ class _SurahSheetState extends State<_SurahSheet> {
                       const SizedBox(width: 6),
                       Icon(Icons.chevron_left_rounded, size: 16, color: c.dim),
                     ]),
-                    onTap: () => setState(() => open = i + 1),
+                    // A surah opens on its first page, in the mushaf itself.
+                    onTap: () => Navigator.pop(context, kSurahPage[i]),
                   );
                 },
               ),
@@ -4638,84 +4735,84 @@ class _SurahSheetState extends State<_SurahSheet> {
     );
   }
 
-  /// The ayahs of one surah: number, the ayah itself, and the page it is set
-  /// on. Tapping a row closes the sheet on that page.
-  Widget _ayahs(BuildContext context, Pal c, QuranText quran, int surah) {
-    final n = quran.ayahCount(surah);
+  /// Ayah search: he types without tashkeel and still finds the ayah, then a
+  /// tap on a result takes the mushaf to that ayah's page.
+  Widget _searchView(BuildContext context, Pal c, QuranText quran) {
+    _corpus(quran);
+    final nq = arSearchNorm(_words.text.trim());
+    final hits = <int>[];
+    if (nq.length >= 2) {
+      final norm = _norm!;
+      for (var i = 0; i < norm.length; i++) {
+        if (norm[i].contains(nq)) hits.add(i);
+      }
+    }
     return SafeArea(
       child: Directionality(
         textDirection: TextDirection.rtl,
         child: Column(
           children: [
-            Padding(
-              padding: const EdgeInsets.fromLTRB(8, 10, 12, 2),
-              child: Row(
-                children: [
-                  IconButton(
-                    onPressed: () => setState(() => open = null),
-                    icon: Icon(Icons.arrow_forward_rounded, color: c.icon, size: 20),
-                    tooltip: t('رجوع'),
-                    visualDensity: VisualDensity.compact,
-                  ),
-                  Expanded(
-                    child: Text(
-                      kSurahsVowelled[surah - 1],
-                      style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: c.text),
-                    ),
-                  ),
-                  Text(
-                    tp('{n} آية', {'n': arDigits(n)}),
-                    style: TextStyle(fontSize: 11, color: c.dim),
-                  ),
-                ],
-              ),
+            _head(
+              c,
+              t('ابحث عن آية'),
+              back: () => setState(() => searching = false),
+              action: hits.isEmpty
+                  ? null
+                  : Text(tp('{n} نتيجة', {'n': arDigits(hits.length)}),
+                      style: TextStyle(fontSize: 11, color: c.dim)),
             ),
+            _field(c, _words, t('اكتب كلمة من الآية'),
+                autofocus: true, onChanged: (_) => setState(() {})),
             Expanded(
-              child: ListView.builder(
-                padding: const EdgeInsets.fromLTRB(10, 2, 10, 14),
-                itemCount: n,
-                itemBuilder: (_, k) {
-                  final a = k + 1;
-                  final pg = quran.pageOf(surah, a);
-                  return InkWell(
-                    onTap: () => Navigator.pop(context, pg),
-                    borderRadius: BorderRadius.circular(12),
-                    child: Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 7),
-                      child: Row(
-                        children: [
-                          Container(
-                            width: 26,
-                            height: 26,
-                            alignment: Alignment.center,
-                            decoration: BoxDecoration(
-                              shape: BoxShape.circle,
-                              color: c.tint(.14),
-                              border: Border.all(color: c.tint(.3)),
-                            ),
-                            child: Text(
-                              arDigits(a),
-                              style: TextStyle(fontSize: 10, color: c.icon, fontWeight: FontWeight.w700),
-                            ),
-                          ),
-                          const SizedBox(width: 10),
-                          Expanded(
-                            child: Text(
-                              quran.ayah(surah, a),
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              textDirection: TextDirection.rtl,
-                              style: TextStyle(fontSize: 13.5, height: 1.5, color: c.text, fontFamily: mushafFont),
-                            ),
-                          ),
-                          const SizedBox(width: 8),
-                          Text(arDigits(pg), style: TextStyle(fontSize: 10.5, color: c.dim)),
-                        ],
-                      ),
-                    ),
-                  );
-                },
-              ),
+              child: nq.length < 2
+                  ? Center(
+                      child: Text(t('اكتب حرفين على الأقل'),
+                          style: TextStyle(fontSize: 12, color: c.dim)))
+                  : hits.isEmpty
+                      ? Center(
+                          child: Text(t('لا توجد نتائج مطابقة'),
+                              style: TextStyle(fontSize: 12, color: c.dim)))
+                      : ListView.builder(
+                          padding: const EdgeInsets.fromLTRB(10, 2, 10, 16),
+                          itemCount: hits.length,
+                          itemBuilder: (_, k) {
+                            final at = hits[k];
+                            final surah = _surahOf![at];
+                            final ayah = _ayahOf![at];
+                            final page = quran.pageOf(surah, ayah);
+                            return InkWell(
+                              onTap: () => Navigator.pop(context, page),
+                              borderRadius: BorderRadius.circular(12),
+                              child: Padding(
+                                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 9),
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Text(
+                                      '${kSurahsVowelled[surah - 1]} · ${tp('آية {n}', {'n': arDigits(ayah)})}',
+                                      textDirection: TextDirection.rtl,
+                                      style: TextStyle(
+                                          fontSize: 11,
+                                          fontWeight: FontWeight.w700,
+                                          color: c.icon),
+                                    ),
+                                    const SizedBox(height: 4),
+                                    Text(
+                                      _preview(quran.ayah(surah, ayah), nq),
+                                      maxLines: 2,
+                                      textDirection: TextDirection.rtl,
+                                      style: TextStyle(
+                                          fontSize: 13.5,
+                                          height: 1.7,
+                                          color: c.text,
+                                          fontFamily: mushafFont),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            );
+                          },
+                        ),
             ),
           ],
         ),

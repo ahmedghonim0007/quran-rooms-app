@@ -45,7 +45,12 @@ class _UpdateHostState extends State<UpdateHost> {
   int _got = 0;
   int _total = 0;
   bool _busy = false;
-  Timer? _retryTimer;
+
+  /// The offline screen is not a wall: after five seconds it says the app is
+  /// about to open without the update, then it opens. The check runs again by
+  /// itself on the next launch.
+  Timer? _openTimer;
+  bool _willOpen = false;
 
   @override
   void initState() {
@@ -66,12 +71,19 @@ class _UpdateHostState extends State<UpdateHost> {
     }
     if (!mounted) return;
     if (info == null) {
-      // No answer is not a way in: the update cannot be checked, so the app
-      // says so and offers to try again instead of opening un-updated. It also
-      // keeps trying by itself, so a moment of bad signal is not a wall.
+      // No answer: the app says the connection is the problem and offers to try
+      // again, then opens anyway a few seconds later so he is never stuck on a
+      // dead screen. The update is still compulsory when the check does answer.
       setState(() => _boot = _Boot.offline);
-      _retryTimer?.cancel();
-      _retryTimer = Timer.periodic(const Duration(seconds: 15), (_) => _retry());
+      _openTimer?.cancel();
+      _openTimer = Timer(const Duration(seconds: 5), () {
+        if (!mounted || _boot != _Boot.offline) return;
+        setState(() => _willOpen = true);
+        _openTimer = Timer(const Duration(milliseconds: 1600), () {
+          if (!mounted || _boot != _Boot.offline) return;
+          setState(() => _boot = _Boot.ready);
+        });
+      });
       return;
     }
     // The size on the card is the size of the download this phone will make:
@@ -88,12 +100,13 @@ class _UpdateHostState extends State<UpdateHost> {
   }
 
   Future<void> _retry() async {
-    _retryTimer?.cancel();
+    _openTimer?.cancel();
     if (!mounted || _boot != _Boot.offline) return;
     setState(() {
       _boot = _Boot.checking;
       _stage = UpdateStage.available;
       _got = 0;
+      _willOpen = false;
     });
     await _check();
   }
@@ -154,12 +167,14 @@ class _UpdateHostState extends State<UpdateHost> {
     if (_boot == _Boot.checking) return const UpdateSplash();
     if (_boot == _Boot.offline) {
       return UpdateGate(
+        caption: null,
         card: UpdateCard(
           version: '',
           totalBytes: 0,
           notes: const <String>[],
           stage: UpdateStage.failed,
           offline: true,
+          notice: _willOpen ? t('سيتم فتح التطبيق بدون التحديث.') : null,
           onRetry: _retry,
         ),
       );

@@ -29,13 +29,13 @@ Future<void> _frames(WidgetTester tester) async {
 
 Pal _pal(String key) => kPalettes.firstWhere((p) => p.key == key);
 
-Widget _page(GlobalKey key, Pal p, Widget card) => RepaintBoundary(
+Widget _page(GlobalKey key, Pal p, Widget card, {String? caption = 'يلزم تحديث التطبيق قبل المتابعة'}) => RepaintBoundary(
       key: key,
       child: MaterialApp(
         debugShowCheckedModeBanner: false,
         theme: buildTheme(p),
         locale: const Locale('ar'),
-        home: UpdateGate(card: card),
+        home: UpdateGate(card: card, caption: caption),
         builder: (c, w) => Directionality(textDirection: TextDirection.rtl, child: w!),
       ),
     );
@@ -74,6 +74,13 @@ void main() {
       final states = <String, Widget>{
         'offline': const UpdateCard(
             version: '', totalBytes: 0, notes: <String>[], stage: UpdateStage.failed, offline: true),
+        'offline_open': const UpdateCard(
+            version: '',
+            totalBytes: 0,
+            notes: <String>[],
+            stage: UpdateStage.failed,
+            offline: true,
+            notice: 'سيتم فتح التطبيق بدون التحديث.'),
         'available': const UpdateCard(version: '1.0.218', totalBytes: total, notes: _notes),
         'downloading': const UpdateCard(
             version: '1.0.218', totalBytes: total, notes: _notes,
@@ -83,7 +90,8 @@ void main() {
       };
       for (final e in states.entries) {
         final key = GlobalKey();
-        await tester.pumpWidget(_page(key, _pal(k), e.value));
+        await tester.pumpWidget(_page(key, _pal(k), e.value,
+            caption: e.key.startsWith('offline') ? null : 'يلزم تحديث التطبيق قبل المتابعة'));
         await _frames(tester);
         await _shot(tester, key, '/downloads/update_${e.key}_$k.png');
       }

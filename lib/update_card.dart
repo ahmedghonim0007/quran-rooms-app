@@ -30,6 +30,7 @@ class UpdateCard extends StatelessWidget {
     required this.notes,
     this.stage = UpdateStage.available,
     this.offline = false,
+    this.notice,
     this.receivedBytes = 0,
     this.onUpdate,
     this.onRetry,
@@ -40,6 +41,10 @@ class UpdateCard extends StatelessWidget {
   final List<String> notes;
   final UpdateStage stage;
   final bool offline;
+
+  /// A line that appears under the button a few seconds after the offline
+  /// screen shows, so he is never left wondering whether the app will open.
+  final String? notice;
   final int receivedBytes;
   final VoidCallback? onUpdate;
   final VoidCallback? onRetry;
@@ -83,18 +88,24 @@ class UpdateCard extends StatelessWidget {
           ),
           const SizedBox(width: 12),
           Expanded(
-            child: Text(offline ? t('فيه مشكلة في النت') : tp('إصدار {v}', <String, String>{'v': version}),
+            child: Text(offline ? t('تعذّر الاتصال بالإنترنت') : tp('إصدار {v}', <String, String>{'v': version}),
                 style: TextStyle(fontSize: 17, fontWeight: FontWeight.w800, color: p.text)),
           ),
         ]),
         if (offline) ...[
           const SizedBox(height: 14),
-          Text(t('مش قادرين نوصل للسيرفر عشان نتأكد من التحديث. اتأكد من الاتصال وجرب تاني.'),
+          Text(t('لم نتمكّن من الوصول إلى خادم التحديث. حاول مرة أخرى عندما يعود الإنترنت.'),
               style: TextStyle(fontSize: 12.5, height: 1.8, color: p.text2)),
           const SizedBox(height: 16),
           Container(height: 1, color: p.line(.08)),
           const SizedBox(height: 14),
-          _button(p, t('حاول تاني'), onRetry),
+          _button(p, t('حاول مرة أخرى'), onRetry),
+          if (notice != null) ...[
+            const SizedBox(height: 12),
+            Text(notice!,
+                textAlign: TextAlign.center,
+                style: TextStyle(fontSize: 12, height: 1.6, fontWeight: FontWeight.w600, color: p.accent)),
+          ],
         ] else ...[
         const SizedBox(height: 16),
         Row(children: [
@@ -144,7 +155,7 @@ class UpdateCard extends StatelessWidget {
           const SizedBox(height: 10),
           Row(children: [
             Expanded(
-              child: Text(t('بننزّل التحديث…'),
+              child: Text(t('جارٍ تنزيل التحديث…'),
                   style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: p.text2)),
             ),
             Text(
@@ -166,13 +177,13 @@ class UpdateCard extends StatelessWidget {
               Icon(Icons.wifi_off_rounded, size: 15, color: p.text2),
               const SizedBox(width: 8),
               Expanded(
-                child: Text(t('التحديث مش راضي ينزل'),
+                child: Text(t('تعذّر تنزيل التحديث'),
                     style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: p.text2)),
               ),
             ]),
           ),
           const SizedBox(height: 12),
-          _button(p, t('حاول تاني'), onRetry),
+          _button(p, t('حاول مرة أخرى'), onRetry),
         ],
         ],
       ]),
@@ -181,12 +192,17 @@ class UpdateCard extends StatelessWidget {
 }
 
 /// The whole screen he lands on while the update is required: the app behind it
-/// stays dimmed and out of reach until the update finishes — or until the
-/// download fails, when he is let in rather than locked out of his own app.
+/// stays dimmed and out of reach until the update finishes. The offline card
+/// uses the same gate, but it lets him in after a few seconds with a line
+/// saying so.
 class UpdateGate extends StatelessWidget {
-  const UpdateGate({super.key, required this.card});
+  const UpdateGate({super.key, required this.card, this.caption = 'يلزم تحديث التطبيق قبل المتابعة'});
 
   final Widget card;
+
+  /// The line above the card. The offline screen is not a required update, so
+  /// it passes null and says nothing there.
+  final String? caption;
 
   @override
   Widget build(BuildContext context) {
@@ -199,10 +215,12 @@ class UpdateGate extends StatelessWidget {
             child: SingleChildScrollView(
               padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 24),
               child: Column(mainAxisSize: MainAxisSize.min, children: [
-                Text(t('فيه تحديث لازم تنزّله قبل ما تكمّل'),
-                    textAlign: TextAlign.center,
-                    style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: p.text2)),
-                const SizedBox(height: 14),
+                if (caption != null) ...[
+                  Text(t(caption!),
+                      textAlign: TextAlign.center,
+                      style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: p.text2)),
+                  const SizedBox(height: 14),
+                ],
                 card,
               ]),
             ),
