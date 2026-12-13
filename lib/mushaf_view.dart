@@ -3231,6 +3231,20 @@ class _MushafTabState extends State<MushafTab> {
     _savePage(t);
   }
 
+  /// Land on a chosen surah and ayah: the surah is the one he picked, and the
+  /// column opens at its top, not at whatever ayah the page happens to start
+  /// with. Nothing here is derived from the page number.
+  void _goToAyah(int target, int surah, int ayah) {
+    final t = target.clamp(1, kPageCount);
+    setState(() {
+      _surah = surah.clamp(1, 114);
+      _jumpAyah = ayah.clamp(1, 286);
+      _jumpNonce++;
+      page = t;
+    });
+    _savePage(t);
+  }
+
   /// The ayah at the top of the column, so the header and the saved position
   /// follow what he is reading.
   void _onTopAyah(int ayah) {
@@ -3386,7 +3400,7 @@ class _MushafTabState extends State<MushafTab> {
     final q = quran;
     if (q == null) return;
     final p = context.p;
-    final chosen = await showModalBottomSheet<int>(
+    final chosen = await showModalBottomSheet<List<int>>(
       context: context,
       isScrollControlled: true,
       backgroundColor: p.surface,
@@ -3401,7 +3415,7 @@ class _MushafTabState extends State<MushafTab> {
         ),
       ),
     );
-    if (chosen != null) _goTo(chosen);
+    if (chosen != null && chosen.length >= 3) _goToAyah(chosen[0], chosen[1], chosen[2]);
   }
 
   /// The saved ayahs, in one list. Picking one takes the page to it, so the
@@ -3409,7 +3423,7 @@ class _MushafTabState extends State<MushafTab> {
   Future<void> _openSaved() async {
     final q = quran;
     if (q == null) return;
-    final target = await showModalBottomSheet<int>(
+    final target = await showModalBottomSheet<List<int>>(
       context: context,
       backgroundColor: context.p.surface,
       isScrollControlled: true,
@@ -3418,7 +3432,7 @@ class _MushafTabState extends State<MushafTab> {
       ),
       builder: (_) => _SavedSheet(quran: q),
     );
-    if (target != null && mounted) _goTo(target);
+    if (target != null && target.length >= 3 && mounted) _goToAyah(target[0], target[1], target[2]);
     if (mounted) _showChrome();
   }
 
@@ -4723,8 +4737,11 @@ class _SurahSheetState extends State<_SurahSheet> {
                       const SizedBox(width: 6),
                       Icon(Icons.chevron_left_rounded, size: 16, color: c.dim),
                     ]),
-                    // A surah opens on its first page, in the mushaf itself.
-                    onTap: () => Navigator.pop(context, kSurahPage[i]),
+                    // The surah he chose, by name: its page, and its first
+                    // ayah. A page number alone would open whatever ayah that
+                    // page happens to start with — which for 58 of the 114
+                    // surahs is the end of the surah before it.
+                    onTap: () => Navigator.pop(context, [kSurahPage[i], i + 1, 1]),
                   );
                 },
               ),
@@ -4781,7 +4798,7 @@ class _SurahSheetState extends State<_SurahSheet> {
                             final ayah = _ayahOf![at];
                             final page = quran.pageOf(surah, ayah);
                             return InkWell(
-                              onTap: () => Navigator.pop(context, page),
+                              onTap: () => Navigator.pop(context, [page, surah, ayah]),
                               borderRadius: BorderRadius.circular(12),
                               child: Padding(
                                 padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 9),
@@ -4903,7 +4920,7 @@ class _SavedSheet extends StatelessWidget {
                           final m = marks[i];
                           final page = quran.pageOf(m.surah, m.ayah);
                           return InkWell(
-                            onTap: () => Navigator.pop(context, page),
+                            onTap: () => Navigator.pop(context, [page, m.surah, m.ayah]),
                             child: Padding(
                               padding: const EdgeInsets.fromLTRB(18, 8, 12, 8),
                               child: Row(
