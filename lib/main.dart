@@ -3577,6 +3577,11 @@ class _ProfilePageState extends State<ProfilePage> {
     } catch (_) {}
   }
 
+  Future<void> _refresh() async {
+    await prefs?.reload();
+    if (mounted) setState(() {});
+  }
+
   Future<void> signOut() async {
     await prefs?.remove('g_email');
     await prefs?.remove('g_build');
@@ -3596,7 +3601,16 @@ class _ProfilePageState extends State<ProfilePage> {
     final plays = prefs?.getInt('plays') ?? 0;
     final reports = (jsonDecode(prefs?.getString('reports') ?? '[]') as List).length;
     return Backdrop(
-      child: ListView(padding: const EdgeInsets.only(bottom: 24), children: [
+      // A pull from the top refreshes the page: the counts, the saved list and
+      // the name all come from the phone's own store, so re-reading it is the
+      // whole refresh.
+      child: RefreshIndicator(
+        color: p.accent,
+        backgroundColor: p.surface,
+        onRefresh: _refresh,
+        child: ListView(
+        physics: const AlwaysScrollableScrollPhysics(),
+        padding: const EdgeInsets.only(bottom: 24), children: [
         SizedBox(
           height: 120,
           child: Stack(children: [
@@ -3688,6 +3702,7 @@ class _ProfilePageState extends State<ProfilePage> {
           ),
         ),
       ]),
+      ),
     );
   }
 }
