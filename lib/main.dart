@@ -1764,6 +1764,46 @@ class _CountryPageState extends State<CountryPage> {
   }
 }
 
+
+/// The top row of the home page: his picture, his name, the two dates, and the
+/// mark. Its own widget so a render can show exactly what the page shows.
+class HomeHeaderRow extends StatelessWidget {
+  const HomeHeaderRow({super.key, this.nameOverride});
+
+  /// What the harness shows instead of the stored name. The app never sets it.
+  final String? nameOverride;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = context.p;
+    final name = nameOverride ?? userName;
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(20, 18, 16, 4),
+      child: LayoutBuilder(builder: (c, box) {
+        // The name is never cut: it gets whatever it needs, up to a third of
+        // the row, and the date shrinks itself into what is left.
+        final maxName = box.maxWidth * .34;
+        return Row(crossAxisAlignment: CrossAxisAlignment.center, children: [
+          userAvatar(p, 46),
+          const SizedBox(width: 12),
+          ConstrainedBox(
+            constraints: BoxConstraints(maxWidth: maxName),
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
+              Text(t('أهلاً بيك'), style: TextStyle(fontSize: 11, color: p.text2), maxLines: 1),
+              Text(name.isEmpty ? t('سكون') : name, maxLines: 1, overflow: TextOverflow.ellipsis,
+                  style: TextStyle(fontSize: 17, fontWeight: FontWeight.w800, color: p.text)),
+            ]),
+          ),
+          // The date takes the whole gap between the name and the mark and
+          // centres itself in it: it is the widest thing in this row.
+          const Expanded(child: Center(child: HomeDate())),
+          const Mark(size: 42, radius: 14),
+        ]);
+      }),
+    );
+  }
+}
+
 // ---------------- shell ----------------
 class Shell extends StatefulWidget {
   const Shell({super.key});
@@ -2147,24 +2187,7 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
                 onRollover: _computePrayerDays,
               ),
             ),
-          Padding(
-            padding: const EdgeInsets.fromLTRB(20, 18, 16, 4),
-            child: Row(crossAxisAlignment: CrossAxisAlignment.center, children: [
-              userAvatar(p, 46),
-              const SizedBox(width: 12),
-              ConstrainedBox(
-                constraints: const BoxConstraints(maxWidth: 64),
-                child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
-                  Text(t('أهلاً بيك'), style: TextStyle(fontSize: 11, color: p.text2), maxLines: 1),
-                  Text(userName.isEmpty ? t('سكون') : userName, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 17, fontWeight: FontWeight.w800, color: p.text)),
-                ]),
-              ),
-              // The plaque takes the whole gap between the name and the mark and
-              // centres itself in it: it is the widest thing in this row.
-              const Expanded(child: Center(child: HomeDate())),
-              const Mark(size: 42, radius: 14),
-            ]),
-          ),
+          const HomeHeaderRow(),
           if (last != null) ...[
             // The last episode he heard comes back as itself, at the second it
             // stopped; anything else that was playing comes back as a track.
