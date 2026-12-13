@@ -1422,6 +1422,10 @@ class PrayerRowArt extends StatelessWidget {
     // The modelled set covers five of the six states; sunrise keeps the old
     // object until its own model arrives.
     if (name != 'sunrise') return icon3d(name, size, context.p, frame: false);
+    // Sunrise has no modelled picture yet; the old bronze object on a pale card
+    // read as a smudge, so the row carries no picture until its own model
+    // arrives rather than a mismatched one.
+    if (!dark) return SizedBox(width: size, height: size);
     final art = Image.asset(
       'assets/icons/prayer/${dark ? 'gold' : 'bronze'}/$name.png',
       width: size,

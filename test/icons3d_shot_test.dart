@@ -27,9 +27,13 @@ Future<void> _shot(WidgetTester tester, GlobalKey key, String path) async {
 }
 
 Future<void> _frames(WidgetTester tester) async {
-  await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 320)));
-  for (var i = 0; i < 10; i++) {
-    await tester.pump(const Duration(milliseconds: 90));
+  // Two rounds of real time: the pictures are decoded on the second, so the
+  // shot never catches them still empty.
+  for (var round = 0; round < 3; round++) {
+    await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 450)));
+    for (var i = 0; i < 6; i++) {
+      await tester.pump(const Duration(milliseconds: 90));
+    }
   }
 }
 

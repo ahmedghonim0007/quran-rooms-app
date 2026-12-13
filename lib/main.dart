@@ -2094,21 +2094,21 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
             child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
               _tile(
                 p,
-                icon3d('mosque', art, p),
+                icon3d('clock', art, p),
                 t('مواقيت الصلاة'),
                 () => Navigator.push(context, MaterialPageRoute(builder: (_) => const PrayerTimesPage())),
                 height: 138,
               ),
               const SizedBox(width: 8),
-              _tile(p, icon3dTile('tile_adhan', art), t('الأذان'),
+              _tile(p, icon3d('adhan', art, p), t('الأذان'),
                   () => Navigator.push(context, MaterialPageRoute(builder: (_) => const AdhanPage())), height: 138),
               const SizedBox(width: 8),
-              _tile(p, icon3dTile('tile_ibtihal', art), t('الابتهالات'),
+              _tile(p, icon3d('ibtihal', art, p), t('الابتهالات'),
                   () => Navigator.push(context, MaterialPageRoute(builder: (_) => const IbtihalPage())), height: 138),
               const SizedBox(width: 8),
               _tile(
                 p,
-                icon3d('mushaf', art, p),
+                icon3d('headphones', art, p),
                 t('القرآن الصوتي'),
                 () => Navigator.push(context, MaterialPageRoute(builder: (_) => const QuranAudioPage())),
                 height: 138,
@@ -2122,7 +2122,7 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
             child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
               _tile(
                 p,
-                icon3d('adhkar', art, p),
+                icon3d('crescent', art, p),
                 t('قائمة الأذكار'),
                 () => Navigator.push(context, MaterialPageRoute(builder: (_) => const AdhkarPage())),
                 height: 138,
@@ -2131,7 +2131,7 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
                 const SizedBox(width: 8),
                 _tile(
                   p,
-                  Icon(Icons.auto_stories_rounded, size: art * .74, color: p.accent),
+                  icon3d('adhkar', art, p),
                   t('قصص الأنبياء'),
                   () => Navigator.push(context, MaterialPageRoute(builder: (_) => const ProphetsPage())),
                   height: 138,
@@ -3187,12 +3187,16 @@ class _TrackListPageState extends State<TrackListPage> {
                               ),
                               const SizedBox(width: 12),
                               Expanded(child: Text(tr.title, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w700, color: p.text))),
-                              DlRowButton(
-                                id: dlId,
-                                index: widget.tracks.indexOf(tr),
-                                items: [for (final x in widget.tracks) DlItem(x.url, x.title)],
-                                total: widget.tracks.length,
-                              ),
+                              // A recording that ships inside the app is already
+                              // on the device: a download button for it would be
+                              // a button that can never do anything.
+                              if (!tr.url.startsWith('asset:'))
+                                DlRowButton(
+                                  id: dlId,
+                                  index: widget.tracks.indexOf(tr),
+                                  items: [for (final x in widget.tracks) DlItem(x.url, x.title)],
+                                  total: widget.tracks.length,
+                                ),
                               const SizedBox(width: 4),
                               Text('${i + 1}', style: TextStyle(fontSize: 11, color: p.dim)),
                             ]),
