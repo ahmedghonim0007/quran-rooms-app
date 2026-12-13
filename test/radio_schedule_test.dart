@@ -38,7 +38,7 @@ void main() {
     expect(radioNowLine(slots, DateTime(2026, 12, 13, 16, 57)), 'الآن: أذان المغرب');
     expect(radioNowLine(slots, DateTime(2026, 12, 14, 0, 58)), 'الآن: ربط');
     // A minute that falls between two items is not guessed at.
-    expect(radioNowLine(slots, DateTime(2026, 12, 13, 1, 45)), 'الآن: تلاوة مباركة');
+    expect(radioNowLine(slots, DateTime(2026, 12, 13, 1, 45)), 'الآن: تلاوة');
   });
 
   test('just after midnight the line still comes from yesterday\'s table',
@@ -56,7 +56,7 @@ void main() {
   });
 
   test('no table at all falls back to the steady line', () {
-    expect(radioNowLine(null, DateTime(2026, 12, 13, 9)), 'الآن: تلاوة مباركة');
+    expect(radioNowLine(null, DateTime(2026, 12, 13, 9)), 'الآن: تلاوة');
     expect(parseRadioSchedule('not json', day), isEmpty);
   });
 }

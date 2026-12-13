@@ -144,5 +144,6 @@ RadioSlot? radioSlotAt(List<RadioSlot>? slots, DateTime now) {
 /// when the table is not in hand.
 String radioNowLine(List<RadioSlot>? slots, DateTime now) {
   final title = radioSlotAt(slots, now)?.title ?? '';
-  return title.isEmpty ? 'الآن: تلاوة مباركة' : 'الآن: $title';
+  // No filler word after تلاوة: the line says what is on, and nothing more.
+  return title.isEmpty ? 'الآن: تلاوة' : 'الآن: $title';
 }
