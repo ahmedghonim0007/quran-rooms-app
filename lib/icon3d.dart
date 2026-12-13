@@ -47,7 +47,8 @@ Widget icon3d(String name, double size, Pal p, {bool frame = true}) {
       // The mock-up's hairline: gold, thin, and never a second frame inside.
       // It stays gold on every look, because the picture inside it is gold.
       border: Border.all(
-        color: const Color(0xFFD9C08A).withValues(alpha: p.dark ? .42 : .78),
+        color: const Color(0xFFD9C08A)
+            .withValues(alpha: p.dark ? .42 : (softLightTiles ? .85 : .78)),
         width: 1,
       ),
     ),
@@ -65,7 +66,7 @@ Widget icon3d(String name, double size, Pal p, {bool frame = true}) {
             decoration: BoxDecoration(
               borderRadius: BorderRadius.all(Radius.elliptical(size, size)),
               gradient: RadialGradient(colors: [
-                Colors.black.withValues(alpha: p.dark ? .26 : .30),
+                Colors.black.withValues(alpha: p.dark ? .26 : (softLightTiles ? .38 : .30)),
                 Colors.black.withValues(alpha: 0),
               ]),
             ),
@@ -77,19 +78,30 @@ Widget icon3d(String name, double size, Pal p, {bool frame = true}) {
   );
 }
 
-/// The square behind the picture: the look's own colour, a step or two deeper
-/// than the page, so a rose look gets a rose tile and an ivory one a warm ivory
-/// tile rather than the same navy on every theme. The dark looks go the other
-/// way, lifting their own surface a touch above the page.
+/// On a pale look the square is only a whisper of the look's colour over the
+/// page: a heavier block reads as a sticker laid on the screen. Set it false to
+/// get the deeper square, which is what the comparison renders use.
+bool softLightTiles = true;
+
+/// The square behind the picture. The dark looks lift their own surface a touch
+/// above the page; the pale ones carry a soft wash of their own colour, a few
+/// percent off the page, with the gold hairline doing the framing.
 List<Color> tileGround(Pal p) {
   if (p.dark) return [Color.alphaBlend(p.tint(.10), p.surface), p.bg];
-  final base = Color.lerp(p.bg, p.accent, .22)!;
   Color deep(Color c, double by) {
     final h = HSLColor.fromColor(c);
     return h.withLightness((h.lightness - by).clamp(0.0, 1.0)).toColor();
   }
 
-  final top = deep(base, .085);
+  if (softLightTiles) {
+    // Four to six percent off the page: the wash is barely a colour, and the
+    // hairline and the shadow under the picture carry the square.
+    final top = deep(Color.lerp(p.bg, p.accent, .06)!, .015);
+    return [top, deep(top, .012)];
+  }
+  final base = Color.lerp(p.bg, p.accent, .22)!;
+  const extra = {'ivory': .095, 'teal': .095};
+  final top = deep(base, .085 + (extra[p.key] ?? 0));
   return [top, deep(top, .075)];
 }
 

@@ -196,7 +196,28 @@ Pal prayerScreenPal(Pal app, Pal skin, SkyLight l) {
   final night = lightedPal(skin, l);
   // The app palette handed in is already lit for the hour, so it is used as it
   // stands; lighting it a second time would darken or wash the screen twice.
-  if (app.dark) return app;
+  //
+  // On a dark look the cards are pulled back toward the page, so the screen
+  // keeps the home screen's depth instead of reading a shade or two lighter
+  // than the rest of the app.
+  if (app.dark) {
+    return Pal(
+      key: app.key,
+      name: app.name,
+      dark: true,
+      // The screen paints its own backdrop, a shade warmer than the page, so
+      // the page itself starts a step deeper to land where the home does.
+      bg: Color.lerp(app.bg, const Color(0xFF000000), .12)!,
+      surface: Color.lerp(app.surface, app.bg, .55)!,
+      raised: Color.lerp(app.raised, app.bg, .40)!,
+      text: app.text,
+      text2: app.text2,
+      dim: app.dim,
+      accent: app.accent,
+      onAccent: app.onAccent,
+      icon: app.icon,
+    );
+  }
   final paper = app;
   final t = (1 - l.day).clamp(0.0, 1.0);
   if (t <= .001) return paper;

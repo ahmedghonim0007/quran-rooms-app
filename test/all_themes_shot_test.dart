@@ -6,6 +6,7 @@ import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:quran_rooms/i18n.dart' as i18n;
+import 'package:quran_rooms/icon3d.dart';
 import 'package:quran_rooms/lighting.dart';
 import 'package:quran_rooms/main.dart' as app;
 import 'package:quran_rooms/main.dart' show AppNavBar, MiniPlayer;
@@ -107,8 +108,28 @@ void main() {
     }
   });
 
+  // The pale looks again with the soft square, for the side-by-side sheet.
+  for (final base in kPalettes.where((p) => !p.dark)) {
+    testWidgets('soft square: ${base.key}', (tester) async {
+      softLightTiles = true;
+      await _boot(tester);
+      prayerClockHook = () => DateTime(2026, 12, 13, 13, 10);
+      final light = SkyLight(day: .95, warm: .05, arc: .5, at: DateTime(2026, 12, 13, 13, 10));
+      skyLight.value = light;
+      final pal = lightedPal(base, light);
+      final kHome = GlobalKey();
+      await tester.pumpWidget(_shell(kHome, pal, app.HomePage(go: (int i) {})));
+      await _frames(tester);
+      await _shot(tester, kHome, '/downloads/theme_soft_${base.key}_home.png');
+      await tester.pumpWidget(const SizedBox.shrink());
+      await tester.pump(const Duration(seconds: 6));
+    });
+  }
+
   for (final base in kPalettes) {
     testWidgets('every look: ${base.key}', (tester) async {
+      // The deeper square: the version Ahmed has already seen.
+      softLightTiles = false;
       await _boot(tester);
       prayerClockHook = () => DateTime(2026, 12, 13, 13, 10);
       final light = SkyLight(day: .95, warm: .05, arc: .5, at: DateTime(2026, 12, 13, 13, 10));
