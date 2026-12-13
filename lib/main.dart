@@ -43,6 +43,7 @@ import 'prophets_view.dart';
 import 'haram_recitations.dart';
 import 'reels.dart';
 import 'theme.dart';
+import 'tajweed_view.dart';
 
 /// The stories section is built and parked: the voice it would play is still
 /// the old cut, so its door on the home page stays shut until the final mix
@@ -2131,9 +2132,18 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
                 () => Navigator.push(context, MaterialPageRoute(builder: (_) => const HaramRecitationsPage())),
                 height: 138,
               ),
-              // The rest of the row stays empty: each tile keeps exactly the
-              // width of one of the four above.
-              for (var i = 0; i < (kStoriesLive ? 1 : 2); i++) ...[
+              const SizedBox(width: 8),
+              _tile(
+                p,
+                icon3d('mushaf', art, p),
+                t('التجويد'),
+                () => Navigator.push(context, MaterialPageRoute(builder: (_) => const TajweedPage())),
+                height: 138,
+                sub: t('ومخارج الحروف'),
+              ),
+              // The row is full on the live build; without the stories it keeps
+              // one empty slot so the tiles stay the same width.
+              if (!kStoriesLive) ...[
                 const SizedBox(width: 8),
                 const Expanded(child: SizedBox()),
               ],
