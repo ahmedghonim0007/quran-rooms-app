@@ -29,20 +29,20 @@ class UpdateCard extends StatelessWidget {
     required this.totalBytes,
     required this.notes,
     this.stage = UpdateStage.available,
+    this.offline = false,
     this.receivedBytes = 0,
     this.onUpdate,
     this.onRetry,
-    this.onSkip,
   });
 
   final String version;
   final int totalBytes;
   final List<String> notes;
   final UpdateStage stage;
+  final bool offline;
   final int receivedBytes;
   final VoidCallback? onUpdate;
   final VoidCallback? onRetry;
-  final VoidCallback? onSkip;
 
   /// A flat gold button: inside the card a shadow would spill past its edge.
   Widget _button(Pal p, String label, VoidCallback? onTap) => InkWell(
@@ -83,10 +83,19 @@ class UpdateCard extends StatelessWidget {
           ),
           const SizedBox(width: 12),
           Expanded(
-            child: Text(tp('إصدار {v}', <String, String>{'v': version}),
+            child: Text(offline ? t('فيه مشكلة في النت') : tp('إصدار {v}', <String, String>{'v': version}),
                 style: TextStyle(fontSize: 17, fontWeight: FontWeight.w800, color: p.text)),
           ),
         ]),
+        if (offline) ...[
+          const SizedBox(height: 14),
+          Text(t('مش قادرين نوصل للسيرفر عشان نتأكد من التحديث. اتأكد من الاتصال وجرب تاني.'),
+              style: TextStyle(fontSize: 12.5, height: 1.8, color: p.text2)),
+          const SizedBox(height: 16),
+          Container(height: 1, color: p.line(.08)),
+          const SizedBox(height: 14),
+          _button(p, t('حاول تاني'), onRetry),
+        ] else ...[
         const SizedBox(height: 16),
         Row(children: [
           Icon(Icons.sd_storage_rounded, size: 14, color: p.text2),
@@ -164,12 +173,7 @@ class UpdateCard extends StatelessWidget {
           ),
           const SizedBox(height: 12),
           _button(p, t('حاول تاني'), onRetry),
-          const SizedBox(height: 8),
-          TextButton(
-            onPressed: onSkip,
-            child: Text(t('كمّل على النسخة الحالية'),
-                style: TextStyle(fontSize: 11.5, color: p.dim)),
-          ),
+        ],
         ],
       ]),
     );
@@ -180,10 +184,9 @@ class UpdateCard extends StatelessWidget {
 /// stays dimmed and out of reach until the update finishes — or until the
 /// download fails, when he is let in rather than locked out of his own app.
 class UpdateGate extends StatelessWidget {
-  const UpdateGate({super.key, required this.card, this.onSkip});
+  const UpdateGate({super.key, required this.card});
 
   final Widget card;
-  final VoidCallback? onSkip;
 
   @override
   Widget build(BuildContext context) {

@@ -84,6 +84,9 @@ const Map<String, String> kEn = <String, String>{
   'الحلقة مش راضية تفتح': 'The episode will not open',
   'الجودة': 'Quality',
   'تفاصيل: {code}': 'Details: {code}',
+  'فيه مشكلة في النت': 'There is a problem with the connection',
+  'مش قادرين نوصل للسيرفر عشان نتأكد من التحديث. اتأكد من الاتصال وجرب تاني.':
+      'Cannot reach the server to check for the update. Check the connection and try again.',
   'ميجا': 'MB',
   'كيلو': 'KB',
   'إصدار {v}': 'Version {v}',

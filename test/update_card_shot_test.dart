@@ -72,6 +72,8 @@ void main() {
       tester.view.devicePixelRatio = 3;
       const total = 1500000;
       final states = <String, Widget>{
+        'offline': const UpdateCard(
+            version: '', totalBytes: 0, notes: <String>[], stage: UpdateStage.failed, offline: true),
         'available': const UpdateCard(version: '1.0.218', totalBytes: total, notes: _notes),
         'downloading': const UpdateCard(
             version: '1.0.218', totalBytes: total, notes: _notes,

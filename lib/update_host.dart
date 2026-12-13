@@ -35,7 +35,7 @@ class UpdateHost extends StatefulWidget {
 
 /// What the app is doing before it shows anything: waiting for the update
 /// answer, showing the app, or holding the update card in front of it.
-enum _Boot { checking, ready, update }
+enum _Boot { checking, ready, update, offline }
 
 class _UpdateHostState extends State<UpdateHost> {
   late final UpdateEngine _engine = widget.engine ?? UpdateEngine();
@@ -44,8 +44,8 @@ class _UpdateHostState extends State<UpdateHost> {
   UpdateStage _stage = UpdateStage.available;
   int _got = 0;
   int _total = 0;
-  bool _dismissed = false;
   bool _busy = false;
+  Timer? _retryTimer;
 
   @override
   void initState() {
@@ -62,11 +62,16 @@ class _UpdateHostState extends State<UpdateHost> {
     try {
       info = await _engine.check().timeout(UpdateHost.checkTimeout);
     } catch (_) {
-      info = null; // no network, or too slow: the app opens as it always did
+      info = null;
     }
     if (!mounted) return;
     if (info == null) {
-      setState(() => _boot = _Boot.ready);
+      // No answer is not a way in: the update cannot be checked, so the app
+      // says so and offers to try again instead of opening un-updated. It also
+      // keeps trying by itself, so a moment of bad signal is not a wall.
+      setState(() => _boot = _Boot.offline);
+      _retryTimer?.cancel();
+      _retryTimer = Timer.periodic(const Duration(seconds: 15), (_) => _retry());
       return;
     }
     // The size on the card is the size of the download this phone will make:
@@ -80,6 +85,17 @@ class _UpdateHostState extends State<UpdateHost> {
       _total = patch?.size ?? found.size;
       _boot = _Boot.update;
     });
+  }
+
+  Future<void> _retry() async {
+    _retryTimer?.cancel();
+    if (!mounted || _boot != _Boot.offline) return;
+    setState(() {
+      _boot = _Boot.checking;
+      _stage = UpdateStage.available;
+      _got = 0;
+    });
+    await _check();
   }
 
   Future<void> _start() async {
@@ -136,7 +152,19 @@ class _UpdateHostState extends State<UpdateHost> {
     // Nothing of the app is built until this is settled, so the home screen can
     // never flash up behind the card.
     if (_boot == _Boot.checking) return const UpdateSplash();
-    if (_boot == _Boot.ready || _dismissed) return widget.child;
+    if (_boot == _Boot.offline) {
+      return UpdateGate(
+        card: UpdateCard(
+          version: '',
+          totalBytes: 0,
+          notes: const <String>[],
+          stage: UpdateStage.failed,
+          offline: true,
+          onRetry: _retry,
+        ),
+      );
+    }
+    if (_boot == _Boot.ready) return widget.child;
     final info = _info!;
     return UpdateGate(
       card: UpdateCard(
@@ -150,7 +178,6 @@ class _UpdateHostState extends State<UpdateHost> {
           setState(() => _stage = UpdateStage.available);
           _start();
         },
-        onSkip: () => setState(() => _dismissed = true),
       ),
     );
   }
