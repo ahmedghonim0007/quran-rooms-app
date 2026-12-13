@@ -31,7 +31,8 @@ void main() {
     }
     // The plaque image has to be decoded before the pump, or the frame renders
     // as an empty box.
-    tester.view.physicalSize = const Size(786, 200);
+    final w = int.parse(const String.fromEnvironment('W', defaultValue: '786'));
+    tester.view.physicalSize = Size(w.toDouble(), 200);
     tester.view.devicePixelRatio = 2;
     final pal = kPalettes.firstWhere((p) => p.key == 'violet');
     final key = GlobalKey();
@@ -51,7 +52,7 @@ void main() {
                 userAvatar(p, 46),
                 const SizedBox(width: 12),
                 ConstrainedBox(
-                  constraints: const BoxConstraints(maxWidth: 92),
+                  constraints: const BoxConstraints(maxWidth: 64),
                   child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
                     Text(i18n.t('أهلاً بيك'), style: TextStyle(fontSize: 11, color: p.text2), maxLines: 1),
                     Text('أحمد', maxLines: 1, overflow: TextOverflow.ellipsis,
@@ -83,7 +84,7 @@ void main() {
       final img = await b.toImage(pixelRatio: 2);
       return img.toByteData(format: ui.ImageByteFormat.png);
     });
-    File('/downloads/plaque_home.png').writeAsBytesSync(png!.buffer.asUint8List());
+    File('/downloads/plaque_home_$w.png').writeAsBytesSync(png!.buffer.asUint8List());
     // ignore: avoid_print
     print('DATE: ${DayDate(DateTime(2026, 12, 13)).gregorian} | ${DayDate(DateTime(2026, 12, 13)).hijri}');
   });

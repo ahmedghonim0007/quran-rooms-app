@@ -1909,34 +1909,48 @@ class _HomeDateState extends State<HomeDate> {
         // inside it.
         final g = TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: p.text, height: 1.15, letterSpacing: .1);
         const gold = Color(0xFFC9A66B);
-        return Stack(
-          alignment: Alignment.center,
-          children: [
-            Positioned.fill(
-              child: Row(children: [
-                Image.asset('assets/ui/plaque_left.png', height: 34, width: 34 * 54 / 104, fit: BoxFit.fill),
-                Expanded(child: Image.asset('assets/ui/plaque_mid.png', height: 34, fit: BoxFit.fill)),
-                Image.asset('assets/ui/plaque_right.png', height: 34, width: 34 * 54 / 104, fit: BoxFit.fill),
-              ]),
-            ),
-            Padding(
-              padding: const EdgeInsets.fromLTRB(17, 6, 17, 7),
-              child: FittedBox(
-                fit: BoxFit.scaleDown,
-                child: Row(mainAxisSize: MainAxisSize.min, children: [
-                  Icon(Icons.calendar_month_rounded, size: 11.5, color: p.text),
-                  const SizedBox(width: 5),
-                  Text('${d.gregorian} م', style: g),
-                  const SizedBox(width: 7),
-                  Container(width: 3, height: 3, decoration: BoxDecoration(color: p.text.withValues(alpha: .75), shape: BoxShape.circle)),
-                  const SizedBox(width: 7),
-                  const Icon(Icons.nightlight_round, size: 11, color: gold),
-                  const SizedBox(width: 4),
-                  Text(d.hijri, textDirection: TextDirection.rtl, style: g),
-                ]),
+        // One fixed design, scaled as a whole: frame and text keep their
+        // proportions and their inner margins at every width, so the ornament
+        // can never land on top of the dates and the plaque can never run into
+        // the name beside it.
+        return Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 8),
+          child: FittedBox(
+            fit: BoxFit.scaleDown,
+            child: SizedBox(
+              width: 208,
+              height: 34,
+              child: Stack(
+                alignment: Alignment.center,
+                children: [
+                  Positioned.fill(
+                    child: Row(children: [
+                      Image.asset('assets/ui/plaque_left.png', height: 34, width: 34 * 54 / 104, fit: BoxFit.fill),
+                      Expanded(child: Image.asset('assets/ui/plaque_mid.png', height: 34, fit: BoxFit.fill)),
+                      Image.asset('assets/ui/plaque_right.png', height: 34, width: 34 * 54 / 104, fit: BoxFit.fill),
+                    ]),
+                  ),
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(25, 4, 25, 5),
+                    child: FittedBox(
+                      fit: BoxFit.scaleDown,
+                      child: Row(mainAxisSize: MainAxisSize.min, children: [
+                        Icon(Icons.calendar_month_rounded, size: 11.5, color: p.text),
+                        const SizedBox(width: 5),
+                        Text('${d.gregorian} م', style: g),
+                        const SizedBox(width: 7),
+                        Container(width: 3, height: 3, decoration: BoxDecoration(color: p.text.withValues(alpha: .75), shape: BoxShape.circle)),
+                        const SizedBox(width: 7),
+                        const Icon(Icons.nightlight_round, size: 11, color: gold),
+                        const SizedBox(width: 4),
+                        Text(d.hijri, textDirection: TextDirection.rtl, style: g),
+                      ]),
+                    ),
+                  ),
+                ],
               ),
             ),
-          ],
+          ),
         );
       },
     );
@@ -2119,7 +2133,7 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
               userAvatar(p, 46),
               const SizedBox(width: 12),
               ConstrainedBox(
-                constraints: const BoxConstraints(maxWidth: 92),
+                constraints: const BoxConstraints(maxWidth: 64),
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
                   Text(t('أهلاً بيك'), style: TextStyle(fontSize: 11, color: p.text2), maxLines: 1),
                   Text(userName.isEmpty ? t('سكون') : userName, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 17, fontWeight: FontWeight.w800, color: p.text)),
