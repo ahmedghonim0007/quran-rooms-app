@@ -403,6 +403,7 @@ class _QiraatSurahsPageState extends State<QiraatSurahsPage> {
   StreamSubscription<PlayerState>? _stateSub;
 
   int? _surah;
+  List<QiraatAppearance> _appearances = const [];
   Duration _total = Duration.zero;
   Duration _at = Duration.zero;
   bool _playing = false;
@@ -412,6 +413,8 @@ class _QiraatSurahsPageState extends State<QiraatSurahsPage> {
   @override
   void initState() {
     super.initState();
+    final book = Qiraat.instance;
+    if (book != null) _appearances = book.appearancesOf(widget.shownName);
     // The length arrives from the player's own stream once the audio is loaded,
     // which is why it is listened to rather than read once.
     _length = _player.durationStream.listen((d) {
@@ -487,6 +490,22 @@ class _QiraatSurahsPageState extends State<QiraatSurahsPage> {
     }
   }
 
+  /// Move to the same man in another narration. The player is released first so
+  /// two recitations are never loaded at once.
+  Future<void> _switchTo(QiraatAppearance a) async {
+    await _player.stop();
+    if (!mounted) return;
+    final nav = Navigator.of(context);
+    final next = a.voice.variants.length == 1
+        ? QiraatSurahsPage(
+            riwayah: a.riwayah,
+            reciter: a.voice.variants.first,
+            voiceName: a.voice.name,
+          )
+        : QiraatTakesPage(riwayah: a.riwayah, voice: a.voice);
+    nav.pushReplacement(MaterialPageRoute(builder: (_) => next));
+  }
+
   void _toggle() {
     if (_surah == null) return;
     if (_playing) {
@@ -521,6 +540,41 @@ class _QiraatSurahsPageState extends State<QiraatSurahsPage> {
             Padding(
               padding: const EdgeInsets.fromLTRB(16, 4, 16, 8),
               child: Text(_problem!, style: TextStyle(fontSize: 11.5, color: p.text2)),
+            ),
+          // His other narrations, so he can move between them without going
+          // back to the list. One narration means no extra chrome at all.
+          if (_appearances.length > 1)
+            SizedBox(
+              height: 38,
+              child: ListView(
+                scrollDirection: Axis.horizontal,
+                padding: const EdgeInsets.fromLTRB(16, 0, 16, 6),
+                children: [
+                  for (final a in _appearances)
+                    Padding(
+                      padding: const EdgeInsets.only(left: 8),
+                      child: InkWell(
+                        borderRadius: BorderRadius.circular(12),
+                        onTap: a.riwayah.id == widget.riwayah.id ? null : () => _switchTo(a),
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(horizontal: 12),
+                          alignment: Alignment.center,
+                          decoration: BoxDecoration(
+                            borderRadius: BorderRadius.circular(12),
+                            color: a.riwayah.id == widget.riwayah.id ? p.tint(.22) : p.raised,
+                            border: Border.all(
+                                color: p.line(a.riwayah.id == widget.riwayah.id ? .28 : .09)),
+                          ),
+                          child: Text(a.riwayah.name,
+                              style: TextStyle(
+                                  fontSize: 11.5,
+                                  fontWeight: FontWeight.w600,
+                                  color: a.riwayah.id == widget.riwayah.id ? p.text : p.text2)),
+                        ),
+                      ),
+                    ),
+                ],
+              ),
             ),
           Expanded(
             child: QiraatSurahList(

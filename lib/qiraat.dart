@@ -284,6 +284,15 @@ class QiraatRiwayah {
       );
 }
 
+/// One man inside one narration: what his screen needs to offer his other
+/// narrations.
+class QiraatAppearance {
+  const QiraatAppearance({required this.riwayah, required this.voice});
+
+  final QiraatRiwayah riwayah;
+  final QiraatVoice voice;
+}
+
 class Qiraat {
   Qiraat._(this.riwayahs);
 
@@ -303,6 +312,19 @@ class Qiraat {
   }
 
   final List<QiraatRiwayah> riwayahs;
+
+  /// Every narration one man really recites, so his screen can offer them all
+  /// and he never has to go back to the narration list to hear him another way.
+  List<QiraatAppearance> appearancesOf(String name) {
+    final key = plainArabic(name);
+    final out = <QiraatAppearance>[];
+    for (final r in riwayahs.where((r) => !r.soon)) {
+      for (final v in r.voices) {
+        if (plainArabic(v.name) == key) out.add(QiraatAppearance(riwayah: r, voice: v));
+      }
+    }
+    return out;
+  }
 
   int get reciterCount => riwayahs.fold(0, (n, r) => n + r.reciters.length);
 }
