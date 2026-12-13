@@ -4,14 +4,14 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 import 'package:quran_rooms/i18n.dart' as i18n;
+import 'package:quran_rooms/theme.dart';
 import 'package:quran_rooms/update_card.dart';
 import 'package:quran_rooms/update_engine.dart';
-import 'package:quran_rooms/theme.dart';
 import 'package:quran_rooms/update_host.dart';
 
-/// The rule Ahmed set: the check may never hold him. Up to date, no network, a
-/// hanging request, or our own server down - the app opens either way, and only
-/// a real update stops him.
+/// The flow Ahmed set: the home page opens first, always. The card only ever
+/// comes up over it, and only when there really is a newer version. Nothing
+/// waits, nothing spins, and no screen ever blames his connection.
 class _FakeEngine extends UpdateEngine {
   _FakeEngine(this.answer);
   final Future<UpdateInfo?> Function() answer;
@@ -47,7 +47,6 @@ void main() {
   setUp(() {
     i18n.gLang = 'ar';
     UpdateHost.enabled = true;
-    UpdateHost.checkTimeout = const Duration(milliseconds: 2500);
     PackageInfo.setMockInitialValues(
       appName: 'سكون',
       packageName: 'com.quranrooms.app',
@@ -57,78 +56,71 @@ void main() {
     );
   });
 
-  testWidgets('up to date: straight to the home page, no card, no error', (tester) async {
-    await tester.pumpWidget(_app(_FakeEngine(() async => null)));
-    await tester.pump(const Duration(milliseconds: 50));
-    expect(find.text('HOME'), findsOneWidget);
-    expect(find.byType(UpdateCard), findsNothing);
-    await tester.pump(const Duration(seconds: 4));
-    expect(find.byType(UpdateCard), findsNothing, reason: 'never a card for nothing');
-  });
-
-  testWidgets('a real update stops him on the card, and the home never shows', (tester) async {
-    await tester.pumpWidget(_app(_FakeEngine(() async => _newer())));
-    for (var i = 0; i < 40; i++) {
-      await tester.pump(const Duration(milliseconds: 100));
-      expect(find.text('HOME'), findsNothing);
-    }
-    expect(find.byType(UpdateCard), findsOneWidget);
-  });
-
-  testWidgets('a hanging request opens the app at the cap, with no card', (tester) async {
+  testWidgets('the home page is the very first frame', (tester) async {
     final never = Completer<UpdateInfo?>();
     await tester.pumpWidget(_app(_FakeEngine(() => never.future)));
-    await tester.pump(const Duration(milliseconds: 2400));
-    expect(find.text('HOME'), findsNothing, reason: 'still inside the cap');
-    await tester.pump(const Duration(milliseconds: 200));
     expect(find.text('HOME'), findsOneWidget);
     expect(find.byType(UpdateCard), findsNothing);
+    expect(find.byType(CircularProgressIndicator), findsNothing, reason: 'nothing spins');
     never.complete(null);
     await tester.pump(const Duration(seconds: 13));
   });
 
-  testWidgets('a failing request opens the app, and never accuses his connection', (tester) async {
-    await tester.pumpWidget(_app(_FakeEngine(() async => throw Exception('offline'))));
-    await tester.pump();
-    await tester.pump(const Duration(milliseconds: 100));
+  testWidgets('current version: home stays, and no card ever appears', (tester) async {
+    await tester.pumpWidget(_app(_FakeEngine(() async => null)));
+    await tester.pump(const Duration(milliseconds: 50));
     expect(find.text('HOME'), findsOneWidget);
-    expect(find.textContaining('تعذّر الاتصال بالإنترنت'), findsNothing);
-    expect(find.byType(UpdateCard), findsNothing);
+    for (var i = 0; i < 30; i++) {
+      await tester.pump(const Duration(milliseconds: 100));
+      expect(find.byType(UpdateCard), findsNothing);
+    }
+    expect(find.textContaining('تعذّر'), findsNothing);
+    expect(find.textContaining('حاول مرة'), findsNothing);
   });
 
-  testWidgets('an answer that lands after the cap still raises the card', (tester) async {
+  testWidgets('a real update: home first, then the card over it', (tester) async {
     final late = Completer<UpdateInfo?>();
     await tester.pumpWidget(_app(_FakeEngine(() => late.future)));
-    await tester.pump(const Duration(milliseconds: 2600));
-    expect(find.text('HOME'), findsOneWidget, reason: 'opened at the cap');
+    expect(find.text('HOME'), findsOneWidget, reason: 'the home was there before the answer');
     expect(find.byType(UpdateCard), findsNothing);
     late.complete(_newer());
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 50));
-    expect(find.byType(UpdateCard), findsOneWidget, reason: 'a real update still stops him');
+    expect(find.byType(UpdateCard), findsOneWidget);
+    expect(find.text('HOME'), findsOneWidget, reason: 'the home stays behind the card');
   });
 
-  testWidgets('a late answer with nothing new leaves him in the app', (tester) async {
+  testWidgets('a slow answer still raises the card when it lands', (tester) async {
     final late = Completer<UpdateInfo?>();
     await tester.pumpWidget(_app(_FakeEngine(() => late.future)));
-    await tester.pump(const Duration(milliseconds: 2600));
-    expect(find.text('HOME'), findsOneWidget);
-    late.complete(null);
-    await tester.pump();
-    await tester.pump(const Duration(milliseconds: 50));
+    await tester.pump(const Duration(seconds: 3));
     expect(find.text('HOME'), findsOneWidget);
     expect(find.byType(UpdateCard), findsNothing);
+    late.complete(_newer());
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 50));
+    expect(find.byType(UpdateCard), findsOneWidget);
   });
 
-  testWidgets('the home page is not built in any frame before the cap', (tester) async {
+  testWidgets('a failing check leaves him in the app, with no error text', (tester) async {
+    await tester.pumpWidget(_app(_FakeEngine(() async => throw Exception('offline'))));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 100));
+    expect(find.text('HOME'), findsOneWidget);
+    expect(find.byType(UpdateCard), findsNothing);
+    expect(find.textContaining('تعذّر الاتصال'), findsNothing);
+    expect(find.textContaining('مشكلة'), findsNothing);
+  });
+
+  testWidgets('nothing is laid over the home while the check is still running', (tester) async {
     final never = Completer<UpdateInfo?>();
     await tester.pumpWidget(_app(_FakeEngine(() => never.future)));
-    for (var i = 0; i < 24; i++) {
+    for (var i = 0; i < 20; i++) {
       await tester.pump(const Duration(milliseconds: 100));
-      expect(find.text('HOME'), findsNothing, reason: 'frame ${i + 1} at ${(i + 1) * 100}ms');
+      expect(find.text('HOME'), findsOneWidget);
+      expect(find.byType(UpdateCard), findsNothing);
+      expect(find.byType(CircularProgressIndicator), findsNothing);
     }
-    await tester.pump(const Duration(milliseconds: 200));
-    expect(find.text('HOME'), findsOneWidget);
     never.complete(null);
     await tester.pump(const Duration(seconds: 13));
   });

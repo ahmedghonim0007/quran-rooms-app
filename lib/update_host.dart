@@ -25,55 +25,37 @@ class UpdateHost extends StatefulWidget {
   /// Turned off by the render harness, which has no network and no installer.
   static bool enabled = true;
 
-  /// The hard cap, counted from the moment the app starts. After it the app
-  /// opens whether the answer came or not: a slow, missing or hanging answer
-  /// never leaves him on a splash screen.
-  static Duration checkTimeout = const Duration(milliseconds: 2500);
-
-  /// How long the request itself may keep going. It outlives the cap on
-  /// purpose: if the answer lands after the app opened and it really is a newer
-  /// version, the card comes up then, so a slow network cannot make him miss an
-  /// update either.
+  /// How long the request may keep going. Nothing waits on it: the app is
+  /// already open, and a request that never answers simply never raises a card.
   static Duration fetchBudget = const Duration(seconds: 12);
 
   @override
   State<UpdateHost> createState() => _UpdateHostState();
 }
 
-/// What the app is doing before it shows anything: waiting for the update
-/// answer, showing the app, or holding the update card in front of it.
-enum _Boot { checking, ready, update }
+/// Whether the app is simply itself, or has the update card up over it.
+enum _Boot { ready, update }
 
 class _UpdateHostState extends State<UpdateHost> {
   late final UpdateEngine _engine = widget.engine ?? UpdateEngine();
-  _Boot _boot = _Boot.checking;
+  _Boot _boot = _Boot.ready;
   UpdateInfo? _info;
   UpdateStage _stage = UpdateStage.available;
   int _got = 0;
   int _total = 0;
   bool _busy = false;
 
-  /// Fires once, [UpdateHost.checkTimeout] after the app starts, and opens the
-  /// app whatever the check is doing. This is the belt to the timeout's braces:
-  /// even a request that never completes cannot keep him out.
-  Timer? _watchdog;
+
 
   @override
   void initState() {
     super.initState();
-    if (!UpdateHost.enabled) {
-      _boot = _Boot.ready;
-      return;
-    }
-    _watchdog = Timer(UpdateHost.checkTimeout, _open);
-    _check();
-  }
-
-  /// Opens the app. Called by the answer, by the timeout, and by the watchdog;
-  /// whichever comes first wins and the rest do nothing.
-  void _open() {
-    if (!mounted || _boot != _Boot.checking) return;
-    setState(() => _boot = _Boot.ready);
+    if (!UpdateHost.enabled) return;
+    // After the first frame, never before it: the home page is what he sees
+    // when the app opens.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) _check();
+    });
   }
 
   Future<void> _check() async {
@@ -85,12 +67,9 @@ class _UpdateHostState extends State<UpdateHost> {
     }
     if (!mounted || _boot == _Boot.update) return;
     if (info == null) {
-      // Nothing to install, or nothing answered: the app opens (or stays open).
-      // Both cases look the same from here on purpose - being up to date and
-      // being unable to reach the server must never hold him, and must never be
-      // told apart with a scary screen.
-      _watchdog?.cancel();
-      _open();
+      // Nothing to install, or nothing answered. Both are the same from here on
+      // purpose: being current and being unable to reach the server must never
+      // be told apart, and neither may put anything on his screen.
       return;
     }
     // The size on the card is the size of the download this phone will make:
@@ -99,9 +78,7 @@ class _UpdateHostState extends State<UpdateHost> {
     final found = info;
     final patch = found.patchFrom(mine.version);
     if (!mounted || _boot == _Boot.update) return;
-    _watchdog?.cancel();
-    // From here on the card is up: whether the app had already opened or was
-    // still waiting, a real update stops him now.
+    // A real update: the card comes up over the home page he is already in.
     setState(() {
       _info = found;
       _total = patch?.size ?? found.size;
@@ -160,12 +137,13 @@ class _UpdateHostState extends State<UpdateHost> {
 
   @override
   Widget build(BuildContext context) {
-    // Nothing of the app is built until this is settled, so the home screen can
-    // never flash up behind the card.
-    if (_boot == _Boot.checking) return const UpdateSplash();
+    // The app is always built, and always first. The card is laid over it when
+    // there is a real update, so nothing the check does can hold him out.
     if (_boot == _Boot.ready) return widget.child;
     final info = _info!;
-    return UpdateGate(
+    return Stack(children: [
+      widget.child,
+      UpdateGate(
       card: UpdateCard(
         version: info.version,
         totalBytes: _total > 0 ? _total : info.size,
@@ -178,7 +156,8 @@ class _UpdateHostState extends State<UpdateHost> {
           _start();
         },
       ),
-    );
+      ),
+    ]);
   }
 }
 
