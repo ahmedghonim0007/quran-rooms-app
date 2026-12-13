@@ -602,11 +602,8 @@ class Mark extends StatelessWidget {
       height: size,
       decoration: BoxDecoration(
         borderRadius: BorderRadius.circular(radius),
-        // Flat on the pale themes: a shadow under the mark reads as dirt on
-        // the paper rather than depth.
-        boxShadow: p.dark
-            ? [BoxShadow(color: Colors.black.withValues(alpha: .45), blurRadius: 24, offset: const Offset(0, 14))]
-            : null,
+        // Flat on every look: Ahmed asked for no shadow under the mark, and on
+        // the pale themes it read as dirt on the paper anyway.
       ),
       child: ClipRRect(
         borderRadius: BorderRadius.circular(radius),
