@@ -326,6 +326,17 @@ class QiraatRiwayah {
       );
 }
 
+/// Whose file plays [surah] when he opened [selected]: the selected reciter's
+/// own whenever he has that surah, and only for the surahs he really leaves out
+/// the narration's filler. Nothing here may return a reciter the page did not
+/// name, so a row's label and the file it plays can never disagree.
+QiraatReciter voiceFor(QiraatRiwayah riwayah, QiraatReciter selected, int surah) {
+  if (selected.surahs.contains(surah)) return selected;
+  final fill = riwayah.schedule[surah];
+  if (fill != null && fill.surahs.contains(surah)) return fill;
+  return selected;
+}
+
 /// One man inside one narration: what his screen needs to offer his other
 /// narrations.
 class QiraatAppearance {

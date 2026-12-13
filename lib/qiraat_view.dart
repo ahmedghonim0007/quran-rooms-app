@@ -414,8 +414,14 @@ class _QiraatSurahsPageState extends State<QiraatSurahsPage> {
 
   List<int> get _allSurahs => widget.riwayah.schedule.keys.toList()..sort();
 
+  /// Whose voice plays each surah. The reciter he opened is the answer for
+  /// every surah that reciter actually has; only the gaps he really leaves are
+  /// filled, and the row then says whose voice it is. The narration-wide
+  /// schedule is only the fallback list, never the answer for his own surahs.
+  QiraatReciter _voiceFor(int surah) => voiceFor(widget.riwayah, widget.reciter, surah);
+
   Map<int, String> get _whoRecites => {
-        for (final e in widget.riwayah.schedule.entries) e.key: e.value.name,
+        for (final s in _allSurahs) s: _subFor(_voiceFor(s)),
       };
 
   /// The whole narration as one queue: every surah, each from the voice that
@@ -428,9 +434,9 @@ class _QiraatSurahsPageState extends State<QiraatSurahsPage> {
     return [
       for (final s in all)
         Track(
-          (book.schedule[s] ?? widget.reciter).directUrlFor(s),
+          _voiceFor(s).directUrlFor(s),
           kSurahs[s - 1],
-          _subFor(book.schedule[s] ?? widget.reciter),
+          _subFor(_voiceFor(s)),
           directOnly: true,
         ),
     ];
