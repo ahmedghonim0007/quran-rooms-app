@@ -339,11 +339,12 @@ Future<void> saveProfileForAccount() async {
 /// source of truth, so this is fired and forgotten: it never blocks a save and
 /// never shows an error.
 void publishPublicCopy() {
+  // Exactly what Ahmed asked the page to show: name, country, picture. The
+  // bio and the rest of the profile stay on the phone.
   unawaited(publishPublicProfile(
     name: userName,
     country: userCountry,
     cc: countryCodeOf(userCountry),
-    bio: userBio,
     photoB64: userPhotoB64,
   ));
 }
