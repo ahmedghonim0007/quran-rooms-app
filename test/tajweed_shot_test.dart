@@ -66,7 +66,7 @@ void main() {
     skyLight.value = SkyLight(day: .35, warm: .1, arc: .95, at: DateTime(2026, 12, 13, 20, 30));
   });
 
-  for (final k in ['violet', 'navy', 'sand']) {
+  for (final k in ['violet', 'navy', 'sand', 'mono']) {
     testWidgets('tajweed page: $k', (tester) async {
       tester.view.physicalSize = const Size(1179, 2550);
       tester.view.devicePixelRatio = 3;

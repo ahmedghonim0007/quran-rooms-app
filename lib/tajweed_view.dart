@@ -457,8 +457,9 @@ class _MakharijTabState extends State<_MakharijTab> with TickerProviderStateMixi
                     color: p.tint(.09),
                   ),
                   child: Row(children: [
-                    Icon(Icons.graphic_eq_rounded, size: 16, color: p.accent),
-                    const SizedBox(width: 8),
+                    Text(t('مثال'),
+                        style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: p.dim)),
+                    const SizedBox(width: 10),
                     Expanded(
                       child: Text(m.example,
                           textAlign: TextAlign.right,
@@ -509,8 +510,8 @@ class _MakharijTabState extends State<_MakharijTab> with TickerProviderStateMixi
         alignment: Alignment.center,
         decoration: BoxDecoration(
           borderRadius: BorderRadius.circular(13),
-          color: on ? p.accent : p.raised,
-          border: Border.all(color: on ? p.accent : p.line(.10)),
+          color: on ? p.accent : Color.alphaBlend(p.accent.withValues(alpha: p.dark ? 0 : .07), p.raised),
+          border: Border.all(color: on ? p.accent : p.line(p.dark ? .10 : .22)),
         ),
         child: Text(
           letter,

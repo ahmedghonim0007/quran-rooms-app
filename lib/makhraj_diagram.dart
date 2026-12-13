@@ -41,6 +41,10 @@ class _MouthPainter extends CustomPainter {
   static const double toothX = 68;
   static const double lipX = 84;
 
+  /// The pale looks need more weight: the same alphas that read on a deep
+  /// ground disappear on cream.
+  bool get _light => !p.dark;
+
   double get _angle => pose.jaw * .14;
 
   Offset _rot(Offset o) {
@@ -67,9 +71,6 @@ class _MouthPainter extends CustomPainter {
 
   /// The middle of the upper lip, at the front of the mouth.
   double get _upperLipY => 33.5 - _gap / 2 - half;
-
-  /// The middle of the lower lip, after the jaw has dropped.
-  double get _lowerLipY => _rot(Offset(_lipCx, 33.5 + _gap / 2 + half)).dy;
 
   /// Where the lower lip sits inside the jaw's own frame.
   double get _lowerLipYRaw => 33.5 + _gap / 2 + half - 7.0 * pose.lipTeeth;
@@ -123,7 +124,7 @@ class _MouthPainter extends CustomPainter {
 
   /// The dark space the tongue sits in.
   void _cavity(Canvas canvas) {
-    final fill = Color.alphaBlend(Colors.black.withValues(alpha: p.dark ? .60 : .72), p.bg);
+    final fill = Color.alphaBlend(Colors.black.withValues(alpha: _light ? .80 : .60), p.bg);
     final path = Path()..moveTo(4, palateY(4) + half);
     for (double x = 4; x <= toothX; x += 1.5) {
       path.lineTo(x, palateY(x) + half);
@@ -166,7 +167,7 @@ class _MouthPainter extends CustomPainter {
         ..style = PaintingStyle.stroke
         ..strokeWidth = 1.5
         ..strokeCap = StrokeCap.round
-        ..color = p.tint(.58),
+        ..color = p.tint(_light ? .78 : .58),
     );
 
     // The uvula, hanging from the soft palate.
@@ -230,7 +231,7 @@ class _MouthPainter extends CustomPainter {
         ..strokeWidth = half * 2
         ..strokeCap = StrokeCap.round
         ..strokeJoin = StrokeJoin.round
-        ..color = Color.alphaBlend(p.accent.withValues(alpha: .30), p.raised),
+        ..color = Color.alphaBlend(p.accent.withValues(alpha: _light ? .52 : .30), p.raised),
     );
     canvas.drawPath(
       line,
@@ -239,7 +240,7 @@ class _MouthPainter extends CustomPainter {
         ..strokeWidth = half * .85
         ..strokeCap = StrokeCap.round
         ..strokeJoin = StrokeJoin.round
-        ..color = Color.alphaBlend(p.accent.withValues(alpha: .52), p.raised),
+        ..color = Color.alphaBlend(p.accent.withValues(alpha: _light ? .80 : .52), p.raised),
     );
   }
 
@@ -280,8 +281,11 @@ class _MouthPainter extends CustomPainter {
         ..shader = LinearGradient(
           begin: Alignment.topCenter,
           end: Alignment.bottomCenter,
-          colors: [p.accent, Color.lerp(p.accent, Colors.black, .42)!],
-        ).createShader(const Rect.fromLTRB(0, 15, 100, 48)),
+          colors: [
+            _light ? Color.lerp(p.accent, Colors.white, .52)! : p.accent,
+            Color.lerp(p.accent, Colors.black, _light ? .34 : .42)!,
+          ],
+        ).createShader(path.getBounds()),
     );
 
     // Only the top surface is drawn: the rest of the tongue runs behind the
@@ -297,7 +301,7 @@ class _MouthPainter extends CustomPainter {
         ..style = PaintingStyle.stroke
         ..strokeWidth = 1.2
         ..strokeCap = StrokeCap.round
-        ..color = p.accent,
+        ..color = _light ? Color.lerp(p.accent, Colors.black, .50)! : p.accent,
     );
 
     final from = math.max(12.0, _contactX - (6 + pose.spread * 15) * 1.5);
@@ -311,7 +315,7 @@ class _MouthPainter extends CustomPainter {
         ..style = PaintingStyle.stroke
         ..strokeWidth = 1.5
         ..strokeCap = StrokeCap.round
-        ..color = Colors.white.withValues(alpha: .20),
+        ..color = Colors.white.withValues(alpha: _light ? .30 : .20),
     );
   }
 
