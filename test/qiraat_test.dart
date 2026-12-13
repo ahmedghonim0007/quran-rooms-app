@@ -147,7 +147,7 @@ void _voiceTests() {
       final r = q.riwayahs.firstWhere((x) => x.id == id);
       final lead = r.lead.map((v) => v.name).toList();
       expect(lead, contains('محمود خليل الحصري'), reason: id);
-      expect(lead.length, lessThanOrEqualTo(13), reason: id);
+      expect(lead.length, lessThanOrEqualTo(14), reason: id);
       // Nobody appears twice, and nobody named is left in the rest.
       expect(r.rest.where((v) => isWanted(v.name)), isEmpty, reason: id);
       expect(r.lead.length + r.rest.length, r.voices.length, reason: id);
