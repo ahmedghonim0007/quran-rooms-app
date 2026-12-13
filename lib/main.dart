@@ -558,7 +558,10 @@ class Backdrop extends StatelessWidget {
             gradient: LinearGradient(
               begin: Alignment.topCenter,
               end: Alignment.bottomCenter,
-              colors: [p.bg, Color.alphaBlend(p.tint(.10), p.bg), p.bg],
+              // The wash that gives the page depth is scaled by the look's
+              // own lift, so a look built to stay deep (the navy) stays deep
+              // instead of turning grey in the middle of the screen.
+              colors: [p.bg, Color.alphaBlend(p.tint(.10 * p.lift), p.bg), p.bg],
             ),
           ),
         ),
@@ -574,7 +577,7 @@ class Backdrop extends StatelessWidget {
                 // day, a thin cool edge at night.
                 colors: [
                   (l.warm > .05 ? Color.lerp(p.accent, const Color(0xFFFFB27A), .6 * l.warm)! : p.accent)
-                      .withValues(alpha: .10 + .07 * l.day),
+                      .withValues(alpha: (.10 + .07 * l.day) * p.lift),
                   p.tint(0),
                 ],
               ),
@@ -3707,11 +3710,28 @@ class _ProfilePageState extends State<ProfilePage> {
             Positioned.fill(
               child: DecoratedBox(
                 decoration: BoxDecoration(
-                  gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color.alphaBlend(p.tint(.35), p.bg), p.bg]),
+                  gradient: LinearGradient(
+                    begin: Alignment.topCenter,
+                    end: Alignment.bottomCenter,
+                    colors: [Color.alphaBlend(p.tint(.35 * p.lift), p.bg), p.bg],
+                  ),
                 ),
               ),
             ),
-            Positioned(top: 16, right: 16, child: IconBox(icon: Icons.settings_rounded, onTap: () => Navigator.pushNamed(context, '/settings'))),
+            Positioned(
+              top: 16,
+              right: 16,
+              child: Row(children: [
+                IconBox(icon: Icons.settings_rounded, onTap: () => Navigator.pushNamed(context, '/settings')),
+                const SizedBox(width: 8),
+                // The saved clips sit beside the gear, one tap away, so the
+                // page keeps a single button instead of a row in a list.
+                IconBox(
+                  icon: Icons.bookmark_rounded,
+                  onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const SavedReelsPage())),
+                ),
+              ]),
+            ),
           ]),
         ),
         Transform.translate(
@@ -3768,34 +3788,6 @@ class _ProfilePageState extends State<ProfilePage> {
                   ),
                 ),
               ]),
-              const SizedBox(height: 20),
-              Card(
-                pad: 0,
-                child: Column(children: [
-                  ListTile(
-                    leading: Icon(Icons.bookmark_rounded, color: p.icon),
-                    title: Text(t('الفيديوهات المحفوظة'), style: TextStyle(color: p.text, fontWeight: FontWeight.w700)),
-                    subtitle: Text(t('المقاطع التي حفظتها'), style: TextStyle(color: p.text2, fontSize: 11)),
-                    trailing: Icon(Icons.chevron_left_rounded, color: p.text2),
-                    onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const SavedReelsPage())),
-                  ),
-                  Divider(height: 1, color: p.line(.08)),
-                  ListTile(
-                    leading: Icon(Icons.tune_rounded, color: p.icon),
-                    title: Text(t('الإعدادات'), style: TextStyle(color: p.text, fontWeight: FontWeight.w700)),
-                    trailing: Icon(Icons.chevron_left_rounded, color: p.text2),
-                    onTap: () => Navigator.pushNamed(context, '/settings'),
-                  ),
-                  Divider(height: 1, color: p.line(.08)),
-                  ListTile(
-                    leading: Icon(Icons.flag_outlined, color: p.icon),
-                    title: Text(t('البلاغات والشكاوى'), style: TextStyle(color: p.text, fontWeight: FontWeight.w700)),
-                    subtitle: Text(tp('{n} بلاغ محفوظ', {'n': '$reports'}), style: TextStyle(color: p.text2, fontSize: 11)),
-                    trailing: Icon(Icons.chevron_left_rounded, color: p.text2),
-                    onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const ReportsListPage())),
-                  ),
-                ]),
-              ),
               const SizedBox(height: 18),
               Center(child: versionLine(p)),
             ]),
@@ -4060,6 +4052,15 @@ class _SettingsPageState extends State<SettingsPage> {
   static Future<PackageInfo>? _pkg;
   Future<PackageInfo> get _version => _pkg ??= PackageInfo.fromPlatform();
 
+  /// The reports saved on this phone, shown on the row that opens them.
+  int get _reportCount {
+    try {
+      return (jsonDecode(prefs?.getString('reports') ?? '[]') as List).length;
+    } catch (_) {
+      return 0;
+    }
+  }
+
   Future<void> _signOut() async {
     await prefs?.remove('g_email');
     await prefs?.remove('g_build');
@@ -4250,6 +4251,14 @@ class _SettingsPageState extends State<SettingsPage> {
                       subtitle: Text(langName(gLang), style: TextStyle(color: p.text2, fontSize: 11.5)),
                       trailing: Icon(Icons.chevron_left_rounded, color: p.text2),
                       onTap: () => Navigator.pushNamed(context, '/langs'),
+                    ),
+                    Divider(height: 1, color: p.line(.08)),
+                    ListTile(
+                      leading: Icon(Icons.flag_outlined, color: p.icon),
+                      title: Text(t('البلاغات والشكاوى'), style: TextStyle(color: p.text, fontWeight: FontWeight.w700)),
+                      subtitle: Text(tp('{n} بلاغ محفوظ', {'n': '$_reportCount'}), style: TextStyle(color: p.text2, fontSize: 11.5)),
+                      trailing: Icon(Icons.chevron_left_rounded, color: p.text2),
+                      onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const ReportsListPage())),
                     ),
                     Divider(height: 1, color: p.line(.08)),
                     ListTile(
