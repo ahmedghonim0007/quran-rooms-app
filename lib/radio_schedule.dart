@@ -146,5 +146,5 @@ RadioSlot? radioSlotAt(List<RadioSlot>? slots, DateTime now) {
 const String kStationLine = 'إذاعة جمهورية مصر العربية';
 
 /// The line under the station's name. It no longer follows the table: it is
-/// the station's name, always.
-String radioNowLine(List<RadioSlot>? slots, DateTime now) => 'الآن: $kStationLine';
+/// the station's name, always, with nothing in front of it.
+String radioNowLine(List<RadioSlot>? slots, DateTime now) => kStationLine;

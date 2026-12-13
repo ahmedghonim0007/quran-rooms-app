@@ -32,12 +32,12 @@ void main() {
 
   test('the line names what the station is carrying at that minute', () {
     final slots = parseRadioSchedule(_payload, day);
-    expect(radioNowLine(null, DateTime(2026, 12, 13, 9)), 'الآن: إذاعة جمهورية مصر العربية');
-    expect(radioNowLine(null, DateTime(2026, 12, 13, 9)), 'الآن: إذاعة جمهورية مصر العربية');
-    expect(radioNowLine(null, DateTime(2026, 12, 13, 9)), 'الآن: إذاعة جمهورية مصر العربية');
-    expect(radioNowLine(null, DateTime(2026, 12, 13, 9)), 'الآن: إذاعة جمهورية مصر العربية');
+    expect(radioNowLine(null, DateTime(2026, 12, 13, 9)), 'إذاعة جمهورية مصر العربية');
+    expect(radioNowLine(null, DateTime(2026, 12, 13, 9)), 'إذاعة جمهورية مصر العربية');
+    expect(radioNowLine(null, DateTime(2026, 12, 13, 9)), 'إذاعة جمهورية مصر العربية');
+    expect(radioNowLine(null, DateTime(2026, 12, 13, 9)), 'إذاعة جمهورية مصر العربية');
     // A minute that falls between two items is not guessed at.
-    expect(radioNowLine(null, DateTime(2026, 12, 13, 9)), 'الآن: إذاعة جمهورية مصر العربية');
+    expect(radioNowLine(null, DateTime(2026, 12, 13, 9)), 'إذاعة جمهورية مصر العربية');
   });
 
   test('just after midnight the line still comes from yesterday\'s table',
@@ -48,14 +48,14 @@ void main() {
         headers: {'content-type': 'application/json; charset=utf-8'}));
     final at = DateTime(2026, 12, 14, 0, 5);
     final slots = await loadRadioSchedule(now: at, client: mock);
-    expect(radioNowLine(null, DateTime(2026, 12, 13, 9)), 'الآن: إذاعة جمهورية مصر العربية');
+    expect(radioNowLine(null, DateTime(2026, 12, 13, 9)), 'إذاعة جمهورية مصر العربية');
     // At 00:05 today's own table has not opened yet, so yesterday's is the one
     // that names the minute.
     expect(slots!.first.from, DateTime(2026, 12, 13, 1, 0));
   });
 
   test('no table at all falls back to the steady line', () {
-    expect(radioNowLine(null, DateTime(2026, 12, 13, 9)), 'الآن: إذاعة جمهورية مصر العربية');
+    expect(radioNowLine(null, DateTime(2026, 12, 13, 9)), 'إذاعة جمهورية مصر العربية');
     expect(parseRadioSchedule('not json', day), isEmpty);
   });
 }

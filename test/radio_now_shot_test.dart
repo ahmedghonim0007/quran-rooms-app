@@ -71,6 +71,6 @@ void main() {
     final now = DateTime.now();
     // Even with a table in hand, the line stays the station's own name.
     await _card(tester, [RadioSlot(now.subtract(const Duration(minutes: 5)), now.add(const Duration(minutes: 25)), 'تلاوة مباركة')],
-        '/downloads/card_station_line.png');
+        '/downloads/card_station_final.png');
   });
 }
