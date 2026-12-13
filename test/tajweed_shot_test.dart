@@ -62,7 +62,12 @@ void main() {
     SharedPreferences.setMockInitialValues(<String, Object>{'name': 'أحمد', 'age': 19, 'gender': 'male', 'country': 'مصر'});
     i18n.gLang = 'ar';
     tajweedPlayerLive = false;
-    tajweedUnlocked.value = false;
+    tajweedQualityHook = const <String>['auto', 'hd1080', 'hd720', 'large', 'medium', 'small'];
+    tajweedDone.value = <String>{};
+    tajweedImageHook = (url) {
+      final f = File('/tmp/thumbs/${url.split('/vi/').last.split('/').first}.jpg');
+      return f.existsSync() ? FileImage(f) : null;
+    };
     skyLight.value = SkyLight(day: .35, warm: .1, arc: .95, at: DateTime(2026, 12, 13, 20, 30));
   });
 
@@ -84,13 +89,24 @@ void main() {
     final key = GlobalKey();
     await tester.pumpWidget(_page(key, p));
     await _frames(tester);
-    await tester.tap(find.text('تعليم التجويد'));
+    await tester.tap(find.textContaining('تعليم التجويد').first);
     await tester.pump(const Duration(milliseconds: 500));
     await _frames(tester);
     await tester.drag(find.byType(ListView).last, const Offset(0, -600));
     await _frames(tester);
     await _shot(tester, key, '/downloads/tajweed_course_list.png');
-    await tester.tap(find.text('تم الانتهاء من الدورة التعليمية'));
+    await tester.drag(find.byType(ListView).last, const Offset(0, 900));
+    await _frames(tester);
+    await _shot(tester, key, '/downloads/tajweed_list_top.png');
+    await _shot(tester, key, '/downloads/tajweed_lessons.png');
+    await tester.tap(find.textContaining('تعلم التجويد بطريقة عملية مبسطة (1)').first);
+    await _frames(tester);
+    tester.state<NavigatorState>(find.byType(Navigator).first).pop();
+    await tester.pump(const Duration(milliseconds: 800));
+    await _frames(tester);
+    await tester.drag(find.byType(ListView).last, const Offset(0, -600));
+    await _frames(tester);
+    await tester.tap(find.text('تم الانتهاء من الدورة التعليمية').first);
     await _frames(tester);
     await _shot(tester, key, '/downloads/tajweed_finished.png');
     // Six seconds later the second course opens by itself.
@@ -108,12 +124,17 @@ void main() {
     final key = GlobalKey();
     await tester.pumpWidget(_page(key, p));
     await _frames(tester);
-    await tester.tap(find.text('تعليم التجويد'));
+    await tester.tap(find.textContaining('تعليم التجويد').first);
     await tester.pump(const Duration(milliseconds: 500));
     await _frames(tester);
-    await tester.tap(find.textContaining('تعلم التجويد بطريقة عملية مبسطة (1)'));
+    await tester.tap(find.textContaining('تعلم التجويد بطريقة عملية مبسطة (1)').first);
     await _frames(tester);
     await _shot(tester, key, '/downloads/tajweed_lesson.png');
+    await tester.tap(find.byIcon(Icons.open_in_full_rounded));
+    await _frames(tester);
+    tester.view.physicalSize = const Size(2550, 1179);
+    await _frames(tester);
+    await _shot(tester, key, '/downloads/tajweed_lesson_wide.png');
   });
 
   testWidgets('flow frames', (tester) async {
@@ -136,7 +157,7 @@ void main() {
       await tester.pump(const Duration(milliseconds: 220));
       await grab();
     }
-    await tester.tap(find.text('تعليم التجويد'));
+    await tester.tap(find.textContaining('تعليم التجويد').first);
     await tester.pump(const Duration(milliseconds: 500));
     await _frames(tester);
     for (var i = 0; i < 3; i++) {
@@ -149,7 +170,7 @@ void main() {
       await tester.pump(const Duration(milliseconds: 220));
       await grab();
     }
-    await tester.tap(find.text('تم الانتهاء من الدورة التعليمية'));
+    await tester.tap(find.text('تم الانتهاء من الدورة التعليمية').first);
     for (var i = 0; i < 8; i++) {
       await tester.pump(const Duration(milliseconds: 400));
       await grab();
@@ -158,8 +179,15 @@ void main() {
       await tester.pump(const Duration(milliseconds: 500));
     }
     await _frames(tester);
-    for (var i = 0; i < 5; i++) {
+    for (var i = 0; i < 4; i++) {
       await tester.pump(const Duration(milliseconds: 220));
+      await grab();
+    }
+    // Into a lesson: the player, the quality row.
+    await tester.tap(find.textContaining('مخارج الحروف').first);
+    await _frames(tester);
+    for (var i = 0; i < 6; i++) {
+      await tester.pump(const Duration(milliseconds: 260));
       await grab();
     }
   });

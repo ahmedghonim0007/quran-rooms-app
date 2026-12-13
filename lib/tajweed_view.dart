@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:webview_flutter/webview_flutter.dart';
 import 'package:webview_flutter_android/webview_flutter_android.dart';
@@ -10,32 +11,49 @@ import 'main.dart' show Backdrop;
 import 'tajweed_data.dart';
 import 'theme.dart';
 
-/// Whether the second course is open. Saved on the device, so it stays open.
-final ValueNotifier<bool> tajweedUnlocked = ValueNotifier<bool>(false);
+/// The courses the learner has finished, in order. A course opens only when the
+/// one before it is in here.
+final ValueNotifier<Set<String>> tajweedDone = ValueNotifier<Set<String>>(<String>{});
 
-const String _kUnlockedKey = 'tajweed_unlocked';
+const String _kDoneKey = 'tajweed_done';
 
 Future<void> loadTajweedProgress() async {
   try {
     final sp = await SharedPreferences.getInstance();
-    tajweedUnlocked.value = sp.getBool(_kUnlockedKey) ?? false;
+    final list = sp.getStringList(_kDoneKey) ?? const <String>[];
+    tajweedDone.value = list.toSet();
   } catch (_) {
-    tajweedUnlocked.value = false;
+    tajweedDone.value = <String>{};
   }
 }
 
-Future<void> _unlock() async {
-  tajweedUnlocked.value = true;
+Future<void> _markDone(String id) async {
+  final next = <String>{...tajweedDone.value, id};
+  tajweedDone.value = next;
   try {
     final sp = await SharedPreferences.getInstance();
-    await sp.setBool(_kUnlockedKey, true);
+    await sp.setStringList(_kDoneKey, next.toList());
   } catch (_) {}
 }
+
+/// A course is open when it is the first one or the one before it is finished.
+bool courseOpen(int index) => index == 0 || tajweedDone.value.contains(kTajweedCourses[index - 1].id);
 
 /// Set to false by the render harness, where a WebView cannot exist.
 bool tajweedPlayerLive = true;
 
-/// التجويد: two courses, the second one opening when the first is finished.
+/// The harness can hand local pictures to the list instead of the network.
+ImageProvider? Function(String url)? tajweedImageHook;
+
+/// The harness cannot ask YouTube for its quality list, so it can set it here.
+List<String>? tajweedQualityHook;
+
+ImageProvider _picture(String url) => tajweedImageHook?.call(url) ?? NetworkImage(url);
+
+String lessonThumb(String id) => 'https://i.ytimg.com/vi/$id/hqdefault.jpg';
+
+/// تعليم التجويد ومخارج الحروف: one list, four courses, each opening after the
+/// one before it is finished.
 class TajweedPage extends StatefulWidget {
   const TajweedPage({super.key});
 
@@ -60,17 +78,17 @@ class _TajweedPageState extends State<TajweedPage> {
           backgroundColor: Colors.transparent,
           foregroundColor: p.text,
           elevation: 0,
-          title: Text(t('التجويد'),
-              style: TextStyle(color: p.text, fontWeight: FontWeight.w600, fontSize: 17)),
+          title: Text(t('تعليم التجويد ومخارج الحروف'),
+              style: TextStyle(color: p.text, fontWeight: FontWeight.w600, fontSize: 16)),
         ),
-        body: ValueListenableBuilder<bool>(
-          valueListenable: tajweedUnlocked,
-          builder: (_, unlocked, __) => ListView(
+        body: ValueListenableBuilder<Set<String>>(
+          valueListenable: tajweedDone,
+          builder: (_, __, ___) => ListView(
             padding: const EdgeInsets.fromLTRB(16, 8, 16, 28),
             children: [
-              for (final c in kTajweedCourses) ...[
-                _courseCard(p, c, open: !c.locked || unlocked),
-                const SizedBox(height: 12),
+              for (var i = 0; i < kTajweedCourses.length; i++) ...[
+                _courseCard(p, i),
+                const SizedBox(height: 10),
               ],
             ],
           ),
@@ -79,71 +97,82 @@ class _TajweedPageState extends State<TajweedPage> {
     );
   }
 
-  Widget _courseCard(Pal p, TajweedCourse c, {required bool open}) {
+  Widget _courseCard(Pal p, int i) {
+    final c = kTajweedCourses[i];
+    final open = courseOpen(i);
+    final done = tajweedDone.value.contains(c.id);
     return InkWell(
-      borderRadius: BorderRadius.circular(22),
-      onTap: open ? () => _openCourse(c) : () => _hintLocked(),
+      borderRadius: BorderRadius.circular(20),
+      onTap: open ? () => _open(c) : () => _hintLocked(i),
       child: Container(
-        padding: const EdgeInsets.fromLTRB(16, 16, 16, 16),
+        padding: const EdgeInsets.fromLTRB(12, 12, 14, 12),
         decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(22),
+          borderRadius: BorderRadius.circular(20),
           color: p.raised,
-          border: Border.all(color: p.line(open ? .10 : .07)),
+          border: Border.all(color: p.line(open ? .10 : .06)),
         ),
-        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Row(children: [
-            Container(
-              width: 46,
-              height: 46,
-              alignment: Alignment.center,
+        child: Row(children: [
+          Opacity(
+            opacity: open ? 1 : .45,
+            child: Container(
+              width: 58,
+              height: 58,
               decoration: BoxDecoration(
-                borderRadius: BorderRadius.circular(15),
-                color: p.tint(open ? .16 : .08),
-                border: Border.all(color: p.tint(open ? .42 : .18)),
+                shape: BoxShape.circle,
+                border: Border.all(color: p.tint(open ? .55 : .25), width: 1.4),
               ),
-              child: Icon(open ? Icons.menu_book_rounded : Icons.lock_outline_rounded,
-                  size: 22, color: open ? p.accent : p.dim),
+              child: ClipOval(child: Image.asset(c.avatar, width: 58, height: 58, fit: BoxFit.cover)),
             ),
-            const SizedBox(width: 12),
-            Expanded(
-              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Text(c.title,
-                    style: TextStyle(fontSize: 16.5, fontWeight: FontWeight.w700, color: open ? p.text : p.text2)),
-                const SizedBox(height: 3),
-                Text(c.sheikh, style: TextStyle(fontSize: 12.5, color: p.text2)),
-              ]),
-            ),
-            Icon(open ? Icons.chevron_left_rounded : Icons.lock_rounded, color: p.dim, size: 20),
-          ]),
-          const SizedBox(height: 10),
-          Text(
-            open ? c.note : t('يتفتح بعد ما تخلّص دورة التجويد'),
-            style: TextStyle(fontSize: 12, height: 1.8, color: open ? p.text2 : p.dim),
           ),
-          const SizedBox(height: 10),
-          Row(children: [
-            Icon(open ? Icons.play_circle_outline_rounded : Icons.lock_clock_rounded,
-                size: 15, color: open ? p.accent : p.dim),
-            const SizedBox(width: 6),
-            Text(
-              open ? t('${c.lessons.length} حلقات · ${c.total}') : t('مقفول'),
-              style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w600, color: open ? p.accent : p.dim),
-            ),
-          ]),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Row(children: [
+                Expanded(
+                  child: Text(c.title,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                          fontSize: 15,
+                          fontWeight: FontWeight.w700,
+                          color: open ? p.text : p.text2)),
+                ),
+                if (done) Icon(Icons.check_circle_rounded, size: 17, color: p.accent),
+              ]),
+              const SizedBox(height: 3),
+              Text(c.sheikh, style: TextStyle(fontSize: 12, color: p.text2)),
+              const SizedBox(height: 5),
+              Text(
+                '${c.lessons.length} ${t('حلقات')} · ${c.total}',
+                style: TextStyle(fontSize: 11.5, color: open ? p.dim : p.dim.withValues(alpha: .8)),
+              ),
+              if (!open) ...[
+                const SizedBox(height: 5),
+                Text(
+                  t('يتفتح بعد إنهاء «${kTajweedCourses[i - 1].title}»'),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(fontSize: 11, color: p.dim),
+                ),
+              ],
+            ]),
+          ),
+          Icon(open ? Icons.chevron_left_rounded : Icons.lock_outline_rounded,
+              color: p.dim, size: 20),
         ]),
       ),
     );
   }
 
-  Future<void> _openCourse(TajweedCourse c) async {
+  Future<void> _open(TajweedCourse c) async {
     await Navigator.push(context, MaterialPageRoute(builder: (_) => TajweedCoursePage(course: c)));
     if (mounted) setState(() {});
   }
 
-  void _hintLocked() {
+  void _hintLocked(int i) {
     final p = context.p;
     ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-      content: Text(t('الدورة دي بتتفتح لما تخلّص دورة التجويد'),
+      content: Text(t('الدورة دي بتتفتح بعد إنهاء «${kTajweedCourses[i - 1].title}»'),
           style: const TextStyle(fontSize: 12.5)),
       backgroundColor: p.raised,
       duration: const Duration(seconds: 3),
@@ -151,8 +180,8 @@ class _TajweedPageState extends State<TajweedPage> {
   }
 }
 
-/// One course: every episode open, in order, and — on the first course — the
-/// button that opens the next one.
+/// One course: every episode with its own picture, and — unless it is the last
+/// course — the button that opens the next one.
 class TajweedCoursePage extends StatefulWidget {
   const TajweedCoursePage({super.key, required this.course});
   final TajweedCourse course;
@@ -172,7 +201,9 @@ class _TajweedCoursePageState extends State<TajweedCoursePage> {
     super.dispose();
   }
 
-  bool get _isFirst => widget.course.id == 'tajweed';
+  int get _index => kTajweedCourses.indexWhere((c) => c.id == widget.course.id);
+
+  bool get _hasNext => _index >= 0 && _index < kTajweedCourses.length - 1;
 
   Future<void> _finish() async {
     if (_finished || _busy) return;
@@ -181,10 +212,11 @@ class _TajweedCoursePageState extends State<TajweedCoursePage> {
       _busy = true;
     });
     _timer = Timer(const Duration(seconds: 6), () async {
-      await _unlock();
+      await _markDone(widget.course.id);
       if (!mounted) return;
       setState(() => _busy = false);
-      final next = kTajweedCourses.firstWhere((c) => c.locked, orElse: () => kTajweedCourses.last);
+      if (!_hasNext) return;
+      final next = kTajweedCourses[_index + 1];
       await Navigator.pushReplacement(
         context,
         MaterialPageRoute(builder: (_) => TajweedCoursePage(course: next)),
@@ -204,18 +236,25 @@ class _TajweedCoursePageState extends State<TajweedCoursePage> {
           foregroundColor: p.text,
           elevation: 0,
           title: Text(c.title,
-              style: TextStyle(color: p.text, fontWeight: FontWeight.w600, fontSize: 16.5)),
+              style: TextStyle(color: p.text, fontWeight: FontWeight.w600, fontSize: 16)),
         ),
         body: ListView(
-          padding: const EdgeInsets.fromLTRB(16, 6, 16, 30),
+          padding: const EdgeInsets.fromLTRB(16, 4, 16, 30),
           children: [
             Padding(
-              padding: const EdgeInsets.fromLTRB(4, 2, 4, 14),
+              padding: const EdgeInsets.fromLTRB(2, 2, 2, 14),
               child: Row(children: [
-                Icon(Icons.person_outline_rounded, size: 16, color: p.accent),
-                const SizedBox(width: 6),
-                Text(c.sheikh, style: TextStyle(fontSize: 12.5, color: p.text2)),
-                const Spacer(),
+                Container(
+                  width: 34,
+                  height: 34,
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    border: Border.all(color: p.tint(.5), width: 1.2),
+                  ),
+                  child: ClipOval(child: Image.asset(c.avatar, width: 34, height: 34, fit: BoxFit.cover)),
+                ),
+                const SizedBox(width: 9),
+                Expanded(child: Text(c.sheikh, style: TextStyle(fontSize: 12.5, color: p.text2))),
                 Text('${c.lessons.length} · ${c.total}', style: TextStyle(fontSize: 11.5, color: p.dim)),
               ]),
             ),
@@ -224,7 +263,7 @@ class _TajweedCoursePageState extends State<TajweedCoursePage> {
                 padding: const EdgeInsets.only(bottom: 9),
                 child: _LessonCard(lesson: c.lessons[i], index: i + 1),
               ),
-            if (_isFirst) ...[
+            if (_hasNext) ...[
               const SizedBox(height: 10),
               if (_finished) _finishedBox(p) else _finishButton(p),
             ],
@@ -240,14 +279,9 @@ class _TajweedCoursePageState extends State<TajweedCoursePage> {
         child: Container(
           padding: const EdgeInsets.symmetric(vertical: 15),
           alignment: Alignment.center,
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(18),
-            color: p.accent,
-          ),
-          child: Text(
-            t('تم الانتهاء من الدورة التعليمية'),
-            style: TextStyle(fontSize: 14, fontWeight: FontWeight.w800, color: p.onAccent),
-          ),
+          decoration: BoxDecoration(borderRadius: BorderRadius.circular(18), color: p.accent),
+          child: Text(t('تم الانتهاء من الدورة التعليمية'),
+              style: TextStyle(fontSize: 14, fontWeight: FontWeight.w800, color: p.onAccent)),
         ),
       );
 
@@ -272,17 +306,13 @@ class _TajweedCoursePageState extends State<TajweedCoursePage> {
           ),
           const SizedBox(height: 12),
           Text(
-            t('تم فتح الدورة التعليمية لطريق حفظ القرآن الكريم — القراءة الصحيحة'),
+            t('تم فتح الدورة التعليمية «${kTajweedCourses[_index + 1].title}»'),
             textAlign: TextAlign.center,
             style: TextStyle(fontSize: 13.5, height: 1.85, fontWeight: FontWeight.w600, color: p.text),
           ),
           if (_busy) ...[
             const SizedBox(height: 14),
-            SizedBox(
-              width: 20,
-              height: 20,
-              child: CircularProgressIndicator(strokeWidth: 2, color: p.accent),
-            ),
+            SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2, color: p.accent)),
             const SizedBox(height: 8),
             Text(t('بنجهّز الدورة…'), style: TextStyle(fontSize: 11.5, color: p.text2)),
           ],
@@ -299,52 +329,65 @@ class _LessonCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final p = context.p;
     return InkWell(
-      borderRadius: BorderRadius.circular(18),
+      borderRadius: BorderRadius.circular(16),
       onTap: () => Navigator.push(
         context,
         MaterialPageRoute(builder: (_) => TajweedLessonPage(lesson: lesson)),
       ),
       child: Container(
-        padding: const EdgeInsets.fromLTRB(12, 12, 14, 12),
+        padding: const EdgeInsets.all(8),
         decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(18),
+          borderRadius: BorderRadius.circular(16),
           color: p.raised,
           border: Border.all(color: p.line(.09)),
         ),
         child: Row(children: [
-          Container(
-            width: 44,
-            height: 44,
-            alignment: Alignment.center,
-            decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(14),
-              color: p.tint(.14),
-              border: Border.all(color: p.tint(.34)),
-            ),
-            child: Text('$index', style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: p.accent)),
+          ClipRRect(
+            borderRadius: BorderRadius.circular(11),
+            child: Stack(alignment: Alignment.center, children: [
+              Image(
+                image: _picture(lessonThumb(lesson.youtubeId)),
+                width: 92,
+                height: 52,
+                fit: BoxFit.cover,
+                errorBuilder: (_, __, ___) => Container(
+                  width: 92,
+                  height: 52,
+                  color: p.tint(.12),
+                  child: Icon(Icons.play_arrow_rounded, color: p.accent, size: 22),
+                ),
+              ),
+              Container(
+                width: 26,
+                height: 26,
+                decoration: BoxDecoration(shape: BoxShape.circle, color: Colors.black.withValues(alpha: .42)),
+                child: const Icon(Icons.play_arrow_rounded, color: Colors.white, size: 18),
+              ),
+            ]),
           ),
-          const SizedBox(width: 12),
+          const SizedBox(width: 11),
           Expanded(
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               Text(lesson.title,
                   maxLines: 2,
                   overflow: TextOverflow.ellipsis,
-                  style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600, height: 1.5, color: p.text)),
-              const SizedBox(height: 3),
-              Text(lesson.length, style: TextStyle(fontSize: 11.5, color: p.text2)),
+                  style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, height: 1.55, color: p.text)),
+              const SizedBox(height: 4),
+              Row(children: [
+                Text('$index', style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.w700, color: p.accent)),
+                const SizedBox(width: 6),
+                Text(lesson.length, style: TextStyle(fontSize: 10.5, color: p.text2)),
+              ]),
             ]),
           ),
-          Icon(Icons.play_circle_fill_rounded, color: p.accent, size: 26),
         ]),
       ),
     );
   }
 }
 
-/// One episode, played inside the app, with the quality the phone can take.
-///
-/// The video stays on YouTube: the app shows YouTube's own player in a web view
-/// and asks it for the quality the learner picks.
+/// One episode: YouTube's player inside the app, turned to the wide screen when
+/// the learner asks for it, with the qualities the episode really offers.
 class TajweedLessonPage extends StatefulWidget {
   const TajweedLessonPage({super.key, required this.lesson});
   final TajweedLesson lesson;
@@ -358,20 +401,24 @@ class _TajweedLessonPageState extends State<TajweedLessonPage> {
   List<String> _qualities = const <String>['auto'];
   String _quality = 'auto';
   bool _failed = false;
+  bool _wide = false;
 
   static const Map<String, String> _names = <String, String>{
     'auto': 'تلقائي',
-    'hd1080': '1080',
-    'hd720': '720',
-    'large': '480',
-    'medium': '360',
-    'small': '240',
+    'hd1080': '1080p',
+    'hd720': '720p',
+    'large': '480p',
+    'medium': '360p',
+    'small': '240p',
   };
 
   @override
   void initState() {
     super.initState();
-    if (!tajweedPlayerLive) return;
+    if (!tajweedPlayerLive) {
+      _qualities = tajweedQualityHook ?? const <String>['auto'];
+      return;
+    }
     try {
       final web = WebViewController()
         ..setJavaScriptMode(JavaScriptMode.unrestricted)
@@ -384,7 +431,6 @@ class _TajweedLessonPageState extends State<TajweedLessonPage> {
         ));
       final platform = web.platform;
       if (platform is AndroidWebViewController) {
-        // The episode starts by itself when the learner opens it.
         platform.setMediaPlaybackRequiresUserGesture(false);
       }
       web.loadHtmlString(_html(widget.lesson.youtubeId), baseUrl: 'https://www.youtube.com');
@@ -394,8 +440,6 @@ class _TajweedLessonPageState extends State<TajweedLessonPage> {
     }
   }
 
-  /// YouTube's own player, asked for the quality list and told when the learner
-  /// picks one.
   String _html(String id) => """
 <!DOCTYPE html><html><head>
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
@@ -415,12 +459,13 @@ function onYouTubeIframeAPIReady(){
   }});
 }
 function setQ(q){try{player.setPlaybackQuality(q);}catch(e){}}
+window.onresize=function(){try{player.setSize(window.innerWidth,window.innerHeight);}catch(e){}};
 </script></body></html>""";
 
   void _onPlayer(JavaScriptMessage m) {
     final text = m.message;
     if (text.startsWith('ready:')) {
-      final list = text.substring(6).split(',').where((q) => _names.containsKey(q)).toList();
+      final list = text.substring(6).split(',').where(_names.containsKey).toList();
       if (!mounted) return;
       setState(() => _qualities = <String>['auto', ...list]);
     } else if (text.startsWith('error:')) {
@@ -435,10 +480,65 @@ function setQ(q){try{player.setPlaybackQuality(q);}catch(e){}}
     } catch (_) {}
   }
 
+  Future<void> _toggleWide() async {
+    if (_wide) {
+      await SystemChrome.setPreferredOrientations(const [DeviceOrientation.portraitUp]);
+      await SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);
+      if (mounted) setState(() => _wide = false);
+    } else {
+      await SystemChrome.setPreferredOrientations(const [DeviceOrientation.landscapeLeft, DeviceOrientation.landscapeRight]);
+      await SystemChrome.setEnabledSystemUIMode(SystemUiMode.immersiveSticky);
+      if (mounted) setState(() => _wide = true);
+    }
+  }
+
+  @override
+  void dispose() {
+    SystemChrome.setPreferredOrientations(const [DeviceOrientation.portraitUp]);
+    SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);
+    super.dispose();
+  }
+
+  Widget _player() {
+    final web = _web;
+    return Container(
+      color: Colors.black,
+      child: _failed
+          ? Center(
+              child: Text(t('الحلقة مش راضية تفتح'),
+                  style: const TextStyle(color: Colors.white70, fontSize: 13)),
+            )
+          : web == null
+              ? Center(
+                  child: tajweedPlayerLive
+                      ? const CircularProgressIndicator(strokeWidth: 2)
+                      : const Icon(Icons.play_circle_fill_rounded, size: 54, color: Colors.white24),
+                )
+              : WebViewWidget(controller: web),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final p = context.p;
-    final web = _web;
+    if (_wide) {
+      return ColoredBox(
+        color: Colors.black,
+        child: SafeArea(
+          child: Stack(children: [
+            Positioned.fill(child: _player()),
+            Positioned(
+              top: 6,
+              left: 6,
+              child: IconButton(
+                onPressed: _toggleWide,
+                icon: const Icon(Icons.close_fullscreen_rounded, color: Colors.white, size: 22),
+              ),
+            ),
+          ]),
+        ),
+      );
+    }
     return Backdrop(
       child: Scaffold(
         backgroundColor: Colors.transparent,
@@ -449,26 +549,29 @@ function setQ(q){try{player.setPlaybackQuality(q);}catch(e){}}
           title: Text(widget.lesson.title,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
-              style: TextStyle(color: p.text, fontSize: 14.5, fontWeight: FontWeight.w600)),
+              style: TextStyle(color: p.text, fontSize: 14, fontWeight: FontWeight.w600)),
         ),
         body: ListView(children: [
           AspectRatio(
             aspectRatio: 16 / 9,
-            child: Container(
-              color: Colors.black,
-              child: _failed
-                  ? Center(
-                      child: Text(t('الحلقة مش راضية تفتح'),
-                          style: const TextStyle(color: Colors.white70, fontSize: 13)),
-                    )
-                  : web == null
-                      ? Center(
-                          child: tajweedPlayerLive
-                              ? const CircularProgressIndicator(strokeWidth: 2)
-                              : const Icon(Icons.play_circle_fill_rounded, size: 54, color: Colors.white24),
-                        )
-                      : WebViewWidget(controller: web),
-            ),
+            child: Stack(children: [
+              Positioned.fill(child: _player()),
+              Positioned(
+                bottom: 6,
+                left: 6,
+                child: GestureDetector(
+                  onTap: _toggleWide,
+                  child: Container(
+                    padding: const EdgeInsets.all(7),
+                    decoration: BoxDecoration(
+                      borderRadius: BorderRadius.circular(9),
+                      color: Colors.black.withValues(alpha: .55),
+                    ),
+                    child: const Icon(Icons.open_in_full_rounded, color: Colors.white, size: 18),
+                  ),
+                ),
+              ),
+            ]),
           ),
           Padding(
             padding: const EdgeInsets.fromLTRB(16, 14, 16, 0),
@@ -494,7 +597,7 @@ function setQ(q){try{player.setPlaybackQuality(q);}catch(e){}}
                         color: _quality == q ? p.accent : p.raised,
                         border: Border.all(color: _quality == q ? p.accent : p.line(.12)),
                       ),
-                      child: Text(t(_names[q] ?? q),
+                      child: Text(_names[q] ?? q,
                           style: TextStyle(
                             fontSize: 12,
                             fontWeight: FontWeight.w700,

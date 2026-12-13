@@ -1966,7 +1966,9 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
   /// One home tile: the modelled picture in its own square frame, the name under
   /// it. No capsule around it: the frame is the shape, and every tile is the
   /// same square so the row reads as one line.
-  Widget _tile(Pal p, Widget art, String label, VoidCallback onTap, {double height = 152, String? sub}) => Expanded(
+  Widget _tile(Pal p, Widget art, String label, VoidCallback onTap,
+          {double height = 152, String? sub, int lines = 2}) =>
+      Expanded(
         child: Column(children: [
           InkWell(
             onTap: onTap,
@@ -1976,7 +1978,7 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
             child: Padding(padding: const EdgeInsets.symmetric(vertical: 2), child: art),
           ),
           const SizedBox(height: 8),
-          Text(label, textAlign: TextAlign.center, maxLines: 2, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w800, color: p.text)),
+          Text(label, textAlign: TextAlign.center, maxLines: lines, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w800, height: 1.5, color: p.text)),
           if (sub != null) ...[
             const SizedBox(height: 2),
             Text(sub, textAlign: TextAlign.center, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 12, color: p.text2)),
@@ -1987,6 +1989,21 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
   /// The four home tiles share the row evenly, so the art shrinks with the
   /// screen instead of overflowing on a narrow phone.
   double _art(BuildContext c) => ((MediaQuery.sizeOf(c).width - 56) / 4 - 6).clamp(58.0, 104.0);
+
+  /// تعليم التجويد ومخارج الحروف: the sheikh himself on the tile, in a gold ring.
+  Widget _sheikhArt(Pal p, double art) => Container(
+        width: art,
+        height: art,
+        padding: const EdgeInsets.all(3),
+        decoration: BoxDecoration(
+          shape: BoxShape.circle,
+          color: p.raised,
+          border: Border.all(color: p.tint(.45), width: 1.2),
+        ),
+        child: ClipOval(
+          child: Image.asset('assets/tajweed/alaa.jpg', width: art, height: art, fit: BoxFit.cover),
+        ),
+      );
 
   @override
   Widget build(BuildContext context) {
@@ -2135,11 +2152,11 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
               const SizedBox(width: 8),
               _tile(
                 p,
-                icon3d('mushaf', art, p),
-                t('التجويد'),
+                _sheikhArt(p, art),
+                t('تعليم التجويد ومخارج الحروف'),
                 () => Navigator.push(context, MaterialPageRoute(builder: (_) => const TajweedPage())),
                 height: 138,
-                sub: t('ومخارج الحروف'),
+                lines: 3,
               ),
               // The row is full on the live build; without the stories it keeps
               // one empty slot so the tiles stay the same width.
