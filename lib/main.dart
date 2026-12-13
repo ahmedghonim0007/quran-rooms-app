@@ -44,6 +44,7 @@ import 'haram_recitations.dart';
 import 'reels.dart';
 import 'theme.dart';
 import 'tajweed_view.dart';
+import 'hijri_date.dart';
 import 'qiraat_view.dart';
 import 'update_host.dart';
 
@@ -1863,6 +1864,76 @@ class _ShellState extends State<Shell> {
 }
 
 // ---------------- 3. الرئيسية ----------------
+/// The date in the home header, in both calendars. It rebuilds itself when the
+/// day turns, so it is never yesterday's date on a phone left open overnight.
+class HomeDate extends StatefulWidget {
+  const HomeDate({super.key});
+
+  @override
+  State<HomeDate> createState() => _HomeDateState();
+}
+
+class _HomeDateState extends State<HomeDate> {
+  Timer? _tick;
+  late DateTime _day;
+
+  @override
+  void initState() {
+    super.initState();
+    final now = DateTime.now();
+    _day = DateTime(now.year, now.month, now.day);
+    HijriShift.i.load().then((_) => mounted ? setState(() {}) : null);
+    _tick = Timer.periodic(const Duration(minutes: 1), (_) {
+      final n = DateTime.now();
+      final today = DateTime(n.year, n.month, n.day);
+      if (today != _day && mounted) setState(() => _day = today);
+    });
+  }
+
+  @override
+  void dispose() {
+    _tick?.cancel();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final p = context.p;
+    return ValueListenableBuilder<int>(
+      valueListenable: HijriShift.i,
+      builder: (_, shift, __) {
+        final d = DayDate(_day, shift: shift);
+        return Padding(
+          padding: const EdgeInsets.fromLTRB(16, 14, 16, 2),
+          child: Column(children: [
+            Row(mainAxisAlignment: MainAxisAlignment.center, crossAxisAlignment: CrossAxisAlignment.baseline, textBaseline: TextBaseline.alphabetic, children: [
+              Text(d.weekday, style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: p.dim)),
+              const SizedBox(width: 8),
+              Text('${arDigits('${_day.day}')} ${d.monthName}',
+                  style: TextStyle(fontSize: 21, fontWeight: FontWeight.w800, height: 1.15, color: p.text)),
+              const SizedBox(width: 6),
+              Text(arDigits('${_day.year}'),
+                  style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600, color: p.text2)),
+            ]),
+            const SizedBox(height: 5),
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
+              decoration: BoxDecoration(
+                borderRadius: BorderRadius.circular(20),
+                color: p.tint(.12),
+                border: Border.all(color: p.tint(.22)),
+              ),
+              child: Text(d.hijri,
+                  textDirection: TextDirection.rtl,
+                  style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: p.icon, height: 1.6)),
+            ),
+          ]),
+        );
+      },
+    );
+  }
+}
+
 class HomePage extends StatefulWidget {
   const HomePage({super.key, required this.go});
   final void Function(int) go;
@@ -2047,6 +2118,7 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
               const Mark(size: 42, radius: 14),
             ]),
           ),
+          const HomeDate(),
           if (last != null) ...[
             // The last episode he heard comes back as itself, at the second it
             // stopped; anything else that was playing comes back as a track.
@@ -4317,6 +4389,50 @@ class _SettingsPageState extends State<SettingsPage> {
                       subtitle: Text(langName(gLang), style: TextStyle(color: p.text2, fontSize: 11.5)),
                       trailing: Icon(Icons.chevron_left_rounded, color: p.text2),
                       onTap: () => Navigator.pushNamed(context, '/langs'),
+                    ),
+                    Divider(height: 1, color: p.line(.08)),
+                    ValueListenableBuilder<int>(
+                      valueListenable: HijriShift.i,
+                      builder: (_, shift, __) => ListTile(
+                        leading: Icon(Icons.calendar_month_rounded, color: p.icon),
+                        title: Text(t('التاريخ الهجري'),
+                            style: TextStyle(color: p.text, fontWeight: FontWeight.w700)),
+                        subtitle: Text(
+                            shift == 0
+                                ? t('زي أم القرى')
+                                : shift > 0
+                                    ? tp('متقدم {n} يوم', {'n': arDigits('$shift')})
+                                    : tp('متأخر {n} يوم', {'n': arDigits('${-shift}')}),
+                            style: TextStyle(color: p.text2, fontSize: 11.5)),
+                        trailing: Icon(Icons.chevron_left_rounded, color: p.text2),
+                        onTap: () async {
+                          final pick = await showDialog<int>(
+                            context: context,
+                            builder: (c) => SimpleDialog(
+                              backgroundColor: p.surface,
+                              title: Text(t('التاريخ الهجري'),
+                                  style: TextStyle(fontSize: 15, color: p.text)),
+                              children: [
+                                for (final n in [-2, -1, 0, 1, 2])
+                                  SimpleDialogOption(
+                                    onPressed: () => Navigator.pop(c, n),
+                                    child: Text(
+                                      n == 0
+                                          ? t('زي أم القرى')
+                                          : n > 0
+                                              ? tp('متقدم {n} يوم', {'n': arDigits('$n')})
+                                              : tp('متأخر {n} يوم', {'n': arDigits('${-n}')}),
+                                      style: TextStyle(
+                                          color: n == shift ? p.accent : p.text,
+                                          fontWeight: n == shift ? FontWeight.w800 : FontWeight.w500),
+                                    ),
+                                  ),
+                              ],
+                            ),
+                          );
+                          if (pick != null) await HijriShift.i.set(pick);
+                        },
+                      ),
                     ),
                     Divider(height: 1, color: p.line(.08)),
                     ListTile(
