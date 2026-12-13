@@ -837,3 +837,20 @@ const List<Mubtahil> kQurraLocal = [
 ];
 
 const List<String> kRoomTypes = ['قرآن', 'ابتهالات', 'أناشيد', 'قراءة وتجويد', 'أذان'];
+
+/// الترجمات كما يطلب ترخيص QuranEnc.com: الناشر، والمصدر، ورقم النسخة.
+/// الاسم العربي للغة في الأول، والاعتماد بالإنجليزي في التاني عشان السطر يقرأ.
+const List<(String, String)> kTranslationCredits = <(String, String)>[
+  ('الإنجليزية', 'Saheeh International — Noor International Center — QuranEnc.com v1.1.2'),
+  ('الفرنسية', 'Dr. Nabil Rudwan — Noor International Center — QuranEnc.com v1.0.0'),
+  ('الألمانية', 'Frank Bubenheim and Nadim Elias — via QuranEnc.com — v1.1.5'),
+  ('الإسبانية', 'Noor International Center — QuranEnc.com v1.0.1'),
+  ('الإيطالية', 'Rowwad Translation Center — QuranEnc.com v1.0.2'),
+  ('البرتغالية', 'Dr. Helmi Nasr — supervised by Rowwad Translation Center — v1.4.1'),
+  ('الروسية', 'Rowad Translation Center — QuranEnc.com v1.0.1'),
+  ('التركية', 'Dr. Ali Ozek and others — supervised by Rowwad Translation Center — v1.0.0'),
+  ('الأردية', 'Muhammad Ibrahim Junagarhi — supervised by Rowwad Translation Center — v1.1.3'),
+  ('الإندونيسية', 'Indonesian Ministry of Religious Affairs — supervised by Rowwad Translation Center — v1.0.1'),
+  ('الفارسية', 'Rowwad Translation Center — QuranEnc.com v1.1.3'),
+  ('الهولندية', 'Dutch Islamic Center — supervised by Rowwad Translation Center — v2.0.10'),
+];

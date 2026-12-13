@@ -488,6 +488,12 @@ const Map<String, String> kEn = <String, String>{
   'الأذان والابتهالات': 'Adhan and Ibtihalat',
   'من ويكيميديا كومنز وأرشيف الإنترنت.': 'From Wikimedia Commons and the Internet Archive.',
   'الخطوط': 'Fonts',
+  'نص المصحف بالرسم العثماني من مشروع تنزيل (tanzil.net)، رخصة CC BY 3.0، منشور كما هو.': 'The Quran text is the Uthmani text of the Tanzil project (tanzil.net), under CC BY 3.0, shipped as it is.',
+  'تقسيم الصفحات والأسطر لمصحف المدينة (604 صفحات) من Quran.com API.': 'The page and line division of the Madinah mushaf (604 pages) is from the Quran.com API.',
+  'ترجمات المعاني': 'Translations of the meanings',
+  'من QuranEnc.com، وكل ترجمة منشورة كما هي مع ذكر ناشرها ونسختها:': 'From QuranEnc.com; each translation is shipped as it is, with its publisher and version:',
+  'خط Amiri Quran وخط Qahiri برخصة SIL Open Font License 1.1.': 'The Amiri Quran and Qahiri fonts are under the SIL Open Font License 1.1.',
+  'خطا KFGQPC من مجمع الملك فهد لطباعة المصحف الشريف، منشوران كما هما بشروطهما.': 'The two KFGQPC fonts are from the King Fahd Complex for the Printing of the Holy Quran, shipped as they are under their terms.',
   'Cairo وAmiri وQahiri برخصة SIL Open Font License، وخطوط مجمع الملك فهد لطباعة المصحف الشريف.': 'Cairo, Amiri and Qahiri under the SIL Open Font License, and the King Fahd Complex for the Printing of the Holy Quran fonts.',
   'عشان التاريخ الهجري يبقى صح لمكانك، سكون محتاج يعرف بلدك من موقعك. ولو مش مسموح، بنستخدم بلدك اللي في بروفايلك.':
       'So the Hijri date is right for where you are, Sakoun needs your country from your location. If you do not allow it, we use the country in your profile.',

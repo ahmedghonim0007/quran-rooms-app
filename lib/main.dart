@@ -14,7 +14,6 @@ import 'package:google_sign_in/google_sign_in.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:url_launcher/url_launcher.dart';
-import 'package:package_info_plus/package_info_plus.dart';
 
 import 'adhkar.dart';
 import 'api.dart';
@@ -262,26 +261,6 @@ Widget userAvatar(Pal p, double size, {double letterSize = 19}) {
   );
 }
 
-/// The version the phone actually installed, read once.
-final Future<PackageInfo> _appVersionInfo = PackageInfo.fromPlatform();
-
-/// The same version, kept where code that runs in the very first frame can read
-/// it without waiting: the update card is built before anything is awaited.
-String kAppVersion = '';
-int kAppCode = 0;
-
-/// The app's own name and version, for the footers that state it.
-Widget versionLine(Pal p, {double size = 10, Color? color}) {
-  return FutureBuilder<PackageInfo>(
-    future: _appVersionInfo,
-    builder: (c, s) {
-      final v = s.data?.version ?? '';
-      return Text('${t('سكون')} · ${t('الإصدار')} $v',
-          style: TextStyle(fontSize: size, color: color ?? p.dim));
-    },
-  );
-}
-
 /// Schema version of the profile. Anything saved by an older build, or by a
 /// different Google account, is cleared so the first sign-in starts fresh.
 const int kProfileVer = 1;
@@ -414,11 +393,6 @@ Future<void> main() async {
         androidNotificationIcon: 'mipmap/ic_launcher',
       ),
     );
-  } catch (_) {}
-  try {
-    final pi = await _appVersionInfo;
-    kAppVersion = pi.version;
-    kAppCode = int.tryParse(pi.buildNumber) ?? 0;
   } catch (_) {}
   try {
     prefs = await SharedPreferences.getInstance();
@@ -4003,8 +3977,6 @@ class _ProfilePageState extends State<ProfilePage> {
                   ),
                 ),
               ]),
-              const SizedBox(height: 18),
-              Center(child: versionLine(p)),
             ]),
           ),
         ),
@@ -4264,8 +4236,6 @@ class _SettingsPageState extends State<SettingsPage> {
   static const Color _exit = Color(0xFFE2726A);
 
   /// The version the phone actually installed, read from the APK itself.
-  static Future<PackageInfo>? _pkg;
-  Future<PackageInfo> get _version => _pkg ??= PackageInfo.fromPlatform();
 
   /// The reports saved on this phone, shown on the row that opens them.
   int get _reportCount {
@@ -4353,8 +4323,23 @@ class _SettingsPageState extends State<SettingsPage> {
             _aboutHead(p, t('المطوّر')),
             _aboutLine(p, t('أحمد غنيم')),
             _aboutHead(p, t('القرآن الكريم')),
-            _aboutLine(p, t('النص بالرسم العثماني من Quran.com — مؤسسة القرآن.')),
+            _aboutLine(p, t('نص المصحف بالرسم العثماني من مشروع تنزيل (tanzil.net)، رخصة CC BY 3.0، منشور كما هو.')),
+            _aboutLine(p, t('تقسيم الصفحات والأسطر لمصحف المدينة (604 صفحات) من Quran.com API.')),
             _aboutLine(p, t('التلاوات من mp3quran.net، وأذان الحرم من quranicaudio.com.')),
+            _aboutHead(p, t('ترجمات المعاني')),
+            _aboutLine(p, t('من QuranEnc.com، وكل ترجمة منشورة كما هي مع ذكر ناشرها ونسختها:')),
+            for (final tr in kTranslationCredits)
+              Padding(
+                padding: const EdgeInsets.only(bottom: 3),
+                child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  Text('${tr.$1}: ', style: TextStyle(fontSize: 11, height: 1.8, color: p.text2)),
+                  Expanded(
+                    child: Text(tr.$2,
+                        textDirection: TextDirection.ltr,
+                        style: TextStyle(fontSize: 10.5, height: 1.8, color: p.text2)),
+                  ),
+                ]),
+              ),
             _aboutHead(p, t('الأذكار')),
             _aboutLine(p, t('حصن المسلم من أذكار الكتاب والسنة — سعيد بن علي بن وهف القحطاني.')),
             _aboutLine(p, t('النصوص من صحيح البخاري وصحيح مسلم وسنن أبي داود وجامع الترمذي وسنن ابن ماجه وسنن النسائي والقرآن الكريم.')),
@@ -4411,7 +4396,8 @@ class _SettingsPageState extends State<SettingsPage> {
                   ),
                 ),
             _aboutHead(p, t('الخطوط')),
-            _aboutLine(p, t('Cairo وAmiri وQahiri برخصة SIL Open Font License، وخطوط مجمع الملك فهد لطباعة المصحف الشريف.')),
+            _aboutLine(p, t('خط Amiri Quran وخط Qahiri برخصة SIL Open Font License 1.1.')),
+            _aboutLine(p, t('خطا KFGQPC من مجمع الملك فهد لطباعة المصحف الشريف، منشوران كما هما بشروطهما.')),
             const SizedBox(height: 10),
             Text(
               t('التسجيلات هنا مستخدمة على أساس انتهاء مدة حمايتها. لأي صاحب حق يريد مراجعة أو إزالة تسجيل، راسلنا على ahmedghonim0007@gmail.com وسنتصرف فوراً.'),
@@ -4483,14 +4469,6 @@ class _SettingsPageState extends State<SettingsPage> {
                     ListTile(
                       leading: Icon(Icons.info_outline_rounded, color: p.icon),
                       title: Text(t('عن التطبيق'), style: TextStyle(color: p.text, fontWeight: FontWeight.w700)),
-                      subtitle: FutureBuilder<PackageInfo>(
-                        future: _version,
-                        builder: (c, s) {
-                          final d = s.data;
-                          final v = d == null ? '' : '${d.version} (${d.buildNumber})';
-                          return Text('${t('الإصدار')} $v', style: TextStyle(color: p.text2, fontSize: 11.5));
-                        },
-                      ),
                       trailing: Icon(Icons.chevron_left_rounded, color: p.text2),
                       onTap: about,
                     ),

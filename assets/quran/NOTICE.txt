@@ -20,3 +20,18 @@ Source: the Quran.com API v4 (https://api.quran.com), verses/by_page with word
 line numbers, downloaded 2026. It supplies the page and line position of every
 word in the standard 604-page, 15-line Madani mushaf, which assets/quran/lines.json
 stores. The text of each word is the Tanzil Uthmani text above, under CC BY 3.0.
+
+Interface fonts
+---------------
+Cairo (assets/fonts/Cairo-var.ttf), Copyright 2009 The Cairo Project Authors
+(https://github.com/Gue3bara/Cairo), shipped under the SIL Open Font License 1.1.
+The full licence text is in assets/fonts/Cairo-OFL.txt.
+Qahiri (assets/fonts/Qahiri-Regular.ttf), Copyright 2021 The Qahiri Project
+Authors (https://github.com/aliftype/qahiri), under the SIL Open Font License 1.1;
+the full text is in assets/fonts/Qahiri-OFL.txt.
+
+Translations
+------------
+The twelve translations of the meanings are from QuranEnc.com and are shipped
+unmodified, each with its publisher, source and version stated in the app's
+"About" screen, as QuranEnc.com's terms require.
