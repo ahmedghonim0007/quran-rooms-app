@@ -160,6 +160,6 @@ jobs:
           files: |
             quran-rooms-${{ steps.ver.outputs.v }}-arm64-small.apk
             /tmp/upd/update.json
-            /tmp/upd/patch-*.bin
+            /tmp/upd/update-patch-*.bin
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

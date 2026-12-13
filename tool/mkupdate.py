@@ -50,7 +50,7 @@ def main():
         if not old_ver:
             print(f"skip {old}: cannot read its version", file=sys.stderr)
             continue
-        name = f"patch-{old_ver}-to-{a.version}.bin"
+        name = f"update-patch-{old_ver}-to-{a.version}.bin"
         out = os.path.join(a.out, name)
         r = subprocess.run([sys.executable, os.path.join(HERE, "mkpatch.py"), old, a.new, out],
                            capture_output=True, text=True)
