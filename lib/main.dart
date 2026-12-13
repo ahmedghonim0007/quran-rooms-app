@@ -1907,49 +1907,27 @@ class _HomeDateState extends State<HomeDate> {
         // asset (left cap, stretchable middle, mirrored right cap), so the
         // hand-drawn corners are exactly his, and the one line of dates sits
         // inside it.
-        final g = TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: p.text, height: 1.15, letterSpacing: .1);
+        // No frame, no ornament: the dates themselves, centred in the gap
+        // between the name and the mark, one line, and a size up from what the
+        // two-line version used. Scaled down as a whole only if a narrow phone
+        // leaves it less room, so it can never run into the name.
         const gold = Color(0xFFC9A66B);
-        // One fixed design, scaled as a whole: frame and text keep their
-        // proportions and their inner margins at every width, so the ornament
-        // can never land on top of the dates and the plaque can never run into
-        // the name beside it.
+        final g = TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: p.text, height: 1.2, letterSpacing: .1);
         return Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 12),
+          padding: const EdgeInsets.symmetric(horizontal: 13),
           child: FittedBox(
             fit: BoxFit.scaleDown,
-            child: SizedBox(
-              width: 208,
-              height: 34,
-              child: Stack(
-                alignment: Alignment.center,
-                children: [
-                  Positioned.fill(
-                    child: Row(children: [
-                      Image.asset('assets/ui/plaque_left.png', height: 34, width: 34 * 54 / 104, fit: BoxFit.fill),
-                      Expanded(child: Image.asset('assets/ui/plaque_mid.png', height: 34, fit: BoxFit.fill)),
-                      Image.asset('assets/ui/plaque_right.png', height: 34, width: 34 * 54 / 104, fit: BoxFit.fill),
-                    ]),
-                  ),
-                  Padding(
-                    padding: const EdgeInsets.fromLTRB(25, 4, 25, 5),
-                    child: FittedBox(
-                      fit: BoxFit.scaleDown,
-                      child: Row(mainAxisSize: MainAxisSize.min, children: [
-                        Icon(Icons.calendar_month_rounded, size: 11.5, color: p.text),
-                        const SizedBox(width: 5),
-                        Text('${d.gregorian} م', style: g),
-                        const SizedBox(width: 7),
-                        Container(width: 3, height: 3, decoration: BoxDecoration(color: p.text.withValues(alpha: .75), shape: BoxShape.circle)),
-                        const SizedBox(width: 7),
-                        const Icon(Icons.nightlight_round, size: 11, color: gold),
-                        const SizedBox(width: 4),
-                        Text(d.hijri, textDirection: TextDirection.rtl, style: g),
-                      ]),
-                    ),
-                  ),
-                ],
-              ),
-            ),
+            child: Row(mainAxisSize: MainAxisSize.min, children: [
+              Icon(Icons.calendar_month_rounded, size: 13, color: p.text.withValues(alpha: .85)),
+              const SizedBox(width: 5),
+              Text('${d.gregorian} م', style: g),
+              const SizedBox(width: 8),
+              Container(width: 3, height: 3, decoration: BoxDecoration(color: p.text.withValues(alpha: .55), shape: BoxShape.circle)),
+              const SizedBox(width: 8),
+              const Icon(Icons.nightlight_round, size: 12.5, color: gold),
+              const SizedBox(width: 4),
+              Text(d.hijri, textDirection: TextDirection.rtl, style: g.copyWith(color: gold)),
+            ]),
           ),
         );
       },
