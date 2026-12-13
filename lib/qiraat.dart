@@ -13,6 +13,97 @@ import 'package:flutter/services.dart' show rootBundle;
 /// step of its redirect chain stays inside the folder that reciter is known to
 /// resolve to. [chainOk] is that check, and it is the reason a missing surah
 /// says «الملف مش متاح» instead of quietly playing someone else.
+/// Arabic as people type it: no diacritics, no tatweel, alef forms and hamza
+/// seats folded, teh marbuta as heh, alef maqsura as yeh. Two spellings of one
+/// name then compare equal, which is what lets «بليله» and «بليلة» be one man.
+String plainArabic(String s) {
+  var t = s.replaceAll(RegExp(r'[\u064B-\u0652\u0670\u0640]'), '');
+  t = t.replaceAll(RegExp('[أإآٱ]'), 'ا');
+  t = t.replaceAll('ة', 'ه').replaceAll('ى', 'ي');
+  t = t.replaceAll('ؤ', 'و').replaceAll('ئ', 'ي');
+  // Spaces go too: «عبدالله» and «عبد الله» are the same man typed two ways.
+  return t.replaceAll(RegExp(r'\s+'), '');
+}
+
+/// The name a man is known by, when the catalogue files him under another
+/// spelling. Keyed by [plainArabic] of what the catalogue holds.
+const Map<String, String> knownNames = {
+  'عليجابر': 'عبد الله جابر',
+  'بندربليله': 'بندر بليلة',
+};
+
+/// The man's name without the recording suffix the catalogue adds: «(مجود)»,
+/// «(مصحف معلم)».
+String nameWithoutStyle(String name) =>
+    name.replaceAll(RegExp(r'\s*\([^)]*\)\s*$'), '').trim();
+
+/// The reciters Ahmed named as the ones he wants to see first. They lead every
+/// narration they appear in; everyone else waits behind «قراء تانيين».
+const List<String> wantedReciters = [
+  'محمد صديق المنشاوي',
+  'محمود خليل الحصري',
+  'محمود علي البنا',
+  'عبدالباسط عبدالصمد',
+  'محمد أيوب',
+  'عبد الله جابر',
+  'مصطفى إسماعيل',
+  'عبدالرحمن السديس',
+  'سعود الشريم',
+  'ياسر الدوسري',
+  'مشاري العفاسي',
+  'ماهر المعيقلي',
+  'بندر بليلة',
+];
+
+/// Whether this is one of the names he asked for, forgiving the spelling the
+/// catalogue uses: a family name alone finds its man.
+bool isWanted(String name) {
+  final n = plainArabic(name);
+  for (final w in wantedReciters) {
+    final k = plainArabic(w);
+    if (n == k || n.endsWith(k) || k.endsWith(n)) return true;
+  }
+  return false;
+}
+
+/// One reciter as a person, with every recording of his as a choice: مرتل,
+/// مجود, مصحف معلم, or two takes of the same style. The list shows people, not
+/// rows, so nobody appears three times for having three recordings.
+class QiraatVoice {
+  QiraatVoice({required this.name, required this.variants});
+
+  final String name;
+  final List<QiraatReciter> variants;
+
+  bool get famous => variants.any((v) => v.famous);
+
+  /// The most surahs any of his recordings has.
+  List<int> get surahs {
+    var best = <int>[];
+    for (final v in variants) {
+      if (v.surahs.length > best.length) best = v.surahs;
+    }
+    return best;
+  }
+
+  /// The styles he has, in the order they should be offered.
+  List<String> get styles {
+    final out = <String>[];
+    for (final v in variants) {
+      final s = v.style ?? 'مرتل';
+      if (!out.contains(s)) out.add(s);
+    }
+    const order = ['مرتل', 'مجود', 'مصحف معلم'];
+    out.sort((a, b) {
+      final ia = order.indexOf(a), ib = order.indexOf(b);
+      return (ia < 0 ? 9 : ia).compareTo(ib < 0 ? 9 : ib);
+    });
+    return out;
+  }
+
+  bool covers(Set<int> all) => variants.any((v) => v.surahs.toSet().containsAll(all));
+}
+
 class QiraatReciter {
   QiraatReciter({
     required this.name,
@@ -74,7 +165,8 @@ class QiraatRiwayah {
   final String? note;
   final List<QiraatReciter> reciters;
 
-  /// Nothing to play yet: it still shows, with its note, instead of vanishing.
+  /// Nothing to play at all: the narration is left out of the list rather than
+  /// shown greyed out, because a narration you cannot hear is not a choice.
   bool get soon => reciters.isEmpty;
 
   /// The names people look for first, then the rest by name.
@@ -87,10 +179,75 @@ class QiraatRiwayah {
     return list;
   }
 
+  /// Every surah this narration has, across all its reciters.
+  Set<int> get allSurahs => <int>{for (final r in reciters) ...r.surahs};
+
+  /// Every reciter as one person, however many recordings he has, in the order
+  /// people look for: the famous first, then by name.
+  List<QiraatVoice> get voices {
+    final byKey = <String, List<QiraatReciter>>{};
+    for (final r in reciters) {
+      byKey.putIfAbsent(plainArabic(nameWithoutStyle(r.name)), () => <QiraatReciter>[]).add(r);
+    }
+    final list = <QiraatVoice>[
+      for (final e in byKey.entries)
+        QiraatVoice(name: knownNames[e.key] ?? nameWithoutStyle(e.value.first.name), variants: e.value),
+    ];
+    list.sort((a, b) {
+      if (a.famous != b.famous) return a.famous ? -1 : 1;
+      return a.name.compareTo(b.name);
+    });
+    return list;
+  }
+
+  /// The names he asked for, in every narration they really recite: they lead
+  /// the list, and everyone else waits behind «قراء تانيين».
+  List<QiraatVoice> get lead {
+    final list = <QiraatVoice>[
+      for (final v in voices)
+        if (isWanted(v.name)) v,
+    ];
+    list.sort((a, b) => a.name.compareTo(b.name));
+    return list;
+  }
+
+  /// Everyone he did not name, whether they have the whole narration or part
+  /// of it: shown with how much they have, never as if they had it all.
+  List<QiraatVoice> get rest {
+    final list = <QiraatVoice>[
+      for (final v in voices)
+        if (!isWanted(v.name)) v,
+    ];
+    list.sort((a, b) {
+      if (a.famous != b.famous) return a.famous ? -1 : 1;
+      return a.name.compareTo(b.name);
+    });
+    return list;
+  }
+
+  /// The reciters who have the whole narration, names people look for first.
+  /// They are what the list leads with, because a complete recitation is what
+  /// someone choosing a narration is looking for.
+  List<QiraatVoice> get whole {
+    final all = allSurahs;
+    return <QiraatVoice>[
+      for (final v in voices)
+        if (all.isNotEmpty && v.covers(all)) v,
+    ];
+  }
+
+  /// Everyone else, under «قراء تانيين»: they have some of the narration, never
+  /// all of it, and they are labelled with how much they have.
+  List<QiraatVoice> get partial {
+    final all = allSurahs;
+    return <QiraatVoice>[
+      for (final v in voices)
+        if (all.isEmpty || !v.covers(all)) v,
+    ];
+  }
+
   /// The fewest reciters whose surahs together cover every surah this narration
-  /// has. One man with the whole narration is shown alone; when nobody has it
-  /// all, the two who fill each other's gaps are shown, and only as many as the
-  /// coverage really needs. Names people look for win a tie.
+  /// has. Kept for the coverage check the tests run.
   List<QiraatReciter> get covering {
     final order = ordered;
     final union = <int>{for (final r in order) ...r.surahs};

@@ -4,6 +4,7 @@ import 'package:quran_rooms/qiraat.dart';
 /// The catalogue rules that the screens depend on, and the redirect guard that
 /// keeps a missing file from playing another reciter.
 void main() {
+  _voiceTests();
   TestWidgetsFlutterBinding.ensureInitialized();
 
   test('the catalogue loads all twenty narrations', () async {
@@ -104,6 +105,65 @@ void main() {
         expect(r.cdnDir, endsWith('/'), reason: r.name);
         expect(folderOf(r.base), isNotEmpty, reason: r.name);
       }
+    }
+  });
+}
+
+void _voiceTests() {
+  test('one man is one row, with his recordings inside', () async {
+    final q = await Qiraat.load();
+    final hafs = q.riwayahs.firstWhere((r) => r.id == 'hafs_an_asim');
+    final voices = hafs.voices;
+    // Fewer people than recordings: 165 recordings, but the ones with a مجود
+    // or a معلم are one man with a choice.
+    expect(voices.length, lessThan(hafs.reciters.length));
+    final minsh = voices.firstWhere((v) => v.name == 'محمد صديق المنشاوي');
+    expect(minsh.variants.length, 3);
+    expect(minsh.styles, ['مرتل', 'مجود', 'مصحف معلم']);
+    final basit = voices.firstWhere((v) => v.name == 'عبدالباسط عبدالصمد');
+    expect(basit.variants.length, 2);
+    // Two complete takes of one style stay one man, with both to choose from.
+    final ayyub = voices.firstWhere((v) => v.name == 'محمد أيوب');
+    expect(ayyub.variants.length, 2);
+    expect(voices.where((v) => v.name == 'محمد أيوب').length, 1);
+  });
+
+  test('a name the catalogue spells differently still finds the man', () async {
+    final q = await Qiraat.load();
+    final hafs = q.riwayahs.firstWhere((r) => r.id == 'hafs_an_asim');
+    final names = hafs.voices.map((v) => v.name).toList();
+    expect(names, contains('عبد الله جابر'));
+    expect(names, contains('بندر بليلة'));
+    expect(names, isNot(contains('علي جابر')));
+    expect(names, isNot(contains('بندر بليله')));
+    // The spelling people type finds him too.
+    expect(plainArabic('بندر بليله'), plainArabic('بندر بليلة'));
+    expect(plainArabic('عبد الله جابر'), plainArabic('عبدالله جابر'));
+  });
+
+  test('his names lead every narration they recite, the rest wait behind', () async {
+    final q = await Qiraat.load();
+    for (final id in ['hafs_an_asim', 'warsh_an_nafi', 'qalun_an_nafi', 'duri_an_abu_amr']) {
+      final r = q.riwayahs.firstWhere((x) => x.id == id);
+      final lead = r.lead.map((v) => v.name).toList();
+      expect(lead, contains('محمود خليل الحصري'), reason: id);
+      expect(lead.length, lessThanOrEqualTo(13), reason: id);
+      // Nobody appears twice, and nobody named is left in the rest.
+      expect(r.rest.where((v) => isWanted(v.name)), isEmpty, reason: id);
+      expect(r.lead.length + r.rest.length, r.voices.length, reason: id);
+    }
+    final hafs = q.riwayahs.firstWhere((x) => x.id == 'hafs_an_asim');
+    final lead = hafs.lead.map((v) => v.name).toList();
+    expect(lead, contains('عبدالباسط عبدالصمد'));
+    expect(lead, contains('محمد صديق المنشاوي'));
+    expect(lead, contains('بندر بليلة'));
+  });
+
+  test('every narration with audio opens on its own reciters', () async {
+    final q = await Qiraat.load();
+    for (final r in q.riwayahs.where((r) => !r.soon)) {
+      expect(r.voices, isNotEmpty, reason: '${r.name} has no one to show');
+      expect(r.whole, isNotEmpty, reason: '${r.name} leads with nobody');
     }
   });
 }

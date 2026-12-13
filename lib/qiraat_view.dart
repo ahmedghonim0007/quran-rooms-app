@@ -82,7 +82,9 @@ class _QiraatPageState extends State<QiraatPage> {
             : ListView(
                 padding: const EdgeInsets.fromLTRB(16, 8, 16, 28),
                 children: [
-                  for (final r in q.riwayahs) ...[
+                  // Only narrations with something to play: the four with no
+                  // audio at all are left out instead of listed as «قريبًا».
+                  for (final r in q.riwayahs.where((r) => !r.soon)) ...[
                     _riwayahCard(p, r),
                     const SizedBox(height: 10),
                   ],
@@ -93,37 +95,29 @@ class _QiraatPageState extends State<QiraatPage> {
   }
 
   Widget _riwayahCard(Pal p, QiraatRiwayah r) {
-    final soon = r.soon;
     return InkWell(
       borderRadius: BorderRadius.circular(20),
-      onTap: soon ? null : () => Navigator.push(context, MaterialPageRoute(builder: (_) => QiraatRecitersPage(riwayah: r))),
+      onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => QiraatRecitersPage(riwayah: r))),
       child: Container(
         padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
         decoration: BoxDecoration(
           borderRadius: BorderRadius.circular(20),
           color: p.raised,
-          border: Border.all(color: p.line(soon ? .06 : .10)),
+          border: Border.all(color: p.line(.10)),
         ),
         child: Row(children: [
           Expanded(
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               Text(r.name,
-                  style: TextStyle(fontSize: 14.5, fontWeight: FontWeight.w700, color: soon ? p.dim : p.text)),
+                  style: TextStyle(fontSize: 14.5, fontWeight: FontWeight.w700, color: p.text)),
               const SizedBox(height: 3),
               Text(
-                soon
-                    ? t('قريبًا')
-                    : '${r.qiraah} · ${tp('{n} قارئ', {'n': arDigits(r.reciters.length)})}',
-                style: TextStyle(fontSize: 11.5, color: soon ? p.dim : p.text2),
+                '${r.qiraah} · ${tp('{n} قارئ', {'n': arDigits(r.reciters.length)})}',
+                style: TextStyle(fontSize: 11.5, color: p.text2),
               ),
-              if (soon && (r.note ?? '').isNotEmpty) ...[
-                const SizedBox(height: 5),
-                Text(r.note!,
-                    style: TextStyle(fontSize: 10.5, height: 1.5, color: p.dim)),
-              ],
             ]),
           ),
-          if (!soon) Icon(Icons.chevron_left_rounded, size: 18, color: p.dim),
+          Icon(Icons.chevron_left_rounded, size: 18, color: p.dim),
         ]),
       ),
     );
@@ -139,7 +133,8 @@ class QiraatRecitersPage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final p = context.p;
-    final list = riwayah.covering;
+    final list = riwayah.lead;
+    final rest = riwayah.rest;
     return Backdrop(
       child: Scaffold(
         backgroundColor: Colors.transparent,
@@ -152,14 +147,43 @@ class QiraatRecitersPage extends StatelessWidget {
         ),
         body: ListView.separated(
           padding: const EdgeInsets.fromLTRB(16, 8, 16, 28),
-          itemCount: list.length,
+          itemCount: list.length + (rest.isEmpty ? 0 : 1),
           separatorBuilder: (_, __) => const SizedBox(height: 8),
           itemBuilder: (_, i) {
-            final r = list[i];
+            if (i == list.length) {
+              // Everyone who has part of the narration, kept out of the way of
+              // the complete ones but still reachable.
+              return InkWell(
+                borderRadius: BorderRadius.circular(16),
+                onTap: () => Navigator.push(context,
+                    MaterialPageRoute(builder: (_) => QiraatOthersPage(riwayah: riwayah, list: rest))),
+                child: Container(
+                  padding: const EdgeInsets.fromLTRB(14, 11, 14, 11),
+                  decoration: BoxDecoration(
+                    borderRadius: BorderRadius.circular(16),
+                    color: p.tint(.10),
+                    border: Border.all(color: p.line(.12)),
+                  ),
+                  child: Row(children: [
+                    Icon(Icons.groups_rounded, size: 18, color: p.icon),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: Text(t('قراء تانيين'),
+                          style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: p.text)),
+                    ),
+                    Text(tp('{n} قارئ', {'n': arDigits(rest.length)}),
+                        style: TextStyle(fontSize: 10.5, color: p.dim)),
+                    const SizedBox(width: 4),
+                    Icon(Icons.chevron_left_rounded, size: 18, color: p.dim),
+                  ]),
+                ),
+              );
+            }
+            final v = list[i];
             return InkWell(
               borderRadius: BorderRadius.circular(16),
               onTap: () => Navigator.push(context,
-                  MaterialPageRoute(builder: (_) => QiraatSurahsPage(riwayah: riwayah, reciter: r))),
+                  MaterialPageRoute(builder: (_) => _open(riwayah, v))),
               child: Container(
                 padding: const EdgeInsets.fromLTRB(14, 11, 14, 11),
                 decoration: BoxDecoration(
@@ -170,12 +194,167 @@ class QiraatRecitersPage extends StatelessWidget {
                 child: Row(children: [
                   Expanded(
                     child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                      Text(r.name,
+                      Text(v.name,
                           style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w600, color: p.text)),
                       const SizedBox(height: 2),
                       Text(
-                        '${tp('{n} سورة', {'n': arDigits(r.surahs.length)})}'
-                        '${r.style == null ? '' : ' · ${r.style}'}',
+                        '${tp('{n} سورة', {'n': arDigits(v.surahs.length)})}'
+                        '${v.styles.isEmpty ? '' : ' · ${v.styles.join(' · ')}'}',
+                        style: TextStyle(fontSize: 10.5, color: p.dim),
+                      ),
+                    ]),
+                  ),
+                  Icon(Icons.chevron_left_rounded, size: 18, color: p.dim),
+                ]),
+              ),
+            );
+          },
+        ),
+      ),
+    );
+  }
+}
+
+/// Where a reciter leads: his surahs when he has one recording, and his
+/// recordings to choose from when he has several.
+Widget _open(QiraatRiwayah riwayah, QiraatVoice v) => v.variants.length == 1
+    ? QiraatSurahsPage(riwayah: riwayah, reciter: v.variants.first, voiceName: v.name)
+    : QiraatTakesPage(riwayah: riwayah, voice: v);
+
+/// One man's recordings: مرتل, مجود, مصحف معلم, or two takes of one style. The
+/// choice is here, inside the reciter, so he is one name in the list.
+class QiraatTakesPage extends StatelessWidget {
+  const QiraatTakesPage({super.key, required this.riwayah, required this.voice});
+
+  final QiraatRiwayah riwayah;
+  final QiraatVoice voice;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = context.p;
+    // Two takes of the same style get a number so they can be told apart.
+    final seen = <String, int>{};
+    final labels = <String>[];
+    for (final v in voice.variants) {
+      final base = v.style ?? 'مرتل';
+      final n = (seen[base] ?? 0) + 1;
+      seen[base] = n;
+      labels.add(base);
+    }
+    final counts = <String, int>{};
+    for (final l in labels) {
+      counts[l] = (counts[l] ?? 0) + 1;
+    }
+    final used = <String, int>{};
+    final shown = <String>[];
+    for (final l in labels) {
+      final n = (used[l] ?? 0) + 1;
+      used[l] = n;
+      shown.add(counts[l]! > 1 ? '$l ${arDigits(n)}' : l);
+    }
+    return Backdrop(
+      child: Scaffold(
+        backgroundColor: Colors.transparent,
+        appBar: AppBar(
+          backgroundColor: Colors.transparent,
+          foregroundColor: p.text,
+          elevation: 0,
+          title: Text(voice.name,
+              style: TextStyle(color: p.text, fontWeight: FontWeight.w600, fontSize: 16)),
+        ),
+        body: ListView.separated(
+          padding: const EdgeInsets.fromLTRB(16, 8, 16, 28),
+          itemCount: voice.variants.length,
+          separatorBuilder: (_, __) => const SizedBox(height: 8),
+          itemBuilder: (_, i) {
+            final v = voice.variants[i];
+            return InkWell(
+              borderRadius: BorderRadius.circular(16),
+              onTap: () => Navigator.push(context, MaterialPageRoute(
+                  builder: (_) => QiraatSurahsPage(
+                        riwayah: riwayah,
+                        reciter: v,
+                        voiceName: voice.name,
+                        takeLabel: shown[i],
+                      ))),
+              child: Container(
+                padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
+                decoration: BoxDecoration(
+                  borderRadius: BorderRadius.circular(16),
+                  color: p.raised,
+                  border: Border.all(color: p.line(.09)),
+                ),
+                child: Row(children: [
+                  Expanded(
+                    child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                      Text(shown[i],
+                          style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w600, color: p.text)),
+                      const SizedBox(height: 2),
+                      Text(
+                        '${tp('{n} سورة', {'n': arDigits(v.surahs.length)})}'
+                        '${v.sizeMb == null ? '' : ' · ${arDigits(v.sizeMb!)} م.ب'}',
+                        style: TextStyle(fontSize: 10.5, color: p.dim),
+                      ),
+                    ]),
+                  ),
+                  Icon(Icons.chevron_left_rounded, size: 18, color: p.dim),
+                ]),
+              ),
+            );
+          },
+        ),
+      ),
+    );
+  }
+}
+
+/// The reciters who have only part of the narration, each with how much he has,
+/// so nobody is shown as if he had the whole thing.
+class QiraatOthersPage extends StatelessWidget {
+  const QiraatOthersPage({super.key, required this.riwayah, required this.list});
+
+  final QiraatRiwayah riwayah;
+  final List<QiraatVoice> list;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = context.p;
+    return Backdrop(
+      child: Scaffold(
+        backgroundColor: Colors.transparent,
+        appBar: AppBar(
+          backgroundColor: Colors.transparent,
+          foregroundColor: p.text,
+          elevation: 0,
+          title: Text(t('قراء تانيين'),
+              style: TextStyle(color: p.text, fontWeight: FontWeight.w600, fontSize: 16)),
+        ),
+        body: ListView.separated(
+          padding: const EdgeInsets.fromLTRB(16, 8, 16, 28),
+          itemCount: list.length,
+          separatorBuilder: (_, __) => const SizedBox(height: 8),
+          itemBuilder: (_, i) {
+            final v = list[i];
+            return InkWell(
+              borderRadius: BorderRadius.circular(16),
+              onTap: () => Navigator.push(context,
+                  MaterialPageRoute(builder: (_) => _open(riwayah, v))),
+              child: Container(
+                padding: const EdgeInsets.fromLTRB(14, 11, 14, 11),
+                decoration: BoxDecoration(
+                  borderRadius: BorderRadius.circular(16),
+                  color: p.raised,
+                  border: Border.all(color: p.line(.09)),
+                ),
+                child: Row(children: [
+                  Expanded(
+                    child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                      Text(v.name,
+                          style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w600, color: p.text)),
+                      const SizedBox(height: 2),
+                      Text(
+                        '${tp('{n} سورة', {'n': arDigits(v.surahs.length)})}'
+                        '${v.styles.isEmpty ? '' : ' · ${v.styles.join(' · ')}'}',
                         style: TextStyle(fontSize: 10.5, color: p.dim),
                       ),
                     ]),
@@ -195,10 +374,24 @@ class QiraatRecitersPage extends StatelessWidget {
 /// the sound starts and the bar comes up at the bottom, and he stays on the
 /// list. There is no player page anywhere in this section.
 class QiraatSurahsPage extends StatefulWidget {
-  const QiraatSurahsPage({super.key, required this.riwayah, required this.reciter});
+  const QiraatSurahsPage({
+    super.key,
+    required this.riwayah,
+    required this.reciter,
+    this.voiceName,
+    this.takeLabel,
+  });
 
   final QiraatRiwayah riwayah;
   final QiraatReciter reciter;
+
+  /// The man's name as people know it, without the catalogue's suffix.
+  final String? voiceName;
+
+  /// «مجود», «مرتل», «مصحف معلم» — shown only when it tells two takes apart.
+  final String? takeLabel;
+
+  String get shownName => voiceName ?? reciter.name;
 
   @override
   State<QiraatSurahsPage> createState() => _QiraatSurahsPageState();
@@ -320,7 +513,7 @@ class _QiraatSurahsPageState extends State<QiraatSurahsPage> {
           backgroundColor: Colors.transparent,
           foregroundColor: p.text,
           elevation: 0,
-          title: Text(widget.reciter.name,
+          title: Text(widget.shownName,
               style: TextStyle(color: p.text, fontWeight: FontWeight.w600, fontSize: 16)),
         ),
         body: Column(children: [
@@ -344,7 +537,9 @@ class _QiraatSurahsPageState extends State<QiraatSurahsPage> {
                 final at = pos.data ?? _at;
                 return QiraatBar(
                   title: kSurahs[_surah! - 1],
-                  sub: widget.reciter.name,
+                  sub: widget.takeLabel == null
+                      ? widget.shownName
+                      : '${widget.shownName} · ${widget.takeLabel}',
                   at: at,
                   total: _total,
                   playing: _playing,
@@ -439,6 +634,7 @@ class QiraatBar extends StatelessWidget {
     this.onImage,
     this.onToggle,
     this.onSeek,
+    this.image,
   });
 
   final String title;
@@ -450,6 +646,10 @@ class QiraatBar extends StatelessWidget {
   final VoidCallback? onImage;
   final VoidCallback? onToggle;
   final ValueChanged<Duration>? onSeek;
+
+  /// The picture in the bar: the narration's medal, unless the harness hands in
+  /// the same file from disk so a render shows what the phone will show.
+  final ImageProvider? image;
 
   static String _clock(Duration d) {
     final m = d.inMinutes.remainder(60).toString().padLeft(2, '0');
@@ -479,8 +679,12 @@ class QiraatBar extends StatelessWidget {
             borderRadius: BorderRadius.circular(12),
             child: ClipRRect(
               borderRadius: BorderRadius.circular(12),
-              child: Image.asset('assets/icons3d2/qiraat.png',
-                  width: 44, height: 44, filterQuality: FilterQuality.medium),
+              child: Image(
+                image: image ?? const AssetImage('assets/icons3d2/qiraat.png'),
+                width: 44,
+                height: 44,
+                filterQuality: FilterQuality.medium,
+              ),
             ),
           ),
           const SizedBox(width: 10),
@@ -498,7 +702,10 @@ class QiraatBar extends StatelessWidget {
             ]),
           ),
           if (known)
+            // Elapsed first, then the length. Read left to right on purpose:
+            // inside an Arabic paragraph the two numbers would swap places.
             Text('${_clock(at)} / ${_clock(total)}',
+                textDirection: TextDirection.ltr,
                 style: TextStyle(fontSize: 10, color: p.dim)),
           const SizedBox(width: 6),
           if (busy)
