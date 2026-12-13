@@ -1866,6 +1866,12 @@ class _ShellState extends State<Shell> {
 // ---------------- 3. الرئيسية ----------------
 /// The date in the home header, in both calendars. It rebuilds itself when the
 /// day turns, so it is never yesterday's date on a phone left open overnight.
+/// The header date's size and whether the Hijri half keeps the gold. A knob so
+/// the same widget can be rendered at a few sizes side by side before he picks.
+const double kHomeDateSize = int.fromEnvironment('DATE_SIZE', defaultValue: 125) / 10;
+const bool kHomeDateHijriGold = bool.fromEnvironment('HIJRI_GOLD', defaultValue: true);
+const bool kHomeDateTwoLines = bool.fromEnvironment('TWO_LINES', defaultValue: false);
+
 class HomeDate extends StatefulWidget {
   const HomeDate({super.key});
 
@@ -1912,7 +1918,30 @@ class _HomeDateState extends State<HomeDate> {
         // two-line version used. Scaled down as a whole only if a narrow phone
         // leaves it less room, so it can never run into the name.
         const gold = Color(0xFFC9A66B);
-        final g = TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: p.text, height: 1.2, letterSpacing: .1);
+        final g = TextStyle(fontSize: kHomeDateSize, fontWeight: FontWeight.w700, color: p.text, height: 1.2, letterSpacing: .1);
+        if (kHomeDateTwoLines) {
+          // The same two dates on two lines: the one layout that lets the type
+          // be large on a 393dp header without touching the name.
+          return Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 6),
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              child: Column(mainAxisSize: MainAxisSize.min, children: [
+                Row(mainAxisSize: MainAxisSize.min, children: [
+                  Icon(Icons.calendar_month_rounded, size: kHomeDateSize * 1.05, color: p.text.withValues(alpha: .85)),
+                  const SizedBox(width: 6),
+                  Text('${d.gregorian} م', style: g),
+                ]),
+                const SizedBox(height: 3),
+                Row(mainAxisSize: MainAxisSize.min, children: [
+                  const Icon(Icons.nightlight_round, size: kHomeDateSize, color: gold),
+                  const SizedBox(width: 5),
+                  Text(d.hijri, textDirection: TextDirection.rtl, style: g.copyWith(color: kHomeDateHijriGold ? gold : null)),
+                ]),
+              ]),
+            ),
+          );
+        }
         return Padding(
           padding: const EdgeInsets.symmetric(horizontal: 13),
           child: FittedBox(
@@ -1926,7 +1955,7 @@ class _HomeDateState extends State<HomeDate> {
               const SizedBox(width: 8),
               const Icon(Icons.nightlight_round, size: 12.5, color: gold),
               const SizedBox(width: 4),
-              Text(d.hijri, textDirection: TextDirection.rtl, style: g.copyWith(color: gold)),
+              Text(d.hijri, textDirection: TextDirection.rtl, style: g.copyWith(color: kHomeDateHijriGold ? gold : null)),
             ]),
           ),
         );

@@ -32,6 +32,7 @@ void main() {
     // The plaque image has to be decoded before the pump, or the frame renders
     // as an empty box.
     final w = int.parse(const String.fromEnvironment('W', defaultValue: '786'));
+    final tag = const String.fromEnvironment('TAG', defaultValue: '');
     tester.view.physicalSize = Size(w.toDouble(), 200);
     tester.view.devicePixelRatio = 2;
     final pal = kPalettes.firstWhere((p) => p.key == 'violet');
@@ -84,7 +85,12 @@ void main() {
       final img = await b.toImage(pixelRatio: 2);
       return img.toByteData(format: ui.ImageByteFormat.png);
     });
-    File('/downloads/plaque_home_$w.png').writeAsBytesSync(png!.buffer.asUint8List());
+    File('/downloads/plaque_home_$w$tag.png').writeAsBytesSync(png!.buffer.asUint8List());
+    // The size the date actually lands at, after the fit.
+    final box = tester.getSize(find.byType(HomeDate));
+    final row = tester.getSize(find.descendant(of: find.byType(HomeDate), matching: find.byType(Row)).first);
+    // ignore: avoid_print
+    print('SIZE: box=$box natural-row=$row');
     // ignore: avoid_print
     print('DATE: ${DayDate(DateTime(2026, 12, 13)).gregorian} | ${DayDate(DateTime(2026, 12, 13)).hijri}');
   });
