@@ -74,6 +74,15 @@ String tp(String ar, Map<String, String> vars) {
 }
 
 const Map<String, String> kEn = <String, String>{
+  'تعليم التجويد ومخارج الحروف': 'Tajweed and Makharij al-Huruf',
+  'حلقات': 'lessons',
+  'يتفتح بعد إنهاء «{title}»': 'Opens after finishing "{title}"',
+  'الدورة دي بتتفتح بعد إنهاء «{title}»': 'This course opens after finishing "{title}"',
+  'تم فتح الدورة التعليمية «{title}»': 'The course "{title}" is now open',
+  'تم الانتهاء من الدورة التعليمية': 'I have finished this course',
+  'بنجهّز الدورة…': 'Getting the course ready…',
+  'الحلقة مش راضية تفتح': 'The episode will not open',
+  'الجودة': 'Quality',
   'حذف الملف؟': 'Delete the file?',
   'هل أنت متأكد من الحذف؟ لو حذفته هتحتاج تنزّله تاني من النت.':
       'Are you sure? Once it is gone you will have to download it again.',

@@ -149,7 +149,7 @@ class _TajweedPageState extends State<TajweedPage> {
               if (!open) ...[
                 const SizedBox(height: 5),
                 Text(
-                  t('يتفتح بعد إنهاء «${kTajweedCourses[i - 1].title}»'),
+                  tp('يتفتح بعد إنهاء «{title}»', <String, String>{'title': kTajweedCourses[i - 1].title}),
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: TextStyle(fontSize: 11, color: p.dim),
@@ -172,7 +172,9 @@ class _TajweedPageState extends State<TajweedPage> {
   void _hintLocked(int i) {
     final p = context.p;
     ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-      content: Text(t('الدورة دي بتتفتح بعد إنهاء «${kTajweedCourses[i - 1].title}»'),
+      content: Text(
+          tp('الدورة دي بتتفتح بعد إنهاء «{title}»',
+              <String, String>{'title': kTajweedCourses[i - 1].title}),
           style: const TextStyle(fontSize: 12.5)),
       backgroundColor: p.raised,
       duration: const Duration(seconds: 3),
@@ -306,7 +308,8 @@ class _TajweedCoursePageState extends State<TajweedCoursePage> {
           ),
           const SizedBox(height: 12),
           Text(
-            t('تم فتح الدورة التعليمية «${kTajweedCourses[_index + 1].title}»'),
+            tp('تم فتح الدورة التعليمية «{title}»',
+                <String, String>{'title': kTajweedCourses[_index + 1].title}),
             textAlign: TextAlign.center,
             style: TextStyle(fontSize: 13.5, height: 1.85, fontWeight: FontWeight.w600, color: p.text),
           ),
