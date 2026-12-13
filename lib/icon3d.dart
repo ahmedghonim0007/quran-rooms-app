@@ -33,6 +33,7 @@ Widget icon3d(String name, double size, Pal p, {bool frame = true}) {
     gaplessPlayback: true,
   );
   if (!frame) return SizedBox(width: size, height: size, child: image);
+  final ground = tileGround(p);
   return Container(
     width: size,
     height: size,
@@ -41,21 +42,55 @@ Widget icon3d(String name, double size, Pal p, {bool frame = true}) {
       gradient: LinearGradient(
         begin: Alignment.topLeft,
         end: Alignment.bottomRight,
-        colors: p.dark
-            ? [Color.alphaBlend(p.tint(.10), p.surface), p.bg]
-            : const [Color(0xFF16273D), Color(0xFF0B1524)],
+        colors: ground,
       ),
       // The mock-up's hairline: gold, thin, and never a second frame inside.
-      // It stays gold on every look, because the picture inside it is gold; a
-      // look whose accent is dark green or black would otherwise lose the frame
-      // altogether against the navy square.
+      // It stays gold on every look, because the picture inside it is gold.
       border: Border.all(
-        color: const Color(0xFFD9C08A).withValues(alpha: p.dark ? .42 : .58),
+        color: const Color(0xFFD9C08A).withValues(alpha: p.dark ? .42 : .78),
         width: 1,
       ),
     ),
-    child: Padding(padding: EdgeInsets.all(size * .11), child: image),
+    child: Stack(
+      alignment: Alignment.center,
+      children: [
+        // A soft shadow under the picture, so the gold lifts off the square on
+        // the pale looks instead of sinking into it.
+        Positioned(
+          left: size * .14,
+          right: size * .14,
+          bottom: size * .10,
+          child: Container(
+            height: size * .16,
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.all(Radius.elliptical(size, size)),
+              gradient: RadialGradient(colors: [
+                Colors.black.withValues(alpha: p.dark ? .26 : .30),
+                Colors.black.withValues(alpha: 0),
+              ]),
+            ),
+          ),
+        ),
+        Padding(padding: EdgeInsets.all(size * .11), child: image),
+      ],
+    ),
   );
+}
+
+/// The square behind the picture: the look's own colour, a step or two deeper
+/// than the page, so a rose look gets a rose tile and an ivory one a warm ivory
+/// tile rather than the same navy on every theme. The dark looks go the other
+/// way, lifting their own surface a touch above the page.
+List<Color> tileGround(Pal p) {
+  if (p.dark) return [Color.alphaBlend(p.tint(.10), p.surface), p.bg];
+  final base = Color.lerp(p.bg, p.accent, .22)!;
+  Color deep(Color c, double by) {
+    final h = HSLColor.fromColor(c);
+    return h.withLightness((h.lightness - by).clamp(0.0, 1.0)).toColor();
+  }
+
+  final top = deep(base, .085);
+  return [top, deep(top, .075)];
 }
 
 /// A ready-made tile picture that already carries its own frame.

@@ -186,15 +186,18 @@ Pal lightedPal(Pal base, SkyLight l) {
   );
 }
 
-/// The prayer-times screen's own palette. On a dark theme it is the look's
-/// skin, following the hour as it always did. On a light theme it is paper by
+/// The prayer-times screen's own palette. On a dark theme it wears the app's
+/// own look, so a green or a violet app brings a green or a violet screen with
+/// it, and the hour still moves it. On a light theme it is paper by
 /// day and the look's night skin once the light goes, blended through dusk and
 /// dawn: the screen changes with the hour the way Ahmed remembers, and each end
 /// carries its own readable ink instead of pale blue on pale pink.
 Pal prayerScreenPal(Pal app, Pal skin, SkyLight l) {
   final night = lightedPal(skin, l);
-  if (app.dark) return night;
-  final paper = lightedPal(app, l);
+  // The app palette handed in is already lit for the hour, so it is used as it
+  // stands; lighting it a second time would darken or wash the screen twice.
+  if (app.dark) return app;
+  final paper = app;
   final t = (1 - l.day).clamp(0.0, 1.0);
   if (t <= .001) return paper;
   if (t >= .999) return night;
