@@ -1419,28 +1419,11 @@ class PrayerRowArt extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final name = kRowArt[index.clamp(0, kRowArt.length - 1)];
-    // The modelled set covers five of the six states; sunrise keeps the old
-    // object until its own model arrives.
-    if (name != 'sunrise') return icon3d(name, size, context.p, frame: false);
-    // Sunrise has no modelled picture yet; the old bronze object on a pale card
-    // read as a smudge, so the row carries no picture until its own model
-    // arrives rather than a mismatched one.
-    if (!dark) return SizedBox(width: size, height: size);
-    final art = Image.asset(
-      'assets/icons/prayer/${dark ? 'gold' : 'bronze'}/$name.png',
-      width: size,
-      height: size,
-      filterQuality: FilterQuality.medium,
-      gaplessPlayback: true,
-    );
-    if (dark) return art;
-    // The bronze art is cream and gold: on a pale card it was almost invisible,
-    // so there it is drawn in the theme's own ink. Dark grounds keep the lit
-    // art as it is.
-    return ColorFiltered(
-      colorFilter: ColorFilter.mode(context.p.accent, BlendMode.srcIn),
-      child: art,
-    );
+    // Sunrise has no modelled picture yet. The old object read as a smudge on a
+    // pale card and as a stray ball on the dark one, so the row carries no
+    // picture at all until its own model arrives.
+    if (name == 'sunrise') return SizedBox(width: size, height: size);
+    return icon3d(name, size, context.p, frame: false);
   }
 }
 
