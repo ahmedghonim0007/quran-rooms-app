@@ -41,6 +41,7 @@ class UpdatePatch {
       final litLen = _u64(litHead, 0);
       if (litLen < 0) throw const PatchException('bad patch header');
       final litStart = await patch.position();
+      await patch.setPosition(litStart + litLen);
       final want = await patch.read(32);
       final sizeHead = await patch.read(8);
       final wantSize = _u64(sizeHead, 0);

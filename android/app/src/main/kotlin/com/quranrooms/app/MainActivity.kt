@@ -1,6 +1,7 @@
 package com.quranrooms.app
 
 import android.Manifest
+import java.io.File
 import android.media.AudioManager
 import android.content.Intent
 import android.content.pm.PackageManager
@@ -10,6 +11,7 @@ import android.provider.Settings
 import com.ryanheise.audioservice.AudioServiceActivity
 import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.MethodCall
+import androidx.core.content.FileProvider
 import io.flutter.plugin.common.MethodChannel
 
 /// AudioServiceActivity so playback keeps running with a media notification
@@ -48,6 +50,33 @@ class MainActivity : AudioServiceActivity() {
         // تسميع's second engine. It answers "not available" on any build whose
         // key is empty, and تسميع then stays on the letters-only model.
         QuranLabBridge(this).attach(engine.dartExecutor.binaryMessenger)
+        // The app's own updater: rebuild the next APK from the installed one,
+        // then hand it to Android's installer.
+        MethodChannel(engine.dartExecutor.binaryMessenger, "quranrooms/install")
+            .setMethodCallHandler { call, result ->
+                when (call.method) {
+                    "canInstall" -> result.success(canInstallPackages())
+                    "apkPath" -> result.success(applicationInfo.sourceDir)
+                    "openSettings" -> {
+                        openInstallSettings()
+                        result.success(true)
+                    }
+                    "install" -> {
+                        val path = call.argument<String>("path")
+                        if (path == null) {
+                            result.error("path", "no apk path", null)
+                        } else {
+                            try {
+                                installApk(path)
+                                result.success(true)
+                            } catch (e: Exception) {
+                                result.error("install", e.message ?: "could not open the installer", null)
+                            }
+                        }
+                    }
+                    else -> result.notImplemented()
+                }
+            }
         MethodChannel(engine.dartExecutor.binaryMessenger, "quranrooms/adhan")
             .setMethodCallHandler { call, result ->
                 when (call.method) {
@@ -273,5 +302,32 @@ class MainActivity : AudioServiceActivity() {
         NextPrayer.store(this, times)
         NextPrayer.putEnabled(this, call.argument<Boolean>("next") ?: NextPrayer.enabled(this))
         NextPrayer.refresh(this, "sync")
+    }
+
+    /// Whether this app may open the installer for a downloaded APK. Before
+    /// Android 8 the permission was granted at install time, so it is always yes.
+    private fun canInstallPackages(): Boolean =
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) packageManager.canRequestPackageInstalls() else true
+
+    /// The screen where the phone allows "install unknown apps" for this app.
+    private fun openInstallSettings() {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            startActivity(
+                Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, Uri.parse("package:$packageName"))
+            )
+        }
+    }
+
+    /// Opens Android's installer on the finished APK. The user still taps
+    /// install: nothing can skip that for an app that is not from a store.
+    private fun installApk(path: String) {
+        val file = File(path)
+        if (!file.exists()) throw IllegalStateException("the update file is gone")
+        val uri = FileProvider.getUriForFile(this, "$packageName.updates", file)
+        val intent = Intent(Intent.ACTION_VIEW).apply {
+            setDataAndType(uri, "application/vnd.android.package-archive")
+            addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_ACTIVITY_NEW_TASK)
+        }
+        startActivity(intent)
     }
 }
