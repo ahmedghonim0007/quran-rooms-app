@@ -180,17 +180,6 @@ class QiraatRecitersPage extends StatelessWidget {
                       ),
                     ]),
                   ),
-                  if (r.famous)
-                    Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
-                      decoration: BoxDecoration(
-                        borderRadius: BorderRadius.circular(8),
-                        color: p.tint(.14),
-                      ),
-                      child: Text(t('مشهور'),
-                          style: TextStyle(fontSize: 9.5, fontWeight: FontWeight.w700, color: p.icon)),
-                    ),
-                  const SizedBox(width: 4),
                   Icon(Icons.chevron_left_rounded, size: 18, color: p.dim),
                 ]),
               ),

@@ -474,7 +474,6 @@ const Map<String, String> kEn = <String, String>{
   'القراءات العشر': 'The ten recitations',
   '{n} قارئ': '{n} reciters',
   '{n} سورة': '{n} surahs',
-  'مشهور': 'Well known',
   'الملف مش متاح': 'This file is not available',
   'تعذّر الاتصال بالسيرفر. حاول مرة أخرى.': 'Could not reach the server. Try again.',
   '{n} نتيجة': '{n} results',
