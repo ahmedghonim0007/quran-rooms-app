@@ -403,7 +403,7 @@ class _QuranRadioCardState extends State<QuranRadioCard>
 
   Widget _t(String text, double s, double left, double top, double size,
       FontWeight weight, Color color,
-      {double ls = 0, double? right, double? maxW}) {
+      {double ls = 0, double? right, double? maxW, Pal? goldOf}) {
     final style = TextStyle(
       fontFamily: 'Cairo',
       fontSize: size * s,
@@ -420,6 +420,7 @@ class _QuranRadioCardState extends State<QuranRadioCard>
       softWrap: false,
       style: style,
     );
+    if (goldOf != null) body = goldInk(body, goldOf);
     if (maxW != null) {
       body = SizedBox(
         width: maxW * s,
@@ -436,7 +437,7 @@ class _QuranRadioCardState extends State<QuranRadioCard>
 
   List<Widget> _titleBlock(Pal p, double s) => [
         _t('إذاعة القرآن الكريم', s, 0, _G.titleT, _G.titleS, FontWeight.w700,
-            p.accent, right: _G.w - _G.titleR),
+            p.accent, right: _G.w - _G.titleR, goldOf: p),
         _img('icon_broadcast', s, _G.iconL, _G.iconT, _G.iconW, _G.iconH, p.accent),
         _t('بث مباشر', s, 0, _G.liveWordT, _G.liveWordS, FontWeight.w600,
             p.text, right: _G.w - _G.liveWordR),
@@ -444,7 +445,7 @@ class _QuranRadioCardState extends State<QuranRadioCard>
 
   List<Widget> _textBlock(Pal p, double s) => [
         _t('إذاعة القرآن الكريم من القاهرة', s, _G.headL, _G.headT, _G.headS,
-            FontWeight.w800, p.text),
+            FontWeight.w800, p.text, goldOf: p),
         _t(widget.nowText ?? radioNowLine(_slots, _now), s, _G.nowL, _G.nowT,
             _G.nowS, FontWeight.w700, p.accent,
             maxW: _G.nowMaxW),

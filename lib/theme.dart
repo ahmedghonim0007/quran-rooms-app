@@ -6,10 +6,20 @@ class Pal extends ThemeExtension<Pal> {
     required this.key, required this.name, required this.dark, required this.bg,
     required this.surface, required this.raised, required this.text, required this.text2,
     required this.dim, required this.accent, required this.onAccent, required this.icon,
+    this.gold,
+    this.lift = 1,
   });
   final String key, name;
   final bool dark;
   final Color bg, surface, raised, text, text2, dim, accent, onAccent, icon;
+
+  /// The look's own gold, two stops, for the frames and the headings. Only the
+  /// looks that are built around gold carry it; the rest keep a flat accent.
+  final List<Color>? gold;
+
+  /// How far daylight brightens this look: 1 is the usual lift, and a look that
+  /// should stay deep at noon lowers it instead of going pale.
+  final double lift;
   @override
   Pal copyWith() => this;
   @override
@@ -18,11 +28,31 @@ class Pal extends ThemeExtension<Pal> {
   Color line([double a = .1]) => (dark ? Colors.white : Colors.black).withValues(alpha: a);
 }
 
+/// A heading in the look's own gold, when the look has one. The gradient is
+/// kept to the few biggest words on a screen; smaller text stays a flat colour
+/// so it never goes soft at 11 or 12 points.
+Widget goldInk(Widget child, Pal p, {bool on = true}) {
+  final g = p.gold;
+  if (g == null || !on) return child;
+  return ShaderMask(
+    blendMode: BlendMode.srcIn,
+    shaderCallback: (r) => LinearGradient(
+      begin: Alignment.topCenter,
+      end: Alignment.bottomCenter,
+      colors: g,
+    ).createShader(r),
+    child: child,
+  );
+}
+
 Color _c(int v) => Color(0xFF000000 | v);
 
 final List<Pal> kPalettes = [
   Pal(key: 'emerald', name: t('زمردي وذهبي'), dark: true, bg: _c(0x06120E), surface: _c(0x0E241D), raised: _c(0x123026), text: _c(0xEDF3EF), text2: _c(0xBFD0C8), dim: _c(0x93A99F), accent: _c(0xD8B26A), onAccent: _c(0x1B1305), icon: _c(0xE3C98D)),
-  Pal(key: 'navy', name: t('كحلي وذهبي'), dark: true, bg: _c(0x070E18), surface: _c(0x0E1826), raised: _c(0x132133), text: _c(0xEAF0F7), text2: _c(0xC2D2E2), dim: _c(0x93A6BB), accent: _c(0xD9C08A), onAccent: _c(0x161006), icon: _c(0xE0C995)),
+  // Deep navy and real gold: the page sits near black so the cards read as
+  // layers, the ink is warm ivory rather than blue-white, and the gold carries
+  // the whole look. It barely lifts in daylight, so it stays deep at noon.
+  Pal(key: 'navy', name: t('كحلي وذهبي'), dark: true, bg: _c(0x04080F), surface: _c(0x0A1220), raised: _c(0x111D30), text: _c(0xF5EFE2), text2: _c(0xD9CCB4), dim: _c(0xA89A80), accent: _c(0xE3B65E), onAccent: _c(0x1B1204), icon: _c(0xF1D392), lift: .35, gold: [Color(0xFFF7DFA6), Color(0xFFC08A2E)]),
   Pal(key: 'violet', name: t('ليلي بنفسجي'), dark: true, bg: _c(0x120D1A), surface: _c(0x1B1426), raised: _c(0x241A33), text: _c(0xF2EAF8), text2: _c(0xD3C7E0), dim: _c(0xB3A3C6), accent: _c(0xE9B7C9), onAccent: _c(0x2A1020), icon: _c(0xEFC6D4)),
   Pal(key: 'charcoal', name: t('فحمي ونحاسي'), dark: true, bg: _c(0x14100E), surface: _c(0x1E1815), raised: _c(0x29201C), text: _c(0xF4EDE8), text2: _c(0xD6C8BE), dim: _c(0xB8A79C), accent: _c(0xD98E5F), onAccent: _c(0x2A1408), icon: _c(0xE2A077)),
   Pal(key: 'ivory', name: t('عاجي وأخضر'), dark: false, bg: _c(0xF7F3EA), surface: _c(0xFEFCF7), raised: _c(0xEFE9DC), text: _c(0x1B2620), text2: _c(0x414C46), dim: _c(0x5B665F), accent: _c(0x245C46), onAccent: _c(0xFBF8F0), icon: _c(0x2C5F4A)),

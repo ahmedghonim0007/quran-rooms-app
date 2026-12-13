@@ -160,9 +160,9 @@ Pal lightedPal(Pal base, SkyLight l) {
   final day = l.day.clamp(0.0, 1.0);
   final warm = l.warm.clamp(0.0, 1.0);
   // Daylight lifts the surfaces a little; it never washes the navy out.
-  var bg = lift(base.bg, .14 * day);
-  var surface = lift(base.surface, .16 * day);
-  var raised = lift(base.raised, .18 * day);
+  var bg = lift(base.bg, .14 * day * base.lift);
+  var surface = lift(base.surface, .16 * day * base.lift);
+  var raised = lift(base.raised, .18 * day * base.lift);
   if (warm > 0) {
     const ember = Color(0xFF6A2A12);
     bg = Color.lerp(bg, ember, .16 * warm)!;
@@ -183,6 +183,8 @@ Pal lightedPal(Pal base, SkyLight l) {
     accent: base.accent,
     onAccent: base.onAccent,
     icon: base.icon,
+    gold: base.gold,
+    lift: base.lift,
   );
 }
 
@@ -216,6 +218,8 @@ Pal prayerScreenPal(Pal app, Pal skin, SkyLight l) {
       accent: app.accent,
       onAccent: app.onAccent,
       icon: app.icon,
+      gold: app.gold,
+      lift: app.lift,
     );
   }
   final paper = app;

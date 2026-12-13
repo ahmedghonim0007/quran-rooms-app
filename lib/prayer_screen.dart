@@ -545,8 +545,11 @@ class _PrayerTimesPageState extends State<PrayerTimesPage>
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             Text(t('الصلاة القادمة'), style: TextStyle(fontSize: 11, letterSpacing: .3, color: p.text2)),
             const SizedBox(height: 2),
-            Text(t(kPrayerKeys[nx.index]),
-                style: TextStyle(fontSize: widget.style == PrayerStyle.night ? 21 : 19, fontWeight: FontWeight.w800, color: p.text)),
+            goldInk(
+              Text(t(kPrayerKeys[nx.index]),
+                  style: TextStyle(fontSize: widget.style == PrayerStyle.night ? 21 : 19, fontWeight: FontWeight.w800, color: p.text)),
+              p,
+            ),
           ]),
         ),
         Column(crossAxisAlignment: CrossAxisAlignment.end, children: [

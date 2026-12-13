@@ -34,11 +34,10 @@ Widget icon3d(String name, double size, Pal p, {bool frame = true}) {
   );
   if (!frame) return SizedBox(width: size, height: size, child: image);
   final ground = tileGround(p);
-  return Container(
-    width: size,
-    height: size,
+  final radius = size * .24;
+  final inner = Container(
     decoration: BoxDecoration(
-      borderRadius: BorderRadius.circular(size * .24),
+      borderRadius: BorderRadius.circular(radius),
       gradient: LinearGradient(
         begin: Alignment.topLeft,
         end: Alignment.bottomRight,
@@ -46,11 +45,13 @@ Widget icon3d(String name, double size, Pal p, {bool frame = true}) {
       ),
       // The mock-up's hairline: gold, thin, and never a second frame inside.
       // It stays gold on every look, because the picture inside it is gold.
-      border: Border.all(
-        color: const Color(0xFFD9C08A)
-            .withValues(alpha: p.dark ? .42 : (softLightTiles ? .85 : .78)),
-        width: 1,
-      ),
+      border: p.gold != null
+          ? null
+          : Border.all(
+              color: const Color(0xFFD9C08A)
+                  .withValues(alpha: p.dark ? .42 : (softLightTiles ? .85 : .78)),
+              width: 1,
+            ),
     ),
     child: Stack(
       alignment: Alignment.center,
@@ -74,6 +75,30 @@ Widget icon3d(String name, double size, Pal p, {bool frame = true}) {
         ),
         Padding(padding: EdgeInsets.all(size * .11), child: image),
       ],
+    ),
+  );
+  final gold = p.gold;
+  if (gold == null) {
+    return Container(width: size, height: size, decoration: BoxDecoration(borderRadius: BorderRadius.circular(radius)), child: inner);
+  }
+  // A real gold rim, not a hairline: the light stops catching the top corner
+  // and the dark gold sits in the bottom one.
+  const rim = 1.8;
+  return Container(
+    width: size,
+    height: size,
+    decoration: BoxDecoration(
+      borderRadius: BorderRadius.circular(radius),
+      gradient: LinearGradient(
+        begin: Alignment.topLeft,
+        end: Alignment.bottomRight,
+        colors: gold,
+      ),
+    ),
+    padding: const EdgeInsets.all(rim),
+    child: ClipRRect(
+      borderRadius: BorderRadius.circular(radius - rim),
+      child: inner,
     ),
   );
 }
