@@ -391,6 +391,11 @@ class _LessonCard extends StatelessWidget {
 
 /// One episode: YouTube's player inside the app, turned to the wide screen when
 /// the learner asks for it, with the qualities the episode really offers.
+///
+/// YouTube now refuses an embed that cannot say who is embedding it, so the page
+/// is loaded with the app's own id as its base URL — that is what travels as the
+/// Referer. If that still fails, the episode is opened a second way, as a plain
+/// embed URL carrying the same Referer, before anything is reported as broken.
 class TajweedLessonPage extends StatefulWidget {
   const TajweedLessonPage({super.key, required this.lesson});
   final TajweedLesson lesson;
@@ -400,11 +405,19 @@ class TajweedLessonPage extends StatefulWidget {
 }
 
 class _TajweedLessonPageState extends State<TajweedLessonPage> {
+  /// The app's own id as a URL. YouTube wants the embedder's identity here, and
+  /// it has to be the real one — youtube.com itself is rejected.
+  static const String _origin = 'https://com.quranrooms.app';
+
   WebViewController? _web;
   List<String> _qualities = const <String>['auto'];
   String _quality = 'auto';
   bool _failed = false;
   bool _wide = false;
+  int _attempt = 0;
+  bool _ready = false;
+  Timer? _guard;
+  final List<String> _codes = <String>[];
 
   static const Map<String, String> _names = <String, String>{
     'auto': 'تلقائي',
@@ -422,6 +435,10 @@ class _TajweedLessonPageState extends State<TajweedLessonPage> {
       _qualities = tajweedQualityHook ?? const <String>['auto'];
       return;
     }
+    _boot();
+  }
+
+  Future<void> _boot() async {
     try {
       final web = WebViewController()
         ..setJavaScriptMode(JavaScriptMode.unrestricted)
@@ -429,23 +446,60 @@ class _TajweedLessonPageState extends State<TajweedLessonPage> {
         ..addJavaScriptChannel('YT', onMessageReceived: _onPlayer)
         ..setNavigationDelegate(NavigationDelegate(
           onWebResourceError: (e) {
-            if (mounted && e.isForMainFrame == true) setState(() => _failed = true);
+            if (e.isForMainFrame == true) {
+              _fail('net ${e.errorCode} ${e.description}'.trim());
+            }
           },
         ));
       final platform = web.platform;
       if (platform is AndroidWebViewController) {
         platform.setMediaPlaybackRequiresUserGesture(false);
       }
-      web.loadHtmlString(_html(widget.lesson.youtubeId), baseUrl: 'https://www.youtube.com');
       _web = web;
-    } catch (_) {
-      _failed = true;
+      await _load(0);
+    } catch (e) {
+      _fail('webview: $e');
     }
+  }
+
+  Future<void> _load(int attempt) async {
+    final web = _web;
+    if (web == null || !mounted) return;
+    setState(() => _attempt = attempt);
+    _guard?.cancel();
+    _guard = Timer(const Duration(seconds: 15), () {
+      _fail(attempt == 0 ? 'timeout html' : 'timeout embed');
+    });
+    try {
+      if (attempt == 0) {
+        await web.loadHtmlString(_html(widget.lesson.youtubeId), baseUrl: _origin);
+      } else {
+        final uri = Uri.parse('https://www.youtube.com/embed/${widget.lesson.youtubeId}'
+            '?playsinline=1&rel=0&autoplay=1&origin=${Uri.encodeComponent(_origin)}');
+        await web.loadRequest(uri, headers: <String, String>{'Referer': '$_origin/'});
+      }
+    } catch (e) {
+      _fail('load: $e');
+    }
+  }
+
+  /// One failure is not the end: the first one switches to the other way of
+  /// opening the episode, and only a second one shows the message.
+  void _fail(String code) {
+    if (!mounted) return;
+    _codes.add(code);
+    if (_attempt == 0) {
+      _load(1);
+      return;
+    }
+    _guard?.cancel();
+    setState(() => _failed = true);
   }
 
   String _html(String id) => """
 <!DOCTYPE html><html><head>
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
+<meta name="referrer" content="strict-origin-when-cross-origin">
 <style>html,body{margin:0;height:100%;background:#000;overflow:hidden}#p{width:100%;height:100%}</style>
 </head><body><div id="p"></div>
 <script>
@@ -455,7 +509,7 @@ document.head.appendChild(tag);
 var player;
 function post(m){try{YT.postMessage(m);}catch(e){}}
 function onYouTubeIframeAPIReady(){
-  player=new YT.Player('p',{videoId:'$id',playerVars:{autoplay:1,playsinline:1,rel:0,modestbranding:1,enablejsapi:1,origin:'https://www.youtube.com'},events:{
+  player=new YT.Player('p',{videoId:'$id',playerVars:{autoplay:1,playsinline:1,rel:0,modestbranding:1,enablejsapi:1,origin:'$_origin'},events:{
     onReady:function(e){post('ready:'+player.getAvailableQualityLevels().join(','));try{player.playVideo();}catch(e){}},
     onStateChange:function(e){post('state:'+e.data);},
     onError:function(e){post('error:'+e.data);}
@@ -468,11 +522,15 @@ window.onresize=function(){try{player.setSize(window.innerWidth,window.innerHeig
   void _onPlayer(JavaScriptMessage m) {
     final text = m.message;
     if (text.startsWith('ready:')) {
+      _guard?.cancel();
       final list = text.substring(6).split(',').where(_names.containsKey).toList();
       if (!mounted) return;
-      setState(() => _qualities = <String>['auto', ...list]);
+      setState(() {
+        _ready = true;
+        _qualities = <String>['auto', ...list];
+      });
     } else if (text.startsWith('error:')) {
-      if (mounted) setState(() => _failed = true);
+      _fail('youtube ${text.substring(6)}');
     }
   }
 
@@ -497,6 +555,7 @@ window.onresize=function(){try{player.setSize(window.innerWidth,window.innerHeig
 
   @override
   void dispose() {
+    _guard?.cancel();
     SystemChrome.setPreferredOrientations(const [DeviceOrientation.portraitUp]);
     SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);
     super.dispose();
@@ -508,8 +567,20 @@ window.onresize=function(){try{player.setSize(window.innerWidth,window.innerHeig
       color: Colors.black,
       child: _failed
           ? Center(
-              child: Text(t('الحلقة مش راضية تفتح'),
-                  style: const TextStyle(color: Colors.white70, fontSize: 13)),
+              child: Padding(
+                padding: const EdgeInsets.all(18),
+                child: Column(mainAxisSize: MainAxisSize.min, children: [
+                  Text(t('الحلقة مش راضية تفتح'),
+                      textAlign: TextAlign.center,
+                      style: const TextStyle(color: Colors.white70, fontSize: 13)),
+                  if (_codes.isNotEmpty) ...[
+                    const SizedBox(height: 6),
+                    Text(tp('تفاصيل: {code}', <String, String>{'code': _codes.join(' | ')}),
+                        textAlign: TextAlign.center,
+                        style: const TextStyle(color: Colors.white38, fontSize: 10.5, height: 1.6)),
+                  ],
+                ]),
+              ),
             )
           : web == null
               ? Center(
@@ -576,41 +647,47 @@ window.onresize=function(){try{player.setSize(window.innerWidth,window.innerHeig
               ),
             ]),
           ),
-          Padding(
-            padding: const EdgeInsets.fromLTRB(16, 14, 16, 0),
-            child: Row(children: [
-              Icon(Icons.tune_rounded, size: 16, color: p.text2),
-              const SizedBox(width: 8),
-              Text(t('الجودة'), style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: p.text2)),
-            ]),
-          ),
-          Padding(
-            padding: const EdgeInsets.fromLTRB(16, 10, 16, 0),
-            child: Wrap(
-              spacing: 8,
-              runSpacing: 8,
-              children: [
-                for (final q in _qualities)
-                  GestureDetector(
-                    onTap: () => _setQuality(q),
-                    child: Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
-                      decoration: BoxDecoration(
-                        borderRadius: BorderRadius.circular(12),
-                        color: _quality == q ? p.accent : p.raised,
-                        border: Border.all(color: _quality == q ? p.accent : p.line(.12)),
-                      ),
-                      child: Text(_names[q] ?? q,
-                          style: TextStyle(
-                            fontSize: 12,
-                            fontWeight: FontWeight.w700,
-                            color: _quality == q ? p.onAccent : p.text2,
-                          )),
-                    ),
-                  ),
-              ],
+          if (!_failed && _attempt == 0) ...[
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 14, 16, 0),
+              child: Row(children: [
+                Icon(Icons.tune_rounded, size: 16, color: p.text2),
+                const SizedBox(width: 8),
+                Text(t('الجودة'), style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: p.text2)),
+                if (!_ready) ...[
+                  const SizedBox(width: 10),
+                  SizedBox(width: 12, height: 12, child: CircularProgressIndicator(strokeWidth: 1.6, color: p.dim)),
+                ],
+              ]),
             ),
-          ),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 10, 16, 0),
+              child: Wrap(
+                spacing: 8,
+                runSpacing: 8,
+                children: [
+                  for (final q in _qualities)
+                    GestureDetector(
+                      onTap: () => _setQuality(q),
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+                        decoration: BoxDecoration(
+                          borderRadius: BorderRadius.circular(12),
+                          color: _quality == q ? p.accent : p.raised,
+                          border: Border.all(color: _quality == q ? p.accent : p.line(.12)),
+                        ),
+                        child: Text(_names[q] ?? q,
+                            style: TextStyle(
+                              fontSize: 12,
+                              fontWeight: FontWeight.w700,
+                              color: _quality == q ? p.onAccent : p.text2,
+                            )),
+                      ),
+                    ),
+                ],
+              ),
+            ),
+          ],
           Padding(
             padding: const EdgeInsets.fromLTRB(18, 18, 18, 24),
             child: Text(widget.lesson.title,

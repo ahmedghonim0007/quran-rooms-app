@@ -83,6 +83,7 @@ const Map<String, String> kEn = <String, String>{
   'بنجهّز الدورة…': 'Getting the course ready…',
   'الحلقة مش راضية تفتح': 'The episode will not open',
   'الجودة': 'Quality',
+  'تفاصيل: {code}': 'Details: {code}',
   'حذف الملف؟': 'Delete the file?',
   'هل أنت متأكد من الحذف؟ لو حذفته هتحتاج تنزّله تاني من النت.':
       'Are you sure? Once it is gone you will have to download it again.',
