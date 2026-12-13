@@ -79,7 +79,11 @@ void main() {
         await l.load();
       }
     }
-    for (final e in {'Roboto': '/tmp/mixed.ttf', 'AmiriQuran': '/tmp/AmiriQuran.ttf'}.entries) {
+    for (final e in {
+      'Roboto': '/tmp/mixed.ttf',
+      'AmiriQuran': '/tmp/AmiriQuran.ttf',
+      'Cairo': 'assets/fonts/Cairo-var.ttf',
+    }.entries) {
       final f = File(e.value);
       if (f.existsSync()) {
         final l = FontLoader(e.key)..addFont(Future.value(ByteData.sublistView(f.readAsBytesSync())));
