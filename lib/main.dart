@@ -1903,31 +1903,35 @@ class _HomeDateState extends State<HomeDate> {
       valueListenable: HijriShift.i,
       builder: (_, shift, __) {
         final d = DayDate(_day, shift: shift);
-        return Padding(
-          padding: const EdgeInsets.fromLTRB(16, 14, 16, 2),
-          child: Column(children: [
-            Row(mainAxisAlignment: MainAxisAlignment.center, crossAxisAlignment: CrossAxisAlignment.baseline, textBaseline: TextBaseline.alphabetic, children: [
-              Text(d.weekday, style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: p.dim)),
-              const SizedBox(width: 8),
-              Text('${arDigits('${_day.day}')} ${d.monthName}',
-                  style: TextStyle(fontSize: 21, fontWeight: FontWeight.w800, height: 1.15, color: p.text)),
+        return Column(
+          // Centred in the gap it was given: not crowding the name, not
+          // drifting towards the mark.
+          crossAxisAlignment: CrossAxisAlignment.center,
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            // The Gregorian line is the one that leads: the day and the month
+            // in one weight, the year quieter beside them.
+            Row(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.baseline, textBaseline: TextBaseline.alphabetic, children: [
+              Text(d.weekday,
+                  style: TextStyle(fontSize: 11, fontWeight: FontWeight.w600, color: p.dim, letterSpacing: .3)),
               const SizedBox(width: 6),
+              Text('${arDigits('${_day.day}')} ${d.monthName}',
+                  style: TextStyle(fontSize: 17.5, fontWeight: FontWeight.w800, height: 1.2, color: p.text, letterSpacing: -.2)),
+              const SizedBox(width: 5),
               Text(arDigits('${_day.year}'),
-                  style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600, color: p.text2)),
+                  style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w600, color: p.text2)),
             ]),
             const SizedBox(height: 5),
-            Container(
-              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
-              decoration: BoxDecoration(
-                borderRadius: BorderRadius.circular(20),
-                color: p.tint(.12),
-                border: Border.all(color: p.tint(.22)),
-              ),
-              child: Text(d.hijri,
+            // The Hijri line under it, in the app's gold: the same date, the
+            // other calendar, quieter and clearly second.
+            Row(mainAxisSize: MainAxisSize.min, children: [
+              Icon(Icons.nights_stay_rounded, size: 11, color: p.accent.withValues(alpha: .85)),
+              const SizedBox(width: 5),
+              Text(d.hijri,
                   textDirection: TextDirection.rtl,
-                  style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: p.icon, height: 1.6)),
-            ),
-          ]),
+                  style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: p.accent, height: 1.5, letterSpacing: .15)),
+            ]),
+          ],
         );
       },
     );
@@ -2106,19 +2110,24 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
             ),
           Padding(
             padding: const EdgeInsets.fromLTRB(20, 18, 16, 4),
-            child: Row(children: [
+            child: Row(crossAxisAlignment: CrossAxisAlignment.center, children: [
               userAvatar(p, 46),
               const SizedBox(width: 12),
-              Expanded(
-                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Flexible(
+                child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
                   Text(t('أهلاً بيك'), style: TextStyle(fontSize: 11, color: p.text2)),
                   Text(userName.isEmpty ? t('سكون') : userName, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 17, fontWeight: FontWeight.w800, color: p.text)),
                 ]),
               ),
+              // Equal air on both sides: the two spacers are the same weight,
+              // so the date sits exactly between the name and the mark however
+              // long the name is.
+              const Spacer(),
+              const HomeDate(),
+              const Spacer(),
               const Mark(size: 42, radius: 14),
             ]),
           ),
-          const HomeDate(),
           if (last != null) ...[
             // The last episode he heard comes back as itself, at the second it
             // stopped; anything else that was playing comes back as a track.

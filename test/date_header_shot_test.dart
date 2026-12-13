@@ -8,7 +8,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:quran_rooms/hijri_date.dart';
 import 'package:quran_rooms/i18n.dart' as i18n;
 import 'package:quran_rooms/lighting.dart';
-import 'package:quran_rooms/main.dart' show HomeDate;
+import 'package:quran_rooms/main.dart' show HomeDate, Mark, userAvatar;
 import 'package:quran_rooms/theme.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -29,7 +29,7 @@ void main() {
       final l = FontLoader('MaterialIcons')..addFont(Future.value(ByteData.sublistView(ic.readAsBytesSync())));
       await l.load();
     }
-    tester.view.physicalSize = const Size(720, 400);
+    tester.view.physicalSize = const Size(786, 240);
     tester.view.devicePixelRatio = 2;
     final pal = kPalettes.firstWhere((p) => p.key == 'violet');
     final key = GlobalKey();
@@ -39,10 +39,30 @@ void main() {
         debugShowCheckedModeBanner: false,
         theme: buildTheme(pal),
         locale: const Locale('ar'),
-        home: Builder(builder: (c) => Material(
-              color: c.p.bg,
-              child: const Center(child: HomeDate()),
-            )),
+        home: Builder(builder: (c) {
+          final p = c.p;
+          return Material(
+            color: p.bg,
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(20, 26, 16, 10),
+              child: Row(crossAxisAlignment: CrossAxisAlignment.center, children: [
+                userAvatar(p, 46),
+                const SizedBox(width: 12),
+                Flexible(
+                  child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
+                    Text(i18n.t('أهلاً بيك'), style: TextStyle(fontSize: 11, color: p.text2)),
+                    Text('أحمد', maxLines: 1, overflow: TextOverflow.ellipsis,
+                        style: TextStyle(fontSize: 17, fontWeight: FontWeight.w800, color: p.text)),
+                  ]),
+                ),
+                const Spacer(),
+                const HomeDate(),
+                const Spacer(),
+                const Mark(size: 42, radius: 14),
+              ]),
+            ),
+          );
+        }),
         builder: (c, w) => Directionality(textDirection: TextDirection.rtl, child: w!),
       ),
     ));

@@ -144,13 +144,18 @@ class QiraatReciter {
   /// of a whole narration can be built from these at once, and a missing file
   /// stops there instead of quietly turning into another reciter's voice.
   String directUrlFor(int surah) {
-    final name = files[surah] ?? '${surah.toString().padLeft(3, '0')}.mp3';
+    final name = _encoded(surah);
     if (cdnDir.startsWith('@')) return '$base$name';
     return '$cdnDir$name';
   }
 
-  String urlFor(int surah) =>
-      '$base${files[surah] ?? '${surah.toString().padLeft(3, '0')}.mp3'}';
+  String urlFor(int surah) => '$base${_encoded(surah)}';
+
+  /// The file name as a url. A community host names its files after the surah,
+  /// with spaces and apostrophes in them: sent raw, the request never reaches
+  /// the file at all.
+  String _encoded(int surah) => Uri.encodeComponent(
+      files[surah] ?? '${surah.toString().padLeft(3, '0')}.mp3');
 
   factory QiraatReciter.fromJson(Map<String, dynamic> j) => QiraatReciter(
         name: j['name_ar'] as String,

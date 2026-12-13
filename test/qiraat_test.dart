@@ -213,7 +213,8 @@ void _scheduleTests() {
     final w = wardan.reciters.single;
     // The host names these files after the surah, so the name comes from its
     // own metadata, not from a guess.
-    expect(w.urlFor(2), endsWith('002 Al-Baqarah - Abu Ja\'far - Ibn Wardan.mp3'));
+    // The name is sent encoded: the host's own spelling, safe in a url.
+    expect(w.urlFor(2), endsWith("002%20Al-Baqarah%20-%20Abu%20Ja'far%20-%20Ibn%20Wardan.mp3"));
   });
 
   test('a mirror hop is allowed only when it is the same file', () {
