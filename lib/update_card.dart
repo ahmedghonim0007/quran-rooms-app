@@ -139,7 +139,7 @@ class UpdateCard extends StatelessWidget {
                 Text(
                     offline
                         ? t('لم نتمكّن من الوصول إلى خادم التحديث. حاول مرة أخرى عندما يعود الإنترنت.')
-                        : '${tp('إصدار {v}', <String, String>{'v': version})} · ${sizeText(totalBytes)}',
+                        : tp('إصدار {v}', <String, String>{'v': version}),
                     style: TextStyle(fontSize: 11.5, height: 1.6, color: p.text2)),
               ]),
             ),
@@ -201,10 +201,7 @@ class UpdateCard extends StatelessWidget {
                       style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: p.text2)),
                 ),
                 Text(
-                  tp('{done} من {total}', <String, String>{
-                    'done': sizeText(receivedBytes),
-                    'total': sizeText(totalBytes),
-                  }),
+                  totalBytes > 0 ? '${(receivedBytes * 100 / totalBytes).clamp(0, 100).round()}%' : '',
                   style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: p.accent),
                 ),
               ]),
