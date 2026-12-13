@@ -87,6 +87,33 @@ class QiraatRiwayah {
     return list;
   }
 
+  /// The fewest reciters whose surahs together cover every surah this narration
+  /// has. One man with the whole narration is shown alone; when nobody has it
+  /// all, the two who fill each other's gaps are shown, and only as many as the
+  /// coverage really needs. Names people look for win a tie.
+  List<QiraatReciter> get covering {
+    final order = ordered;
+    final union = <int>{for (final r in order) ...r.surahs};
+    final left = <int>{...union};
+    final pool = <QiraatReciter>[...order];
+    final picked = <QiraatReciter>[];
+    while (left.isNotEmpty && pool.isNotEmpty) {
+      pool.sort((a, b) {
+        final ca = a.surahs.where(left.contains).length;
+        final cb = b.surahs.where(left.contains).length;
+        if (ca != cb) return cb.compareTo(ca);
+        if (a.famous != b.famous) return a.famous ? -1 : 1;
+        return a.name.compareTo(b.name);
+      });
+      final best = pool.removeAt(0);
+      final add = best.surahs.where(left.contains).toSet();
+      if (add.isEmpty) break;
+      picked.add(best);
+      left.removeAll(add);
+    }
+    return picked;
+  }
+
   factory QiraatRiwayah.fromJson(Map<String, dynamic> j) => QiraatRiwayah(
         id: j['id'] as String,
         name: j['name_ar'] as String,

@@ -139,7 +139,7 @@ class QiraatRecitersPage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final p = context.p;
-    final list = riwayah.ordered;
+    final list = riwayah.covering;
     return Backdrop(
       child: Scaffold(
         backgroundColor: Colors.transparent,
@@ -191,136 +191,85 @@ class QiraatRecitersPage extends StatelessWidget {
   }
 }
 
-/// The surahs this reciter really has, and nothing else.
-class QiraatSurahsPage extends StatelessWidget {
+/// The surahs this reciter really has, and nothing else. A tap plays in place:
+/// the sound starts and the bar comes up at the bottom, and he stays on the
+/// list. There is no player page anywhere in this section.
+class QiraatSurahsPage extends StatefulWidget {
   const QiraatSurahsPage({super.key, required this.riwayah, required this.reciter});
 
   final QiraatRiwayah riwayah;
   final QiraatReciter reciter;
 
   @override
-  Widget build(BuildContext context) {
-    final p = context.p;
-    return Backdrop(
-      child: Scaffold(
-        backgroundColor: Colors.transparent,
-        appBar: AppBar(
-          backgroundColor: Colors.transparent,
-          foregroundColor: p.text,
-          elevation: 0,
-          title: Text(reciter.name,
-              style: TextStyle(color: p.text, fontWeight: FontWeight.w600, fontSize: 16)),
-        ),
-        body: ListView.separated(
-          padding: const EdgeInsets.fromLTRB(16, 8, 16, 28),
-          itemCount: reciter.surahs.length,
-          separatorBuilder: (_, __) => const SizedBox(height: 6),
-          itemBuilder: (_, i) {
-            final s = reciter.surahs[i];
-            return InkWell(
-              borderRadius: BorderRadius.circular(14),
-              onTap: () => Navigator.push(
-                context,
-                MaterialPageRoute(
-                  builder: (_) => QiraatPlayerPage(reciter: reciter, surah: s, riwayah: riwayah.name),
-                ),
-              ),
-              child: Container(
-                padding: const EdgeInsets.fromLTRB(14, 10, 14, 10),
-                decoration: BoxDecoration(
-                  borderRadius: BorderRadius.circular(14),
-                  color: p.raised,
-                  border: Border.all(color: p.line(.08)),
-                ),
-                child: Row(children: [
-                  Container(
-                    width: 26,
-                    height: 26,
-                    alignment: Alignment.center,
-                    decoration: BoxDecoration(
-                      shape: BoxShape.circle,
-                      color: p.tint(.14),
-                      border: Border.all(color: p.tint(.3)),
-                    ),
-                    child: Text(arDigits(s),
-                        style: TextStyle(fontSize: 10, fontWeight: FontWeight.w700, color: p.icon)),
-                  ),
-                  const SizedBox(width: 10),
-                  Expanded(
-                    child: Text(kSurahs[s - 1],
-                        style: TextStyle(fontSize: 13.5, color: p.text)),
-                  ),
-                  Icon(Icons.play_arrow_rounded, size: 20, color: p.icon),
-                ]),
-              ),
-            );
-          },
-        ),
-      ),
-    );
-  }
+  State<QiraatSurahsPage> createState() => _QiraatSurahsPageState();
 }
 
-/// One surah, checked before it plays: the link is only used when every step of
-/// its redirect chain stays inside this reciter's own folder.
-class QiraatPlayerPage extends StatefulWidget {
-  const QiraatPlayerPage({super.key, required this.reciter, required this.surah, required this.riwayah});
-
-  final QiraatReciter reciter;
-  final int surah;
-  final String riwayah;
-
-  @override
-  State<QiraatPlayerPage> createState() => _QiraatPlayerPageState();
-}
-
-class _QiraatPlayerPageState extends State<QiraatPlayerPage> {
+class _QiraatSurahsPageState extends State<QiraatSurahsPage> {
   final AudioPlayer _player = AudioPlayer();
-  String _state = 'checking';
-  String? _problem;
-
-  /// How long the track runs. It comes from the player's own duration stream,
-  /// not from a one-off read: the length is only reported after the audio is
-  /// loaded, and a value read once at build time is still null then.
-  Duration _total = Duration.zero;
   StreamSubscription<Duration?>? _length;
+  StreamSubscription<PlayerState>? _stateSub;
+
+  int? _surah;
+  Duration _total = Duration.zero;
+  Duration _at = Duration.zero;
+  bool _playing = false;
+  bool _busy = false;
+  String? _problem;
 
   @override
   void initState() {
     super.initState();
+    // The length arrives from the player's own stream once the audio is loaded,
+    // which is why it is listened to rather than read once.
     _length = _player.durationStream.listen((d) {
-      if (d == null || d == Duration.zero || !mounted) return;
+      if (d == null || d <= Duration.zero || !mounted) return;
       if (d == _total) return;
       setState(() => _total = d);
     });
-    _start();
+    _stateSub = _player.playerStateStream.listen((st) {
+      if (!mounted) return;
+      if (st.playing != _playing) setState(() => _playing = st.playing);
+      if (st.processingState == ProcessingState.completed) {
+        setState(() {
+          _playing = false;
+          _at = Duration.zero;
+        });
+        _player.seek(Duration.zero);
+      }
+    });
   }
 
   @override
   void dispose() {
     _length?.cancel();
+    _stateSub?.cancel();
     _player.dispose();
     super.dispose();
   }
 
-  Future<void> _start() async {
+  Future<void> _tap(int surah) async {
+    if (_busy) return;
+    if (_surah == surah) {
+      setState(() => _playing ? _player.pause() : _player.play());
+      return;
+    }
     setState(() {
-      _state = 'checking';
+      _busy = true;
       _problem = null;
     });
-    final url = widget.reciter.urlFor(widget.surah);
+    final url = widget.reciter.urlFor(surah);
     final hops = await resolveChain(url);
     if (!mounted) return;
     if (hops == null) {
       setState(() {
-        _state = 'failed';
+        _busy = false;
         _problem = t('تعذّر الاتصال بالسيرفر. حاول مرة أخرى.');
       });
       return;
     }
     if (!chainOk(widget.reciter, hops)) {
       setState(() {
-        _state = 'failed';
+        _busy = false;
         _problem = t('الملف مش متاح');
       });
       return;
@@ -328,21 +277,37 @@ class _QiraatPlayerPageState extends State<QiraatPlayerPage> {
     try {
       await _player.setUrl(hops.last);
       if (!mounted) return;
-      // The player knows the length by the time the source is set; take it now
-      // so the total is right on the first frame of the player, not a tick later.
       final known = _player.duration;
       setState(() {
-        if (known != null && known > Duration.zero) _total = known;
-        _state = 'playing';
+        _busy = false;
+        _surah = surah;
+        _at = Duration.zero;
+        _total = (known != null && known > Duration.zero) ? known : Duration.zero;
       });
       _player.play();
     } catch (_) {
       if (!mounted) return;
       setState(() {
-        _state = 'failed';
+        _busy = false;
         _problem = t('الملف مش متاح');
       });
     }
+  }
+
+  void _toggle() {
+    if (_surah == null) return;
+    if (_playing) {
+      _player.pause();
+    } else {
+      _player.play();
+    }
+  }
+
+  static String _clock(Duration d) {
+    final m = d.inMinutes.remainder(60).toString().padLeft(2, '0');
+    final s = d.inSeconds.remainder(60).toString().padLeft(2, '0');
+    final h = d.inHours;
+    return h > 0 ? '$h:$m:$s' : '$m:$s';
   }
 
   @override
@@ -355,78 +320,214 @@ class _QiraatPlayerPageState extends State<QiraatPlayerPage> {
           backgroundColor: Colors.transparent,
           foregroundColor: p.text,
           elevation: 0,
-          title: Text(kSurahs[widget.surah - 1],
+          title: Text(widget.reciter.name,
               style: TextStyle(color: p.text, fontWeight: FontWeight.w600, fontSize: 16)),
         ),
-        body: Padding(
-          padding: const EdgeInsets.fromLTRB(20, 8, 20, 28),
-          child: Column(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              Text(widget.reciter.name,
-                  textAlign: TextAlign.center,
-                  style: TextStyle(fontSize: 17, fontWeight: FontWeight.w800, color: p.text)),
-              const SizedBox(height: 6),
-              Text(widget.riwayah, style: TextStyle(fontSize: 12, color: p.dim)),
-              const SizedBox(height: 26),
-              if (_state == 'checking')
-                const CircularProgressIndicator()
-              else if (_state == 'failed') ...[
-                Icon(Icons.cloud_off_rounded, size: 34, color: p.dim),
-                const SizedBox(height: 12),
-                Text(_problem ?? '', textAlign: TextAlign.center,
-                    style: TextStyle(fontSize: 12.5, color: p.text2)),
-                const SizedBox(height: 16),
-                TextButton(onPressed: _start, child: Text(t('حاول مرة أخرى'))),
-              ] else
-                StreamBuilder<PlayerState>(
-                  stream: _player.playerStateStream,
-                  builder: (_, snap) {
-                    final playing = snap.data?.playing ?? false;
-                    return Column(children: [
-                      IconButton(
-                        onPressed: () => playing ? _player.pause() : _player.play(),
-                        iconSize: 64,
-                        icon: Icon(playing ? Icons.pause_circle_filled_rounded : Icons.play_circle_fill_rounded,
-                            color: p.accent),
-                      ),
-                      const SizedBox(height: 10),
-                      StreamBuilder<Duration>(
-                        stream: _player.positionStream,
-                        builder: (_, pos) {
-                          final at = pos.data ?? Duration.zero;
-                          final total = _total;
-                          // Until the length is known there is no bar to drag:
-                          // a lone thumb on an empty track is just a stray dot.
-                          if (total <= Duration.zero) {
-                            return Text(_clock(at),
-                                style: TextStyle(fontSize: 11, color: p.dim));
-                          }
-                          return Column(children: [
-                            Slider(
-                              value: at.inMilliseconds.clamp(0, total.inMilliseconds).toDouble(),
-                              max: total.inMilliseconds.toDouble(),
-                              onChanged: (v) => _player.seek(Duration(milliseconds: v.round())),
-                            ),
-                            Text('${_clock(at)} / ${_clock(total)}',
-                                style: TextStyle(fontSize: 11, color: p.dim)),
-                          ]);
-                        },
-                      ),
-                    ]);
-                  },
-                ),
-            ],
+        body: Column(children: [
+          if (_problem != null)
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 4, 16, 8),
+              child: Text(_problem!, style: TextStyle(fontSize: 11.5, color: p.text2)),
+            ),
+          Expanded(
+            child: QiraatSurahList(
+              reciter: widget.reciter,
+              current: _surah,
+              playing: _playing,
+              onTap: _tap,
+            ),
           ),
-        ),
+          if (_surah != null)
+            StreamBuilder<Duration>(
+              stream: _player.positionStream,
+              builder: (_, pos) {
+                final at = pos.data ?? _at;
+                return QiraatBar(
+                  title: kSurahs[_surah! - 1],
+                  sub: widget.reciter.name,
+                  at: at,
+                  total: _total,
+                  playing: _playing,
+                  busy: _busy,
+                  onImage: _toggle,
+                  onToggle: _toggle,
+                  onSeek: (d) => _player.seek(d),
+                );
+              },
+            ),
+        ]),
       ),
     );
   }
+}
+
+/// The reciter's own surahs, as rows. Kept apart from the page so the same list
+/// can be shown without a player attached.
+class QiraatSurahList extends StatelessWidget {
+  const QiraatSurahList({
+    super.key,
+    required this.reciter,
+    this.current,
+    this.playing = false,
+    this.onTap,
+  });
+
+  final QiraatReciter reciter;
+  final int? current;
+  final bool playing;
+  final ValueChanged<int>? onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = context.p;
+    return ListView.separated(
+      padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
+      itemCount: reciter.surahs.length,
+      separatorBuilder: (_, __) => const SizedBox(height: 6),
+      itemBuilder: (_, i) {
+        final s = reciter.surahs[i];
+        final here = current == s;
+        return InkWell(
+          borderRadius: BorderRadius.circular(14),
+          onTap: onTap == null ? null : () => onTap!(s),
+          child: Container(
+            padding: const EdgeInsets.fromLTRB(14, 10, 14, 10),
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(14),
+              color: here ? p.tint(.12) : p.raised,
+              border: Border.all(color: p.line(here ? .18 : .08)),
+            ),
+            child: Row(children: [
+              Container(
+                width: 26,
+                height: 26,
+                alignment: Alignment.center,
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  color: p.tint(.14),
+                  border: Border.all(color: p.tint(.3)),
+                ),
+                child: Text(arDigits(s),
+                    style: TextStyle(fontSize: 10, fontWeight: FontWeight.w700, color: p.icon)),
+              ),
+              const SizedBox(width: 10),
+              Expanded(child: Text(kSurahs[s - 1], style: TextStyle(fontSize: 13.5, color: p.text))),
+              if (here && playing)
+                Icon(Icons.graphic_eq_rounded, size: 18, color: p.icon)
+              else
+                Icon(Icons.play_arrow_rounded, size: 20, color: p.icon),
+            ]),
+          ),
+        );
+      },
+    );
+  }
+}
+
+/// The bar at the bottom: the same shape as the app's own player strip, with
+/// the narration's picture, the surah, the reciter, and one button. Tapping the
+/// picture plays and pauses, and he never leaves the list he is on.
+class QiraatBar extends StatelessWidget {
+  const QiraatBar({
+    super.key,
+    required this.title,
+    required this.sub,
+    required this.at,
+    required this.total,
+    required this.playing,
+    this.busy = false,
+    this.onImage,
+    this.onToggle,
+    this.onSeek,
+  });
+
+  final String title;
+  final String sub;
+  final Duration at;
+  final Duration total;
+  final bool playing;
+  final bool busy;
+  final VoidCallback? onImage;
+  final VoidCallback? onToggle;
+  final ValueChanged<Duration>? onSeek;
 
   static String _clock(Duration d) {
     final m = d.inMinutes.remainder(60).toString().padLeft(2, '0');
     final s = d.inSeconds.remainder(60).toString().padLeft(2, '0');
     final h = d.inHours;
     return h > 0 ? '$h:$m:$s' : '$m:$s';
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final p = context.p;
+    final known = total > Duration.zero;
+    final ms = known ? total.inMilliseconds : 0;
+    final value = known ? at.inMilliseconds.clamp(0, ms).toDouble() : 0.0;
+    return Container(
+      margin: const EdgeInsets.fromLTRB(12, 0, 12, 10),
+      padding: const EdgeInsets.fromLTRB(10, 8, 10, 8),
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(22),
+        color: p.raised,
+        border: Border.all(color: p.line(.13)),
+      ),
+      child: Column(mainAxisSize: MainAxisSize.min, children: [
+        Row(children: [
+          InkWell(
+            onTap: onImage,
+            borderRadius: BorderRadius.circular(12),
+            child: ClipRRect(
+              borderRadius: BorderRadius.circular(12),
+              child: Image.asset('assets/icons3d2/qiraat.png',
+                  width: 44, height: 44, filterQuality: FilterQuality.medium),
+            ),
+          ),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Text(title,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: p.text)),
+              const SizedBox(height: 2),
+              Text(sub,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(fontSize: 10.5, color: p.dim)),
+            ]),
+          ),
+          if (known)
+            Text('${_clock(at)} / ${_clock(total)}',
+                style: TextStyle(fontSize: 10, color: p.dim)),
+          const SizedBox(width: 6),
+          if (busy)
+            const SizedBox(width: 22, height: 22, child: CircularProgressIndicator(strokeWidth: 2))
+          else
+            IconButton(
+              onPressed: onToggle,
+              icon: Icon(playing ? Icons.pause_circle_filled_rounded : Icons.play_circle_fill_rounded,
+                  size: 34, color: p.accent),
+              visualDensity: VisualDensity.compact,
+            ),
+        ]),
+        if (known)
+          Padding(
+            padding: const EdgeInsets.fromLTRB(4, 0, 4, 0),
+            child: SliderTheme(
+              data: SliderTheme.of(context).copyWith(
+                trackHeight: 2.5,
+                thumbShape: const RoundSliderThumbShape(enabledThumbRadius: 5),
+                overlayShape: const RoundSliderOverlayShape(overlayRadius: 12),
+              ),
+              child: Slider(
+                value: value,
+                max: ms.toDouble(),
+                onChanged: onSeek == null ? null : (v) => onSeek!(Duration(milliseconds: v.round())),
+              ),
+            ),
+          ),
+      ]),
+    );
   }
 }

@@ -42,6 +42,27 @@ void main() {
     expect(order.skip(firstPlain).any((r) => r.famous), isFalse);
   });
 
+  test('each narration shows only the reciters its coverage needs', () async {
+    final q = await Qiraat.load();
+    for (final rw in q.riwayahs) {
+      if (rw.soon) continue;
+      final shown = rw.covering;
+      expect(shown, isNotEmpty, reason: rw.name);
+      final union = <int>{for (final r in rw.reciters) ...r.surahs};
+      final got = <int>{for (final r in shown) ...r.surahs};
+      expect(got.containsAll(union), isTrue, reason: '${rw.name} coverage must be complete');
+      // and no reciter is there without adding something
+      for (var i = 0; i < shown.length; i++) {
+        final others = <int>{for (var j = 0; j < shown.length; j++) if (j != i) ...shown[j].surahs};
+        expect(others.containsAll(union), isFalse,
+            reason: '${shown[i].name} is redundant in ${rw.name}');
+      }
+    }
+    final hafs = q.riwayahs.firstWhere((r) => r.id == 'hafs_an_asim');
+    expect(hafs.covering.length, 1, reason: 'one man has the whole narration');
+    expect(hafs.covering.first.surahs.length, 114);
+  });
+
   test('a link is the base and three digits', () async {
     final q = await Qiraat.load();
     final r = q.riwayahs.first.reciters.first;
