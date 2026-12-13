@@ -121,12 +121,13 @@ class _QuranRadioCardState extends State<QuranRadioCard>
   DateTime? _tableDay;
   Timer? _clock;
 
-  /// The medallion's ring turns; nothing else on the card moves except the
-  /// waves and the LIVE badge.
+  /// One clock for everything that turns. It runs only while the station is
+  /// playing, so the medallion's two circles and the wave stand still the
+  /// moment the sound stops.
   late final AnimationController _turn = AnimationController(
     vsync: this,
     duration: const Duration(seconds: 45),
-  )..repeat();
+  );
 
   @override
   void initState() {
@@ -147,7 +148,10 @@ class _QuranRadioCardState extends State<QuranRadioCard>
         _loadTable();
       }
     });
-    if (_on) _wave.repeat();
+    if (_on) {
+      _wave.repeat();
+      _turn.repeat();
+    }
   }
 
   @override
@@ -218,6 +222,11 @@ class _QuranRadioCardState extends State<QuranRadioCard>
         } else if (!on && _wave.isAnimating) {
           _wave.stop();
         }
+        if (on && !_turn.isAnimating) {
+          _turn.repeat();
+        } else if (!on && _turn.isAnimating) {
+          _turn.stop();
+        }
         return AspectRatio(
           aspectRatio: _G.w / _G.h,
           child: LayoutBuilder(
@@ -234,16 +243,14 @@ class _QuranRadioCardState extends State<QuranRadioCard>
                         radius: 1.15,
                         colors: [p.raised, p.surface],
                       ),
-                      border: Border.all(
-                        color: p.tint(0.28),
-                        width: math.max(0.7, 1.2 * s),
-                      ),
+
                     ),
                     child: Stack(
                       clipBehavior: Clip.hardEdge,
                       children: [
                         _corner(p, s, _G.manTrCx, _G.manTrCy),
                         _corner(p, s, _G.manBlCx, _G.manBlCy, mirror: true),
+                        _frame(p, s),
                         _medallion(p, s),
                         ..._bars(p, s, on ? _wave.value : -1),
                         ..._titleBlock(p, s),
@@ -298,12 +305,31 @@ class _QuranRadioCardState extends State<QuranRadioCard>
         ),
       );
 
+  /// The card's edge as one connected line: it runs the whole way round and
+  /// passes through each corner ornament, so the four corners read as one
+  /// frame rather than four separate sprays.
+  Widget _frame(Pal p, double s) => Positioned.fill(
+        child: IgnorePointer(
+          child: CustomPaint(
+            painter: _FramePainter(
+              p.accent.withValues(alpha: 0.45),
+              inset: _G.frameInset * s,
+              radius: (_G.r - _G.frameInset) * s,
+              width: math.max(0.8, 1.7 * s),
+            ),
+          ),
+        ),
+      );
+
   Widget _medallion(Pal p, double s) {
     const pad = 30.0;
-    final core = ColorFiltered(
-      colorFilter: ColorFilter.mode(p.accent, BlendMode.srcIn),
-      child: Image.asset('assets/radio/med_core.png',
-          filterQuality: FilterQuality.medium),
+    final core = Transform.rotate(
+      angle: _turn.value * math.pi,
+      child: ColorFiltered(
+        colorFilter: ColorFilter.mode(p.accent, BlendMode.srcIn),
+        child: Image.asset('assets/radio/med_core.png',
+            filterQuality: FilterQuality.medium),
+      ),
     );
     final ring = Transform.rotate(
       angle: _turn.value * math.pi * 2,
@@ -450,30 +476,19 @@ class _QuranRadioCardState extends State<QuranRadioCard>
       Color.lerp(p.accent, Colors.white, 0.30)!,
       Color.lerp(p.accent, Colors.black, 0.18)!,
     ];
-    final muted = app.audio.muted;
     return [
-      _img('wave_tail', s, _G.tailL, _G.tailT, _G.tailW, _G.tailH, p.accent),
+      // The wave turns in place while the station plays, and holds still the
+      // moment it stops.
       Positioned(
-        left: _G.volRL * s,
-        top: _G.volRT * s,
-        width: _G.volW * s,
-        height: _G.volH * s,
-        child: GestureDetector(
-          key: const Key('radio-mute'),
-          behavior: HitTestBehavior.opaque,
-          onTap: () {
-            final hook = widget.onMute;
-            if (hook != null) {
-              hook();
-            } else {
-              app.audio.toggleMute();
-            }
-          },
+        left: _G.tailL * s,
+        top: _G.tailT * s,
+        width: _G.tailW * s,
+        height: _G.tailH * s,
+        child: Transform.rotate(
+          angle: _turn.value * math.pi * 2 * 3.75,
           child: ColorFiltered(
-            colorFilter: ColorFilter.mode(
-                muted ? p.accent.withValues(alpha: 0.35) : p.accent,
-                BlendMode.srcIn),
-            child: Image.asset('assets/radio/icon_vol_gold.png',
+            colorFilter: ColorFilter.mode(p.accent, BlendMode.srcIn),
+            child: Image.asset('assets/radio/wave_tail.png',
                 filterQuality: FilterQuality.medium),
           ),
         ),
@@ -573,12 +588,11 @@ class _G {
   static const List<double> barHr = [116, 63, 27, 70, 65, 32, 16, 8];
 
   static const double ctlCy = 493.5;
-  static const double volW = 37, volH = 32;
-  static const double volRL = 812, volRT = 478;
   static const double playCx = 647.5;
   static const double tailL = 914, tailT = 467, tailW = 158, tailH = 53;
 
   static const double cornerR = 75;
+  static const double frameInset = 6;
   static const double manTrCx = 1208, manTrCy = 88;
   static const double manBlCx = 88, manBlCy = 582;
 }
@@ -600,4 +614,32 @@ Future<void> shareRadio() async {
   await SharePlus.instance.share(
     ShareParams(text: '$kQuranRadioName — بث مباشر: https://misrquran.gov.eg/'),
   );
+}
+
+class _FramePainter extends CustomPainter {
+  _FramePainter(this.color, {required this.inset, required this.radius, required this.width});
+
+  final Color color;
+  final double inset;
+  final double radius;
+  final double width;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final r = RRect.fromRectAndRadius(
+      Rect.fromLTWH(inset, inset, size.width - inset * 2, size.height - inset * 2),
+      Radius.circular(radius),
+    );
+    canvas.drawRRect(
+      r,
+      Paint()
+        ..color = color
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = width,
+    );
+  }
+
+  @override
+  bool shouldRepaint(_FramePainter old) =>
+      old.color != color || old.inset != inset || old.radius != radius || old.width != width;
 }

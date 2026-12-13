@@ -23,7 +23,8 @@ Future<void> _fonts() async {
   }
 }
 
-Future<void> _shot(WidgetTester tester, double width, double ratio, String path) async {
+Future<void> _shot(WidgetTester tester, double width, double ratio, String path,
+    {bool playing = false}) async {
   tester.view.physicalSize = Size(width + 40, width * 0.75);
   tester.view.devicePixelRatio = 1.0;
   addTearDown(tester.view.reset);
@@ -39,7 +40,7 @@ Future<void> _shot(WidgetTester tester, double width, double ratio, String path)
             onStop: () {},
             onShare: () {},
             onSource: () {},
-            isPlaying: () => false,
+            isPlaying: () => playing,
             listenable: const AlwaysStoppedAnimation<double>(0),
             resolve: () async => 'https://node.example.test/live',
             loadSchedule: () async => _sample(),
@@ -120,6 +121,12 @@ void main() {
   testWidgets('render the card at the reference plane', (tester) async {
     gLang = 'ar';
     await _shot(tester, 1296, 1, '/tmp/radio_design.png');
+  });
+
+  testWidgets('render the card while the station is playing', (tester) async {
+    gLang = 'ar';
+    await _shot(tester, 1296, 1, '/tmp/radio_playing.png', playing: true);
+    await _shot(tester, 393, 3, '/tmp/radio_playing_393.png', playing: true);
   });
 
   testWidgets('render the card at the page width', (tester) async {
