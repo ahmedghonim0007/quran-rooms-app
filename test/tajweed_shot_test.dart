@@ -7,8 +7,6 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:quran_rooms/i18n.dart' as i18n;
 import 'package:quran_rooms/lighting.dart';
-import 'package:quran_rooms/makhraj.dart';
-import 'package:quran_rooms/makhraj_diagram.dart';
 import 'package:quran_rooms/tajweed_view.dart';
 import 'package:quran_rooms/theme.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -23,24 +21,24 @@ Future<void> _shot(WidgetTester tester, GlobalKey key, String path) async {
   });
 }
 
-Future<void> _frames(WidgetTester tester) async {
-  for (var round = 0; round < 2; round++) {
-    await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 200)));
-    for (var i = 0; i < 4; i++) {
-      await tester.pump(const Duration(milliseconds: 80));
+Future<void> _frames(WidgetTester tester, [int rounds = 2]) async {
+  for (var round = 0; round < rounds; round++) {
+    await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 120)));
+    for (var i = 0; i < 3; i++) {
+      await tester.pump(const Duration(milliseconds: 60));
     }
   }
 }
 
 Pal _pal(String key) => kPalettes.firstWhere((p) => p.key == key);
 
-Widget _page(GlobalKey key, Pal p) => RepaintBoundary(
+Widget _page(GlobalKey key, Pal p, {Widget home = const TajweedPage()}) => RepaintBoundary(
       key: key,
       child: MaterialApp(
         debugShowCheckedModeBanner: false,
         theme: buildTheme(p),
         locale: const Locale('ar'),
-        home: const TajweedPage(),
+        home: home,
         builder: (c, w) => Directionality(textDirection: TextDirection.rtl, child: w!),
       ),
     );
@@ -63,106 +61,106 @@ void main() {
   setUp(() {
     SharedPreferences.setMockInitialValues(<String, Object>{'name': 'أحمد', 'age': 19, 'gender': 'male', 'country': 'مصر'});
     i18n.gLang = 'ar';
+    tajweedPlayerLive = false;
+    tajweedUnlocked.value = false;
     skyLight.value = SkyLight(day: .35, warm: .1, arc: .95, at: DateTime(2026, 12, 13, 20, 30));
   });
 
-  for (final k in ['violet', 'navy', 'sand', 'mono']) {
-    testWidgets('tajweed page: $k', (tester) async {
+  for (final k in ['violet', 'sand']) {
+    testWidgets('tajweed home: $k', (tester) async {
       tester.view.physicalSize = const Size(1179, 2550);
       tester.view.devicePixelRatio = 3;
       final key = GlobalKey();
       await tester.pumpWidget(_page(key, _pal(k)));
       await _frames(tester);
-      await tester.tap(find.text('مخارج الحروف'));
-      await tester.pump();
-      await tester.pump(const Duration(milliseconds: 900));
-      await _frames(tester);
-      await _shot(tester, key, '/downloads/tajweed_$k.png');
+      await _shot(tester, key, '/downloads/tajweed_home_$k.png');
     });
   }
 
-  testWidgets('course tab', (tester) async {
+  testWidgets('course list and finish', (tester) async {
     tester.view.physicalSize = const Size(1179, 2550);
     tester.view.devicePixelRatio = 3;
+    final p = _pal('violet');
     final key = GlobalKey();
-    await tester.pumpWidget(_page(key, _pal('violet')));
+    await tester.pumpWidget(_page(key, p));
     await _frames(tester);
-    await _shot(tester, key, '/downloads/tajweed_course.png');
+    await tester.tap(find.text('تعليم التجويد'));
+    await tester.pump(const Duration(milliseconds: 500));
+    await _frames(tester);
+    await tester.drag(find.byType(ListView).last, const Offset(0, -600));
+    await _frames(tester);
+    await _shot(tester, key, '/downloads/tajweed_course_list.png');
+    await tester.tap(find.text('تم الانتهاء من الدورة التعليمية'));
+    await _frames(tester);
+    await _shot(tester, key, '/downloads/tajweed_finished.png');
+    // Six seconds later the second course opens by itself.
+    for (var i = 0; i < 14; i++) {
+      await tester.pump(const Duration(milliseconds: 500));
+    }
+    await _frames(tester);
+    await _shot(tester, key, '/downloads/tajweed_unlocked.png');
   });
 
-  testWidgets('letters sheet', (tester) async {
-    tester.view.physicalSize = const Size(1200, 1100);
-    tester.view.devicePixelRatio = 2;
-    final p = _pal('navy');
-    final show = <String>['ق', 'ك', 'ج', 'ض', 'ل', 'ن', 'ث', 'ب'];
+  testWidgets('lesson page', (tester) async {
+    tester.view.physicalSize = const Size(1179, 2550);
+    tester.view.devicePixelRatio = 3;
+    final p = _pal('violet');
     final key = GlobalKey();
-    await tester.pumpWidget(RepaintBoundary(
-      key: key,
-      child: MaterialApp(
-        debugShowCheckedModeBanner: false,
-        theme: buildTheme(p),
-        home: Directionality(
-          textDirection: TextDirection.rtl,
-          child: ColoredBox(
-            color: p.raised,
-            child: Padding(
-              padding: const EdgeInsets.all(12),
-              child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
-                for (var r = 0; r < 2; r++)
-                  Row(children: [
-                    for (var c = 0; c < 4; c++)
-                      Expanded(
-                        child: Padding(
-                          padding: const EdgeInsets.all(6),
-                          child: Column(children: [
-                            MakhrajDiagram(pose: makhrajOf(show[r * 4 + c]).pose, phase: .3, height: 120),
-                            const SizedBox(height: 2),
-                            Text('${show[r * 4 + c]} · ${makhrajOf(show[r * 4 + c]).name}',
-                                style: TextStyle(fontSize: 11, color: p.text2, fontFamily: 'Cairo')),
-                          ]),
-                        ),
-                      ),
-                  ]),
-              ]),
-            ),
-          ),
-        ),
-      ),
-    ));
-    await tester.pump();
-    await _shot(tester, key, '/downloads/makhraj_letters.png');
+    await tester.pumpWidget(_page(key, p));
+    await _frames(tester);
+    await tester.tap(find.text('تعليم التجويد'));
+    await tester.pump(const Duration(milliseconds: 500));
+    await _frames(tester);
+    await tester.tap(find.textContaining('تعلم التجويد بطريقة عملية مبسطة (1)'));
+    await _frames(tester);
+    await _shot(tester, key, '/downloads/tajweed_lesson.png');
   });
 
-  testWidgets('animation frames', (tester) async {
-    tester.view.physicalSize = const Size(1179, 2900);
+  testWidgets('flow frames', (tester) async {
+    tester.view.physicalSize = const Size(1179, 2550);
     tester.view.devicePixelRatio = 3;
     final dir = Directory('/downloads/tajweed_frames')..createSync(recursive: true);
     for (final f in dir.listSync()) {
       f.deleteSync();
     }
-    final key = GlobalKey();
-    await tester.pumpWidget(_page(key, _pal('violet')));
-    await _frames(tester);
-    await tester.tap(find.text('مخارج الحروف'));
-    await tester.pump();
-    await tester.pump(const Duration(milliseconds: 900));
-    await _frames(tester);
     var n = 0;
-    for (final letter in <String>['ل', 'ض', 'ق', 'ث', 'ب', 'ن']) {
-      final chip = find.descendant(of: find.byType(Wrap), matching: find.text(letter));
-      await tester.ensureVisible(chip);
-      await tester.pump();
-      await tester.tap(chip);
-      for (var i = 0; i < 8; i++) {
-        await tester.pump(const Duration(milliseconds: 130));
-        await _shot(tester, key, '${dir.path}/f_${n.toString().padLeft(3, '0')}.png');
-        n++;
-      }
-    }
-    for (var i = 0; i < 6; i++) {
-      await tester.pump(const Duration(milliseconds: 130));
+    final key = GlobalKey();
+    Future<void> grab() async {
       await _shot(tester, key, '${dir.path}/f_${n.toString().padLeft(3, '0')}.png');
       n++;
+    }
+
+    await tester.pumpWidget(_page(key, _pal('violet')));
+    await _frames(tester);
+    for (var i = 0; i < 3; i++) {
+      await tester.pump(const Duration(milliseconds: 220));
+      await grab();
+    }
+    await tester.tap(find.text('تعليم التجويد'));
+    await tester.pump(const Duration(milliseconds: 500));
+    await _frames(tester);
+    for (var i = 0; i < 3; i++) {
+      await tester.pump(const Duration(milliseconds: 220));
+      await grab();
+    }
+    await tester.drag(find.byType(ListView).last, const Offset(0, -620));
+    await _frames(tester);
+    for (var i = 0; i < 3; i++) {
+      await tester.pump(const Duration(milliseconds: 220));
+      await grab();
+    }
+    await tester.tap(find.text('تم الانتهاء من الدورة التعليمية'));
+    for (var i = 0; i < 8; i++) {
+      await tester.pump(const Duration(milliseconds: 400));
+      await grab();
+    }
+    for (var i = 0; i < 10; i++) {
+      await tester.pump(const Duration(milliseconds: 500));
+    }
+    await _frames(tester);
+    for (var i = 0; i < 5; i++) {
+      await tester.pump(const Duration(milliseconds: 220));
+      await grab();
     }
   });
 }
