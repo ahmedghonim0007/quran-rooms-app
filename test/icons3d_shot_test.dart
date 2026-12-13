@@ -80,6 +80,18 @@ Widget _shell(GlobalKey key, Pal p, Widget body) => RepaintBoundary(
       ),
     );
 
+/// A pushed page, the way the app opens it: full screen, no bottom bar.
+Widget _route(GlobalKey key, Pal p, Widget body) => RepaintBoundary(
+      key: key,
+      child: MaterialApp(
+        debugShowCheckedModeBanner: false,
+        theme: buildTheme(p),
+        locale: const Locale('ar'),
+        home: Scaffold(backgroundColor: p.bg, body: SafeArea(child: body)),
+        builder: (c, w) => Directionality(textDirection: TextDirection.rtl, child: w!),
+      ),
+    );
+
 void main() {
   setUpAll(() async {
     for (final e in {'Roboto': '/tmp/mixed.ttf', 'AmiriQuran': '/tmp/AmiriQuran.ttf'}.entries) {
@@ -120,7 +132,7 @@ void main() {
       skyLight.value = light;
       final pal = kPalettes.firstWhere((p) => p.key == 'sand');
       final k = GlobalKey();
-      await tester.pumpWidget(_shell(k, pal, const PrayerTimesPage()));
+      await tester.pumpWidget(_route(k, pal, const PrayerTimesPage()));
       await _frames(tester);
       await _shot(tester, k, '/downloads/v3_prayer_${hour < 18 ? 'day' : 'night'}.png');
       await tester.pumpWidget(const SizedBox.shrink());

@@ -295,7 +295,9 @@ class _QuranRadioCardState extends State<QuranRadioCard>
         width: _G.cornerR * 2 * s,
         height: _G.cornerR * 2 * s,
         child: Opacity(
-          opacity: 0.30,
+          // Gold line work on a cream card needs more of itself to read than it
+          // does on the dark one.
+          opacity: p.dark ? 0.30 : 0.52,
           child: Transform.rotate(
             angle: _turn.value * math.pi * 2,
             child: Transform.flip(
