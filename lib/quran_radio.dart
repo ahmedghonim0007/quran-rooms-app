@@ -425,39 +425,13 @@ class _QuranRadioCardState extends State<QuranRadioCard>
     );
   }
 
-  List<Widget> _titleBlock(Pal p, double s) {
-    final live = p.dark ? const Color(0xFFE2504B) : const Color(0xFFC0342F);
-    return [
-      _t('إذاعة القرآن الكريم', s, 0, _G.titleT, _G.titleS, FontWeight.w700,
-          p.accent, right: _G.w - _G.titleR),
-      _img('icon_broadcast', s, _G.iconL, _G.iconT, _G.iconW, _G.iconH, p.accent),
-      _t('بث مباشر', s, 0, _G.liveWordT, _G.liveWordS, FontWeight.w600,
-          p.text, right: _G.w - _G.liveWordR),
-      Positioned(
-        left: _G.pillL * s,
-        top: _G.pillT * s,
-        width: _G.pillW * s,
-        height: _G.pillH * s,
-        child: DecoratedBox(
-          decoration: BoxDecoration(
-            color: live.withValues(alpha: p.dark ? 0.20 : 0.13),
-            borderRadius: BorderRadius.circular(_G.pillH * s),
-          ),
-        ),
-      ),
-      Positioned(
-        left: _G.dotL * s,
-        top: _G.dotT * s,
-        width: 12 * s,
-        height: 12 * s,
-        child: DecoratedBox(
-          decoration: BoxDecoration(color: live, shape: BoxShape.circle),
-        ),
-      ),
-      _t('LIVE', s, _G.tagL, _G.tagT, _G.tagS, FontWeight.w800, live,
-          ls: _G.tagLs),
-    ];
-  }
+  List<Widget> _titleBlock(Pal p, double s) => [
+        _t('إذاعة القرآن الكريم', s, 0, _G.titleT, _G.titleS, FontWeight.w700,
+            p.accent, right: _G.w - _G.titleR),
+        _img('icon_broadcast', s, _G.iconL, _G.iconT, _G.iconW, _G.iconH, p.accent),
+        _t('بث مباشر', s, 0, _G.liveWordT, _G.liveWordS, FontWeight.w600,
+            p.text, right: _G.w - _G.liveWordR),
+      ];
 
   List<Widget> _textBlock(Pal p, double s) => [
         _t('إذاعة القرآن الكريم من القاهرة', s, _G.headL, _G.headT, _G.headS,
@@ -477,22 +451,6 @@ class _QuranRadioCardState extends State<QuranRadioCard>
       Color.lerp(p.accent, Colors.black, 0.18)!,
     ];
     return [
-      // The wave turns in place while the station plays, and holds still the
-      // moment it stops.
-      Positioned(
-        left: _G.tailL * s,
-        top: _G.tailT * s,
-        width: _G.tailW * s,
-        height: _G.tailH * s,
-        child: Transform.rotate(
-          angle: _turn.value * math.pi * 2 * 3.75,
-          child: ColorFiltered(
-            colorFilter: ColorFilter.mode(p.accent, BlendMode.srcIn),
-            child: Image.asset('assets/radio/wave_tail.png',
-                filterQuality: FilterQuality.medium),
-          ),
-        ),
-      ),
       _playButton(p, s, disc, on),
     ];
   }
@@ -570,9 +528,6 @@ class _G {
   static const double titleR = 392, titleT = 52, titleS = 42;
   static const double iconL = 406, iconT = 64, iconW = 49, iconH = 35;
   static const double liveWordR = 365, liveWordT = 108, liveWordS = 27.5;
-  static const double pillL = 375, pillT = 113, pillW = 84, pillH = 36;
-  static const double dotL = 388, dotT = 126;
-  static const double tagL = 407, tagT = 113, tagS = 21, tagLs = 0.4;
 
   static const double headL = 482.4, headT = 232, headS = 47;
   static const double nowL = 483.8, nowT = 302, nowS = 34, nowMaxW = 690;
@@ -589,7 +544,6 @@ class _G {
 
   static const double ctlCy = 493.5;
   static const double playCx = 647.5;
-  static const double tailL = 914, tailT = 467, tailW = 158, tailH = 53;
 
   static const double cornerR = 75;
   static const double frameInset = 6;
