@@ -628,13 +628,10 @@ class _PrayerTimesPageState extends State<PrayerTimesPage>
   }
 
   Widget _timeRow(Pal p, int i, DateTime time, bool isNext) {
-    final choice = adhan.by[i];
-    // Sunrise has no adhan, so its row says only that it will tell him.
-    final note = choice == null
-        ? ''
-        : (i == kSunrise ? (choice.on ? t('إشعار') : '') : adhanRowNote(choice));
-    // The time holds one column on every row: the label takes whatever room is
-    // left and truncates, so a muadhin name can never push the time inward.
+    // The row carries the prayer's name and its time only: the muadhin line
+    // under the name was a label that did nothing when tapped, so it is gone.
+    // Tapping the row itself still opens that prayer's adhan sheet.
+    final note = '';
     final row = Row(children: [
       PrayerRowArt(index: i, dark: p.dark),
       const SizedBox(width: 11),

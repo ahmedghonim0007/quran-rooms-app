@@ -202,10 +202,11 @@ Widget userAvatar(Pal p, double size, {double letterSize = 19}) {
     width: size,
     height: size,
     alignment: Alignment.center,
+    // A flat disc, not a lit one: no gradient and no glow around it.
     decoration: BoxDecoration(
       shape: BoxShape.circle,
-      gradient: RadialGradient(colors: [Color.alphaBlend(p.tint(.55), p.raised), Color.alphaBlend(p.tint(.2), p.bg)]),
-      border: Border.all(color: p.tint(.34)),
+      color: Color.alphaBlend(p.tint(.10), p.raised),
+      border: Border.all(color: p.tint(.22)),
     ),
     child: Text(userName.isEmpty ? '؟' : userName.characters.first,
         style: TextStyle(fontSize: letterSize, fontWeight: FontWeight.w800, color: p.icon)),
@@ -2041,25 +2042,21 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
                 // The prayer tile wears the hour: the light falls on it from
                 // wherever the sun is, warm at maghrib, bright at noon, and a
                 // cool moon-glow at night.
-                // The hour used to be painted into a disc of its own; on a
-                // dark ground that disc was darker than the ground and the
-                // tile vanished. The mark is drawn in the theme's own colour
-                // on the card instead, like every other section.
-                Icon(Icons.access_time_rounded, size: art * .74, color: p.accent),
+                tile3d('clock', art),
                 t('مواقيت الصلاة'),
                 () => Navigator.push(context, MaterialPageRoute(builder: (_) => const PrayerTimesPage())),
                 height: 138,
               ),
               const SizedBox(width: 8),
-              _tile(p, ThemeIcon('adhan', size: art), t('الأذان'),
+              _tile(p, tile3d('mosque', art), t('الأذان'),
                   () => Navigator.push(context, MaterialPageRoute(builder: (_) => const AdhanPage())), height: 138),
               const SizedBox(width: 8),
-              _tile(p, ThemeIcon('ibtihal', size: art), t('الابتهالات'),
+              _tile(p, tile3d('tasbih', art), t('الابتهالات'),
                   () => Navigator.push(context, MaterialPageRoute(builder: (_) => const IbtihalPage())), height: 138),
               const SizedBox(width: 8),
               _tile(
                 p,
-                Icon(Icons.headphones_rounded, size: art * .74, color: p.accent),
+                tile3d('headphone', art),
                 t('القرآن الصوتي'),
                 () => Navigator.push(context, MaterialPageRoute(builder: (_) => const QuranAudioPage())),
                 height: 138,
@@ -2073,7 +2070,7 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
             child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
               _tile(
                 p,
-                Icon(Icons.nightlight_round, size: art * .74, color: p.accent),
+                tile3d('crescent', art),
                 t('قائمة الأذكار'),
                 () => Navigator.push(context, MaterialPageRoute(builder: (_) => const AdhkarPage())),
                 height: 138,
@@ -2082,7 +2079,7 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
                 const SizedBox(width: 8),
                 _tile(
                   p,
-                  Icon(Icons.auto_stories_rounded, size: art * .74, color: p.accent),
+                  tile3d('book', art),
                   t('قصص الأنبياء'),
                   () => Navigator.push(context, MaterialPageRoute(builder: (_) => const ProphetsPage())),
                   height: 138,
@@ -2092,7 +2089,7 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
               const SizedBox(width: 8),
               _tile(
                 p,
-                Icon(Icons.mosque_rounded, size: art * .78, color: p.accent),
+                tile3d('kaaba', art),
                 t('تلاوات الحرم'),
                 () => Navigator.push(context, MaterialPageRoute(builder: (_) => const HaramRecitationsPage())),
                 height: 138,
@@ -4301,6 +4298,16 @@ class AppNavBar extends StatelessWidget {
 /// rather than a flat shape, on both grounds.
 /// The prayer tile's art: a masjid cut from gold, its sky following the hour
 /// the way the orb's light did — a pale day, a warm maghrib, a night.
+/// A section's mark: a real 3D object, drawn as itself, with no disc behind
+/// it. The art is Microsoft's Fluent Emoji, MIT licensed (see عن التطبيق).
+Widget tile3d(String name, double art) => Image.asset(
+      'assets/icons3d/$name.png',
+      width: art * .92,
+      height: art * .92,
+      filterQuality: FilterQuality.high,
+      gaplessPlayback: true,
+    );
+
 class PrayerTileMasjid extends StatelessWidget {
   const PrayerTileMasjid({super.key, required this.p, required this.light, required this.size});
 
