@@ -1,7 +1,5 @@
-/// The tajweed section: two courses, one after the other.
-///
-/// The first is open from the first launch. Finishing it is what opens the
-/// second, and the app remembers that it was opened.
+/// The tajweed section: four courses, the last one opening when the first is
+/// finished.
 ///
 /// Every episode below was read from its own playlist: the id, the title and
 /// the length are YouTube's, not typed in by hand.
@@ -26,6 +24,7 @@ class TajweedCourse {
     required this.playlistId,
     required this.total,
     required this.lessons,
+    this.locked = false,
   });
 
   final String id;
@@ -36,8 +35,12 @@ class TajweedCourse {
 
   /// The whole course, added up.
   final String total;
+
+  /// Whether the course waits for the first one to be finished.
+  final bool locked;
   final List<TajweedLesson> lessons;
 }
+
 const List<TajweedCourse> kTajweedCourses = <TajweedCourse>[
   TajweedCourse(
     id: 'tajweed',
@@ -45,7 +48,7 @@ const List<TajweedCourse> kTajweedCourses = <TajweedCourse>[
     sheikh: 'الشيخ علاء حامد',
     note: 'الدورة الأولى: تعلّم التجويد بطريقة عملية مبسطة، ست حلقات من أولها لآخرها.',
     playlistId: 'PL1i_D1Vw3d5PrPubon8D1z9Cl3Hl8jJsX',
-    total: '7 ساعات و48 دقيقة',
+    total: '7 ساعة و48 دقيقة',
     lessons: <TajweedLesson>[
       TajweedLesson(title: 'تعلم التجويد بطريقة عملية مبسطة (1)', youtubeId: 'exqxpd33s1Q', length: '1:15:43'),
       TajweedLesson(title: 'تعلم التجويد بطريقة عملية مبسطة (2)', youtubeId: 'mgKuf7JMYQg', length: '1:15:50'),
@@ -56,12 +59,45 @@ const List<TajweedCourse> kTajweedCourses = <TajweedCourse>[
     ],
   ),
   TajweedCourse(
+    id: 'makharij',
+    title: 'مخارج الحروف والصفات',
+    sheikh: 'الشيخ ياسر سلامة',
+    note: 'مخارج الحروف وصفاتها والتفخيم والترقيق، بالترتيب: المخرج أولاً ثم الصفة.',
+    playlistId: 'PLV2pvap3uE6AVYbOt93IR2XK7bVXgc3Y4',
+    total: 'ساعة و11 دقيقة',
+    lessons: <TajweedLesson>[
+      TajweedLesson(title: '(( مخارج الحروف )) ياسر سلامة', youtubeId: 'Sdf4DBwxP9Y', length: '14:49'),
+      TajweedLesson(title: '((صفات الحروف)) الصفات التي لها ضد // ياسر سلامة', youtubeId: '1ZQA3DYzhoU', length: '30:42'),
+      TajweedLesson(title: '((صفات الحروف )) الصفات التي لا ضد لها // ياسر سلامة', youtubeId: 'A0YNYx9zJTs', length: '18:57'),
+      TajweedLesson(title: '((( التفخيم والترقيق في 7 دقائق ))) ياسر سلامة', youtubeId: 'Rxlio-XoABs', length: '6:55'),
+    ],
+  ),
+  TajweedCourse(
+    id: 'two_minutes',
+    title: 'التجويد في دقيقتين',
+    sheikh: 'الشيخ ياسر سلامة',
+    note: 'كل حكم في دقيقتين: النون والميم، القلقلة، المدود. مراجعة سريعة بعد الدورة الأولى.',
+    playlistId: 'PLV2pvap3uE6CIve876vyPqezOUsSXLCww',
+    total: '18 دقيقة',
+    lessons: <TajweedLesson>[
+      TajweedLesson(title: 'تعلم التجويد في دقيقتين ( أحكام النون والميم المشددتين )', youtubeId: 'GMFOhwsH6z0', length: '1:46'),
+      TajweedLesson(title: 'تعلم التجويد في دقيقتين ( حكم القلقلة )', youtubeId: 'N_j6U9LVz6Y', length: '2:08'),
+      TajweedLesson(title: 'تعلم التجويد في دقيقتين ( أحكام الميم الساكنة)', youtubeId: 's1iVxMx_sPo', length: '2:11'),
+      TajweedLesson(title: 'تعلم التجويد في دقيقتين ( أحكام النون الساكنة والتنوين 01)', youtubeId: 'zCY3n64fxN4', length: '2:14'),
+      TajweedLesson(title: 'تعلم التجويد في دقيقتين ( أحكام النون الساكنة والتنوين 02)', youtubeId: 'sTMXoR_SUNA', length: '2:26'),
+      TajweedLesson(title: 'تعلم التجويد في دقيقتين ( أحكام المد01) المد بسبب الهمز', youtubeId: 'mf9P3PYWfnc', length: '2:59'),
+      TajweedLesson(title: 'تعلم التجويد في دقيقتين ( أحكام المد02) المد بسبب السكون', youtubeId: 'pYvWqsmZsMg', length: '1:58'),
+      TajweedLesson(title: 'تعلم التجويد في دقيقتين ( أحكام المد03) المد بسبب السكون (اللازم الحرفي )', youtubeId: '0BBdLpJLDFA', length: '2:33'),
+    ],
+  ),
+  TajweedCourse(
     id: 'reading',
     title: 'تعليم القراءة الصحيحة',
     sheikh: 'الشيخ ياسر سلامة',
-    note: 'الدورة الثانية: طريق حفظ القرآن الكريم — القراءة الصحيحة، من الفاتحة إلى المجادلة.',
+    note: 'الدورة الأخيرة: طريق حفظ القرآن الكريم — القراءة الصحيحة، من الفاتحة إلى المجادلة.',
     playlistId: 'PLV2pvap3uE6AzF3j8h1T4YZgJ-saCKji0',
     total: '16 ساعة و1 دقيقة',
+    locked: true,
     lessons: <TajweedLesson>[
       TajweedLesson(title: 'تعلم قراءة الفاتحة قراءة صحيحة', youtubeId: '3Evk4P6id_s', length: '10:33'),
       TajweedLesson(title: 'تعلم معنا القراءة الصحيحة (سورة الإخلاص) ياسر سلامة', youtubeId: 'ilJBOUI7LTY', length: '5:53'),
@@ -113,5 +149,4 @@ const List<TajweedCourse> kTajweedCourses = <TajweedCourse>[
       TajweedLesson(title: 'تعلم قراءة القرآن قراءة صحيحة((سورة المجادلة)) ياسرسلامة', youtubeId: 'WA2BjdLB-Dk', length: '35:24'),
       TajweedLesson(title: 'تعلم قراءة القرآن قراءة صحيحة((سورة المجادلة ٢)) ياسرسلامة', youtubeId: 'u-1uwFMHeO4', length: '26:37'),
     ],
-  ),
-];
+  ),];

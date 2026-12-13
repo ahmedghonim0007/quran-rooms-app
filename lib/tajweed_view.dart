@@ -69,7 +69,7 @@ class _TajweedPageState extends State<TajweedPage> {
             padding: const EdgeInsets.fromLTRB(16, 8, 16, 28),
             children: [
               for (final c in kTajweedCourses) ...[
-                _courseCard(p, c, open: c.id == 'tajweed' || unlocked),
+                _courseCard(p, c, open: !c.locked || unlocked),
                 const SizedBox(height: 12),
               ],
             ],
@@ -184,7 +184,7 @@ class _TajweedCoursePageState extends State<TajweedCoursePage> {
       await _unlock();
       if (!mounted) return;
       setState(() => _busy = false);
-      final next = kTajweedCourses.firstWhere((c) => c.id != widget.course.id);
+      final next = kTajweedCourses.firstWhere((c) => c.locked, orElse: () => kTajweedCourses.last);
       await Navigator.pushReplacement(
         context,
         MaterialPageRoute(builder: (_) => TajweedCoursePage(course: next)),
