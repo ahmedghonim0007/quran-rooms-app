@@ -7,10 +7,14 @@ import 'package:image/image.dart' as img;
 import 'package:share_plus/share_plus.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-/// Where a person's public page lives: `/u/<id>`, readable in any browser with no
-/// app and no sign-in. The page is written by the phone itself, with a secret
-/// that never leaves it.
-const String kProfileBase = 'https://quran-rooms-profile.ahmedghonim0007.workers.dev';
+/// Where a person's public page lives: `/u/<id>` on the app's own site,
+/// readable in any browser with no app and no sign-in. The page is written by
+/// the phone itself, with a secret that never leaves it.
+const String kProfileBase = 'https://ghonim-dml.pages.dev';
+
+/// The endpoint that takes the phone's write. It sits on the same site, so the
+/// app never has to know a second host.
+const String kProfileWrite = '$kProfileBase/api/publish';
 
 const String _kId = 'public_id';
 const String _kSecret = 'public_secret';
@@ -92,7 +96,7 @@ Future<bool> publishPublicProfile({
   if (p.getString(_kSent) == stamp) return true; // nothing new to say
   try {
     final r = await http
-        .post(Uri.parse('$kProfileBase/api/publish'),
+        .post(Uri.parse(kProfileWrite),
             headers: <String, String>{'content-type': 'application/json'}, body: body)
         .timeout(const Duration(seconds: 15));
     if (r.statusCode == 200) {
