@@ -2512,12 +2512,34 @@ class MiniPlayer extends StatelessWidget {
           // Quran bar stays out of it completely.
           if (storiesOpen.value > 0) return const SizedBox.shrink();
           final t = audio.track;
+          if (t == null && qiraatOn.value) {
+            // Nothing is playing any more: the next track is not a surah.
+            WidgetsBinding.instance.addPostFrameCallback((_) => qiraatOn.value = false);
+          }
           if (t == null) {
             return AdhanPreview.i.active ? const AdhanBar() : const SizedBox.shrink();
           }
           // The live radio has no length and no place to seek: its own card is
           // the whole control, so the bar with the progress line stays away.
           if (isRadioStream(t.url)) return const SizedBox.shrink();
+          // A surah of the recitations keeps playing wherever he goes, and the
+          // bar follows him in the shape he approved for it.
+          if (qiraatOn.value) {
+            return QiraatBar(
+              title: t.title,
+              sub: t.sub,
+              at: audio.position,
+              total: audio.dur ?? Duration.zero,
+              playing: audio.playing,
+              onImage: () => audio.playing ? audio.pause() : audio.play(),
+              onToggle: () => audio.playing ? audio.pause() : audio.play(),
+              onSeek: audio.seek,
+              shuffle: audio.shuffle,
+              repeat: audio.repeatOne,
+              onShuffle: audio.toggleShuffle,
+              onRepeat: audio.toggleRepeat,
+            );
+          }
           final total = audio.dur ?? Duration.zero;
           final maxMs = total.inMilliseconds.toDouble();
           return Container(

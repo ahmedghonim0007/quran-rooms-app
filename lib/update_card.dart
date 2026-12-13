@@ -133,7 +133,7 @@ class UpdateCard extends StatelessWidget {
                           fontSize: 10, fontWeight: FontWeight.w800, color: p.onAccent, height: 1.5)),
                 ),
                 const SizedBox(height: 7),
-                Text(offline ? t('تعذّر الاتصال بالإنترنت') : t('حدّث التطبيق دلوقتي'),
+                Text(offline ? t('تعذّر الاتصال بالإنترنت') : t('قم بتحديث التطبيق'),
                     style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800, height: 1.25, color: p.text)),
                 const SizedBox(height: 4),
                 Text(
@@ -173,7 +173,7 @@ class UpdateCard extends StatelessWidget {
               const SizedBox(height: 10),
             ],
             if (stage == UpdateStage.available) ...[
-              _button(p, offline ? t('حاول مرة أخرى') : t('حدّث دلوقتي'), offline ? onRetry : onUpdate),
+              _button(p, offline ? t('حاول مرة أخرى') : t('قم بتحديث التطبيق'), offline ? onRetry : onUpdate),
               const SizedBox(height: 10),
               Text(offline ? t('التطبيق فاتح عادي، والتحديث لما النت يرجع.') : t('التحديث بيتثبت فوق نسختك، وكل حاجتك بتفضل زي ما هي.'),
                   textAlign: TextAlign.center,

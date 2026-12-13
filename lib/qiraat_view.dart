@@ -6,7 +6,8 @@ import 'package:just_audio/just_audio.dart';
 
 import 'data.dart' show kSurahs;
 import 'i18n.dart';
-import 'main.dart' show Backdrop;
+import 'data.dart' show Track;
+import 'main.dart' show Backdrop, audio;
 import 'qiraat.dart';
 import 'quran_text.dart' show arDigits;
 import 'theme.dart';
@@ -215,6 +216,10 @@ class QiraatRecitersPage extends StatelessWidget {
   }
 }
 
+/// True while a surah of the recitations is what the app's player is playing,
+/// so the bar everywhere in the app is the recitation bar, not the plain one.
+final ValueNotifier<bool> qiraatOn = ValueNotifier<bool>(false);
+
 /// Where a reciter leads: his surahs when he has one recording, and his
 /// recordings to choose from when he has several.
 Widget _open(QiraatRiwayah riwayah, QiraatVoice v) => v.variants.length == 1
@@ -398,15 +403,8 @@ class QiraatSurahsPage extends StatefulWidget {
 }
 
 class _QiraatSurahsPageState extends State<QiraatSurahsPage> {
-  final AudioPlayer _player = AudioPlayer();
-  StreamSubscription<Duration?>? _length;
-  StreamSubscription<PlayerState>? _stateSub;
-
   int? _surah;
   List<QiraatAppearance> _appearances = const [];
-  Duration _total = Duration.zero;
-  Duration _at = Duration.zero;
-  bool _playing = false;
   bool _busy = false;
   String? _problem;
 
@@ -415,45 +413,46 @@ class _QiraatSurahsPageState extends State<QiraatSurahsPage> {
     super.initState();
     final book = Qiraat.instance;
     if (book != null) _appearances = book.appearancesOf(widget.shownName);
-    // The length arrives from the player's own stream once the audio is loaded,
-    // which is why it is listened to rather than read once.
-    _length = _player.durationStream.listen((d) {
-      if (d == null || d <= Duration.zero || !mounted) return;
-      if (d == _total) return;
-      setState(() => _total = d);
-    });
-    _stateSub = _player.playerStateStream.listen((st) {
-      if (!mounted) return;
-      if (st.playing != _playing) setState(() => _playing = st.playing);
-      if (st.processingState == ProcessingState.completed) {
-        setState(() {
-          _playing = false;
-          _at = Duration.zero;
-        });
-        _player.seek(Duration.zero);
-      }
-    });
   }
 
-  @override
-  void dispose() {
-    _length?.cancel();
-    _stateSub?.cancel();
-    _player.dispose();
-    super.dispose();
+  /// Which surah of this page is the one playing right now, if any.
+  int? get _live {
+    final tr = audio.track;
+    if (tr == null) return null;
+    for (final s in _allSurahs) {
+      if (tr.url == _resolved[s]) return s;
+    }
+    return null;
   }
+
+  /// The URL each surah was actually played from, after the redirect chain was
+  /// checked. Kept so the row can tell which one is playing.
+  final Map<int, String> _resolved = <int, String>{};
+
+  /// More than one voice in this narration: the gaps are filled, so the list
+  /// opens on every surah and says whose voice each one is.
+  bool get _filled => widget.riwayah.voices.length > 1;
+
+  List<int> get _allSurahs => widget.riwayah.schedule.keys.toList()..sort();
+
+  Map<int, String> get _whoRecites => {
+        for (final e in widget.riwayah.schedule.entries) e.key: e.value.name,
+      };
 
   Future<void> _tap(int surah) async {
     if (_busy) return;
-    if (_surah == surah) {
-      setState(() => _playing ? _player.pause() : _player.play());
+    final live = _live;
+    if (live == surah) {
+      audio.playing ? await audio.pause() : await audio.play();
       return;
     }
     setState(() {
       _busy = true;
       _problem = null;
     });
-    final url = widget.reciter.urlFor(surah);
+    // The voice that really has this surah: his own, or the man filling the gap.
+    final voice = widget.riwayah.schedule[surah] ?? widget.reciter;
+    final url = voice.urlFor(surah);
     final hops = await resolveChain(url);
     if (!mounted) return;
     if (hops == null) {
@@ -463,7 +462,7 @@ class _QiraatSurahsPageState extends State<QiraatSurahsPage> {
       });
       return;
     }
-    if (!chainOk(widget.reciter, hops)) {
+    if (!chainOk(voice, hops)) {
       setState(() {
         _busy = false;
         _problem = t('الملف مش متاح');
@@ -471,16 +470,21 @@ class _QiraatSurahsPageState extends State<QiraatSurahsPage> {
       return;
     }
     try {
-      await _player.setUrl(hops.last);
+      // The app's own player, not one owned by this page: leaving the screen
+      // must not stop the recitation, and the bar stays reachable everywhere.
+      _resolved[surah] = hops.last;
+      qiraatOn.value = true;
+      await audio.playOne(Track(
+        hops.last,
+        kSurahs[surah - 1],
+        widget.takeLabel == null ? widget.shownName : '${widget.shownName} · ${widget.takeLabel}',
+        directOnly: true,
+      ));
       if (!mounted) return;
-      final known = _player.duration;
       setState(() {
         _busy = false;
         _surah = surah;
-        _at = Duration.zero;
-        _total = (known != null && known > Duration.zero) ? known : Duration.zero;
       });
-      _player.play();
     } catch (_) {
       if (!mounted) return;
       setState(() {
@@ -490,10 +494,10 @@ class _QiraatSurahsPageState extends State<QiraatSurahsPage> {
     }
   }
 
-  /// Move to the same man in another narration. The player is released first so
-  /// two recitations are never loaded at once.
+  /// Move to the same man in another narration. Whatever is playing stops
+  /// first, so two recitations are never loaded at once.
   Future<void> _switchTo(QiraatAppearance a) async {
-    await _player.stop();
+    await audio.stop();
     if (!mounted) return;
     final nav = Navigator.of(context);
     final next = a.voice.variants.length == 1
@@ -507,12 +511,7 @@ class _QiraatSurahsPageState extends State<QiraatSurahsPage> {
   }
 
   void _toggle() {
-    if (_surah == null) return;
-    if (_playing) {
-      _player.pause();
-    } else {
-      _player.play();
-    }
+    audio.playing ? audio.pause() : audio.play();
   }
 
   static String _clock(Duration d) {
@@ -535,79 +534,116 @@ class _QiraatSurahsPageState extends State<QiraatSurahsPage> {
           title: Text(widget.shownName,
               style: TextStyle(color: p.text, fontWeight: FontWeight.w600, fontSize: 16)),
         ),
-        body: Column(children: [
-          if (_problem != null)
-            Padding(
-              padding: const EdgeInsets.fromLTRB(16, 4, 16, 8),
-              child: Text(_problem!, style: TextStyle(fontSize: 11.5, color: p.text2)),
-            ),
-          // His other narrations, so he can move between them without going
-          // back to the list. One narration means no extra chrome at all.
-          if (_appearances.length > 1)
-            SizedBox(
-              height: 38,
-              child: ListView(
-                scrollDirection: Axis.horizontal,
-                padding: const EdgeInsets.fromLTRB(16, 0, 16, 6),
-                children: [
-                  for (final a in _appearances)
-                    Padding(
-                      padding: const EdgeInsets.only(left: 8),
-                      child: InkWell(
-                        borderRadius: BorderRadius.circular(12),
-                        onTap: a.riwayah.id == widget.riwayah.id ? null : () => _switchTo(a),
-                        child: Container(
-                          padding: const EdgeInsets.symmetric(horizontal: 12),
-                          alignment: Alignment.center,
-                          decoration: BoxDecoration(
+        body: ListenableBuilder(
+          listenable: audio,
+          builder: (context, _) {
+            final live = _live;
+            final total = audio.dur ?? Duration.zero;
+            return Column(children: [
+              if (_problem != null)
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 4, 16, 8),
+                  child: Text(_problem!, style: TextStyle(fontSize: 11.5, color: p.text2)),
+                ),
+              // His other narrations, so he can move between them without going
+              // back to the list. One narration means no extra chrome at all.
+              if (_appearances.length > 1)
+                SizedBox(
+                  height: 38,
+                  child: ListView(
+                    scrollDirection: Axis.horizontal,
+                    padding: const EdgeInsets.fromLTRB(16, 0, 16, 6),
+                    children: [
+                      for (final a in _appearances)
+                        Padding(
+                          padding: const EdgeInsets.only(left: 8),
+                          child: InkWell(
                             borderRadius: BorderRadius.circular(12),
-                            color: a.riwayah.id == widget.riwayah.id ? p.tint(.22) : p.raised,
-                            border: Border.all(
-                                color: p.line(a.riwayah.id == widget.riwayah.id ? .28 : .09)),
+                            onTap: a.riwayah.id == widget.riwayah.id ? null : () => _switchTo(a),
+                            child: Container(
+                              padding: const EdgeInsets.symmetric(horizontal: 12),
+                              alignment: Alignment.center,
+                              decoration: BoxDecoration(
+                                borderRadius: BorderRadius.circular(12),
+                                color: a.riwayah.id == widget.riwayah.id ? p.tint(.22) : p.raised,
+                                border: Border.all(
+                                    color: p.line(a.riwayah.id == widget.riwayah.id ? .28 : .09)),
+                              ),
+                              child: Text(a.riwayah.name,
+                                  style: TextStyle(
+                                      fontSize: 11.5,
+                                      fontWeight: FontWeight.w600,
+                                      color: a.riwayah.id == widget.riwayah.id ? p.text : p.text2)),
+                            ),
                           ),
-                          child: Text(a.riwayah.name,
-                              style: TextStyle(
-                                  fontSize: 11.5,
-                                  fontWeight: FontWeight.w600,
-                                  color: a.riwayah.id == widget.riwayah.id ? p.text : p.text2)),
                         ),
-                      ),
-                    ),
-                ],
+                    ],
+                  ),
+                ),
+              Expanded(
+                child: QiraatSurahList(
+                  reciter: widget.reciter,
+                  current: live,
+                  playing: audio.playing,
+                  onTap: _tap,
+                  surahs: _filled ? _allSurahs : null,
+                  names: _filled ? _whoRecites : null,
+                ),
               ),
-            ),
-          Expanded(
-            child: QiraatSurahList(
-              reciter: widget.reciter,
-              current: _surah,
-              playing: _playing,
-              onTap: _tap,
-            ),
-          ),
-          if (_surah != null)
-            StreamBuilder<Duration>(
-              stream: _player.positionStream,
-              builder: (_, pos) {
-                final at = pos.data ?? _at;
-                return QiraatBar(
-                  title: kSurahs[_surah! - 1],
-                  sub: widget.takeLabel == null
-                      ? widget.shownName
-                      : '${widget.shownName} · ${widget.takeLabel}',
-                  at: at,
-                  total: _total,
-                  playing: _playing,
+              if (live != null)
+                QiraatBar(
+                  title: kSurahs[live - 1],
+                  sub: audio.track!.sub,
+                  at: audio.position,
+                  total: total,
+                  playing: audio.playing,
                   busy: _busy,
                   onImage: _toggle,
                   onToggle: _toggle,
-                  onSeek: (d) => _player.seek(d),
-                );
-              },
-            ),
-        ]),
+                  onSeek: (d) => audio.seek(d),
+                  shuffle: audio.shuffle,
+                  repeat: audio.repeatOne,
+                  onShuffle: () {
+                    audio.toggleShuffle();
+                    setState(() {});
+                  },
+                  onRepeat: () {
+                    audio.toggleRepeat();
+                    setState(() {});
+                  },
+                ),
+            ]);
+          },
+        ),
       ),
     );
   }
+}
+
+/// One small round button in the bar that shows whether it is on.
+class _MiniToggle extends StatelessWidget {
+  const _MiniToggle({required this.icon, required this.on, required this.onTap, required this.p});
+
+  final IconData icon;
+  final bool on;
+  final VoidCallback? onTap;
+  final Pal p;
+
+  @override
+  Widget build(BuildContext context) => InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(10),
+        child: Container(
+          width: 30,
+          height: 30,
+          alignment: Alignment.center,
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(10),
+            color: on ? p.tint(.22) : Colors.transparent,
+          ),
+          child: Icon(icon, size: 16, color: on ? p.accent : p.dim),
+        ),
+      );
 }
 
 /// The reciter's own surahs, as rows. Kept apart from the page so the same list
@@ -619,6 +655,8 @@ class QiraatSurahList extends StatelessWidget {
     this.current,
     this.playing = false,
     this.onTap,
+    this.surahs,
+    this.names,
   });
 
   final QiraatReciter reciter;
@@ -626,15 +664,24 @@ class QiraatSurahList extends StatelessWidget {
   final bool playing;
   final ValueChanged<int>? onTap;
 
+  /// Every surah of the narration, when someone else fills the gaps: the list
+  /// then opens on all 114 instead of only this man's own.
+  final List<int>? surahs;
+
+  /// Who recites each surah, shown under its name where more than one voice is
+  /// in the list.
+  final Map<int, String>? names;
+
   @override
   Widget build(BuildContext context) {
     final p = context.p;
     return ListView.separated(
       padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
-      itemCount: reciter.surahs.length,
+      itemCount: (surahs ?? reciter.surahs).length,
       separatorBuilder: (_, __) => const SizedBox(height: 6),
       itemBuilder: (_, i) {
-        final s = reciter.surahs[i];
+        final s = (surahs ?? reciter.surahs)[i];
+        final who = names?[s];
         final here = current == s;
         return InkWell(
           borderRadius: BorderRadius.circular(14),
@@ -660,7 +707,13 @@ class QiraatSurahList extends StatelessWidget {
                     style: TextStyle(fontSize: 10, fontWeight: FontWeight.w700, color: p.icon)),
               ),
               const SizedBox(width: 10),
-              Expanded(child: Text(kSurahs[s - 1], style: TextStyle(fontSize: 13.5, color: p.text))),
+              Expanded(
+                child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
+                  Text(kSurahs[s - 1], style: TextStyle(fontSize: 13.5, color: p.text)),
+                  if (who != null)
+                    Text(who, style: TextStyle(fontSize: 9.5, color: p.dim)),
+                ]),
+              ),
               if (here && playing)
                 Icon(Icons.graphic_eq_rounded, size: 18, color: p.icon)
               else
@@ -689,6 +742,10 @@ class QiraatBar extends StatelessWidget {
     this.onToggle,
     this.onSeek,
     this.image,
+    this.shuffle = false,
+    this.repeat = false,
+    this.onShuffle,
+    this.onRepeat,
   });
 
   final String title;
@@ -704,6 +761,12 @@ class QiraatBar extends StatelessWidget {
   /// The picture in the bar: the narration's medal, unless the harness hands in
   /// the same file from disk so a render shows what the phone will show.
   final ImageProvider? image;
+
+  /// Repeat the surah he is on, and let the next one come at random.
+  final bool shuffle;
+  final bool repeat;
+  final VoidCallback? onShuffle;
+  final VoidCallback? onRepeat;
 
   static String _clock(Duration d) {
     final m = d.inMinutes.remainder(60).toString().padLeft(2, '0');
@@ -773,21 +836,36 @@ class QiraatBar extends StatelessWidget {
             ),
         ]),
         if (known)
-          Padding(
-            padding: const EdgeInsets.fromLTRB(4, 0, 4, 0),
-            child: SliderTheme(
-              data: SliderTheme.of(context).copyWith(
-                trackHeight: 2.5,
-                thumbShape: const RoundSliderThumbShape(enabledThumbRadius: 5),
-                overlayShape: const RoundSliderOverlayShape(overlayRadius: 12),
-              ),
-              child: Slider(
-                value: value,
-                max: ms.toDouble(),
-                onChanged: onSeek == null ? null : (v) => onSeek!(Duration(milliseconds: v.round())),
+          Row(children: [
+            // Shuffle and repeat sit either side of the progress line: small,
+            // out of the way, and lit when they are on.
+            _MiniToggle(
+              icon: Icons.shuffle_rounded,
+              on: shuffle,
+              onTap: onShuffle,
+              p: p,
+            ),
+            Expanded(
+              child: SliderTheme(
+                data: SliderTheme.of(context).copyWith(
+                  trackHeight: 2.5,
+                  thumbShape: const RoundSliderThumbShape(enabledThumbRadius: 5),
+                  overlayShape: const RoundSliderOverlayShape(overlayRadius: 12),
+                ),
+                child: Slider(
+                  value: value,
+                  max: ms.toDouble(),
+                  onChanged: onSeek == null ? null : (v) => onSeek!(Duration(milliseconds: v.round())),
+                ),
               ),
             ),
-          ),
+            _MiniToggle(
+              icon: repeat ? Icons.repeat_one_rounded : Icons.repeat_rounded,
+              on: repeat,
+              onTap: onRepeat,
+              p: p,
+            ),
+          ]),
       ]),
     );
   }

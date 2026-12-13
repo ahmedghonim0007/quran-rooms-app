@@ -40,6 +40,8 @@ void main() {
     final q = await tester.runAsync(() => Qiraat.load());
     final hafs = q!.riwayahs.firstWhere((r) => r.id == 'hafs_an_asim');
     final husary = hafs.voices.firstWhere((v) => v.name == 'محمود خليل الحصري');
+    final hisham = q.riwayahs.firstWhere((r) => r.id == 'hisham_an_ibn_amir');
+    final deeban = hisham.voices.firstWhere((v) => v.name.contains('ديبان'));
     final key = GlobalKey();
     await tester.pumpWidget(RepaintBoundary(
       key: key,
@@ -60,5 +62,26 @@ void main() {
       return img.toByteData(format: ui.ImageByteFormat.png);
     });
     File('/downloads/qiraat_riwayah_row.png').writeAsBytesSync(png!.buffer.asUint8List());
+
+    // A narration whose gaps are filled: every surah, and whose voice it is.
+    await tester.pumpWidget(RepaintBoundary(
+      key: key,
+      child: MaterialApp(
+        debugShowCheckedModeBanner: false,
+        theme: buildTheme(pal),
+        locale: const Locale('ar'),
+        home: QiraatSurahsPage(riwayah: hisham, reciter: deeban.variants.first, voiceName: deeban.name),
+        builder: (c, w) => Directionality(textDirection: TextDirection.rtl, child: w!),
+      ),
+    ));
+    for (var i = 0; i < 10; i++) {
+      await tester.pump(const Duration(milliseconds: 40));
+    }
+    final png2 = await tester.runAsync(() async {
+      final b = key.currentContext!.findRenderObject()! as RenderRepaintBoundary;
+      final img = await b.toImage(pixelRatio: 2);
+      return img.toByteData(format: ui.ImageByteFormat.png);
+    });
+    File('/downloads/qiraat_filled_list.png').writeAsBytesSync(png2!.buffer.asUint8List());
   });
 }
