@@ -238,10 +238,17 @@ class _QuranRadioCardState extends State<QuranRadioCard>
                   borderRadius: BorderRadius.circular(_G.r * s),
                   child: Container(
                     decoration: BoxDecoration(
+                      // The station card wears the same ground as the cards and
+                      // tiles below it, from the look's own colour, with a
+                      // breath of the accent at its top corner: it belongs to
+                      // the page instead of sitting lighter than everything.
                       gradient: RadialGradient(
                         center: const Alignment(-0.35, -0.15),
                         radius: 1.15,
-                        colors: [p.raised, p.surface],
+                        colors: [
+                          Color.alphaBlend(p.tint(.05), sectionGround(p).first),
+                          sectionGround(p).last,
+                        ],
                       ),
 
                     ),
