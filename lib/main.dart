@@ -4230,14 +4230,6 @@ class _SettingsPageState extends State<SettingsPage> {
                     ),
                     Divider(height: 1, color: p.line(.08)),
                     ListTile(
-                      leading: Icon(Icons.bookmark_rounded, color: p.icon),
-                      title: Text(t('الفيديوهات المحفوظة'), style: TextStyle(color: p.text, fontWeight: FontWeight.w700)),
-                      subtitle: Text(t('المقاطع التي حفظتها'), style: TextStyle(color: p.text2, fontSize: 11.5)),
-                      trailing: Icon(Icons.chevron_left_rounded, color: p.text2),
-                      onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const SavedReelsPage())),
-                    ),
-                    Divider(height: 1, color: p.line(.08)),
-                    ListTile(
                       leading: Icon(Icons.palette_rounded, color: p.icon),
                       title: Text(t('المظهر'), style: TextStyle(color: p.text, fontWeight: FontWeight.w700)),
                       subtitle: Text(kPalettes[themeIdx.value].name, style: TextStyle(color: p.text2, fontSize: 11.5)),
