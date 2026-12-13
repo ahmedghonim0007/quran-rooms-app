@@ -35,7 +35,7 @@ class UpdateHost extends StatefulWidget {
 
 /// What the app is doing before it shows anything: waiting for the update
 /// answer, showing the app, or holding the update card in front of it.
-enum _Boot { checking, ready, update, offline }
+enum _Boot { checking, ready, update }
 
 class _UpdateHostState extends State<UpdateHost> {
   late final UpdateEngine _engine = widget.engine ?? UpdateEngine();
@@ -46,11 +46,10 @@ class _UpdateHostState extends State<UpdateHost> {
   int _total = 0;
   bool _busy = false;
 
-  /// The offline screen is not a wall: after five seconds it says the app is
-  /// about to open without the update, then it opens. The check runs again by
-  /// itself on the next launch.
-  Timer? _openTimer;
-  bool _willOpen = false;
+  /// Fires once, [UpdateHost.checkTimeout] after the app starts, and opens the
+  /// app whatever the check is doing. This is the belt to the timeout's braces:
+  /// even a request that never completes cannot keep him out.
+  Timer? _watchdog;
 
   @override
   void initState() {
@@ -59,7 +58,15 @@ class _UpdateHostState extends State<UpdateHost> {
       _boot = _Boot.ready;
       return;
     }
+    _watchdog = Timer(UpdateHost.checkTimeout, _open);
     _check();
+  }
+
+  /// Opens the app. Called by the answer, by the timeout, and by the watchdog;
+  /// whichever comes first wins and the rest do nothing.
+  void _open() {
+    if (!mounted || _boot != _Boot.checking) return;
+    setState(() => _boot = _Boot.ready);
   }
 
   Future<void> _check() async {
@@ -69,21 +76,14 @@ class _UpdateHostState extends State<UpdateHost> {
     } catch (_) {
       info = null;
     }
-    if (!mounted) return;
+    if (!mounted || _boot != _Boot.checking) return;
     if (info == null) {
-      // No answer: the app says the connection is the problem and offers to try
-      // again, then opens anyway a few seconds later so he is never stuck on a
-      // dead screen. The update is still compulsory when the check does answer.
-      setState(() => _boot = _Boot.offline);
-      _openTimer?.cancel();
-      _openTimer = Timer(const Duration(seconds: 5), () {
-        if (!mounted || _boot != _Boot.offline) return;
-        setState(() => _willOpen = true);
-        _openTimer = Timer(const Duration(milliseconds: 1600), () {
-          if (!mounted || _boot != _Boot.offline) return;
-          setState(() => _boot = _Boot.ready);
-        });
-      });
+      // Nothing to install, or nothing answered: the app opens. Both cases look
+      // the same from here on purpose - being up to date and being unable to
+      // reach the server must never hold him, and must never be told apart with
+      // a scary screen.
+      _watchdog?.cancel();
+      _open();
       return;
     }
     // The size on the card is the size of the download this phone will make:
@@ -91,24 +91,13 @@ class _UpdateHostState extends State<UpdateHost> {
     final mine = await UpdateEngine.installed();
     final found = info;
     final patch = found.patchFrom(mine.version);
-    if (!mounted) return;
+    if (!mounted || _boot != _Boot.checking) return;
+    _watchdog?.cancel();
     setState(() {
       _info = found;
       _total = patch?.size ?? found.size;
       _boot = _Boot.update;
     });
-  }
-
-  Future<void> _retry() async {
-    _openTimer?.cancel();
-    if (!mounted || _boot != _Boot.offline) return;
-    setState(() {
-      _boot = _Boot.checking;
-      _stage = UpdateStage.available;
-      _got = 0;
-      _willOpen = false;
-    });
-    await _check();
   }
 
   Future<void> _start() async {
@@ -165,20 +154,6 @@ class _UpdateHostState extends State<UpdateHost> {
     // Nothing of the app is built until this is settled, so the home screen can
     // never flash up behind the card.
     if (_boot == _Boot.checking) return const UpdateSplash();
-    if (_boot == _Boot.offline) {
-      return UpdateGate(
-        caption: null,
-        card: UpdateCard(
-          version: '',
-          totalBytes: 0,
-          notes: const <String>[],
-          stage: UpdateStage.failed,
-          offline: true,
-          notice: _willOpen ? t('سيتم فتح التطبيق بدون التحديث.') : null,
-          onRetry: _retry,
-        ),
-      );
-    }
     if (_boot == _Boot.ready) return widget.child;
     final info = _info!;
     return UpdateGate(
@@ -198,8 +173,8 @@ class _UpdateHostState extends State<UpdateHost> {
   }
 }
 
-/// The few hundred milliseconds before the app knows whether there is an update:
-/// the app's own mark and a thin line, nothing else.
+/// The two and a half seconds at most before the app knows whether there is an
+/// update: the app's own mark, and nothing that moves.
 class UpdateSplash extends StatelessWidget {
   const UpdateSplash({super.key});
 
@@ -217,8 +192,6 @@ class UpdateSplash extends StatelessWidget {
             ),
             const SizedBox(height: 18),
             Text(t('سكون'), style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800, color: p.text)),
-            const SizedBox(height: 22),
-            SizedBox(width: 26, height: 26, child: CircularProgressIndicator(strokeWidth: 2, color: p.accent)),
           ]),
         ),
       ),
