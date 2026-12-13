@@ -41,9 +41,9 @@ void main() {
     SharedPreferences.setMockInitialValues(<String, Object>{});
     // Something from the adhkar was already running when the list is opened.
     // Something from the adhkar is in the player as the list opens.
-    app.audio.track = const Track('asset:assets/adhkar/OD-075.mp3', 'أذكار الصباح', '1/18');
+    app.audio.track = const Track('asset:assets/adhkar/jibril_sabah.mp3', 'أذكار الصباح', '1/18');
     app.audio.tracks = const <Track>[
-      Track('asset:assets/adhkar/OD-075.mp3', 'أذكار الصباح', '1/18'),
+      Track('asset:assets/adhkar/jibril_sabah.mp3', 'أذكار الصباح', '1/18'),
     ];
     expect(app.audio.track, isNotNull);
     await open(tester, 'khala');

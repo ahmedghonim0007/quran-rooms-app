@@ -473,6 +473,7 @@ const Map<String, String> kEn = <String, String>{
   'تحديث مطلوب': 'Update required',
   'تحديث جديد جاهز': 'A new update is ready',
   'التاريخ على حسب مكانك': 'The date follows your place',
+  'أذكار الصباح والمساء بصوت محمد جبريل:': 'Morning and evening adhkar in Muhammad Jibril\'s voice:',
   'عشان التاريخ الهجري يبقى صح لمكانك، سكون محتاج يعرف بلدك من موقعك. ولو مش مسموح، بنستخدم بلدك اللي في بروفايلك.':
       'So the Hijri date is right for where you are, Sakoun needs your country from your location. If you do not allow it, we use the country in your profile.',
   'مش دلوقتي': 'Not now',

@@ -4340,16 +4340,7 @@ class _SettingsPageState extends State<SettingsPage> {
             const SizedBox(height: 10),
             Text(t('التلاوات من mp3quran.net، والأذان من ويكيميديا كومنز وأرشيف الإنترنت، والابتهالات من أرشيف الإنترنت:'), style: TextStyle(fontSize: 11.5, color: p.text2)),
             const SizedBox(height: 8),
-            Text(t('أذكار الصباح والمساء بصوت محمد جمعة، من OpenDua، بترخيص CC BY 4.0:'), style: TextStyle(fontSize: 11.5, color: p.text2)),
-            const SizedBox(height: 4),
-            Text('Recitation by Muhammad Jumah for OpenDua', style: TextStyle(fontSize: 11, color: p.text2)),
-            InkWell(
-              onTap: () => launchUrl(Uri.parse('https://creativecommons.org/licenses/by/4.0/'), mode: LaunchMode.externalApplication),
-              child: Padding(
-                padding: const EdgeInsets.symmetric(vertical: 2),
-                child: Text('creativecommons.org/licenses/by/4.0', style: TextStyle(fontSize: 11, color: p.accent, decoration: TextDecoration.underline)),
-              ),
-            ),
+            Text(t('أذكار الصباح والمساء بصوت محمد جبريل:'), style: TextStyle(fontSize: 11.5, color: p.text2)),
             const SizedBox(height: 8),
             for (final z in kMuezzinin)
               Padding(
