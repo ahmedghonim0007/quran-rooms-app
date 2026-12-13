@@ -191,11 +191,6 @@ void main() {
     await tester.tap(find.textContaining('تعلم التجويد بطريقة عملية مبسطة (1)').first);
     await _frames(tester);
     await _shot(tester, key, '/downloads/tajweed_lesson.png');
-    await tester.tap(find.byIcon(Icons.open_in_full_rounded));
-    await _frames(tester);
-    tester.view.physicalSize = const Size(2550, 1179);
-    await _frames(tester);
-    await _shot(tester, key, '/downloads/tajweed_lesson_wide.png');
   });
 
   testWidgets('flow frames', (tester) async {

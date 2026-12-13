@@ -408,7 +408,6 @@ class _TajweedLessonPageState extends State<TajweedLessonPage> {
 
   WebViewController? _web;
   bool _failed = false;
-  bool _wide = false;
   int _attempt = 0;
   bool _ready = false;
   Timer? _guard;
@@ -511,19 +510,6 @@ window.onresize=function(){try{player.setSize(window.innerWidth,window.innerHeig
       _fail('youtube ${text.substring(6)}');
     }
   }
-
-  Future<void> _toggleWide() async {
-    if (_wide) {
-      await SystemChrome.setPreferredOrientations(const [DeviceOrientation.portraitUp]);
-      await SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);
-      if (mounted) setState(() => _wide = false);
-    } else {
-      await SystemChrome.setPreferredOrientations(const [DeviceOrientation.landscapeLeft, DeviceOrientation.landscapeRight]);
-      await SystemChrome.setEnabledSystemUIMode(SystemUiMode.immersiveSticky);
-      if (mounted) setState(() => _wide = true);
-    }
-  }
-
   @override
   void dispose() {
     _guard?.cancel();
@@ -566,24 +552,6 @@ window.onresize=function(){try{player.setSize(window.innerWidth,window.innerHeig
   @override
   Widget build(BuildContext context) {
     final p = context.p;
-    if (_wide) {
-      return ColoredBox(
-        color: Colors.black,
-        child: SafeArea(
-          child: Stack(children: [
-            Positioned.fill(child: _player()),
-            Positioned(
-              top: 6,
-              left: 6,
-              child: IconButton(
-                onPressed: _toggleWide,
-                icon: const Icon(Icons.close_fullscreen_rounded, color: Colors.white, size: 22),
-              ),
-            ),
-          ]),
-        ),
-      );
-    }
     return Backdrop(
       child: Scaffold(
         backgroundColor: Colors.transparent,
@@ -599,24 +567,7 @@ window.onresize=function(){try{player.setSize(window.innerWidth,window.innerHeig
         body: ListView(children: [
           AspectRatio(
             aspectRatio: 16 / 9,
-            child: Stack(children: [
-              Positioned.fill(child: _player()),
-              Positioned(
-                bottom: 6,
-                left: 6,
-                child: GestureDetector(
-                  onTap: _toggleWide,
-                  child: Container(
-                    padding: const EdgeInsets.all(7),
-                    decoration: BoxDecoration(
-                      borderRadius: BorderRadius.circular(9),
-                      color: Colors.black.withValues(alpha: .55),
-                    ),
-                    child: const Icon(Icons.open_in_full_rounded, color: Colors.white, size: 18),
-                  ),
-                ),
-              ),
-            ]),
+            child: _player(),
           ),
           Padding(
             padding: const EdgeInsets.fromLTRB(18, 18, 18, 24),
