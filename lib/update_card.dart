@@ -196,12 +196,12 @@ class UpdateCard extends StatelessWidget {
 /// uses the same gate, but it lets him in after a few seconds with a line
 /// saying so.
 class UpdateGate extends StatelessWidget {
-  const UpdateGate({super.key, required this.card, this.caption = 'يلزم تحديث التطبيق قبل المتابعة'});
+  const UpdateGate({super.key, required this.card, this.caption = 'تحديث جديد متاح'});
 
   final Widget card;
 
-  /// The line above the card. The offline screen is not a required update, so
-  /// it passes null and says nothing there.
+  /// The line above the card. Nothing is mandatory any more - the home page is
+  /// already open behind it - so the line only says what it is.
   final String? caption;
 
   @override

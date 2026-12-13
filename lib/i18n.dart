@@ -465,7 +465,7 @@ const Map<String, String> kEn = <String, String>{
   'سيتم فتح التطبيق بدون التحديث.': 'The app will open without the update.',
   'جارٍ تنزيل التحديث…': 'Downloading the update…',
   'تعذّر تنزيل التحديث': 'The update could not be downloaded',
-  'يلزم تحديث التطبيق قبل المتابعة': 'The app must be updated to continue',
+  'تحديث جديد متاح': 'A new update is available',
   'ابحث عن آية': 'Search for an ayah',
   'اكتب كلمة من الآية': 'Type a word from the ayah',
   'اكتب حرفين على الأقل': 'Type at least two letters',
