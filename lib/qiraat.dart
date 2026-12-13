@@ -113,6 +113,7 @@ class QiraatReciter {
     required this.base,
     required this.cdnDir,
     required this.surahs,
+    this.files = const {},
     this.sizeMb,
     this.style,
   });
@@ -130,10 +131,16 @@ class QiraatReciter {
 
   /// The surah numbers this reciter has a file for, ascending.
   final List<int> surahs;
+
+  /// The real file name per surah, where the host does not use «001.mp3».
+  /// Read once from the host's own metadata and kept here, so the app never
+  /// guesses a name and never asks the network what it already knows.
+  final Map<int, String> files;
   final int? sizeMb;
   final String? style;
 
-  String urlFor(int surah) => '$base${surah.toString().padLeft(3, '0')}.mp3';
+  String urlFor(int surah) =>
+      '$base${files[surah] ?? '${surah.toString().padLeft(3, '0')}.mp3'}';
 
   factory QiraatReciter.fromJson(Map<String, dynamic> j) => QiraatReciter(
         name: j['name_ar'] as String,
@@ -142,6 +149,10 @@ class QiraatReciter {
         base: j['base'] as String,
         cdnDir: (j['cdn_dir'] as String?) ?? folderOf(j['base'] as String),
         surahs: <int>[for (final s in (j['surahs'] as List? ?? const [])) (s as num).toInt()],
+        files: <int, String>{
+          for (final e in ((j['files'] as Map?) ?? const {}).entries)
+            int.parse(e.key as String): e.value as String,
+        },
         sizeMb: (j['size_mb'] as num?)?.toInt(),
         style: j['style'] as String?,
       );
@@ -224,6 +235,21 @@ class QiraatRiwayah {
       return a.name.compareTo(b.name);
     });
     return list;
+  }
+
+  /// Every surah of this narration and who actually recites it: his own voice
+  /// where he has it, and the man who fills the gap where he does not. A
+  /// narration therefore opens on all 114, never on a short list.
+  Map<int, QiraatReciter> get schedule {
+    final out = <int, QiraatReciter>{};
+    for (final v in voices) {
+      for (final r in v.variants) {
+        for (final s in r.surahs) {
+          out.putIfAbsent(s, () => r);
+        }
+      }
+    }
+    return out;
   }
 
   /// The reciters who have the whole narration, names people look for first.
@@ -350,6 +376,21 @@ String folderOf(String url) {
 bool chainOk(QiraatReciter r, List<String> hops) {
   if (hops.isEmpty) return false;
   if (folderOf(hops.first) != folderOf(r.base)) return false;
+  if (r.cdnDir.startsWith('@')) {
+    // A community host hands the file to one of its own mirrors. The mirror is
+    // fine as long as it is still that host's, still carries the item, and is
+    // still the same file — anything else is a different recitation.
+    final item = r.cdnDir.split(':').last;
+    final host = r.cdnDir.substring(1).split(':').first;
+    final want = Uri.parse(hops.first).pathSegments.last;
+    for (final hop in hops.skip(1)) {
+      final u = Uri.parse(hop);
+      if (!u.host.endsWith(host)) return false;
+      if (!u.pathSegments.contains(item)) return false;
+      if (u.pathSegments.isEmpty || u.pathSegments.last != want) return false;
+    }
+    return true;
+  }
   for (final hop in hops.skip(1)) {
     if (folderOf(hop) != r.cdnDir) return false;
   }

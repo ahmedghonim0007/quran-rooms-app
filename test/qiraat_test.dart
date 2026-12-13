@@ -5,23 +5,23 @@ import 'package:quran_rooms/qiraat.dart';
 /// keeps a missing file from playing another reciter.
 void main() {
   _voiceTests();
+  _scheduleTests();
   TestWidgetsFlutterBinding.ensureInitialized();
 
   test('the catalogue loads all twenty narrations', () async {
     final q = await Qiraat.load();
     expect(q.riwayahs.length, 20);
-    expect(q.reciterCount, 215);
+    expect(q.reciterCount, 221);
   });
 
-  test('a narration with no reciters still shows, with its note', () async {
+  test('every narration has someone to play', () async {
     final q = await Qiraat.load();
-    final empty = q.riwayahs.where((r) => r.soon).toList();
-    expect(empty.length, 4);
-    for (final r in empty) {
-      expect(r.note, isNotNull, reason: '${r.name} needs a note');
-      expect(r.note!.trim(), isNotEmpty);
+    // The four that had no audio at all were found on archive.org, so nothing
+    // is left greyed out: every narration opens on real recitations.
+    expect(q.riwayahs.where((r) => r.soon), isEmpty);
+    for (final r in q.riwayahs) {
+      expect(r.voices, isNotEmpty, reason: r.name);
     }
-    expect(empty.map((r) => r.name), contains('خلاد عن حمزة'));
   });
 
   test('surahs come from the reciter, never from 1 to 114', () async {
@@ -102,7 +102,13 @@ void main() {
     final q = await Qiraat.load();
     for (final rw in q.riwayahs) {
       for (final r in rw.reciters) {
-        expect(r.cdnDir, endsWith('/'), reason: r.name);
+        // A community host is marked with its own rule instead of a folder.
+        if (r.cdnDir.startsWith('@')) {
+          expect(r.cdnDir.split(':').length, 2, reason: r.name);
+          expect(r.base, contains(r.cdnDir.split(':').last), reason: r.name);
+        } else {
+          expect(r.cdnDir, endsWith('/'), reason: r.name);
+        }
         expect(folderOf(r.base), isNotEmpty, reason: r.name);
       }
     }
@@ -163,7 +169,64 @@ void _voiceTests() {
     final q = await Qiraat.load();
     for (final r in q.riwayahs.where((r) => !r.soon)) {
       expect(r.voices, isNotEmpty, reason: '${r.name} has no one to show');
-      expect(r.whole, isNotEmpty, reason: '${r.name} leads with nobody');
+      // Either one man has the whole narration, or the gap is filled by
+      // someone else — but the surah list is never short.
+      expect(r.schedule.length, 114, reason: r.name);
     }
+  });
+}
+
+void _scheduleTests() {
+  test('every narration now opens on all 114, and names who recites each', () async {
+    final q = await Qiraat.load();
+    expect(q.riwayahs.length, 20);
+    for (final r in q.riwayahs) {
+      final s = r.schedule;
+      expect(s.length, 114, reason: '${r.name} covers ${s.length}');
+      expect(s.keys.toSet(), Set<int>.from(List.generate(114, (i) => i + 1)), reason: r.name);
+    }
+  });
+
+  test('the gap in هشام is filled by the man who has it, and credited to him', () async {
+    final q = await Qiraat.load();
+    final hisham = q.riwayahs.firstWhere((r) => r.id == 'hisham_an_ibn_amir');
+    // ديبان has 27; surah 10 is not one of them, so it must come from السلطني.
+    final ten = hisham.schedule[10]!;
+    expect(ten.name, 'مفتاح السلطني');
+    final one = hisham.schedule[1]!;
+    expect(one.name, contains('ديبان'));
+    // And his own 27 are still his.
+    for (final s in [1, 2, 3, 85, 114]) {
+      expect(hisham.schedule[s]!.name, isNot('مفتاح السلطني'), reason: '$s');
+    }
+  });
+
+  test('archive.org files are the ones the host really holds', () async {
+    final q = await Qiraat.load();
+    final khallad = q.riwayahs.firstWhere((r) => r.id == 'khallad_an_hamzah');
+    final man = khallad.reciters.single;
+    expect(man.base, 'https://archive.org/download/khalladsaltani/');
+    expect(man.urlFor(1), endsWith('001.mp3'));
+    expect(man.urlFor(114), endsWith('114.mp3'));
+    final wardan = q.riwayahs.firstWhere((r) => r.id == 'ibn_wardan_an_abu_jafar');
+    final w = wardan.reciters.single;
+    // The host names these files after the surah, so the name comes from its
+    // own metadata, not from a guess.
+    expect(w.urlFor(2), endsWith('002 Al-Baqarah - Abu Ja\'far - Ibn Wardan.mp3'));
+  });
+
+  test('a mirror hop is allowed only when it is the same file', () {
+    final r = QiraatReciter(
+      name: 'x', famous: false, complete: true,
+      base: 'https://archive.org/download/khalladsaltani/',
+      cdnDir: '@archive.org:khalladsaltani',
+      surahs: [1],
+    );
+    const first = 'https://archive.org/download/khalladsaltani/001.mp3';
+    expect(chainOk(r, [first, 'https://dn710007.ca.archive.org/0/items/khalladsaltani/001.mp3']), isTrue);
+    // A different item, a different file, or a foreign host is refused.
+    expect(chainOk(r, [first, 'https://dn710007.ca.archive.org/0/items/other/001.mp3']), isFalse);
+    expect(chainOk(r, [first, 'https://dn710007.ca.archive.org/0/items/khalladsaltani/002.mp3']), isFalse);
+    expect(chainOk(r, [first, 'https://evil.example/0/items/khalladsaltani/001.mp3']), isFalse);
   });
 }

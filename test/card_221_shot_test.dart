@@ -1,6 +1,7 @@
 import 'dart:io';
 import 'dart:ui' as ui;
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
@@ -9,6 +10,19 @@ import 'package:quran_rooms/i18n.dart' as i18n;
 import 'package:quran_rooms/lighting.dart';
 import 'package:quran_rooms/theme.dart';
 import 'package:quran_rooms/update_card.dart';
+
+/// An already-decoded picture, so a render shows it on the next pump.
+class _Ready extends ImageProvider<_Ready> {
+  _Ready(this.img);
+  final ui.Image img;
+
+  @override
+  Future<_Ready> obtainKey(ImageConfiguration configuration) => SynchronousFuture<_Ready>(this);
+
+  @override
+  ImageStreamCompleter loadImage(_Ready key, ImageDecoderCallback decode) =>
+      OneFrameImageStreamCompleter(SynchronousFuture(ImageInfo(image: img)));
+}
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -41,6 +55,17 @@ void main() {
         .readAsLinesSync()
         .where((l) => l.trim().isNotEmpty)
         .toList();
+    // Decode the icon up front: a FileImage decode never finishes inside a
+    // plain pump, and the card would render its box empty.
+    final iconFile = File('assets/app_icon.png');
+    if (iconFile.existsSync()) {
+      final ready = await tester.runAsync(() async {
+        final codec = await ui.instantiateImageCodec(iconFile.readAsBytesSync());
+        final frame = await codec.getNextFrame();
+        return _Ready(frame.image);
+      });
+      appIconHook = () => ready;
+    }
     final key = GlobalKey();
     await tester.pumpWidget(RepaintBoundary(
       key: key,
