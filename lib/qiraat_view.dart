@@ -411,6 +411,26 @@ class _QiraatSurahsPageState extends State<QiraatSurahsPage> {
     super.initState();
     final book = Qiraat.instance;
     if (book != null) _appearances = book.appearancesOf(widget.shownName);
+    _healthCheck();
+  }
+
+  /// A narration hosted by the community archive is checked once, here: if the
+  /// item is gone the page says so instead of leaving him with a player that
+  /// never starts. Nothing else in the catalogue needs this.
+  Future<void> _healthCheck() async {
+    final hosts = widget.riwayah.reciters.where((r) => r.cdnDir.startsWith('@'));
+    if (hosts.isEmpty) return;
+    final first = hosts.first;
+    final surah = first.surahs.isEmpty ? 1 : first.surahs.first;
+    final hops = await resolveChain(first.urlFor(surah));
+    if (!mounted) return;
+    if (hops == null) {
+      setState(() => _problem = t('الرواية دي مش متاحة دلوقتي. جرّب تاني بعد شوية.'));
+      return;
+    }
+    if (!chainOk(first, hops)) {
+      setState(() => _problem = t('الرواية دي مش متاحة دلوقتي. جرّب تاني بعد شوية.'));
+    }
   }
 
   /// Which surah of this page is the one playing right now, if any.

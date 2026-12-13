@@ -468,6 +468,7 @@ const Map<String, String> kEn = <String, String>{
   'تحديث جديد متاح': 'A new update is available',
   'تحديث مطلوب': 'Update required',
   'قم بتحديث التطبيق': 'Please update the app',
+  'الرواية دي مش متاحة دلوقتي. جرّب تاني بعد شوية.': 'This narration is not available right now. Try again shortly.',
   'حدّث دلوقتي': 'Update now',
   'التحديث بيتثبت فوق نسختك، وكل حاجتك بتفضل زي ما هي.': 'The update installs over your copy and keeps everything you have.',
   'التطبيق فاتح عادي، والتحديث لما النت يرجع.': 'The app opens normally; the update can wait for the network.',
