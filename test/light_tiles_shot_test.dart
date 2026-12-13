@@ -108,6 +108,8 @@ void main() {
       await tester.pumpWidget(_shell(k, pal, app.HomePage(go: (int i) {})));
       await _frames(tester);
       await _shot(tester, k, '/downloads/tiles_${key}.png');
+      await tester.pumpWidget(const SizedBox.shrink());
+      await tester.pump(const Duration(seconds: 1));
     });
   }
 
@@ -118,6 +120,8 @@ void main() {
     await tester.pumpWidget(_shell(k, pal, app.HomePage(go: (int i) {})));
     await _frames(tester);
     await _shot(tester, k, '/downloads/home_photo_set.png');
+    await tester.pumpWidget(const SizedBox.shrink());
+    await tester.pump(const Duration(seconds: 1));
   });
 
   for (final photo in const [false, true]) {

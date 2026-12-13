@@ -212,6 +212,21 @@ Widget userAvatar(Pal p, double size, {double letterSize = 19}) {
   );
 }
 
+/// The version the phone actually installed, read once.
+final Future<PackageInfo> _appVersionInfo = PackageInfo.fromPlatform();
+
+/// The app's own name and version, for the footers that state it.
+Widget versionLine(Pal p, {double size = 10, Color? color}) {
+  return FutureBuilder<PackageInfo>(
+    future: _appVersionInfo,
+    builder: (c, s) {
+      final v = s.data?.version ?? '';
+      return Text('${t('سكون')} · ${t('الإصدار')} $v',
+          style: TextStyle(fontSize: size, color: color ?? p.dim));
+    },
+  );
+}
+
 /// Schema version of the profile. Anything saved by an older build, or by a
 /// different Google account, is cleared so the first sign-in starts fresh.
 const int kProfileVer = 1;
@@ -3671,7 +3686,7 @@ class _ProfilePageState extends State<ProfilePage> {
                 ]),
               ),
               const SizedBox(height: 18),
-              Center(child: Text((t('سكون') + ' · ' + t('الإصدار') + ' 1.0.82'), style: TextStyle(fontSize: 10, color: p.dim))),
+              Center(child: versionLine(p)),
             ]),
           ),
         ),
@@ -3993,7 +4008,7 @@ class _SettingsPageState extends State<SettingsPage> {
         title: Text(t('عن التطبيق')),
         content: SingleChildScrollView(
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text((t('سكون') + ' · ' + t('الإصدار') + ' 1.0.82'), style: TextStyle(fontSize: 12.5, color: p.text)),
+            versionLine(p, size: 12.5, color: p.text),
             const SizedBox(height: 10),
             Text(t('التلاوات من mp3quran.net، والأذان من ويكيميديا كومنز وأرشيف الإنترنت، والابتهالات من أرشيف الإنترنت:'), style: TextStyle(fontSize: 11.5, color: p.text2)),
             const SizedBox(height: 8),
