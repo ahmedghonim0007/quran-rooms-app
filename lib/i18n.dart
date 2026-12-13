@@ -42,11 +42,6 @@ String t(String ar) {
 final Set<String> kReadyLangs = <String>{
   'ar',
   'en',
-  'en_US',
-  'en_GB',
-  'en_AU',
-  'en_CA',
-  ...kFull.keys,
 };
 
 /// The ready languages that Flutter itself has Material strings for. Anything

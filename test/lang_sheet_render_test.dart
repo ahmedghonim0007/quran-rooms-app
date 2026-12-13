@@ -58,32 +58,11 @@ void main() {
     await tester.pumpAndSettle();
     await _shot(tester, key, '/downloads/lang_ar.png');
 
-    // The three Portuguese entries are really offered.
-    await tester.enterText(find.byType(TextField), 'البرتغالية');
+    // Two languages and no more: Arabic and English.
+    await tester.enterText(find.byType(TextField), '');
     await tester.pumpAndSettle();
-    expect(find.text('البرتغالية'), findsOneWidget);
-    expect(find.text('البرتغالية الأوروبية'), findsOneWidget);
-    expect(find.text('البرتغالية البرازيلية'), findsOneWidget);
-    await _shot(tester, key, '/downloads/lang_ar_pt.png');
-
-    // Korean and Dutch are there; a language with no map is not.
-    for (final name in ['الكورية', 'الهولندية']) {
-      await tester.enterText(find.byType(TextField), name);
-      await tester.pumpAndSettle();
-      expect(find.text(name), findsWidgets, reason: name);
-    }
-    await tester.enterText(find.byType(TextField), 'البولندية');
-    await tester.pumpAndSettle();
-    expect(find.byType(ListTile), findsNothing);
-
-    // And the same list in Brazilian Portuguese, to see the app's own words.
-    i18n.gLang = 'pt_BR';
-    final key2 = GlobalKey();
-    await tester.pumpWidget(_page(key2, TextDirection.ltr));
-    await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 400)));
-    await tester.pumpAndSettle();
-    await _shot(tester, key2, '/downloads/lang_ptbr.png');
-    expect(find.text('Idioma do app'), findsOneWidget);
-    i18n.gLang = 'ar';
+    expect(find.byType(ListTile), findsNWidgets(2), reason: 'only Arabic and English are offered');
+    expect(find.text('العربية'), findsWidgets);
+    expect(find.text('الإنجليزية'), findsWidgets);
   });
 }

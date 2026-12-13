@@ -87,6 +87,28 @@ class Dl {
   Future<void> prime() async {
     await ensureLoaded();
     await root();
+    await _scan();
+  }
+
+  /// Reads the folder itself, so what is on the phone is known even when the
+  /// saved record of it is not.
+  Future<void> _scan() async {
+    try {
+      final dir = Directory(await root());
+      if (!await dir.exists()) return;
+      await for (final set in dir.list()) {
+        if (set is! Directory) continue;
+        final id = set.path.split(Platform.pathSeparator).last;
+        await for (final f in set.list()) {
+          if (f is! File || !f.path.endsWith('.mp3')) continue;
+          final i = int.tryParse(f.path.split(Platform.pathSeparator).last.replaceAll('.mp3', ''));
+          if (i == null) continue;
+          if (await f.length() <= 4096) continue;
+          (_have[id] ??= <int>{}).add(i);
+          if ((_total[id] ?? 0) < i + 1) _total[id] = i + 1;
+        }
+      }
+    } catch (_) {}
   }
 
   Future<void> ensureLoaded() => _loading ??= _load();
@@ -124,9 +146,18 @@ class Dl {
   String _name(String id, int i) => i.toString().padLeft(3, '0') + '.mp3';
 
   /// The file of item [i], when it is on the device.
+  ///
+  /// The disk is the truth, not the saved list: a file that is there and holds
+  /// audio counts as downloaded even when the record of it was lost, so a set
+  /// never looks missing while its audio sits on the phone.
   String? localPath(String id, int i) {
     final r = _root;
     if (r == null) return null;
+    final f = File('$r/$id/${_name(id, i)}');
+    if (f.existsSync() && f.lengthSync() > 4096) {
+      (_have[id] ??= <int>{}).add(i);
+      return f.path;
+    }
     if (!(_have[id]?.contains(i) ?? false)) return null;
     return '$r/$id/${_name(id, i)}';
   }

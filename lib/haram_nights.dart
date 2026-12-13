@@ -1,10 +1,56 @@
 import 'dart:collection';
 
+/// The surah list of a night, in Arabic.
+///
+/// The catalogue was written in English ("Mulk through Muzzamil") and the card
+/// printed it as it was, in the middle of an Arabic line. This turns the same
+/// text into the Arabic names the app uses everywhere else.
+const Map<String, String> _surahAr = {
+  'ahzaab': 'الأحزاب', 'saba': 'سبأ', 'ale imran': 'آل عمران', 'anfaal': 'الأنفال',
+  'tawbah': 'التوبة', 'ankaboot': 'العنكبوت', 'room': 'الروم', 'anaam': 'الأنعام',
+  'araaf': 'الأعراف', 'baqarah': 'البقرة', 'dhariyaat': 'الذاريات', 'toor': 'الطور',
+  'najm': 'النجم', 'qamar': 'القمر', 'rahmaan': 'الرحمن', 'waqiah': 'الواقعة',
+  'dukhaan': 'الدخان', 'jathiyah': 'الجاثية', 'ahqaaf': 'الأحقاف', 'muhammad': 'محمد',
+  'fath': 'الفتح', 'hujuraat': 'الحجرات', 'qaf': 'ق', 'fussilat': 'فصلت',
+  'shura': 'الشورى', 'ghaafir': 'غافر', 'hadeed': 'الحديد', 'jumuah': 'الجمعة',
+  'hijr': 'الحجر', 'nahl': 'النحل', 'hud': 'هود', 'ibraheem': 'إبراهيم',
+  'isra': 'الإسراء', 'kahf': 'الكهف', 'kafiroon': 'الكافرون', 'nas': 'الناس',
+  'maidah': 'المائدة', 'muddathir': 'المدثر', 'naziat': 'النازعات', 'mulk': 'الملك',
+  'muzzamil': 'المزمل', 'munafiqoon': 'المنافقون', 'tahreem': 'التحريم',
+  'naba': 'النبأ', 'kawthar': 'الكوثر', 'naml': 'النمل', 'qasas': 'القصص',
+  'nisa': 'النساء', 'rad': 'الرعد', 'luqman': 'لقمان', 'sajdah': 'السجدة',
+  'saad': 'ص', 'zumar': 'الزمر', 'saffaat': 'الصافات', 'zukhruf': 'الزخرف',
+  'shuara': 'الشعراء', 'yaseen': 'يس', 'yunus': 'يونس', 'yusuf': 'يوسف',
+  'fatir': 'فاطر', 'abasa': 'عبس', 'shams': 'الشمس', 'ayaah': 'آية',
+  'surah': 'سورة', 'through': 'إلى',
+};
+
+String surahsAr(String raw) {
+  // Two-word names first, before the word-by-word pass.
+  var text0 = raw.replaceAll(RegExp(r'Ale\s+Imran', caseSensitive: false), 'آل عمران');
+  final words = RegExp(r"[A-Za-z][A-Za-z'\u2019]*").allMatches(text0);
+  final out = StringBuffer();
+  var last = 0;
+  for (final m in words) {
+    out.write(text0.substring(last, m.start));
+    final key = m.group(0)!.toLowerCase().replaceAll('\u2019', '').replaceAll("'", '');
+    out.write(_surahAr[key] ?? m.group(0)!);
+    last = m.end;
+  }
+  out.write(text0.substring(last));
+  var text = out.toString();
+  text = text.replaceAll(' & ', ' و').replaceAll('&', 'و').replaceAll(',', '،');
+  text = text.replaceAllMapped(RegExp(r'\d'), (m) => '٠١٢٣٤٥٦٧٨٩'[int.parse(m.group(0)!)]);
+  text = text.replaceAll('-', '–');
+  return text.replaceAll(RegExp(r'\s+'), ' ').trim();
+}
+
 /// One part of one night the reader led in the Haram, exactly as the season's
 /// own night page names him for that part, and exactly as the original file
 /// names the night and the part.
 class HaramNight {
-  const HaramNight(this.year, this.night, this.part, this.url, this.venue, this.kind, {this.surahs});
+
+const HaramNight(this.year, this.night, this.part, this.url, this.venue, this.kind, {this.surahs});
   final int year, night;
   final String part, url, venue, kind;
   final String? surahs;

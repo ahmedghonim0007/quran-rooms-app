@@ -4006,7 +4006,7 @@ class _ReciterPageState extends State<_ReciterPage> {
                 n.kind == 'tahajjud' ? 'تهجد' : 'تراويح',
                 _hijri(n.year),
                 t(n.venue == 'M' ? 'الحرم المكي' : 'المسجد النبوي'),
-                if ((n.surahs ?? '').isNotEmpty) n.surahs!,
+                if ((n.surahs ?? '').isNotEmpty) (isArabic ? surahsAr(n.surahs!) : n.surahs!),
               ].join(' · '),
               style: _secondary,
             ),

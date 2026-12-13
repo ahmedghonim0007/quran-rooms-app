@@ -3503,30 +3503,6 @@ class _MushafTabState extends State<MushafTab> {
                   tooltip: t('خروج من المصحف'),
                   visualDensity: VisualDensity.compact,
                 ),
-                // The stories' own door, round and in the app's metal, beside
-                // the way out of the mushaf: the Quran page is where he reads,
-                // and the stories are read from here too.
-                Padding(
-                  padding: const EdgeInsetsDirectional.only(start: 2, end: 4),
-                  child: GestureDetector(
-                    onTap: () => Navigator.push(
-                      context,
-                      MaterialPageRoute(builder: (_) => const ProphetsPage()),
-                    ),
-                    child: Container(
-                      width: 34,
-                      height: 34,
-                      decoration: BoxDecoration(
-                        shape: BoxShape.circle,
-                        border: Border.all(color: p.tint(.55), width: 1.2),
-                        boxShadow: [
-                          BoxShadow(color: Colors.black.withValues(alpha: .35), blurRadius: 8, offset: const Offset(0, 3)),
-                        ],
-                      ),
-                      child: ClipOval(child: CustomPaint(painter: const ProphetArtPainter(ProphetMotif.dome))),
-                    ),
-                  ),
-                ),
                 // The surah name sits beside the arrow it belongs to, on the
                 // right in Arabic. It used to be the last child of the row,
                 // which in a right-to-left row put it at the far left, away
