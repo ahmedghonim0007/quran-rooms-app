@@ -1990,20 +1990,6 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
   /// screen instead of overflowing on a narrow phone.
   double _art(BuildContext c) => ((MediaQuery.sizeOf(c).width - 56) / 4 - 6).clamp(58.0, 104.0);
 
-  /// تعليم التجويد ومخارج الحروف: the sheikh himself on the tile, in a gold ring.
-  Widget _sheikhArt(Pal p, double art) => Container(
-        width: art,
-        height: art,
-        padding: const EdgeInsets.all(3),
-        decoration: BoxDecoration(
-          shape: BoxShape.circle,
-          color: p.raised,
-          border: Border.all(color: p.tint(.45), width: 1.2),
-        ),
-        child: ClipOval(
-          child: Image.asset('assets/tajweed/alaa.jpg', width: art, height: art, fit: BoxFit.cover),
-        ),
-      );
 
   @override
   Widget build(BuildContext context) {
@@ -2152,7 +2138,7 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
               const SizedBox(width: 8),
               _tile(
                 p,
-                _sheikhArt(p, art),
+                icon3d('tajweed', art, p),
                 t('تعليم التجويد ومخارج الحروف'),
                 () => Navigator.push(context, MaterialPageRoute(builder: (_) => const TajweedPage())),
                 height: 138,
