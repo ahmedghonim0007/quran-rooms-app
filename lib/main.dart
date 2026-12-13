@@ -44,6 +44,7 @@ import 'haram_recitations.dart';
 import 'reels.dart';
 import 'theme.dart';
 import 'tajweed_view.dart';
+import 'qiraat_view.dart';
 import 'update_host.dart';
 
 /// The stories section is built and parked: the voice it would play is still
@@ -2151,6 +2152,27 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
                 const SizedBox(width: 8),
                 const Expanded(child: SizedBox()),
               ],
+            ]),
+          ),
+          // القراءات العشر: تايل في صفّه لحد ما يتقال مكانه بالظبط، بنفس عرض
+          // التايلات اللي فوقه عشان الشكل يفضل واحد.
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
+            child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              _tile(
+                p,
+                icon3d('qiraat', art, p),
+                t('القراءات العشر'),
+                () => Navigator.push(context, MaterialPageRoute(builder: (_) => const QiraatPage())),
+                height: 138,
+                lines: 2,
+              ),
+              const SizedBox(width: 8),
+              const Expanded(child: SizedBox()),
+              const SizedBox(width: 8),
+              const Expanded(child: SizedBox()),
+              const SizedBox(width: 8),
+              const Expanded(child: SizedBox()),
             ]),
           ),
         ]),
