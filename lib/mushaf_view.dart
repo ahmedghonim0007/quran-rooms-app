@@ -2654,6 +2654,13 @@ class _PageIndexState extends State<_PageIndex> {
     _afterGone(() => widget.onPick(page));
   }
 
+  /// A surah from the drawer: the page AND the surah, so the reader opens the
+  /// surah he chose rather than whatever ayah that page starts with.
+  void _pickAt(int page, int surah) {
+    Navigator.of(context).pop();
+    _afterGone(() => widget.onLand(page, surah, 1));
+  }
+
   void _land(int page, int surah, int ayah) {
     Navigator.of(context).pop();
     _afterGone(() => widget.onLand(page, surah, ayah));
@@ -2803,7 +2810,7 @@ class _PageIndexState extends State<_PageIndex> {
                                 ? 'الجزء ${_juzOf(s)} · صفحة ${_span(pg, _surahLast(s))} · آياتها ${arDigits(kSurahAyahCount[s - 1])}'
                                 : 'Juz ${_juzOf(s)} · page ${_span(pg, _surahLast(s))} · ${kSurahAyahCount[s - 1]} ayahs',
                             here: pg == widget.current,
-                            onTap: () => _pick(pg)));
+                            onTap: () => _pickAt(pg, s)));
                       }
                     } else {
                       for (var k = 0; k < 8; k++) {
