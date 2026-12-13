@@ -44,6 +44,7 @@ import 'haram_recitations.dart';
 import 'reels.dart';
 import 'theme.dart';
 import 'tajweed_view.dart';
+import 'update_host.dart';
 
 /// The stories section is built and parked: the voice it would play is still
 /// the old cut, so its door on the home page stays shut until the final mix
@@ -481,7 +482,7 @@ class App extends StatelessWidget {
             textDirection: isRtl ? TextDirection.rtl : TextDirection.ltr,
             child: DefaultTextStyle(
               style: TextStyle(color: kPalettes[i].text, fontSize: 14, height: 1.5),
-              child: w!,
+              child: UpdateHost(child: w!),
             ),
           ),
           theme: buildTheme(lightedPal(kPalettes[i], light)),

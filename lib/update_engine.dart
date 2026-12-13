@@ -159,6 +159,9 @@ class UpdateEngine {
     return out;
   }
 
+  /// The SHA-256 of a file on disk, for checking a whole-APK download.
+  static Future<String> sha256OfFile(String path) => UpdatePatch.sha256Of(path);
+
   /// Whether the phone lets this app open its installer.
   static Future<bool> canInstall() async =>
       await _install.invokeMethod<bool>('canInstall') ?? false;
