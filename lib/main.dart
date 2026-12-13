@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:convert';
+import 'dart:typed_data';
 import 'dart:io';
 import 'dart:ui' as ui;
 import 'dart:math';
@@ -151,19 +152,64 @@ String get userGender => (prefs?.getString('gender') ?? '').trim();
 String get userPhoto => (prefs?.getString('photo') ?? '').trim();
 String get userPhotoB64 => (prefs?.getString('photo_b64') ?? '').trim();
 
+/// The decoded picture, kept so typing beside it cannot decode it again.
+///
+/// Decoding on every build made the picture flicker: each keystroke produced a
+/// fresh byte list, so the image provider compared unequal and the frame went
+/// blank while it loaded again. The same bytes now come back every time.
+String _photoCacheKey = '';
+Uint8List? _photoCacheBytes;
+Uint8List? userPhotoBytes() {
+  final b64 = userPhotoB64;
+  if (b64.isEmpty) return null;
+  if (b64 == _photoCacheKey) return _photoCacheBytes;
+  try {
+    final bytes = base64Decode(b64);
+    _photoCacheKey = b64;
+    _photoCacheBytes = bytes;
+    return bytes;
+  } catch (_) {
+    return null;
+  }
+}
+
 /// The chosen picture, cropped by the user. Base64 wins over the raw file.
 Widget? userPhotoWidget(double size, {BoxFit fit = BoxFit.cover}) {
-  final b64 = userPhotoB64;
-  if (b64.isNotEmpty) {
-    try {
-      return Image.memory(base64Decode(b64), width: size, height: size, fit: fit);
-    } catch (_) {}
+  final bytes = userPhotoBytes();
+  if (bytes != null) {
+    return Image.memory(bytes, width: size, height: size, fit: fit, gaplessPlayback: true);
   }
   final f = userPhoto;
   if (f.isNotEmpty && File(f).existsSync()) {
     return Image.file(File(f), width: size, height: size, fit: fit);
   }
   return null;
+}
+
+/// The circle that stands for the user. A chosen picture fills it edge to edge
+/// with no ring or gap; with no picture the circle keeps its soft face and the
+/// name's first letter.
+Widget userAvatar(Pal p, double size, {double letterSize = 19}) {
+  final photo = userPhotoWidget(size, fit: BoxFit.cover);
+  if (photo != null) {
+    return SizedBox(
+      width: size,
+      height: size,
+      child: ClipOval(child: SizedBox.expand(child: photo)),
+    );
+  }
+  return Container(
+    width: size,
+    height: size,
+    alignment: Alignment.center,
+    decoration: BoxDecoration(
+      shape: BoxShape.circle,
+      gradient: RadialGradient(colors: [Color.alphaBlend(p.tint(.55), p.raised), Color.alphaBlend(p.tint(.2), p.bg)]),
+      border: Border.all(color: p.tint(.34)),
+    ),
+    child: Text(userName.isEmpty ? '؟' : userName.characters.first,
+        style: TextStyle(fontSize: letterSize, fontWeight: FontWeight.w800, color: p.icon)),
+  );
 }
 
 /// Schema version of the profile. Anything saved by an older build, or by a
@@ -475,7 +521,11 @@ class Mark extends StatelessWidget {
       height: size,
       decoration: BoxDecoration(
         borderRadius: BorderRadius.circular(radius),
-        boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: .45), blurRadius: 24, offset: const Offset(0, 14))],
+        // Flat on the pale themes: a shadow under the mark reads as dirt on
+        // the paper rather than depth.
+        boxShadow: p.dark
+            ? [BoxShadow(color: Colors.black.withValues(alpha: .45), blurRadius: 24, offset: const Offset(0, 14))]
+            : null,
       ),
       child: ClipRRect(
         borderRadius: BorderRadius.circular(radius),
@@ -523,7 +573,8 @@ class GoldButton extends StatelessWidget {
             p.accent,
             Color.lerp(p.accent, Colors.black, .18)!,
           ]),
-          boxShadow: [BoxShadow(color: p.tint(.45), blurRadius: 26, offset: const Offset(0, 12))],
+          // Pale grounds stay flat: no shadow under the button.
+          boxShadow: p.dark ? [BoxShadow(color: p.tint(.45), blurRadius: 26, offset: const Offset(0, 12))] : null,
         ),
         child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
           if (icon != null) ...[Icon(icon, size: 20, color: p.onAccent), const SizedBox(width: 10)],
@@ -732,13 +783,15 @@ class Card extends StatelessWidget {
                   : [p.line(.065), p.line(.02)],
         ),
         border: Border.all(color: emerald ? const Color(0x52D8B26A) : p.line(light ? .10 : .09)),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: light ? .06 : .35),
-            blurRadius: light ? 16 : 30,
-            offset: Offset(0, light ? 6 : 18),
-          ),
-        ],
+        boxShadow: p.dark
+            ? [
+                BoxShadow(
+                  color: Colors.black.withValues(alpha: .35),
+                  blurRadius: 30,
+                  offset: const Offset(0, 18),
+                ),
+              ]
+            : null,
       ),
       child: child,
     );
@@ -1858,7 +1911,9 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
                       : [Colors.white, Color.alphaBlend(p.tint(.05), p.surface)],
                 ),
                 border: Border.all(color: p.line(.10)),
-                boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: p.dark ? .30 : .10), blurRadius: 26, offset: const Offset(0, 14))],
+                boxShadow: p.dark
+                    ? [BoxShadow(color: Colors.black.withValues(alpha: .30), blurRadius: 26, offset: const Offset(0, 14))]
+                    : null,
               ),
               child: Center(child: Padding(padding: const EdgeInsets.all(10), child: art)),
             ),
@@ -1909,17 +1964,7 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
           Padding(
             padding: const EdgeInsets.fromLTRB(20, 18, 16, 4),
             child: Row(children: [
-              Container(
-                width: 46,
-                height: 46,
-                alignment: Alignment.center,
-                decoration: BoxDecoration(
-                  shape: BoxShape.circle,
-                  gradient: RadialGradient(colors: [Color.alphaBlend(p.tint(.55), p.raised), Color.alphaBlend(p.tint(.2), p.bg)]),
-                  border: Border.all(color: p.tint(.34)),
-                ),
-                child: Text(userName.isEmpty ? t('؟') : userName.characters.first, style: TextStyle(fontSize: 19, fontWeight: FontWeight.w800, color: p.icon)),
-              ),
+              userAvatar(p, 46),
               const SizedBox(width: 12),
               Expanded(
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -1981,10 +2026,11 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
                 // The prayer tile wears the hour: the light falls on it from
                 // wherever the sun is, warm at maghrib, bright at noon, and a
                 // cool moon-glow at night.
-                ValueListenableBuilder<SkyLight>(
-                  valueListenable: skyLight,
-                  builder: (_, l, __) => PrayerTileMasjid(p: p, light: l, size: art),
-                ),
+                // The hour used to be painted into a disc of its own; on a
+                // dark ground that disc was darker than the ground and the
+                // tile vanished. The mark is drawn in the theme's own colour
+                // on the card instead, like every other section.
+                Icon(Icons.access_time_rounded, size: art * .74, color: p.accent),
                 t('مواقيت الصلاة'),
                 () => Navigator.push(context, MaterialPageRoute(builder: (_) => const PrayerTimesPage())),
                 height: 138,
@@ -1998,21 +2044,7 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
               const SizedBox(width: 8),
               _tile(
                 p,
-                Container(
-                  width: art,
-                  height: art,
-                  decoration: BoxDecoration(
-                    shape: BoxShape.circle,
-                    // On the pale themes the row's other tiles are bronze, so this
-                    // one wears the same metal instead of the theme's green.
-                    gradient: RadialGradient(
-                        colors: p.dark
-                            ? [Color.alphaBlend(p.tint(.55), p.raised), Color.alphaBlend(p.tint(.2), p.bg)]
-                            : const [Color(0xFFEBD8AC), Color(0xFFC9A566)]),
-                    border: Border.all(color: p.dark ? p.tint(.4) : const Color(0xFF8A6A2E), width: 1.5),
-                  ),
-                  child: Icon(Icons.headphones_rounded, size: art * .5, color: p.dark ? p.icon : const Color(0xFF5E4413)),
-                ),
+                Icon(Icons.headphones_rounded, size: art * .74, color: p.accent),
                 t('القرآن الصوتي'),
                 () => Navigator.push(context, MaterialPageRoute(builder: (_) => const QuranAudioPage())),
                 height: 138,
@@ -2026,19 +2058,7 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
             child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
               _tile(
                 p,
-                Container(
-                  width: art,
-                  height: art,
-                  decoration: BoxDecoration(
-                    shape: BoxShape.circle,
-                    gradient: RadialGradient(
-                        colors: p.dark
-                            ? [Color.alphaBlend(p.tint(.55), p.raised), Color.alphaBlend(p.tint(.2), p.bg)]
-                            : const [Color(0xFFEBD8AC), Color(0xFFC9A566)]),
-                    border: Border.all(color: p.dark ? p.tint(.4) : const Color(0xFF8A6A2E), width: 1.5),
-                  ),
-                  child: Icon(Icons.nightlight_round, size: art * .5, color: p.dark ? p.icon : const Color(0xFF5E4413)),
-                ),
+                Icon(Icons.nightlight_round, size: art * .74, color: p.accent),
                 t('قائمة الأذكار'),
                 () => Navigator.push(context, MaterialPageRoute(builder: (_) => const AdhkarPage())),
                 height: 138,
@@ -2047,22 +2067,7 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
                 const SizedBox(width: 8),
                 _tile(
                   p,
-                  Container(
-                    width: art,
-                    height: art,
-                    decoration: BoxDecoration(
-                      shape: BoxShape.circle,
-                      // The same metal as the adhkar tile beside it, so the row
-                      // stays one family on the pale themes too.
-                      gradient: RadialGradient(
-                          colors: p.dark
-                              ? [Color.alphaBlend(p.tint(.55), p.raised), Color.alphaBlend(p.tint(.2), p.bg)]
-                              : const [Color(0xFFEBD8AC), Color(0xFFC9A566)]),
-                      border: Border.all(color: p.dark ? p.tint(.4) : const Color(0xFF8A6A2E), width: 1.5),
-                    ),
-                    child: Icon(Icons.auto_stories_rounded,
-                        size: art * .5, color: p.dark ? p.icon : const Color(0xFF5E4413)),
-                  ),
+                  Icon(Icons.auto_stories_rounded, size: art * .74, color: p.accent),
                   t('قصص الأنبياء'),
                   () => Navigator.push(context, MaterialPageRoute(builder: (_) => const ProphetsPage())),
                   height: 138,
@@ -2072,21 +2077,7 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
               const SizedBox(width: 8),
               _tile(
                 p,
-                Container(
-                  width: art,
-                  height: art,
-                  decoration: BoxDecoration(
-                    shape: BoxShape.circle,
-                    gradient: RadialGradient(
-                      colors: p.dark
-                          ? [Color.alphaBlend(p.tint(.55), p.raised), Color.alphaBlend(p.tint(.2), p.bg)]
-                          : const [Color(0xFFEBD8AC), Color(0xFF9A7642)],
-                    ),
-                    border: Border.all(color: p.dark ? p.tint(.4) : const Color(0xFF8A6A2E), width: 1.5),
-                  ),
-                  child: Icon(Icons.mosque_rounded, size: art * .52,
-                      color: p.dark ? p.icon : const Color(0xFF5E4413)),
-                ),
+                Icon(Icons.mosque_rounded, size: art * .78, color: p.accent),
                 t('تلاوات الحرم'),
                 () => Navigator.push(context, MaterialPageRoute(builder: (_) => const HaramRecitationsPage())),
                 height: 138,
@@ -2454,10 +2445,12 @@ class MiniPlayer extends StatelessWidget {
               ),
               borderRadius: BorderRadius.circular(24),
               border: Border.all(color: p.line(.13)),
-              boxShadow: [
-                BoxShadow(color: Colors.black.withValues(alpha: .26), blurRadius: 26, offset: const Offset(0, 10)),
-                BoxShadow(color: Colors.black.withValues(alpha: .12), blurRadius: 4, offset: const Offset(0, 1)),
-              ],
+              boxShadow: p.dark
+                  ? [
+                      BoxShadow(color: Colors.black.withValues(alpha: .26), blurRadius: 26, offset: const Offset(0, 10)),
+                      BoxShadow(color: Colors.black.withValues(alpha: .12), blurRadius: 4, offset: const Offset(0, 1)),
+                    ]
+                  : null,
             ),
             child: Padding(
               padding: const EdgeInsets.fromLTRB(13, 11, 11, 10),
@@ -2540,10 +2533,12 @@ class MiniPlayer extends StatelessWidget {
                             decoration: BoxDecoration(
                               color: p.accent,
                               shape: BoxShape.circle,
-                              boxShadow: [
-                                BoxShadow(color: p.accent.withValues(alpha: .34), blurRadius: 18, spreadRadius: 1),
-                                BoxShadow(color: Colors.black.withValues(alpha: .20), blurRadius: 6, offset: const Offset(0, 2)),
-                              ],
+                              boxShadow: p.dark
+                                  ? [
+                                      BoxShadow(color: p.accent.withValues(alpha: .34), blurRadius: 18, spreadRadius: 1),
+                                      BoxShadow(color: Colors.black.withValues(alpha: .20), blurRadius: 6, offset: const Offset(0, 2)),
+                                    ]
+                                  : null,
                             ),
                             child: Icon(audio.playing ? Icons.pause_rounded : Icons.play_arrow_rounded, color: p.onAccent, size: 27),
                           ),
@@ -2588,10 +2583,12 @@ class AdhanBar extends StatelessWidget {
         decoration: BoxDecoration(
           color: p.accent,
           shape: BoxShape.circle,
-          boxShadow: [
-            BoxShadow(color: p.accent.withValues(alpha: .34), blurRadius: 18, spreadRadius: 1),
-            BoxShadow(color: Colors.black.withValues(alpha: .20), blurRadius: 6, offset: const Offset(0, 2)),
-          ],
+          boxShadow: p.dark
+              ? [
+                  BoxShadow(color: p.accent.withValues(alpha: .34), blurRadius: 18, spreadRadius: 1),
+                  BoxShadow(color: Colors.black.withValues(alpha: .20), blurRadius: 6, offset: const Offset(0, 2)),
+                ]
+              : null,
         ),
         child: a.loading
             ? Padding(
@@ -2611,10 +2608,12 @@ class AdhanBar extends StatelessWidget {
         ),
         borderRadius: BorderRadius.circular(24),
         border: Border.all(color: p.line(.13)),
-        boxShadow: [
-          BoxShadow(color: Colors.black.withValues(alpha: .26), blurRadius: 26, offset: const Offset(0, 10)),
-          BoxShadow(color: Colors.black.withValues(alpha: .12), blurRadius: 4, offset: const Offset(0, 1)),
-        ],
+        boxShadow: p.dark
+            ? [
+                BoxShadow(color: Colors.black.withValues(alpha: .26), blurRadius: 26, offset: const Offset(0, 10)),
+                BoxShadow(color: Colors.black.withValues(alpha: .12), blurRadius: 4, offset: const Offset(0, 1)),
+              ]
+            : null,
       ),
       child: Padding(
         padding: const EdgeInsets.fromLTRB(13, 11, 11, 10),
@@ -3607,21 +3606,7 @@ class _ProfilePageState extends State<ProfilePage> {
               Row(children: [
                 GestureDetector(
                   onTap: changePhoto,
-                  child: Container(
-                    width: 76,
-                    height: 76,
-                    alignment: Alignment.center,
-                    clipBehavior: Clip.antiAlias,
-                    decoration: BoxDecoration(
-                      shape: BoxShape.circle,
-                      gradient: RadialGradient(colors: [Color.alphaBlend(p.tint(.55), p.raised), Color.alphaBlend(p.tint(.2), p.bg)]),
-                      border: Border.all(color: p.tint(.5), width: 2),
-                      boxShadow: [BoxShadow(color: p.tint(.25), blurRadius: 0, spreadRadius: 6)],
-                    ),
-                    child: userPhotoWidget(76) ??
-                        Text(userName.isEmpty ? t('؟') : userName.characters.first,
-                            style: TextStyle(fontSize: 30, fontWeight: FontWeight.w800, color: p.icon)),
-                  ),
+                  child: userAvatar(p, 76, letterSize: 30),
                 ),
                 const SizedBox(width: 16),
                 Expanded(
@@ -3783,23 +3768,7 @@ class _ProfileEditPageState extends State<ProfileEditPage> {
                 Center(
                   child: GestureDetector(
                     onTap: _changePhoto,
-                    child: Container(
-                      width: 96,
-                      height: 96,
-                      alignment: Alignment.center,
-                      clipBehavior: Clip.antiAlias,
-                      decoration: BoxDecoration(
-                        shape: BoxShape.circle,
-                        gradient: RadialGradient(colors: [
-                          Color.alphaBlend(p.tint(.55), p.raised),
-                          Color.alphaBlend(p.tint(.2), p.bg),
-                        ]),
-                        border: Border.all(color: p.tint(.5), width: 2),
-                      ),
-                      child: userPhotoWidget(96) ??
-                          Text(userName.isEmpty ? t('؟') : userName.characters.first,
-                              style: TextStyle(fontSize: 30, fontWeight: FontWeight.w800, color: p.icon)),
-                    ),
+                    child: userAvatar(p, 96, letterSize: 30),
                   ),
                 ),
                 const SizedBox(height: 6),

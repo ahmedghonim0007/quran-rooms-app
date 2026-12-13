@@ -65,7 +65,20 @@ String get _qariCache {
   return jsonEncode({'reciters': list});
 }
 
+Future<void> _loadFonts() async {
+  for (final e in {
+    'Cairo': 'assets/fonts/Cairo-var.ttf',
+  }.entries) {
+    final f = File(e.value);
+    if (!f.existsSync()) continue;
+    final l = FontLoader(e.key)
+      ..addFont(Future.value(ByteData.sublistView(f.readAsBytesSync())));
+    await l.load();
+  }
+}
+
 Future<void> _boot(WidgetTester tester) async {
+  await _loadFonts();
   SharedPreferences.setMockInitialValues(<String, Object>{
     'name': 'أحمد',
     'prayer_v1': '{"place":$_cairoPlaceJson,"method":0,"hanafi":false}',

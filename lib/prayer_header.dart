@@ -202,15 +202,25 @@ class _NextPrayerChipState extends State<NextPrayerChip> {
     // Where the screen already carries the countdown in full, the line stays a
     // small quiet pair: the words, then the prayer and its time.
     if (!widget.countdown) {
+      // Over the artwork the line sits on its own dark pill, so it writes in
+      // white whatever the theme; on paper it writes in the theme's ink.
+      final onArt = widget.onArt;
+      final label = onArt ? Colors.white.withValues(alpha: .80) : p.text2;
+      final value = onArt ? Colors.white : p.text;
       final row = Row(mainAxisSize: MainAxisSize.min, children: [
         Text(
           t('الصلاة القادمة'),
-          style: TextStyle(fontSize: 10.5, height: 1.2, fontWeight: FontWeight.w700, color: p.text2),
+          style: TextStyle(fontSize: 10.5, height: 1.2, fontWeight: FontWeight.w700, color: label),
         ),
         const SizedBox(width: 7),
-        Text(
-          '${t(kPrayerKeys[widget.next.index])} · ${NextPrayerChip.clock(widget.next.time)}',
-          style: TextStyle(fontSize: 12.5, height: 1.2, fontWeight: FontWeight.w800, color: p.text),
+        // The line shrinks instead of running off a narrow phone.
+        Flexible(
+          child: Text(
+            '${t(kPrayerKeys[widget.next.index])} · ${NextPrayerChip.clock(widget.next.time)}',
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: TextStyle(fontSize: 12.5, height: 1.2, fontWeight: FontWeight.w800, color: value),
+          ),
         ),
       ]);
       return Align(
@@ -247,9 +257,6 @@ class _NextPrayerChipState extends State<NextPrayerChip> {
                 : [Color.alphaBlend(p.tint(.07), p.surface), p.surface],
           ),
           border: Border.all(color: p.tint(.30)),
-          boxShadow: [
-            BoxShadow(color: Colors.black.withValues(alpha: p.dark ? .28 : .08), blurRadius: 18, offset: const Offset(0, 8)),
-          ],
         ),
         child: Stack(
           alignment: Alignment.center,
@@ -263,7 +270,8 @@ class _NextPrayerChipState extends State<NextPrayerChip> {
                     gradient: RadialGradient(
                       center: Alignment.center,
                       radius: .55,
-                      colors: [p.tint(.16), p.tint(0)],
+                      // Pale grounds get no glow behind the digits.
+                      colors: [p.tint(p.dark ? .16 : 0), p.tint(0)],
                     ),
                   ),
                 ),

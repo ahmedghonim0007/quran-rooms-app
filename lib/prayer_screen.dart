@@ -198,7 +198,10 @@ class _PrayerTimesPageState extends State<PrayerTimesPage>
 
   Future<void> _openAdhan(int i, DateTime time) async {
     if (s.place == null) return;
-    final pal = lightedPal(skinOf(widget.style), _light);
+    // A light ground keeps the app's own paper: the look's night skin would
+    // write pale blue on pale pink. Dark grounds still follow the hour.
+    final app = context.p;
+    final pal = app.dark ? lightedPal(skinOf(widget.style), _light) : app;
     final ok = await showAdhanSheet(
       context,
       pal: pal,
@@ -337,7 +340,11 @@ class _PrayerTimesPageState extends State<PrayerTimesPage>
   @override
   Widget build(BuildContext context) {
     // The screen's own chrome follows the same light as the rest of the app.
-    final p = lightedPal(skinOf(widget.style), _light);
+    // On a light ground that is the app's own palette, so the names, the times
+    // and the countdown stay dark on paper instead of the night skin's pale
+    // blue; on a dark ground the look's skin follows the hour.
+    final app = context.p;
+    final p = app.dark ? lightedPal(skinOf(widget.style), _light) : app;
     final t0 = today;
     final nx = (t0 != null && tomorrow != null) ? nextAfter(t0, tomorrow!, now) : null;
     final page = Backdrop(
