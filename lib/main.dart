@@ -2546,8 +2546,19 @@ class MiniPlayer extends StatelessWidget {
               onSeek: audio.seek,
               shuffle: audio.shuffle,
               repeat: audio.repeatOne,
+              repeatAll: audio.repeatAll,
               onShuffle: audio.toggleShuffle,
-              onRepeat: audio.toggleRepeat,
+              onRepeat: () {
+                // Off → this surah → the whole list → off.
+                if (audio.repeatOne) {
+                  audio.repeatOne = false;
+                  audio.repeatAll = true;
+                } else if (audio.repeatAll) {
+                  audio.repeatAll = false;
+                } else {
+                  audio.repeatOne = true;
+                }
+              },
             );
           }
           final total = audio.dur ?? Duration.zero;

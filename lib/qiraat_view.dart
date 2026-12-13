@@ -523,6 +523,21 @@ class _QiraatSurahsPageState extends State<QiraatSurahsPage> {
     audio.playing ? audio.pause() : audio.play();
   }
 
+  /// The repeat button walks the three states he asked for: off, this surah,
+  /// then the whole list.
+  void _cycleRepeat() {
+    setState(() {
+      if (audio.repeatOne) {
+        audio.repeatOne = false;
+        audio.repeatAll = true;
+      } else if (audio.repeatAll) {
+        audio.repeatAll = false;
+      } else {
+        audio.repeatOne = true;
+      }
+    });
+  }
+
   @override
   Widget build(BuildContext context) {
     final p = context.p;
@@ -605,14 +620,12 @@ class _QiraatSurahsPageState extends State<QiraatSurahsPage> {
                   onSeek: (d) => audio.seek(d),
                   shuffle: audio.shuffle,
                   repeat: audio.repeatOne,
+                  repeatAll: audio.repeatAll,
                   onShuffle: () {
                     audio.toggleShuffle();
                     setState(() {});
                   },
-                  onRepeat: () {
-                    audio.toggleRepeat();
-                    setState(() {});
-                  },
+                  onRepeat: _cycleRepeat,
                 ),
             ]);
           },
@@ -746,6 +759,7 @@ class QiraatBar extends StatelessWidget {
     this.image,
     this.shuffle = false,
     this.repeat = false,
+    this.repeatAll = false,
     this.onShuffle,
     this.onRepeat,
   });
@@ -767,6 +781,7 @@ class QiraatBar extends StatelessWidget {
   /// Repeat the surah he is on, and let the next one come at random.
   final bool shuffle;
   final bool repeat;
+  final bool repeatAll;
   final VoidCallback? onShuffle;
   final VoidCallback? onRepeat;
 
@@ -863,7 +878,7 @@ class QiraatBar extends StatelessWidget {
             ),
             _MiniToggle(
               icon: repeat ? Icons.repeat_one_rounded : Icons.repeat_rounded,
-              on: repeat,
+              on: repeat || repeatAll,
               onTap: onRepeat,
               p: p,
             ),

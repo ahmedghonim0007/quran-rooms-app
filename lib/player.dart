@@ -81,6 +81,9 @@ class PlayerState2 extends BaseAudioHandler
   bool shuffle = false;
   bool repeatOne = false;
 
+  /// After the last surah, start the list again instead of stopping.
+  bool repeatAll = false;
+
   /// True while the scope in hand was handed to the engine as one playlist.
   /// The next ayah is then already buffered when the current one ends, so the
   /// recitation runs on without the stop between ayahs he rejected.
@@ -127,6 +130,15 @@ class PlayerState2 extends BaseAudioHandler
       }
       if (s.processingState == ProcessingState.completed) {
         if (continuous) {
+          if (repeatAll && tracks.length > 1) {
+            // Round again from the first, without a pause at the join.
+            qi = 0;
+            track = tracks[0];
+            _load(autoPlay: true);
+            _publish();
+            notifyListeners();
+            return;
+          }
           // The playlist itself has ended: there is nothing left to queue, and
           // every ayah in it has really been heard.
           playing = false;
