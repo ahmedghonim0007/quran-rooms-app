@@ -115,6 +115,27 @@ jobs:
           ls -l build/app/outputs/flutter-apk/ /tmp/app-universal.apk /tmp/app-arm64only.apk
           cp /tmp/app-universal.apk "quran-rooms-${{ steps.ver.outputs.v }}-universal.apk"
           cp /tmp/app-arm64only.apk "quran-rooms-${{ steps.ver.outputs.v }}-arm64-small.apk"
+      # The app's own updater: a manifest with the real sizes and hashes, and one
+      # patch per recent version so a phone downloads a few megabytes instead of
+      # the whole file. Built here and kept as a workflow artifact for now.
+      - name: update manifest and patches
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -e
+          v=$(sed -n 's/^version: \([^+]*\).*/\1/p' pubspec.yaml)
+          code=$(sed -n 's/^version: [^+]*+\([0-9]*\).*/\1/p' pubspec.yaml)
+          mkdir -p /tmp/olds /tmp/upd
+          for tag in $(gh release list --repo "$GITHUB_REPOSITORY" --limit 4 --json tagName --jq '.[].tagName' | grep -v "^v$v$" | head -3); do
+            gh release download "$tag" --repo "$GITHUB_REPOSITORY" -D /tmp/olds --pattern '*.apk' --clobber || true
+          done
+          python3 tool/mkupdate.py --new "quran-rooms-$v-arm64-small.apk" --version "$v" --code "$code" \
+            --repo "$GITHUB_REPOSITORY" --notes release_notes.txt --out /tmp/upd /tmp/olds/*.apk
+          ls -l /tmp/upd
+      - uses: actions/upload-artifact@v4
+        with:
+          name: update-${{ steps.ver.outputs.v }}
+          path: /tmp/upd
       - uses: actions/upload-artifact@v4
         with:
           name: quran-rooms-${{ steps.ver.outputs.v }}-arm64
