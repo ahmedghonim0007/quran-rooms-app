@@ -473,6 +473,7 @@ const Map<String, String> kEn = <String, String>{
   'آية {n}': 'Ayah {n}',
   'القراءات العشر': 'The ten recitations',
   '{n} قارئ': '{n} reciters',
+  'قراء تانيين': 'More reciters',
   '{n} سورة': '{n} surahs',
   'الملف مش متاح': 'This file is not available',
   'تعذّر الاتصال بالسيرفر. حاول مرة أخرى.': 'Could not reach the server. Try again.',
