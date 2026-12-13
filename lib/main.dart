@@ -3411,6 +3411,9 @@ class DlRowButton extends StatelessWidget {
   final List<DlItem> items;
   final int? total;
 
+  /// The four states of one track, in the order he meets them: an arrow to take
+  /// it, a ring while it comes, a check once it is here, and a bin beside that
+  /// check to let it go.
   @override
   Widget build(BuildContext context) {
     final p = context.p;
@@ -3441,22 +3444,58 @@ class DlRowButton extends StatelessWidget {
             ),
           );
         }
+
         final has = Dl.i.has(id, index);
+        if (has) {
+          return Row(mainAxisSize: MainAxisSize.min, children: [
+            Icon(Icons.check_circle_rounded, size: 20, color: p.icon),
+            const SizedBox(width: 2),
+            InkWell(
+              onTap: () => _confirmDelete(context),
+              customBorder: const CircleBorder(),
+              child: Padding(
+                padding: const EdgeInsets.all(5),
+                child: Icon(Icons.delete_outline_rounded, size: 19, color: p.dim),
+              ),
+            ),
+          ]);
+        }
+
+        final error = Dl.i.lastError(id, index);
         return InkWell(
-          onTap: () => has ? Dl.i.removeOne(id, index) : Dl.i.startOne(id, index, items, total: total),
+          onTap: () => Dl.i.startOne(id, index, items, total: total),
           customBorder: const CircleBorder(),
           child: SizedBox(
             width: 34,
             height: 34,
             child: Icon(
-              has ? Icons.download_done_rounded : Icons.download_rounded,
+              error == null ? Icons.download_rounded : Icons.refresh_rounded,
               size: 20,
-              color: has ? p.icon : p.dim,
+              color: error == null ? p.dim : p.accent,
             ),
           ),
         );
       },
     );
+  }
+
+  /// Deleting a file asks first: it can go by a wrong tap, and it is his audio.
+  Future<void> _confirmDelete(BuildContext context) async {
+    final p = context.p;
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (c) => AlertDialog(
+        backgroundColor: p.surface,
+        title: Text(t('حذف الملف؟'), style: TextStyle(color: p.text, fontSize: 16, fontWeight: FontWeight.w800)),
+        content: Text(t('هل أنت متأكد من الحذف؟ لو حذفته هتحتاج تنزّله تاني من النت.'),
+            style: TextStyle(color: p.text2, fontSize: 13, height: 1.6)),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(c, false), child: Text(t('لا، سيبه'), style: TextStyle(color: p.text2))),
+          TextButton(onPressed: () => Navigator.pop(c, true), child: Text(t('نعم، احذفه'), style: TextStyle(color: p.accent, fontWeight: FontWeight.w800))),
+        ],
+      ),
+    );
+    if (ok == true) await Dl.i.removeOne(id, index);
   }
 }
 

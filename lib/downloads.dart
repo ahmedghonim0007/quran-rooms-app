@@ -53,6 +53,9 @@ class Dl {
   final Map<String, Set<int>> _have = {};
   final Map<String, int> _bytes = {};
   final Map<String, int> _total = {};
+  /// The last failure of each job, so the row can say what went wrong instead
+  /// of quietly returning to the download arrow.
+  final Map<String, String> _errors = {};
 
   /// Where the files go. Left null on the phone, where it is the app's own
   /// support folder; a test can point it somewhere writable.
@@ -162,7 +165,15 @@ class Dl {
     return '$r/$id/${_name(id, i)}';
   }
 
-  bool has(String id, int i) => _have[id]?.contains(i) ?? false;
+  /// True when the file is on the device, whether or not the saved record of
+  /// it says so.
+  bool has(String id, int i) => localPath(id, i) != null;
+
+  /// The last failure of one item, while it has no file on the device.
+  String? lastError(String id, int i) {
+    if (has(id, i)) return null;
+    return _errors['$id#$i'] ?? _errors[id];
+  }
 
   /// True only when every item of the set is on the device.
   bool complete(String id) {
@@ -235,9 +246,11 @@ class Dl {
         var ok = false;
         for (var attempt = 0; attempt < 2 && !ok; attempt++) {
           try {
-            final res = await client
-                .send(http.Request('GET', Uri.parse(items[i].url)))
-                .timeout(const Duration(seconds: 30));
+            final req = http.Request('GET', Uri.parse(items[i].url))
+              // Some servers refuse a client with no name; this one says who
+              // is asking, so a download is not turned away at the door.
+              ..headers['User-Agent'] = 'QuranRooms/1.0 (+https://ghonim-dml.pages.dev)';
+            final res = await client.send(req).timeout(const Duration(seconds: 30));
             if (res.statusCode != 200) throw StateError('http ${res.statusCode}');
             final tmp = File('${f.path}.part');
             final sink = tmp.openWrite();
@@ -264,9 +277,11 @@ class Dl {
             have.add(i);
             j.done++;
             bytes += got;
+            _errors.remove(key);
             ok = true;
           } catch (e) {
             j.error = '$e';
+            _errors[key] = '$e';
             if (attempt == 1) j.failed++;
             await Future<void>.delayed(const Duration(milliseconds: 400));
           }
