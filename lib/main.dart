@@ -37,6 +37,7 @@ import 'prayer_styles.dart';
 import 'photo_check.dart';
 import 'stories.dart';
 import 'story_player.dart';
+import 'profile_link.dart';
 import 'prophets_view.dart';
 import 'haram_recitations.dart';
 import 'reels.dart';
@@ -334,6 +335,19 @@ Future<void> saveProfileForAccount() async {
   await _writeProfile(_profKey(who));
 }
 
+/// The copy of the profile that the public page shows. The phone stays the
+/// source of truth, so this is fired and forgotten: it never blocks a save and
+/// never shows an error.
+void publishPublicCopy() {
+  unawaited(publishPublicProfile(
+    name: userName,
+    country: userCountry,
+    cc: countryCodeOf(userCountry),
+    bio: userBio,
+    photoB64: userPhotoB64,
+  ));
+}
+
 /// Switches the device to [email]'s profile. Data is only cleared when the
 /// account really has nothing stored and nothing on the device belongs to it.
 Future<bool> applyAccountProfile(String email) async {
@@ -400,6 +414,9 @@ Future<void> main() async {
     // leaving the screens half translated.
     gLang = kReadyLangs.contains(saved) ? saved : 'ar';
   } catch (_) {}
+  // The public page he shares is refreshed on launch, so a save that happened
+  // while the network was down catches up on its own.
+  if (profileComplete) publishPublicCopy();
   Dl.i.prime();
   // The episode list: the copy in the APK at once, the repo copy after it.
   StoryFeed.load();
@@ -3738,9 +3755,17 @@ class _ProfilePageState extends State<ProfilePage> {
                   child: GhostButton(
                     label: t('مشاركة'),
                     height: 48,
-                    onTap: () {
-                      Clipboard.setData(ClipboardData(text: '${userName.isEmpty ? t('أنا') : userName} على سكون'));
-                      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(t('تم النسخ'))));
+                    onTap: () async {
+                      // His own page, made before the sheet opens so the link is
+                      // the same one every time, even with no network.
+                      final messenger = ScaffoldMessenger.of(context);
+                      await publicProfileId();
+                      publishPublicCopy();
+                      try {
+                        await sharePublicProfile(name: userName);
+                      } catch (_) {
+                        messenger.showSnackBar(SnackBar(content: Text(t('تعذر فتح قائمة المشاركة'))));
+                      }
                     },
                   ),
                 ),
