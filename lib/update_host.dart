@@ -25,9 +25,16 @@ class UpdateHost extends StatefulWidget {
   /// Turned off by the render harness, which has no network and no installer.
   static bool enabled = true;
 
-  /// How long the app is willing to wait for the answer before it opens. A slow
-  /// or missing network must never leave him on a splash screen.
-  static Duration checkTimeout = const Duration(seconds: 4);
+  /// The hard cap, counted from the moment the app starts. After it the app
+  /// opens whether the answer came or not: a slow, missing or hanging answer
+  /// never leaves him on a splash screen.
+  static Duration checkTimeout = const Duration(milliseconds: 2500);
+
+  /// How long the request itself may keep going. It outlives the cap on
+  /// purpose: if the answer lands after the app opened and it really is a newer
+  /// version, the card comes up then, so a slow network cannot make him miss an
+  /// update either.
+  static Duration fetchBudget = const Duration(seconds: 12);
 
   @override
   State<UpdateHost> createState() => _UpdateHostState();
@@ -72,16 +79,16 @@ class _UpdateHostState extends State<UpdateHost> {
   Future<void> _check() async {
     UpdateInfo? info;
     try {
-      info = await _engine.check().timeout(UpdateHost.checkTimeout);
+      info = await _engine.check().timeout(UpdateHost.fetchBudget);
     } catch (_) {
       info = null;
     }
-    if (!mounted || _boot != _Boot.checking) return;
+    if (!mounted || _boot == _Boot.update) return;
     if (info == null) {
-      // Nothing to install, or nothing answered: the app opens. Both cases look
-      // the same from here on purpose - being up to date and being unable to
-      // reach the server must never hold him, and must never be told apart with
-      // a scary screen.
+      // Nothing to install, or nothing answered: the app opens (or stays open).
+      // Both cases look the same from here on purpose - being up to date and
+      // being unable to reach the server must never hold him, and must never be
+      // told apart with a scary screen.
       _watchdog?.cancel();
       _open();
       return;
@@ -91,8 +98,10 @@ class _UpdateHostState extends State<UpdateHost> {
     final mine = await UpdateEngine.installed();
     final found = info;
     final patch = found.patchFrom(mine.version);
-    if (!mounted || _boot != _Boot.checking) return;
+    if (!mounted || _boot == _Boot.update) return;
     _watchdog?.cancel();
+    // From here on the card is up: whether the app had already opened or was
+    // still waiting, a real update stops him now.
     setState(() {
       _info = found;
       _total = patch?.size ?? found.size;

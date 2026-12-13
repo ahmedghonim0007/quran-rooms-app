@@ -83,6 +83,8 @@ void main() {
     await tester.pump(const Duration(milliseconds: 200));
     expect(find.text('HOME'), findsOneWidget);
     expect(find.byType(UpdateCard), findsNothing);
+    never.complete(null);
+    await tester.pump(const Duration(seconds: 13));
   });
 
   testWidgets('a failing request opens the app, and never accuses his connection', (tester) async {
@@ -91,6 +93,30 @@ void main() {
     await tester.pump(const Duration(milliseconds: 100));
     expect(find.text('HOME'), findsOneWidget);
     expect(find.textContaining('تعذّر الاتصال بالإنترنت'), findsNothing);
+    expect(find.byType(UpdateCard), findsNothing);
+  });
+
+  testWidgets('an answer that lands after the cap still raises the card', (tester) async {
+    final late = Completer<UpdateInfo?>();
+    await tester.pumpWidget(_app(_FakeEngine(() => late.future)));
+    await tester.pump(const Duration(milliseconds: 2600));
+    expect(find.text('HOME'), findsOneWidget, reason: 'opened at the cap');
+    expect(find.byType(UpdateCard), findsNothing);
+    late.complete(_newer());
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 50));
+    expect(find.byType(UpdateCard), findsOneWidget, reason: 'a real update still stops him');
+  });
+
+  testWidgets('a late answer with nothing new leaves him in the app', (tester) async {
+    final late = Completer<UpdateInfo?>();
+    await tester.pumpWidget(_app(_FakeEngine(() => late.future)));
+    await tester.pump(const Duration(milliseconds: 2600));
+    expect(find.text('HOME'), findsOneWidget);
+    late.complete(null);
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 50));
+    expect(find.text('HOME'), findsOneWidget);
     expect(find.byType(UpdateCard), findsNothing);
   });
 
@@ -103,5 +129,7 @@ void main() {
     }
     await tester.pump(const Duration(milliseconds: 200));
     expect(find.text('HOME'), findsOneWidget);
+    never.complete(null);
+    await tester.pump(const Duration(seconds: 13));
   });
 }
