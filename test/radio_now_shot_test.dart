@@ -66,16 +66,11 @@ void main() {
     }
   });
 
-  testWidgets('the card before: the word beside الآن', (tester) async {
+  testWidgets('the card with the station line', (tester) async {
     gLang = 'ar';
     final now = DateTime.now();
-    // Exactly the line 1.0.206 prints when the station's table has no title.
+    // Even with a table in hand, the line stays the station's own name.
     await _card(tester, [RadioSlot(now.subtract(const Duration(minutes: 5)), now.add(const Duration(minutes: 25)), 'تلاوة مباركة')],
-        '/downloads/card_before.png');
-  });
-
-  testWidgets('the card after: the word is gone', (tester) async {
-    gLang = 'ar';
-    await _card(tester, null, '/downloads/card_after.png');
+        '/downloads/card_station_line.png');
   });
 }

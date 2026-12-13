@@ -140,10 +140,11 @@ RadioSlot? radioSlotAt(List<RadioSlot>? slots, DateTime now) {
   return null;
 }
 
-/// The line under the station's name: what is on air now, or the steady state
-/// when the table is not in hand.
-String radioNowLine(List<RadioSlot>? slots, DateTime now) {
-  final title = radioSlotAt(slots, now)?.title ?? '';
-  // No filler word after تلاوة: the line says what is on, and nothing more.
-  return title.isEmpty ? 'الآن: تلاوة' : 'الآن: $title';
-}
+/// The station's own name, fixed on the card under its title. Ahmed wanted the
+/// line to say who the station is, the same at every hour, instead of naming
+/// the programme that happens to be on.
+const String kStationLine = 'إذاعة جمهورية مصر العربية';
+
+/// The line under the station's name. It no longer follows the table: it is
+/// the station's name, always.
+String radioNowLine(List<RadioSlot>? slots, DateTime now) => 'الآن: $kStationLine';
