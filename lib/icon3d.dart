@@ -112,7 +112,8 @@ bool softLightTiles = true;
 /// above the page; the pale ones carry a soft wash of their own colour, a few
 /// percent off the page, with the gold hairline doing the framing.
 List<Color> tileGround(Pal p) {
-  if (p.dark) return [Color.alphaBlend(p.tint(.10), p.surface), p.bg];
+  // The same ground the cards wear: one look, one colour, top to bottom.
+  if (p.dark) return sectionGround(p);
   Color deep(Color c, double by) {
     final h = HSLColor.fromColor(c);
     return h.withLightness((h.lightness - by).clamp(0.0, 1.0)).toColor();

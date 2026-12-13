@@ -28,6 +28,23 @@ class Pal extends ThemeExtension<Pal> {
   Color line([double a = .1]) => (dark ? Colors.white : Colors.black).withValues(alpha: a);
 }
 
+/// The ground a card or a tile sits on, built from the look's own colour: the
+/// surface with a little of the accent over it, falling to the page. Cards and
+/// tiles share it, so every section of a screen belongs to the same look
+/// instead of a grey wash sitting beside the look's own card.
+List<Color> Function(Pal p)? sectionGroundOverride;
+
+List<Color> sectionGround(Pal p) {
+  final o = sectionGroundOverride;
+  if (o != null) return o(p);
+  return p.dark
+      ? [
+          Color.alphaBlend(p.text.withValues(alpha: .075), p.bg),
+          Color.alphaBlend(p.text.withValues(alpha: .035), p.bg),
+        ]
+      : [p.raised, p.raised];
+}
+
 /// A heading in the look's own gold, when the look has one. The gradient is
 /// kept to the few biggest words on a screen; smaller text stays a flat colour
 /// so it never goes soft at 11 or 12 points.

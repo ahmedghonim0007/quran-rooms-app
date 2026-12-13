@@ -859,9 +859,7 @@ class Card extends StatelessWidget {
           end: Alignment.bottomRight,
           colors: emerald
               ? const [Color(0xFF1B5A47), Color(0xFF08201A)]
-              : light
-                  ? [p.raised, p.raised]
-                  : [p.line(.065), p.line(.02)],
+              : sectionGround(p),
         ),
         border: Border.all(color: emerald ? const Color(0x52D8B26A) : p.line(light ? .10 : .09)),
         boxShadow: p.dark
