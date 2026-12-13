@@ -1903,34 +1903,39 @@ class _HomeDateState extends State<HomeDate> {
       valueListenable: HijriShift.i,
       builder: (_, shift, __) {
         final d = DayDate(_day, shift: shift);
-        return Column(
-          // Centred in the gap it was given: not crowding the name, not
-          // drifting towards the mark.
-          crossAxisAlignment: CrossAxisAlignment.center,
-          mainAxisSize: MainAxisSize.min,
+        // His plaque, drawn from his own mockup: the ornamented frame is the
+        // asset (left cap, stretchable middle, mirrored right cap), so the
+        // hand-drawn corners are exactly his, and the one line of dates sits
+        // inside it.
+        final g = TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: p.text, height: 1.15, letterSpacing: .1);
+        const gold = Color(0xFFC9A66B);
+        return Stack(
+          alignment: Alignment.center,
           children: [
-            // The Gregorian line is the one that leads: the day and the month
-            // in one weight, the year quieter beside them.
-            Row(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.baseline, textBaseline: TextBaseline.alphabetic, children: [
-              Text(d.weekday,
-                  style: TextStyle(fontSize: 11, fontWeight: FontWeight.w600, color: p.dim, letterSpacing: .3)),
-              const SizedBox(width: 6),
-              Text('${arDigits('${_day.day}')} ${d.monthName}',
-                  style: TextStyle(fontSize: 17.5, fontWeight: FontWeight.w800, height: 1.2, color: p.text, letterSpacing: -.2)),
-              const SizedBox(width: 5),
-              Text(arDigits('${_day.year}'),
-                  style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w600, color: p.text2)),
-            ]),
-            const SizedBox(height: 5),
-            // The Hijri line under it, in the app's gold: the same date, the
-            // other calendar, quieter and clearly second.
-            Row(mainAxisSize: MainAxisSize.min, children: [
-              Icon(Icons.nights_stay_rounded, size: 11, color: p.accent.withValues(alpha: .85)),
-              const SizedBox(width: 5),
-              Text(d.hijri,
-                  textDirection: TextDirection.rtl,
-                  style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: p.accent, height: 1.5, letterSpacing: .15)),
-            ]),
+            Positioned.fill(
+              child: Row(children: [
+                Image.asset('assets/ui/plaque_left.png', height: 34, width: 34 * 54 / 104, fit: BoxFit.fill),
+                Expanded(child: Image.asset('assets/ui/plaque_mid.png', height: 34, fit: BoxFit.fill)),
+                Image.asset('assets/ui/plaque_right.png', height: 34, width: 34 * 54 / 104, fit: BoxFit.fill),
+              ]),
+            ),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(17, 6, 17, 7),
+              child: FittedBox(
+                fit: BoxFit.scaleDown,
+                child: Row(mainAxisSize: MainAxisSize.min, children: [
+                  Icon(Icons.calendar_month_rounded, size: 11.5, color: p.text),
+                  const SizedBox(width: 5),
+                  Text('${d.gregorian} م', style: g),
+                  const SizedBox(width: 7),
+                  Container(width: 3, height: 3, decoration: BoxDecoration(color: p.text.withValues(alpha: .75), shape: BoxShape.circle)),
+                  const SizedBox(width: 7),
+                  const Icon(Icons.nightlight_round, size: 11, color: gold),
+                  const SizedBox(width: 4),
+                  Text(d.hijri, textDirection: TextDirection.rtl, style: g),
+                ]),
+              ),
+            ),
           ],
         );
       },
@@ -2113,18 +2118,16 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
             child: Row(crossAxisAlignment: CrossAxisAlignment.center, children: [
               userAvatar(p, 46),
               const SizedBox(width: 12),
-              Flexible(
+              ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 92),
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
-                  Text(t('أهلاً بيك'), style: TextStyle(fontSize: 11, color: p.text2)),
+                  Text(t('أهلاً بيك'), style: TextStyle(fontSize: 11, color: p.text2), maxLines: 1),
                   Text(userName.isEmpty ? t('سكون') : userName, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 17, fontWeight: FontWeight.w800, color: p.text)),
                 ]),
               ),
-              // Equal air on both sides: the two spacers are the same weight,
-              // so the date sits exactly between the name and the mark however
-              // long the name is.
-              const Spacer(),
-              const HomeDate(),
-              const Spacer(),
+              // The plaque takes the whole gap between the name and the mark and
+              // centres itself in it: it is the widest thing in this row.
+              const Expanded(child: Center(child: HomeDate())),
               const Mark(size: 42, radius: 14),
             ]),
           ),

@@ -106,6 +106,7 @@ flutter:
         - asset: assets/fonts/Qahiri-Regular.ttf
 
   assets:
+    - assets/ui/
     - assets/cities.json
     - assets/adhkar/
     - assets/sfx/
