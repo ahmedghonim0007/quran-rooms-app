@@ -209,6 +209,14 @@ class PrayerScene extends StatelessWidget {
   }
 }
 
+/// Draws only the mosque — dome, minarets, hall, arches, crescent — on
+/// whatever the canvas already holds, so it can be exported as a picture on a
+/// transparent ground and handed to someone modelling the same shape in 3D.
+void paintMosqueOnly(Canvas canvas, Size size, Pal pal, SkyLight light, {double t = .25}) {
+  final painter = _ScenePainter(style: PrayerStyle.night, pal: pal, light: light, t: t);
+  painter._mosque(canvas, size.width, size.height, toneAt(PrayerStyle.night, light.arc, light.warm), t * 2 * math.pi);
+}
+
 class _ScenePainter extends CustomPainter {
   _ScenePainter({required this.style, required this.pal, required this.light, required this.t, this.drift = 0});
   final PrayerStyle style;

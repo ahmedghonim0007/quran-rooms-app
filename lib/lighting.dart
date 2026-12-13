@@ -125,9 +125,32 @@ void startSkyClock() {
 /// maghrib, and the calm navy at night. Text and accent keep their contrast, so
 /// every screen stays readable at every hour.
 Pal lightedPal(Pal base, SkyLight l) {
-  // Light grounds keep their own paper: lifting or warming them with the hour
-  // only washes them out, so the day/night move stays on the dark palettes.
-  if (!base.dark) return base;
+  // A light ground moves with the hour too, in its own key: warm cream paper
+  // when the sun is low, a cool pale page at night. The ink stays dark, so
+  // every name and every time keeps reading at every hour.
+  if (!base.dark) {
+  
+  final day = l.day.clamp(0.0, 1.0);
+    final warm = l.warm.clamp(0.0, 1.0);
+    final night = 1 - day;
+    const cream = Color(0xFFF7E2BE); // low sun on paper
+    const page = Color(0xFFE2EAF4); // a page under moonlight
+    Color mix(Color c, Color toward, double t) => Color.lerp(c, toward, t.clamp(0.0, .85))!;
+    return Pal(
+      key: base.key,
+      name: base.name,
+      dark: false,
+      bg: mix(mix(base.bg, cream, .45 * warm), page, .40 * night * (1 - warm)),
+      surface: mix(mix(base.surface, cream, .40 * warm), page, .45 * night * (1 - warm)),
+      raised: mix(mix(base.raised, cream, .35 * warm), page, .40 * night * (1 - warm)),
+      text: base.text,
+      text2: base.text2,
+      dim: base.dim,
+      accent: Color.lerp(base.accent, const Color(0xFF8A4B1E), .22 * warm)!,
+      onAccent: base.onAccent,
+      icon: base.icon,
+    );
+  }
 
   Color lift(Color c, double amount) {
     final hsl = HSLColor.fromColor(c);
@@ -160,5 +183,34 @@ Pal lightedPal(Pal base, SkyLight l) {
     accent: base.accent,
     onAccent: base.onAccent,
     icon: base.icon,
+  );
+}
+
+/// The prayer-times screen's own palette. On a dark theme it is the look's
+/// skin, following the hour as it always did. On a light theme it is paper by
+/// day and the look's night skin once the light goes, blended through dusk and
+/// dawn: the screen changes with the hour the way Ahmed remembers, and each end
+/// carries its own readable ink instead of pale blue on pale pink.
+Pal prayerScreenPal(Pal app, Pal skin, SkyLight l) {
+  final night = lightedPal(skin, l);
+  if (app.dark) return night;
+  final paper = lightedPal(app, l);
+  final t = (1 - l.day).clamp(0.0, 1.0);
+  if (t <= .001) return paper;
+  if (t >= .999) return night;
+  Color c(Color a, Color b) => Color.lerp(a, b, t)!;
+  return Pal(
+    key: paper.key,
+    name: paper.name,
+    dark: t >= .5,
+    bg: c(paper.bg, night.bg),
+    surface: c(paper.surface, night.surface),
+    raised: c(paper.raised, night.raised),
+    text: c(paper.text, night.text),
+    text2: c(paper.text2, night.text2),
+    dim: c(paper.dim, night.dim),
+    accent: c(paper.accent, night.accent),
+    onAccent: c(paper.onAccent, night.onAccent),
+    icon: c(paper.icon, night.icon),
   );
 }

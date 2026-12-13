@@ -198,10 +198,10 @@ class _PrayerTimesPageState extends State<PrayerTimesPage>
 
   Future<void> _openAdhan(int i, DateTime time) async {
     if (s.place == null) return;
-    // A light ground keeps the app's own paper: the look's night skin would
-    // write pale blue on pale pink. Dark grounds still follow the hour.
-    final app = context.p;
-    final pal = app.dark ? lightedPal(skinOf(widget.style), _light) : app;
+    // The screen follows the hour on every ground: on a dark one through the
+    // look's own skin, on a light one through the app's paper, which warms and
+    // cools with the day instead of washing out.
+    final pal = prayerScreenPal(context.p, skinOf(widget.style), _light);
     final ok = await showAdhanSheet(
       context,
       pal: pal,
@@ -340,11 +340,10 @@ class _PrayerTimesPageState extends State<PrayerTimesPage>
   @override
   Widget build(BuildContext context) {
     // The screen's own chrome follows the same light as the rest of the app.
-    // On a light ground that is the app's own palette, so the names, the times
-    // and the countdown stay dark on paper instead of the night skin's pale
-    // blue; on a dark ground the look's skin follows the hour.
-    final app = context.p;
-    final p = app.dark ? lightedPal(skinOf(widget.style), _light) : app;
+    // The same light the header uses: on a dark ground the look's skin, on a
+    // light ground the app's paper warmed or cooled by the hour. Ink stays dark
+    // on paper, so the names, the times and the countdown read all day.
+    final p = prayerScreenPal(context.p, skinOf(widget.style), _light);
     final t0 = today;
     final nx = (t0 != null && tomorrow != null) ? nextAfter(t0, tomorrow!, now) : null;
     final page = Backdrop(
@@ -388,9 +387,16 @@ class _PrayerTimesPageState extends State<PrayerTimesPage>
         ),
       ]),
     );
-    return widget.style == PrayerStyle.ornament
+    final body = widget.style == PrayerStyle.ornament
         ? OrnamentBackdrop(pal: p, t: _anim, child: page)
         : page;
+    // The whole screen, backdrop included, wears this hour's palette: the
+    // backdrop reads it from the theme, so at night the paper itself goes dark
+    // instead of the ink turning pale on cream.
+    return Theme(
+      data: Theme.of(context).copyWith(extensions: <ThemeExtension<dynamic>>[p]),
+      child: body,
+    );
   }
 
   Widget _scene(Pal p, NextTime? nx) {
