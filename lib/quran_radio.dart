@@ -362,8 +362,7 @@ class _QuranRadioCardState extends State<QuranRadioCard>
   }
 
   /// The wave: the bars either side of the medallion. They breathe with the
-  /// sound and, while the station plays, the whole ring turns round the
-  /// medallion. The medallion itself never moves.
+  /// sound and never turn: a bar caught side-on looked broken to Ahmed.
   Widget _bars(Pal p, double s, double t) {
     final out = <Widget>[];
     void add(double x, double w, double base, double phase) {
@@ -394,10 +393,7 @@ class _QuranRadioCardState extends State<QuranRadioCard>
       top: _G.waveT * s,
       width: _G.waveW * s,
       height: _G.waveH * s,
-      child: Transform.rotate(
-        angle: _turn.value * math.pi * 2,
-        child: Stack(children: out),
-      ),
+      child: Stack(children: out),
     );
   }
 
