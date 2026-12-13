@@ -44,9 +44,9 @@ import 'haram_recitations.dart';
 import 'reels.dart';
 import 'theme.dart';
 import 'tajweed_view.dart';
+import 'auto_place.dart';
 import 'hijri_date.dart';
 import 'qiraat_view.dart';
-import 'update_host.dart';
 
 /// The stories section is built and parked: the voice it would play is still
 /// the old cut, so its door on the home page stays shut until the final mix
@@ -494,7 +494,7 @@ class App extends StatelessWidget {
             textDirection: isRtl ? TextDirection.rtl : TextDirection.ltr,
             child: DefaultTextStyle(
               style: TextStyle(color: kPalettes[i].text, fontSize: 14, height: 1.5),
-              child: UpdateHost(child: w!),
+              child: w!,
             ),
           ),
           theme: buildTheme(lightedPal(kPalettes[i], light)),
@@ -1882,12 +1882,55 @@ class _HomeDateState extends State<HomeDate> {
     super.initState();
     final now = DateTime.now();
     _day = DateTime(now.year, now.month, now.day);
-    HijriShift.i.load().then((_) => mounted ? setState(() {}) : null);
+    AutoPlace.i.load().then((_) => mounted ? setState(() {}) : null);
+    _askPlaceOnce();
     _tick = Timer.periodic(const Duration(minutes: 1), (_) {
       final n = DateTime.now();
       final today = DateTime(n.year, n.month, n.day);
       if (today != _day && mounted) setState(() => _day = today);
     });
+  }
+
+  /// The country the dates follow is worked out on its own. The phone's
+  /// location makes it exact; the one time we ask for it, the question comes
+  /// with its reason, and a no leaves everything working on the timezone and
+  /// the country in his profile.
+  Future<void> _askPlaceOnce() async {
+    final profileCode = countryCodeOf(userCountry);
+    // Something real before anything is asked: the timezone, then the phone's
+    // region, then his profile, then Egypt.
+    await AutoPlace.i.guess(profileCode: profileCode);
+    if (await AutoPlace.i.allowed()) {
+      await AutoPlace.i.refreshFromLocation();
+      return;
+    }
+    var asked = true;
+    try {
+      asked = (await SharedPreferences.getInstance()).getBool(AutoPlace.askedKey) ?? false;
+    } catch (_) {}
+    if (asked || !mounted) return;
+    final yes = await showDialog<bool>(
+      context: context,
+      builder: (c) => AlertDialog(
+        backgroundColor: context.p.surface,
+        title: Text(t('التاريخ على حسب مكانك'), style: TextStyle(fontSize: 15, color: context.p.text)),
+        content: Text(
+          t('عشان التاريخ الهجري يبقى صح لمكانك، سكون محتاج يعرف بلدك من موقعك. ولو مش مسموح، بنستخدم بلدك اللي في بروفايلك.'),
+          style: TextStyle(fontSize: 12.5, height: 1.5, color: context.p.text2),
+        ),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(c, false), child: Text(t('مش دلوقتي'))),
+          TextButton(onPressed: () => Navigator.pop(c, true), child: Text(t('اسمح'))),
+        ],
+      ),
+    );
+    if (yes == true) {
+      await AutoPlace.i.askForLocation();
+    } else {
+      try {
+        (await SharedPreferences.getInstance()).setBool(AutoPlace.askedKey, true);
+      } catch (_) {}
+    }
   }
 
   @override
@@ -1899,10 +1942,10 @@ class _HomeDateState extends State<HomeDate> {
   @override
   Widget build(BuildContext context) {
     final p = context.p;
-    return ValueListenableBuilder<int>(
-      valueListenable: HijriShift.i,
-      builder: (_, shift, __) {
-        final d = DayDate(_day, shift: shift);
+    return ValueListenableBuilder<String>(
+      valueListenable: AutoPlace.i,
+      builder: (_, cc, __) {
+        final d = DayDate(_day, shift: hijriShiftFor(cc));
         // No frame and no ornament: the two dates themselves, centred in the
         // gap between the name and the mark.
         const gold = Color(0xFFC9A66B);
@@ -4394,49 +4437,6 @@ class _SettingsPageState extends State<SettingsPage> {
                       onTap: () => Navigator.pushNamed(context, '/langs'),
                     ),
                     Divider(height: 1, color: p.line(.08)),
-                    ValueListenableBuilder<int>(
-                      valueListenable: HijriShift.i,
-                      builder: (_, shift, __) => ListTile(
-                        leading: Icon(Icons.calendar_month_rounded, color: p.icon),
-                        title: Text(t('التاريخ الهجري'),
-                            style: TextStyle(color: p.text, fontWeight: FontWeight.w700)),
-                        subtitle: Text(
-                            shift == 0
-                                ? t('زي أم القرى')
-                                : shift > 0
-                                    ? tp('متقدم {n} يوم', {'n': arDigits('$shift')})
-                                    : tp('متأخر {n} يوم', {'n': arDigits('${-shift}')}),
-                            style: TextStyle(color: p.text2, fontSize: 11.5)),
-                        trailing: Icon(Icons.chevron_left_rounded, color: p.text2),
-                        onTap: () async {
-                          final pick = await showDialog<int>(
-                            context: context,
-                            builder: (c) => SimpleDialog(
-                              backgroundColor: p.surface,
-                              title: Text(t('التاريخ الهجري'),
-                                  style: TextStyle(fontSize: 15, color: p.text)),
-                              children: [
-                                for (final n in [-2, -1, 0, 1, 2])
-                                  SimpleDialogOption(
-                                    onPressed: () => Navigator.pop(c, n),
-                                    child: Text(
-                                      n == 0
-                                          ? t('زي أم القرى')
-                                          : n > 0
-                                              ? tp('متقدم {n} يوم', {'n': arDigits('$n')})
-                                              : tp('متأخر {n} يوم', {'n': arDigits('${-n}')}),
-                                      style: TextStyle(
-                                          color: n == shift ? p.accent : p.text,
-                                          fontWeight: n == shift ? FontWeight.w800 : FontWeight.w500),
-                                    ),
-                                  ),
-                              ],
-                            ),
-                          );
-                          if (pick != null) await HijriShift.i.set(pick);
-                        },
-                      ),
-                    ),
                     Divider(height: 1, color: p.line(.08)),
                     ListTile(
                       leading: Icon(Icons.flag_outlined, color: p.icon),

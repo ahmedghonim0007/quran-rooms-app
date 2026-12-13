@@ -472,6 +472,10 @@ const Map<String, String> kEn = <String, String>{
   'تحديث جديد متاح': 'A new update is available',
   'تحديث مطلوب': 'Update required',
   'تحديث جديد جاهز': 'A new update is ready',
+  'التاريخ على حسب مكانك': 'The date follows your place',
+  'عشان التاريخ الهجري يبقى صح لمكانك، سكون محتاج يعرف بلدك من موقعك. ولو مش مسموح، بنستخدم بلدك اللي في بروفايلك.':
+      'So the Hijri date is right for where you are, Sakoun needs your country from your location. If you do not allow it, we use the country in your profile.',
+  'مش دلوقتي': 'Not now',
   'حجم التحديث': 'Update size',
   'ده حجم التحديث بس — مش البرنامج كامل.': 'That is the update size only, not the whole app.',
   'اضغط للتحديث': 'Tap to update',

@@ -1,6 +1,4 @@
-import 'package:flutter/material.dart';
 import 'package:hijri/hijri_calendar.dart';
-import 'package:shared_preferences/shared_preferences.dart';
 
 import 'quran_text.dart' show arDigits;
 
@@ -14,32 +12,16 @@ const List<String> kArabicWeekdays = [
   'الاثنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة', 'السبت', 'الأحد',
 ];
 
-/// The Hijri day he sees can be a day off the calculated calendar: Egypt
-/// sights the moon, and the Umm al-Qura calendar is a calculation. He sets the
-/// difference once and it holds everywhere the date is shown.
-class HijriShift extends ValueNotifier<int> {
-  HijriShift._() : super(0);
-
-  static final HijriShift i = HijriShift._();
-  static const String key = 'hijri_shift';
-
-  Future<void> load() async {
-    try {
-      final p = await SharedPreferences.getInstance();
-      value = (p.getInt(key) ?? 0).clamp(-2, 2);
-    } catch (_) {
-      // No storage (a harness): the calculated calendar is the default.
-    }
-  }
-
-  Future<void> set(int days) async {
-    value = days.clamp(-2, 2);
-    try {
-      final p = await SharedPreferences.getInstance();
-      await p.setInt(key, value);
-    } catch (_) {}
-  }
-}
+/// How far the Hijri day for a country sits from the calculated Umm al-Qura
+/// calendar.
+///
+/// The calculation is one calendar for everyone. Countries that sight the moon
+/// can land a day either side of it, and there is no free, trustworthy source
+/// that says which day each country announced. So this stays at zero: the day
+/// follows the phone's own timezone (which is place-dependent), and the Hijri
+/// number is the calculated one everywhere. Adding a country here is a
+/// deliberate, sourced decision, never a guess.
+int hijriShiftFor(String countryCode) => 0;
 
 /// The date the header shows: the day itself, in both calendars.
 class DayDate {
