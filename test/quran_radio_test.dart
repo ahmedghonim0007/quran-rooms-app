@@ -78,6 +78,13 @@ void main() {
     await _fonts();
   });
 
+  test('the station keeps playing when he comes back to the home screen', () {
+    expect(pausesOnHome(kQuranRadioAudioUrl), isFalse);
+    expect(pausesOnHome(kQuranRadioOfficialUrl), isFalse);
+    expect(pausesOnHome('https://example.test/episode.mp3'), isTrue);
+    expect(pausesOnHome(null), isFalse);
+  });
+
   test('the radio addresses are recognised, so the bar with a seek line stays away', () {
     expect(isRadioStream(kQuranRadioAudioUrl), isTrue);
     expect(isRadioStream(kQuranRadioOfficialUrl), isTrue);

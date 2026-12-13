@@ -1712,9 +1712,11 @@ class _ShellState extends State<Shell> {
       _reelsBump.value++;
       return;
     }
-    // Coming back to the app's home is the one thing that stops the voice: the
-    // episode's place is written first, so the card there can pick it up.
-    if (i == 0 && tab != 0) {
+    // Coming back to the app's home stops a recording on purpose: its place is
+    // written first, so the card there can pick it up. The live station is the
+    // exception — pausing it leaves him with silence and a button to press
+    // again, so it keeps playing wherever he goes in the app.
+    if (i == 0 && tab != 0 && pausesOnHome(audio.track?.url)) {
       StoryPlaces.save(audio.track, audio.livePosition);
       audio.pause();
     }

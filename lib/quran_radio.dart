@@ -252,7 +252,7 @@ class _QuranRadioCardState extends State<QuranRadioCard>
                         _corner(p, s, _G.manBlCx, _G.manBlCy, mirror: true),
                         _frame(p, s),
                         _medallion(p, s),
-                        ..._bars(p, s, on ? _wave.value : -1),
+                        _bars(p, s, on ? _wave.value : -1),
                         ..._titleBlock(p, s),
                         ..._textBlock(p, s),
                         ..._controls(p, s, on),
@@ -283,6 +283,8 @@ class _QuranRadioCardState extends State<QuranRadioCard>
       );
 
   // The station card's corner spray, taken from the reference artwork itself.
+  // Each one turns round its own centre while the station plays, and holds
+  // still the moment the sound stops.
   // Its centre sits outside the card in that artwork, so the whole ornament is
   // rebuilt from its own visible line work by its eight-fold symmetry and set
   // here small and complete, with no edge cut off by the card.
@@ -294,12 +296,15 @@ class _QuranRadioCardState extends State<QuranRadioCard>
         height: _G.cornerR * 2 * s,
         child: Opacity(
           opacity: 0.30,
-          child: Transform.flip(
-            flipX: mirror,
-            child: ColorFiltered(
-              colorFilter: ColorFilter.mode(p.accent, BlendMode.srcIn),
-              child: Image.asset('assets/radio/mandala_full.png',
-                  filterQuality: FilterQuality.medium),
+          child: Transform.rotate(
+            angle: _turn.value * math.pi * 2,
+            child: Transform.flip(
+              flipX: mirror,
+              child: ColorFiltered(
+                colorFilter: ColorFilter.mode(p.accent, BlendMode.srcIn),
+                child: Image.asset('assets/radio/mandala_full.png',
+                    filterQuality: FilterQuality.medium),
+              ),
             ),
           ),
         ),
@@ -323,21 +328,15 @@ class _QuranRadioCardState extends State<QuranRadioCard>
 
   Widget _medallion(Pal p, double s) {
     const pad = 30.0;
-    final core = Transform.rotate(
-      angle: _turn.value * math.pi,
-      child: ColorFiltered(
-        colorFilter: ColorFilter.mode(p.accent, BlendMode.srcIn),
-        child: Image.asset('assets/radio/med_core.png',
-            filterQuality: FilterQuality.medium),
-      ),
+    final core = ColorFiltered(
+      colorFilter: ColorFilter.mode(p.accent, BlendMode.srcIn),
+      child: Image.asset('assets/radio/med_core.png',
+          filterQuality: FilterQuality.medium),
     );
-    final ring = Transform.rotate(
-      angle: _turn.value * math.pi * 2,
-      child: ColorFiltered(
-        colorFilter: ColorFilter.mode(p.accent, BlendMode.srcIn),
-        child: Image.asset('assets/radio/med_ring.png',
-            filterQuality: FilterQuality.medium),
-      ),
+    final ring = ColorFiltered(
+      colorFilter: ColorFilter.mode(p.accent, BlendMode.srcIn),
+      child: Image.asset('assets/radio/med_ring.png',
+          filterQuality: FilterQuality.medium),
     );
     return Positioned(
       left: (_G.medL - pad) * s,
@@ -362,14 +361,17 @@ class _QuranRadioCardState extends State<QuranRadioCard>
     );
   }
 
-  List<Widget> _bars(Pal p, double s, double t) {
+  /// The wave: the bars either side of the medallion. They breathe with the
+  /// sound and, while the station plays, the whole ring turns round the
+  /// medallion. The medallion itself never moves.
+  Widget _bars(Pal p, double s, double t) {
     final out = <Widget>[];
     void add(double x, double w, double base, double phase) {
       final amp = 0.10 + 0.28 * (base / 116);
       final h = t < 0 ? base : base * (1 + amp * math.sin(t * math.pi * 2 + phase));
       out.add(Positioned(
-        left: x * s,
-        top: (_G.barCy - h / 2) * s,
+        left: (x - _G.waveL) * s,
+        top: (_G.barCy - h / 2 - _G.waveT) * s,
         width: w * s,
         height: h * s,
         child: DecoratedBox(
@@ -387,7 +389,16 @@ class _QuranRadioCardState extends State<QuranRadioCard>
     for (var i = 0; i < _G.barXr.length; i++) {
       add(_G.barXr[i], _G.barWr[i], _G.barHr[i], i * 0.55 + 2.1);
     }
-    return out;
+    return Positioned(
+      left: _G.waveL * s,
+      top: _G.waveT * s,
+      width: _G.waveW * s,
+      height: _G.waveH * s,
+      child: Transform.rotate(
+        angle: _turn.value * math.pi * 2,
+        child: Stack(children: out),
+      ),
+    );
   }
 
   // ------------------------------------------------------------------ text
@@ -535,6 +546,9 @@ class _G {
 
   static const double medL = 163, medT = 207, medW = 211, medH = 211;
   static const double barCy = 312.5;
+  // The ring the bars turn inside: a box centred on the medallion, big enough
+  // that the longest bar never leaves it.
+  static const double waveL = 58.5, waveT = 197.5, waveW = 420, waveH = 230;
   static const List<double> barXl = [97, 106, 114, 122, 130, 139, 147, 155];
   static const List<double> barWl = [4, 4, 4, 5, 5, 4, 4, 5];
   static const List<double> barHl = [7, 18, 32, 68, 45, 27, 64, 116];
@@ -550,6 +564,12 @@ class _G {
   static const double manTrCx = 1208, manTrCy = 88;
   static const double manBlCx = 88, manBlCy = 582;
 }
+
+/// Coming back to the home screen stops a recording on purpose, so the card
+/// there can pick it up where it left off. A live station has no place to come
+/// back to: pausing it means the sound is gone until he presses play again, so
+/// it is the one thing that keeps running while he moves around the app.
+bool pausesOnHome(String? url) => url != null && !isRadioStream(url);
 
 bool isRadioStream(String url) =>
     url == kQuranRadioAudioUrl ||
