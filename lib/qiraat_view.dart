@@ -279,14 +279,26 @@ class _QiraatPlayerPageState extends State<QiraatPlayerPage> {
   String _state = 'checking';
   String? _problem;
 
+  /// How long the track runs. It comes from the player's own duration stream,
+  /// not from a one-off read: the length is only reported after the audio is
+  /// loaded, and a value read once at build time is still null then.
+  Duration _total = Duration.zero;
+  StreamSubscription<Duration?>? _length;
+
   @override
   void initState() {
     super.initState();
+    _length = _player.durationStream.listen((d) {
+      if (d == null || d == Duration.zero || !mounted) return;
+      if (d == _total) return;
+      setState(() => _total = d);
+    });
     _start();
   }
 
   @override
   void dispose() {
+    _length?.cancel();
     _player.dispose();
     super.dispose();
   }
@@ -316,7 +328,13 @@ class _QiraatPlayerPageState extends State<QiraatPlayerPage> {
     try {
       await _player.setUrl(hops.last);
       if (!mounted) return;
-      setState(() => _state = 'playing');
+      // The player knows the length by the time the source is set; take it now
+      // so the total is right on the first frame of the player, not a tick later.
+      final known = _player.duration;
+      setState(() {
+        if (known != null && known > Duration.zero) _total = known;
+        _state = 'playing';
+      });
       _player.play();
     } catch (_) {
       if (!mounted) return;
@@ -377,13 +395,17 @@ class _QiraatPlayerPageState extends State<QiraatPlayerPage> {
                         stream: _player.positionStream,
                         builder: (_, pos) {
                           final at = pos.data ?? Duration.zero;
-                          final total = _player.duration ?? Duration.zero;
+                          final total = _total;
+                          // Until the length is known there is no bar to drag:
+                          // a lone thumb on an empty track is just a stray dot.
+                          if (total <= Duration.zero) {
+                            return Text(_clock(at),
+                                style: TextStyle(fontSize: 11, color: p.dim));
+                          }
                           return Column(children: [
                             Slider(
-                              value: total.inMilliseconds == 0
-                                  ? 0
-                                  : at.inMilliseconds.clamp(0, total.inMilliseconds).toDouble(),
-                              max: total.inMilliseconds == 0 ? 1 : total.inMilliseconds.toDouble(),
+                              value: at.inMilliseconds.clamp(0, total.inMilliseconds).toDouble(),
+                              max: total.inMilliseconds.toDouble(),
                               onChanged: (v) => _player.seek(Duration(milliseconds: v.round())),
                             ),
                             Text('${_clock(at)} / ${_clock(total)}',
