@@ -223,6 +223,7 @@ flutter:
     - assets/icons/sand/adhan.png
     - assets/icons/sand/ibtihal.png
     - assets/icons3d/
+    - assets/flags/
     - assets/icons/prayer/gold/
     - assets/icons/prayer/bronze/
 

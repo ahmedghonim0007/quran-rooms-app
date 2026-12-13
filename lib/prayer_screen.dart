@@ -1186,7 +1186,11 @@ class _CitySheetState extends State<_CitySheet> {
                             const SizedBox(width: 10),
                             Expanded(
                               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                                Text(c.ar, style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: p.text)),
+                                Row(children: [
+                                  flagOf(c.countryCode),
+                                  const SizedBox(width: 7),
+                                  Expanded(child: Text(c.ar, style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: p.text))),
+                                ]),
                                 if (c.en.isNotEmpty)
                                   Text('${c.en} · ${c.countryAr}', style: TextStyle(fontSize: 10.5, color: p.dim)),
                               ]),

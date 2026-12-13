@@ -127,6 +127,49 @@ List<Lang> get sortedLangs {
   return l;
 }
 
+/// The two-letter code of a country, from its Arabic name as the app stores it.
+String countryCodeOf(String name) {
+  for (final c in kCountries) {
+    if (c.name == name) return c.code;
+  }
+  return '';
+}
+
+/// A country's flag, small, beside its name. The pictures are public-domain
+/// flags from flagcdn, bundled so they show with no network.
+Widget flagOf(String code, {double height = 13}) {
+  final c = code.trim().toLowerCase();
+  if (c.length != 2) return const SizedBox.shrink();
+  return ClipRRect(
+    borderRadius: BorderRadius.circular(3),
+    child: Image.asset(
+      'assets/flags/$c.png',
+      height: height,
+      width: height * 1.45,
+      fit: BoxFit.cover,
+      filterQuality: FilterQuality.medium,
+      errorBuilder: (_, __, ___) => const SizedBox.shrink(),
+    ),
+  );
+}
+
+/// A country's name with its flag in front of it, for every place the app
+/// names a country.
+Widget countryWithFlag(String name, Pal p, {double fontSize = 13, double height = 13, FontWeight weight = FontWeight.w700, Color? color}) {
+  final code = countryCodeOf(name);
+  return Row(mainAxisSize: MainAxisSize.min, children: [
+    if (code.isNotEmpty) ...[flagOf(code, height: height), const SizedBox(width: 7)],
+    Flexible(
+      child: Text(
+        countryLabel(name),
+        maxLines: 1,
+        overflow: TextOverflow.ellipsis,
+        style: TextStyle(fontSize: fontSize, fontWeight: weight, color: color ?? p.text),
+      ),
+    ),
+  ]);
+}
+
 String countryLabel(String ar) {
   if (isArabic || ar.isEmpty) return ar;
   for (final c in kCountries) {
@@ -1430,10 +1473,9 @@ class _ProfileSetupPageState extends State<ProfileSetupPage> {
                     Icon(Icons.public_rounded, size: 18, color: p.dim),
                     const SizedBox(width: 10),
                     Expanded(
-                      child: Text(
-                        country.isEmpty ? t('اختر الدولة') : countryLabel(country),
-                        style: TextStyle(fontSize: 13.5, color: country.isEmpty ? p.dim : p.text),
-                      ),
+                      child: country.isEmpty
+                          ? Text(t('اختر الدولة'), style: TextStyle(fontSize: 13.5, color: p.dim))
+                          : countryWithFlag(country, p, fontSize: 13.5),
                     ),
                     Icon(Icons.search_rounded, size: 16, color: p.dim),
                   ]),
@@ -1660,18 +1702,12 @@ class _CountryPageState extends State<CountryPage> {
                             child: on ? Icon(Icons.check_rounded, size: 11, color: p.onAccent) : null,
                           ),
                           const SizedBox(width: 10),
+                          // The flag sits right beside the name, where he
+                          // asked for it; the two-letter badge it replaced is
+                          // gone.
+                          flagOf(c.code, height: 15),
+                          const SizedBox(width: 8),
                           Expanded(child: Text(isArabic ? c.name : c.nameEn, style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: p.text))),
-                          Container(
-                            width: 32,
-                            height: 30,
-                            alignment: Alignment.center,
-                            decoration: BoxDecoration(
-                              borderRadius: BorderRadius.circular(10),
-                              color: p.tint(.10),
-                              border: Border.all(color: p.tint(.3)),
-                            ),
-                            child: Text(c.code, style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.w800, color: p.icon, letterSpacing: .5)),
-                          ),
                         ]),
                       ),
                     ),
@@ -3678,7 +3714,9 @@ class _ProfilePageState extends State<ProfilePage> {
                   child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                     Text(userName.isEmpty ? t('بدون اسم') : userName, style: TextStyle(fontSize: 20, fontWeight: FontWeight.w800, color: p.text)),
                     const SizedBox(height: 3),
-                    Text(userCountry.isEmpty ? t('اختر بلدك') : countryLabel(userCountry), style: TextStyle(fontSize: 11.5, color: p.text2)),
+                    userCountry.isEmpty
+                        ? Text(t('اختر بلدك'), style: TextStyle(fontSize: 11.5, color: p.text2))
+                        : countryWithFlag(userCountry, p, fontSize: 11.5, height: 11, weight: FontWeight.w600, color: p.text2),
                   ]),
                 ),
               ]),
@@ -4160,7 +4198,9 @@ class _SettingsPageState extends State<SettingsPage> {
                     ListTile(
                       leading: Icon(Icons.public_rounded, color: p.icon),
                       title: Text(t('البلد'), style: TextStyle(color: p.text, fontWeight: FontWeight.w700)),
-                      subtitle: Text(userCountry.isEmpty ? t('لم يُحدد') : countryLabel(userCountry), style: TextStyle(color: p.text2, fontSize: 11.5)),
+                      subtitle: userCountry.isEmpty
+                          ? Text(t('لم يُحدد'), style: TextStyle(color: p.text2, fontSize: 11.5))
+                          : countryWithFlag(userCountry, p, fontSize: 11.5, height: 11, weight: FontWeight.w600, color: p.text2),
                       trailing: Icon(Icons.chevron_left_rounded, color: p.text2),
                       onTap: () => Navigator.pushNamed(context, '/country'),
                     ),
