@@ -17,6 +17,7 @@ import 'package:timezone/timezone.dart' as tz;
 import 'adhan_plan.dart';
 import 'adhan_sheet.dart';
 import 'i18n.dart';
+import 'icon3d.dart';
 import 'main.dart';
 import 'prayer.dart';
 import 'lighting.dart';
@@ -1418,6 +1419,9 @@ class PrayerRowArt extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final name = kRowArt[index.clamp(0, kRowArt.length - 1)];
+    // The modelled set covers five of the six states; sunrise keeps the old
+    // object until its own model arrives.
+    if (name != 'sunrise') return icon3d(name, size, context.p, frame: false);
     final art = Image.asset(
       'assets/icons/prayer/${dark ? 'gold' : 'bronze'}/$name.png',
       width: size,

@@ -37,6 +37,7 @@ import 'prayer_styles.dart';
 import 'photo_check.dart';
 import 'stories.dart';
 import 'story_player.dart';
+import 'icon3d.dart';
 import 'profile_link.dart';
 import 'prophets_view.dart';
 import 'haram_recitations.dart';
@@ -2093,24 +2094,21 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
             child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
               _tile(
                 p,
-                // The prayer tile wears the hour: the light falls on it from
-                // wherever the sun is, warm at maghrib, bright at noon, and a
-                // cool moon-glow at night.
-                Icon(Icons.access_time_rounded, size: art * .74, color: p.accent),
+                icon3d('mosque', art, p),
                 t('مواقيت الصلاة'),
                 () => Navigator.push(context, MaterialPageRoute(builder: (_) => const PrayerTimesPage())),
                 height: 138,
               ),
               const SizedBox(width: 8),
-              _tile(p, ThemeIcon('adhan', size: art), t('الأذان'),
+              _tile(p, icon3dTile('tile_adhan', art), t('الأذان'),
                   () => Navigator.push(context, MaterialPageRoute(builder: (_) => const AdhanPage())), height: 138),
               const SizedBox(width: 8),
-              _tile(p, ThemeIcon('ibtihal', size: art), t('الابتهالات'),
+              _tile(p, icon3dTile('tile_ibtihal', art), t('الابتهالات'),
                   () => Navigator.push(context, MaterialPageRoute(builder: (_) => const IbtihalPage())), height: 138),
               const SizedBox(width: 8),
               _tile(
                 p,
-                Icon(Icons.headphones_rounded, size: art * .74, color: p.accent),
+                icon3d('mushaf', art, p),
                 t('القرآن الصوتي'),
                 () => Navigator.push(context, MaterialPageRoute(builder: (_) => const QuranAudioPage())),
                 height: 138,
@@ -2124,7 +2122,7 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
             child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
               _tile(
                 p,
-                Icon(Icons.nightlight_round, size: art * .74, color: p.accent),
+                icon3d('adhkar', art, p),
                 t('قائمة الأذكار'),
                 () => Navigator.push(context, MaterialPageRoute(builder: (_) => const AdhkarPage())),
                 height: 138,
@@ -2143,7 +2141,7 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
               const SizedBox(width: 8),
               _tile(
                 p,
-                Icon(Icons.mosque_rounded, size: art * .78, color: p.accent),
+                icon3d('kaaba', art, p),
                 t('تلاوات الحرم'),
                 () => Navigator.push(context, MaterialPageRoute(builder: (_) => const HaramRecitationsPage())),
                 height: 138,
@@ -3476,24 +3474,32 @@ class DlRowButton extends StatelessWidget {
       builder: (_, __) {
         final job = Dl.i.oneJob(id, index);
         if (job != null) {
+          // The same circle, doing the work: it fills with the real share of the
+          // file that is already here, and the number beside it says how much in
+          // per cent. Nothing about its place or size changes.
+          final frac = job.frac;
           return InkWell(
             onTap: () => Dl.i.cancelOne(id, index),
             customBorder: const CircleBorder(),
             child: SizedBox(
-              width: 34,
+              width: 56,
               height: 34,
-              child: Stack(alignment: Alignment.center, children: [
+              child: Row(mainAxisSize: MainAxisSize.min, children: [
                 SizedBox(
                   width: 26,
                   height: 26,
                   child: CircularProgressIndicator(
-                    value: job.progress,
+                    value: frac > 0 ? frac : null,
                     strokeWidth: 2.2,
                     color: p.icon,
                     backgroundColor: p.line(.12),
                   ),
                 ),
-                Icon(Icons.close_rounded, size: 12, color: p.icon),
+                const SizedBox(width: 4),
+                Text(
+                  '${(frac * 100).round()}%',
+                  style: TextStyle(fontSize: 9.5, fontWeight: FontWeight.w800, color: p.text2),
+                ),
               ]),
             ),
           );

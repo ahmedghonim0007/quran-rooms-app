@@ -26,6 +26,20 @@ class DlJob {
   String? error;
   final DateTime started = DateTime.now();
 
+  /// The file in hand: how many of its bytes are here, and how many the server
+  /// said it holds. The percentage on the row comes from these two, so it moves
+  /// with the real download, not with a guess.
+  int received = 0;
+  int? expected;
+
+  /// 0..1 for the file in hand, or for the whole set when it is one file after
+  /// another and no length is known yet.
+  double get frac {
+    final e = expected;
+    if (e != null && e > 0) return (received / e).clamp(0.0, 1.0);
+    return progress;
+  }
+
   double get progress => total == 0 ? 0 : (done + failed) / total;
 
   /// Rough time left, from the speed so far. Null until there is a sample.
@@ -244,21 +258,36 @@ class Dl {
           continue;
         }
         var ok = false;
-        for (var attempt = 0; attempt < 2 && !ok; attempt++) {
+        final tmp = File('${f.path}.part');
+        for (var attempt = 0; attempt < 3 && !ok; attempt++) {
           try {
+            // What is already on the device is kept between attempts, and the
+            // next attempt asks the server for the rest of it. On a phone whose
+            // data keeps dropping, a 6 MB file is not fetched from zero again
+            // every time.
+            final have0 = await tmp.exists() ? await tmp.length() : 0;
             final req = http.Request('GET', Uri.parse(items[i].url))
               // Some servers refuse a client with no name; this one says who
               // is asking, so a download is not turned away at the door.
               ..headers['User-Agent'] = 'QuranRooms/1.0 (+https://ghonim-dml.pages.dev)';
+            if (have0 > 0) req.headers['Range'] = 'bytes=$have0-';
             final res = await client.send(req).timeout(const Duration(seconds: 30));
-            if (res.statusCode != 200) throw StateError('http ${res.statusCode}');
-            final tmp = File('${f.path}.part');
-            final sink = tmp.openWrite();
-            var got = 0;
-            await for (final chunk in res.stream) {
+            final resumed = res.statusCode == 206 && have0 > 0;
+            if (res.statusCode != 200 && res.statusCode != 206) throw StateError('http ${res.statusCode}');
+            final remaining = res.contentLength;
+            j.expected = remaining == null ? null : (resumed ? have0 + remaining : remaining);
+            j.received = resumed ? have0 : 0;
+            tick.value++;
+            final sink = (resumed ? tmp.openWrite(mode: FileMode.append) : tmp.openWrite());
+            var got = resumed ? have0 : 0;
+            // A stream that stops sending is not a stream that is still coming:
+            // a quarter of a minute with nothing ends the attempt, and the next
+            // one picks up from the byte it reached.
+            await for (final chunk in res.stream.timeout(const Duration(seconds: 25))) {
               if (j.cancelled) break;
               sink.add(chunk);
               got += chunk.length;
+              j.received = got;
               j.bytes += chunk.length;
               tick.value++;
             }
@@ -273,17 +302,22 @@ class Dl {
               if (await tmp.exists()) await tmp.delete();
               throw StateError('short');
             }
+            if (resumed && j.expected != null && got < j.expected!) {
+              throw StateError('incomplete');
+            }
             await tmp.rename(f.path);
             have.add(i);
             j.done++;
             bytes += got;
+            j.received = 0;
+            j.expected = null;
             _errors.remove(key);
             ok = true;
           } catch (e) {
             j.error = '$e';
             _errors[key] = '$e';
-            if (attempt == 1) j.failed++;
-            await Future<void>.delayed(const Duration(milliseconds: 400));
+            if (attempt == 2) j.failed++;
+            await Future<void>.delayed(const Duration(milliseconds: 700));
           }
           tick.value++;
         }

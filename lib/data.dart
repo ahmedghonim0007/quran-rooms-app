@@ -81,7 +81,7 @@ const List<Muezzin> kMuezzinin = [
     Track('https://github.com/ahmedghonim0007/quran-rooms-app/releases/download/audio-ibtihal/adhan-naqshabandi-clean.mp3', 'أذان النقشبندي', 'سيد النقشبندي'),
     // A second recording of his, sent by Ahmed: an extra choice, not a
     // replacement for the one above.
-    Track('https://github.com/ahmedghonim0007/quran-rooms-app/releases/download/adhan-audio-v2/adhan-naqshabandi-2.mp3', 'أذان النقشبندي ٢', 'سيد النقشبندي'),
+    Track('asset:assets/audio/adhan-naqshabandi-2.mp3', 'أذان النقشبندي ٢', 'سيد النقشبندي'),
   ]),
   Muezzin('مصطفى إسماعيل', '', 'https://archive.org/details/Mustafa_Azan', [
     Track('https://archive.org/download/Mustafa_Azan/01-Azan_Royalpalace_1948.mp3', 'أذان القصر الملكي ١٩٤٨', 'مصطفى إسماعيل'),
@@ -295,7 +295,7 @@ const List<Muezzin> kMuezzinin = [
   // The recording Ahmed sent himself, in his own file: it is the one he wants
   // for يوسف معاطي, so it is the one the app carries.
   Muezzin('يوسف معاطي', 'أذان', 'https://github.com/ahmedghonim0007/quran-rooms-app/releases/tag/adhan-audio-v2', [
-    Track('https://github.com/ahmedghonim0007/quran-rooms-app/releases/download/adhan-audio-v2/adhan-youssef-maaty.mp3', 'أذان', 'يوسف معاطي'),
+    Track('asset:assets/audio/adhan-youssef-maaty.mp3', 'أذان', 'يوسف معاطي'),
   ]),
 ];
 

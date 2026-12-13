@@ -63,6 +63,10 @@ class PlayerState2 extends BaseAudioHandler
   Track? track;
   String? error;
   bool loading = false;
+
+  /// Cancelled the moment the engine reports audio, so it only ever fires for a
+  /// load that never finished.
+  Timer? _loadWatchdog;
   bool playing = false;
 
   /// The engine's own processing state. [playing] is the intent — it turns true
@@ -116,6 +120,11 @@ class PlayerState2 extends BaseAudioHandler
       playing = s.playing && s.processingState != ProcessingState.completed;
       loading = s.processingState == ProcessingState.loading ||
           s.processingState == ProcessingState.buffering;
+      // Real audio in hand: the load's watchdog has nothing left to watch.
+      if (s.processingState == ProcessingState.ready || s.processingState == ProcessingState.completed || s.playing) {
+        _loadWatchdog?.cancel();
+        _loadWatchdog = null;
+      }
       if (s.processingState == ProcessingState.completed) {
         if (continuous) {
           // The playlist itself has ended: there is nothing left to queue, and
@@ -332,9 +341,13 @@ class PlayerState2 extends BaseAudioHandler
     notifyListeners();
     _publish();
     try {
-      // A downloaded file plays from the device, with no connection at all.
+      // A recording that ships inside the app plays from the APK itself: no
+      // connection, no buffering, no spinner — the adhan has to answer on a
+      // phone whose data ran out.
       final src = track!.url;
-      if (src.startsWith('/') || src.startsWith('file:')) {
+      if (src.startsWith('asset:')) {
+        await _p.setAsset(src.substring(6));
+      } else if (src.startsWith('/') || src.startsWith('file:')) {
         await _p.setFilePath(src.startsWith('file:') ? Uri.parse(src).toFilePath() : src);
       } else {
         // Every address gets a ceiling of its own: a host that hangs must cost
@@ -387,6 +400,19 @@ class PlayerState2 extends BaseAudioHandler
               _preferMirror = u == mirror;
             }
             reached = true;
+            if (grace == LoadGrace.pending) {
+              // Still opening after the ceiling: give the engine a longer
+              // leash, but never let the row spin for ever. Past it the row
+              // says the connection failed and the tap retries.
+              _loadWatchdog?.cancel();
+              _loadWatchdog = Timer(const Duration(seconds: 20), () {
+                if (!loading || playing) return;
+                error = t('تعذر التشغيل، تأكد من الاتصال');
+                loading = false;
+                notifyListeners();
+                _publish();
+              });
+            }
             break;
           } catch (e) {
             last = e;
