@@ -36,6 +36,7 @@ class UpdateCard extends StatelessWidget {
     this.offline = false,
     this.notice,
     this.receivedBytes = 0,
+    this.patchBytes = 0,
     this.onUpdate,
     this.onRetry,
   });
@@ -50,6 +51,10 @@ class UpdateCard extends StatelessWidget {
   /// screen shows, so he is never left wondering whether the app will open.
   final String? notice;
   final int receivedBytes;
+
+  /// What this phone will actually download: the patch from the version it is
+  /// running. The whole file is only for a first install.
+  final int patchBytes;
   final VoidCallback? onUpdate;
   final VoidCallback? onRetry;
 
@@ -133,8 +138,8 @@ class UpdateCard extends StatelessWidget {
                           fontSize: 10, fontWeight: FontWeight.w800, color: p.onAccent, height: 1.5)),
                 ),
                 const SizedBox(height: 7),
-                Text(offline ? t('تعذّر الاتصال بالإنترنت') : t('قم بتحديث التطبيق'),
-                    style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800, height: 1.25, color: p.text)),
+                Text(offline ? t('تعذّر الاتصال بالإنترنت') : t('تحديث جديد جاهز'),
+                    style: TextStyle(fontSize: 19, fontWeight: FontWeight.w800, height: 1.25, color: p.text)),
                 const SizedBox(height: 4),
                 Text(
                     offline
@@ -170,10 +175,33 @@ class UpdateCard extends StatelessWidget {
                     ),
                   ]),
                 ),
+              if (patchBytes > 0) ...[
+                Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
+                  decoration: BoxDecoration(
+                    borderRadius: BorderRadius.circular(12),
+                    color: p.tint(.10),
+                    border: Border.all(color: p.line(.10)),
+                  ),
+                  child: Row(children: [
+                    Icon(Icons.download_rounded, size: 15, color: p.accent),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: Text(t('حجم التحديث'),
+                          style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: p.text2)),
+                    ),
+                    Text(sizeText(patchBytes),
+                        style: TextStyle(fontSize: 13, fontWeight: FontWeight.w800, color: p.accent)),
+                  ]),
+                ),
+                const SizedBox(height: 4),
+                Text(t('ده حجم التحديث بس — مش البرنامج كامل.'),
+                    style: TextStyle(fontSize: 10.5, height: 1.6, color: p.dim)),
+              ],
               const SizedBox(height: 10),
             ],
             if (stage == UpdateStage.available) ...[
-              _button(p, offline ? t('حاول مرة أخرى') : t('قم بتحديث التطبيق'), offline ? onRetry : onUpdate),
+              _button(p, offline ? t('حاول مرة أخرى') : t('اضغط للتحديث'), offline ? onRetry : onUpdate),
               const SizedBox(height: 10),
               Text(offline ? t('التطبيق فاتح عادي، والتحديث لما النت يرجع.') : t('التحديث بيتثبت فوق نسختك، وكل حاجتك بتفضل زي ما هي.'),
                   textAlign: TextAlign.center,

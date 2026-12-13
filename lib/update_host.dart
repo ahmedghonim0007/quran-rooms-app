@@ -1,14 +1,13 @@
 import 'dart:async';
-import 'dart:io';
 
 import 'package:flutter/material.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 import 'i18n.dart';
 import 'main.dart' show Backdrop, kAppCode;
 import 'theme.dart';
 import 'update_card.dart';
 import 'update_engine.dart';
-import 'update_patch.dart';
 
 /// Runs the update check when the app opens and puts the card in front of
 /// everything while an update is required.
@@ -43,7 +42,6 @@ class _UpdateHostState extends State<UpdateHost> {
   UpdateStage _stage = UpdateStage.available;
   int _got = 0;
   int _total = 0;
-  bool _busy = false;
 
 
 
@@ -95,78 +93,41 @@ class _UpdateHostState extends State<UpdateHost> {
     });
   }
 
-  Future<void> _start() async {
-    final info = _info;
-    if (info == null || _busy) return;
-    setState(() {
-      _busy = true;
-      _stage = UpdateStage.downloading;
-      _got = 0;
-    });
-    try {
-      final mine = await UpdateEngine.installed();
-      final patch = info.patchFrom(mine.version);
-      File apk;
-      if (patch != null) {
-        setState(() => _total = patch.size);
-        apk = await _engine.rebuild(info, patch, onProgress: _progress);
-      } else {
-        // No patch from this version: take the whole file, still checked.
-        setState(() => _total = info.size);
-        apk = await _engine.download(info.apkUrl, 'quran-rooms-${info.version}.apk',
-            onProgress: _progress);
-        if (info.sha256.isNotEmpty) {
-          final got = await UpdateEngine.sha256OfFile(apk.path);
-          if (got != info.sha256) {
-            await apk.delete();
-            throw const PatchException('the downloaded apk is not the published one');
-          }
-        }
-      }
-      if (!await UpdateEngine.canInstall()) {
-        await UpdateEngine.openInstallSettings();
-      }
-      await UpdateEngine.install(apk);
-    } catch (e) {
-      if (!mounted) return;
-      setState(() {
-        _busy = false;
-        _stage = UpdateStage.failed;
-      });
-    }
-  }
+  /// The button hands the download to our own site: the page knows the whole
+  /// file and the patch for this phone, and the phone's browser installs it.
+  /// The app never installs anything by itself.
+  static const String siteUrl = 'https://ghonim-dml.pages.dev/app?a=quran-rooms';
 
-  void _progress(int got, int total) {
-    if (!mounted) return;
-    setState(() {
-      _got = got;
-      if (total > 0) _total = total;
-    });
+  Future<void> _start() async {
+    try {
+      await launchUrl(Uri.parse(siteUrl), mode: LaunchMode.externalApplication);
+    } catch (_) {
+      if (!mounted) return;
+      setState(() => _stage = UpdateStage.failed);
+    }
   }
 
   @override
   Widget build(BuildContext context) {
-    // The app is always built, and always first. The card is laid over it when
-    // there is a real update, so nothing the check does can hold him out.
+    // A real update is a screen of its own: the home page is not built behind
+    // it at all, so nothing can slip through before the phone is current.
     if (_boot == _Boot.ready) return widget.child;
     final info = _info!;
-    return Stack(children: [
-      widget.child,
-      UpdateGate(
+    return UpdateGate(
       card: UpdateCard(
         version: info.version,
         totalBytes: _total > 0 ? _total : info.size,
         notes: info.notes,
         stage: _stage,
         receivedBytes: _got,
+        patchBytes: _total,
         onUpdate: _start,
         onRetry: () {
           setState(() => _stage = UpdateStage.available);
           _start();
         },
       ),
-      ),
-    ]);
+    );
   }
 }
 

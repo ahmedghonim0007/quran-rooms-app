@@ -30,7 +30,10 @@ void main() {
       final l = FontLoader('MaterialIcons')..addFont(Future.value(ByteData.sublistView(ic.readAsBytesSync())));
       await l.load();
     }
-    final notes = File('/tmp/notes227.txt').readAsLinesSync().where((l) => l.trim().isNotEmpty).toList();
+    await tester.runAsync(() async {
+      await precacheImage(const AssetImage('assets/app_icon.png'), tester.binding.rootElement!);
+    });
+    final notes = File('/tmp/notes228.txt').readAsLinesSync().where((l) => l.trim().isNotEmpty).toList();
     tester.view.physicalSize = const Size(786, 1100);
     tester.view.devicePixelRatio = 2;
     final pal = kPalettes.firstWhere((p) => p.key == 'violet');
@@ -45,16 +48,14 @@ void main() {
           final p = c.p;
           return Material(
             color: p.bg,
-            child: Center(
-              child: Padding(
-                padding: const EdgeInsets.all(16),
-                child: UpdateCard(
-                  version: '1.0.227',
+            child: UpdateGate(
+              card: UpdateCard(
+                  version: '1.0.228',
                   totalBytes: 8933131,
+                  patchBytes: 8933131,
                   notes: notes,
                   onUpdate: () {},
                 ),
-              ),
             ),
           );
         }),
@@ -69,7 +70,7 @@ void main() {
       final img = await b.toImage(pixelRatio: 2);
       return img.toByteData(format: ui.ImageByteFormat.png);
     });
-    File('/downloads/card_227.png').writeAsBytesSync(png!.buffer.asUint8List());
+    File('/downloads/card_228.png').writeAsBytesSync(png!.buffer.asUint8List());
     // ignore: avoid_print
     print('CARD: ${notes.length} notes, size text present = ${find.textContaining('ميجا').evaluate().isNotEmpty}');
   });
