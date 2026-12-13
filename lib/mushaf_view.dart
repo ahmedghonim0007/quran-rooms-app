@@ -3243,6 +3243,9 @@ class _MushafTabState extends State<MushafTab> {
       page = t;
     });
     _savePage(t);
+    // He must be able to see exactly which ayah he asked for: it lands at the
+    // top of the column and stays lit for ten seconds, then fades on its own.
+    _showArrival(t, surah, ayah, const Duration(seconds: 10));
   }
 
   /// The ayah at the top of the column, so the header and the saved position
@@ -3273,13 +3276,19 @@ class _MushafTabState extends State<MushafTab> {
     });
     _savePage(t);
 
+    _showArrival(target, surah, ayah, const Duration(seconds: 6));
+  }
+
+  /// Light the ayah he just went to, then let it fade on its own: he sees where
+  /// he landed without anything staying marked after he starts reading.
+  void _showArrival(int page, int surah, int ayah, Duration hold) {
     _arrivalTimer?.cancel();
     setState(() {
       _arrival = '$surah:$ayah';
-      _arrivalPage = target;
+      _arrivalPage = page;
       _arrivalAlpha = 1;
     });
-    _arrivalTimer = Timer(const Duration(seconds: 6), () {
+    _arrivalTimer = Timer(hold, () {
       var k = 0;
       _arrivalTimer = Timer.periodic(const Duration(milliseconds: 160), (t) {
         k++;
@@ -3574,6 +3583,30 @@ class _MushafTabState extends State<MushafTab> {
                   tooltip: t('الآيات المحفوظة'),
                   visualDensity: VisualDensity.compact,
                 ),
+                // The way to start the page reciting, now that the bar only
+                // appears once something is playing.
+                AnimatedBuilder(
+                  animation: app.audio,
+                  builder: (_, __) => IconButton(
+                    onPressed: () {
+                      if (app.audio.playing) {
+                        app.audio.pause();
+                      } else {
+                        final t2 = app.audio.track;
+                        if (t2 != null && app.audio.tracks.length == 1) {
+                          app.audio.play();
+                        } else {
+                          _playPage();
+                        }
+                      }
+                    },
+                    icon: Icon(
+                        app.audio.playing ? Icons.pause_circle_rounded : Icons.play_circle_rounded,
+                        color: p.icon),
+                    tooltip: t('تشغيل الصفحة'),
+                    visualDensity: VisualDensity.compact,
+                  ),
+                ),
                 // Pages down the screen, or pages that turn sideways. The same
                 // mushaf either way; only the way it moves changes.
                 Padding(
@@ -3697,11 +3730,17 @@ class _MushafTabState extends State<MushafTab> {
             valueListenable: mushafImmersive,
             builder: (_, hidden, __) {
               if (hidden) return const SizedBox.shrink();
-              // The reciter bar is part of the page's own layout, sitting under
-              // the last line of the page, so no ayah is ever behind it.
               return AnimatedBuilder(
                 animation: app.audio,
-                builder: (_, __) => _ReaderBar(
+                builder: (_, __) {
+                  // Nothing has been started: no bar sits on the page at all.
+                  // It appears the moment a recitation begins, and is gone when
+                  // he dismisses it.
+                  if (app.audio.track == null) return const SizedBox.shrink();
+                  // The reciter bar is part of the page's own layout, sitting
+                  // under the last line of the page, so no ayah is ever behind
+                  // it.
+                  return _ReaderBar(
                   name: '${t('القارئ')}: ${reciter.name}',
                   edition: reciter.edition,
                   playing: app.audio.playing,
@@ -3717,9 +3756,10 @@ class _MushafTabState extends State<MushafTab> {
                       }
                     }
                   }),
-                  onSkip: _skip,
-                  onPick: _pickQari,
-                ),
+                    onSkip: _skip,
+                    onPick: _pickQari,
+                  );
+                },
               );
             },
           ),

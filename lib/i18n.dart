@@ -480,6 +480,7 @@ const Map<String, String> kEn = <String, String>{
   'القراءات العشر': 'The ten recitations',
   '{n} قارئ': '{n} reciters',
   'دوّر على قارئ': 'Find a reciter',
+  'تشغيل الصفحة': 'Play this page',
   '{n} سورة': '{n} surahs',
   'الملف مش متاح': 'This file is not available',
   'تعذّر الاتصال بالسيرفر. حاول مرة أخرى.': 'Could not reach the server. Try again.',
