@@ -152,10 +152,14 @@ jobs:
         with:
           tag_name: v${{ steps.ver.outputs.v }}
           name: سكون ${{ steps.ver.outputs.v }}
-          # One file per release, and it is the small arm64-only build: the
-          # release page must never ask him to choose. The universal build stays
-          # in the run's artifacts and is only published when asked for.
+          # One APK per release, and it is the small arm64-only build: the page
+          # must never ask him to choose. The universal build stays in the run's
+          # artifacts. Alongside it ride the updater's own files — the manifest
+          # the app reads and one patch per recent version — which the page's
+          # download button never sees (it takes the first .apk asset).
           files: |
             quran-rooms-${{ steps.ver.outputs.v }}-arm64-small.apk
+            /tmp/upd/update.json
+            /tmp/upd/patch-*.bin
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
