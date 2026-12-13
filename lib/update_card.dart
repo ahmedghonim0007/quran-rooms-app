@@ -77,26 +77,14 @@ class UpdateCard extends StatelessWidget {
       ),
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, mainAxisSize: MainAxisSize.min, children: [
         Row(children: [
-          Container(
-            width: 40,
-            height: 40,
-            alignment: Alignment.center,
-            decoration: BoxDecoration(
-              shape: BoxShape.circle,
-              color: p.tint(.16),
-              border: Border.all(color: p.tint(.45), width: 1.2),
-            ),
-            child: Icon(Icons.system_update_rounded, size: 20, color: p.accent),
+          ClipRRect(
+            borderRadius: BorderRadius.circular(13),
+            child: Image.asset('assets/app_icon.png', width: 44, height: 44, filterQuality: FilterQuality.high),
           ),
           const SizedBox(width: 12),
           Expanded(
-            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text(t('تحديث جديد'),
-                  style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: p.text)),
-              const SizedBox(height: 3),
-              Text(tp('إصدار {v}', <String, String>{'v': version}),
-                  style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600, color: p.accent)),
-            ]),
+            child: Text(tp('إصدار {v}', <String, String>{'v': version}),
+                style: TextStyle(fontSize: 17, fontWeight: FontWeight.w800, color: p.text)),
           ),
         ]),
         const SizedBox(height: 16),
@@ -134,10 +122,6 @@ class UpdateCard extends StatelessWidget {
         const SizedBox(height: 14),
         if (stage == UpdateStage.available) ...[
           _button(p, t('تحديث'), onUpdate),
-          const SizedBox(height: 12),
-          Text(t('بعد ما يخلص هتفتح شاشة التثبيت مرة واحدة'),
-              textAlign: TextAlign.center,
-              style: TextStyle(fontSize: 10.5, color: p.dim)),
         ] else if (stage == UpdateStage.downloading) ...[
           ClipRRect(
             borderRadius: BorderRadius.circular(8),

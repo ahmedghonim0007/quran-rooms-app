@@ -44,6 +44,7 @@ dependencies:
   gal: any
   path_provider: any
   package_info_plus: ^8.1.0
+  crypto: ^3.0.3
   google_sign_in: ^7.2.0
   image_picker: ^1.1.2
   tflite_flutter: ^0.12.1
