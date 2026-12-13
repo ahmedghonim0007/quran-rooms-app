@@ -124,17 +124,37 @@ class _QiraatPageState extends State<QiraatPage> {
   }
 }
 
-/// Every reciter of one narration, the names people look for first.
-class QiraatRecitersPage extends StatelessWidget {
+/// Every reciter of one narration in one list: the names he asked for first,
+/// then everyone else, with a search box once the list is long enough to need
+/// one. Nothing is folded away behind another word.
+class QiraatRecitersPage extends StatefulWidget {
   const QiraatRecitersPage({super.key, required this.riwayah});
 
   final QiraatRiwayah riwayah;
 
   @override
+  State<QiraatRecitersPage> createState() => _QiraatRecitersPageState();
+}
+
+class _QiraatRecitersPageState extends State<QiraatRecitersPage> {
+  String _q = '';
+
+  List<QiraatVoice> get _all => [...widget.riwayah.lead, ...widget.riwayah.rest];
+
+  List<QiraatVoice> get _shown {
+    final q = plainArabic(_q);
+    if (q.isEmpty) return _all;
+    return [
+      for (final v in _all)
+        if (plainArabic(v.name).contains(q)) v,
+    ];
+  }
+
+  @override
   Widget build(BuildContext context) {
     final p = context.p;
-    final list = riwayah.lead;
-    final rest = riwayah.rest;
+    final list = _shown;
+    final many = _all.length > 30;
     return Backdrop(
       child: Scaffold(
         backgroundColor: Colors.transparent,
@@ -142,74 +162,83 @@ class QiraatRecitersPage extends StatelessWidget {
           backgroundColor: Colors.transparent,
           foregroundColor: p.text,
           elevation: 0,
-          title: Text(riwayah.name,
+          title: Text(widget.riwayah.name,
               style: TextStyle(color: p.text, fontWeight: FontWeight.w600, fontSize: 16)),
         ),
-        body: ListView.separated(
-          padding: const EdgeInsets.fromLTRB(16, 8, 16, 28),
-          itemCount: list.length + (rest.isEmpty ? 0 : 1),
-          separatorBuilder: (_, __) => const SizedBox(height: 8),
-          itemBuilder: (_, i) {
-            if (i == list.length) {
-              // Everyone who has part of the narration, kept out of the way of
-              // the complete ones but still reachable.
-              return InkWell(
-                borderRadius: BorderRadius.circular(16),
-                onTap: () => Navigator.push(context,
-                    MaterialPageRoute(builder: (_) => QiraatOthersPage(riwayah: riwayah, list: rest))),
-                child: Container(
-                  padding: const EdgeInsets.fromLTRB(14, 11, 14, 11),
-                  decoration: BoxDecoration(
-                    borderRadius: BorderRadius.circular(16),
-                    color: p.tint(.10),
-                    border: Border.all(color: p.line(.12)),
+        body: Column(children: [
+          if (many)
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 4, 16, 8),
+              child: TextField(
+                onChanged: (v) => setState(() => _q = v),
+                style: TextStyle(fontSize: 13, color: p.text),
+                textInputAction: TextInputAction.search,
+                decoration: InputDecoration(
+                  isDense: true,
+                  hintText: t('دوّر على قارئ'),
+                  hintStyle: TextStyle(fontSize: 12.5, color: p.dim),
+                  prefixIcon: Icon(Icons.search_rounded, size: 18, color: p.dim),
+                  filled: true,
+                  fillColor: p.raised,
+                  contentPadding: const EdgeInsets.symmetric(vertical: 12, horizontal: 12),
+                  border: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(14),
+                    borderSide: BorderSide(color: p.line(.09)),
                   ),
-                  child: Row(children: [
-                    Icon(Icons.groups_rounded, size: 18, color: p.icon),
-                    const SizedBox(width: 8),
-                    Expanded(
-                      child: Text(t('قراء تانيين'),
-                          style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: p.text)),
-                    ),
-                    Text(tp('{n} قارئ', {'n': arDigits(rest.length)}),
-                        style: TextStyle(fontSize: 10.5, color: p.dim)),
-                    const SizedBox(width: 4),
-                    Icon(Icons.chevron_left_rounded, size: 18, color: p.dim),
-                  ]),
-                ),
-              );
-            }
-            final v = list[i];
-            return InkWell(
-              borderRadius: BorderRadius.circular(16),
-              onTap: () => Navigator.push(context,
-                  MaterialPageRoute(builder: (_) => _open(riwayah, v))),
-              child: Container(
-                padding: const EdgeInsets.fromLTRB(14, 11, 14, 11),
-                decoration: BoxDecoration(
-                  borderRadius: BorderRadius.circular(16),
-                  color: p.raised,
-                  border: Border.all(color: p.line(.09)),
-                ),
-                child: Row(children: [
-                  Expanded(
-                    child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                      Text(v.name,
-                          style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w600, color: p.text)),
-                      const SizedBox(height: 2),
-                      Text(
-                        '${tp('{n} سورة', {'n': arDigits(v.surahs.length)})}'
-                        '${v.styles.isEmpty ? '' : ' · ${v.styles.join(' · ')}'}',
-                        style: TextStyle(fontSize: 10.5, color: p.dim),
-                      ),
-                    ]),
+                  enabledBorder: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(14),
+                    borderSide: BorderSide(color: p.line(.09)),
                   ),
-                  Icon(Icons.chevron_left_rounded, size: 18, color: p.dim),
-                ]),
+                  focusedBorder: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(14),
+                    borderSide: BorderSide(color: p.tint(.4)),
+                  ),
+                ),
               ),
-            );
-          },
-        ),
+            ),
+          Expanded(
+            // Built as he scrolls: حفص alone has 165 names, and a weak phone
+            // must not build them all to show twelve.
+            child: ListView.builder(
+              padding: const EdgeInsets.fromLTRB(16, 8, 16, 28),
+              itemCount: list.length,
+              itemBuilder: (_, i) {
+                final v = list[i];
+                return Padding(
+                  padding: const EdgeInsets.only(bottom: 8),
+                  child: InkWell(
+                    borderRadius: BorderRadius.circular(16),
+                    onTap: () => Navigator.push(context,
+                        MaterialPageRoute(builder: (_) => _open(widget.riwayah, v))),
+                    child: Container(
+                      padding: const EdgeInsets.fromLTRB(14, 11, 14, 11),
+                      decoration: BoxDecoration(
+                        borderRadius: BorderRadius.circular(16),
+                        color: p.raised,
+                        border: Border.all(color: p.line(.09)),
+                      ),
+                      child: Row(children: [
+                        Expanded(
+                          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                            Text(v.name,
+                                style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w600, color: p.text)),
+                            const SizedBox(height: 2),
+                            Text(
+                              '${tp('{n} سورة', {'n': arDigits(v.surahs.length)})}'
+                              '${v.styles.isEmpty ? '' : ' · ${v.styles.join(' · ')}'}',
+                              style: TextStyle(fontSize: 10.5, color: p.dim),
+                            ),
+                          ]),
+                        ),
+                        Icon(Icons.chevron_left_rounded, size: 18, color: p.dim),
+                      ]),
+                    ),
+                  ),
+                );
+              },
+            ),
+          ),
+        ]),
       ),
     );
   }
@@ -297,68 +326,6 @@ class QiraatTakesPage extends StatelessWidget {
                       Text(
                         '${tp('{n} سورة', {'n': arDigits(v.surahs.length)})}'
                         '${v.sizeMb == null ? '' : ' · ${arDigits(v.sizeMb!)} م.ب'}',
-                        style: TextStyle(fontSize: 10.5, color: p.dim),
-                      ),
-                    ]),
-                  ),
-                  Icon(Icons.chevron_left_rounded, size: 18, color: p.dim),
-                ]),
-              ),
-            );
-          },
-        ),
-      ),
-    );
-  }
-}
-
-/// The reciters who have only part of the narration, each with how much he has,
-/// so nobody is shown as if he had the whole thing.
-class QiraatOthersPage extends StatelessWidget {
-  const QiraatOthersPage({super.key, required this.riwayah, required this.list});
-
-  final QiraatRiwayah riwayah;
-  final List<QiraatVoice> list;
-
-  @override
-  Widget build(BuildContext context) {
-    final p = context.p;
-    return Backdrop(
-      child: Scaffold(
-        backgroundColor: Colors.transparent,
-        appBar: AppBar(
-          backgroundColor: Colors.transparent,
-          foregroundColor: p.text,
-          elevation: 0,
-          title: Text(t('قراء تانيين'),
-              style: TextStyle(color: p.text, fontWeight: FontWeight.w600, fontSize: 16)),
-        ),
-        body: ListView.separated(
-          padding: const EdgeInsets.fromLTRB(16, 8, 16, 28),
-          itemCount: list.length,
-          separatorBuilder: (_, __) => const SizedBox(height: 8),
-          itemBuilder: (_, i) {
-            final v = list[i];
-            return InkWell(
-              borderRadius: BorderRadius.circular(16),
-              onTap: () => Navigator.push(context,
-                  MaterialPageRoute(builder: (_) => _open(riwayah, v))),
-              child: Container(
-                padding: const EdgeInsets.fromLTRB(14, 11, 14, 11),
-                decoration: BoxDecoration(
-                  borderRadius: BorderRadius.circular(16),
-                  color: p.raised,
-                  border: Border.all(color: p.line(.09)),
-                ),
-                child: Row(children: [
-                  Expanded(
-                    child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                      Text(v.name,
-                          style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w600, color: p.text)),
-                      const SizedBox(height: 2),
-                      Text(
-                        '${tp('{n} سورة', {'n': arDigits(v.surahs.length)})}'
-                        '${v.styles.isEmpty ? '' : ' · ${v.styles.join(' · ')}'}',
                         style: TextStyle(fontSize: 10.5, color: p.dim),
                       ),
                     ]),

@@ -38,7 +38,7 @@ String nameWithoutStyle(String name) =>
     name.replaceAll(RegExp(r'\s*\([^)]*\)\s*$'), '').trim();
 
 /// The reciters Ahmed named as the ones he wants to see first. They lead every
-/// narration they appear in; everyone else waits behind «قراء تانيين».
+/// narration they appear in; everyone else follows them in the same list.
 const List<String> wantedReciters = [
   'محمد صديق المنشاوي',
   'محمود خليل الحصري',
@@ -223,7 +223,7 @@ class QiraatRiwayah {
   }
 
   /// The names he asked for, in every narration they really recite: they lead
-  /// the list, and everyone else waits behind «قراء تانيين».
+  /// the list, and everyone else follows them in the same list.
   List<QiraatVoice> get lead {
     final list = <QiraatVoice>[
       for (final v in voices)
@@ -273,8 +273,8 @@ class QiraatRiwayah {
     ];
   }
 
-  /// Everyone else, under «قراء تانيين»: they have some of the narration, never
-  /// all of it, and they are labelled with how much they have.
+  /// Everyone else, in the same list after them, each labelled with how much of
+  /// the narration he has.
   List<QiraatVoice> get partial {
     final all = allSurahs;
     return <QiraatVoice>[
