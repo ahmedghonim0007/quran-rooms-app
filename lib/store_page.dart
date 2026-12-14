@@ -18,7 +18,10 @@ class StoreSection {
 /// the coin counter on the left, and the showcase area for the first section,
 /// the profile-picture frames. Nothing here can be bought yet.
 class StorePage extends StatefulWidget {
-  const StorePage({super.key});
+  const StorePage({super.key, this.columns = 3});
+
+  /// Cards per row. Three on a phone; the tests render other widths.
+  final int columns;
 
   @override
   State<StorePage> createState() => _StorePageState();
@@ -68,11 +71,11 @@ class _StorePageState extends State<StorePage> {
   Widget _body(Pal p) {
     return GridView.builder(
       padding: const EdgeInsets.fromLTRB(14, 4, 14, 28),
-      gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-        crossAxisCount: 3,
+      gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+        crossAxisCount: widget.columns,
         mainAxisSpacing: 10,
         crossAxisSpacing: 10,
-        childAspectRatio: .60,
+        childAspectRatio: widget.columns == 3 ? .60 : widget.columns == 4 ? .50 : .42,
       ),
       itemCount: _frames.length,
       itemBuilder: (c, i) => _FrameCard(spec: _frames[i], number: i + 1),

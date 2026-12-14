@@ -32,7 +32,7 @@ void main() {
         debugShowCheckedModeBanner: false,
         theme: b.copyWith(textTheme: b.textTheme.apply(fontFamily: 'Cairo')),
         locale: const Locale('ar'),
-        home: const StorePage(),
+        home: StorePage(columns: const int.fromEnvironment('COLS', defaultValue: 3)),
         builder: (c, w) => Directionality(textDirection: TextDirection.rtl, child: w!),
       ),
     ));
@@ -45,7 +45,7 @@ void main() {
       final rb = key.currentContext!.findRenderObject() as RenderRepaintBoundary;
       final img = await rb.toImage(pixelRatio: 1);
       final png = await img.toByteData(format: ui.ImageByteFormat.png);
-      File('/downloads/store_grid.png').writeAsBytesSync(png!.buffer.asUint8List());
+      File('/downloads/store_grid_${const String.fromEnvironment('COLS', defaultValue: '3')}.png').writeAsBytesSync(png!.buffer.asUint8List());
     });
     await tester.pumpWidget(const SizedBox());
     await tester.pump(const Duration(seconds: 1));
