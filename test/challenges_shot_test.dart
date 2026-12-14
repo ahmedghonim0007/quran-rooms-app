@@ -67,10 +67,18 @@ void main() {
     UiSound.i.mute = true;
   });
 
-  testWidgets('challenges home', (tester) async {
+  testWidgets('challenges home, discs', (tester) async {
     final key = GlobalKey();
-    await _open(tester, const ChallengesPage(), pal, const Size(393, 1720), key);
-    await _shot(tester, key, 'chal_home');
+    await _open(tester, const ChallengesPage(style: ChallengeStyle.discs), pal, const Size(393, 1720), key);
+    await _shot(tester, key, 'chal_a');
+    await tester.pumpWidget(const SizedBox());
+    await tester.pump(const Duration(seconds: 1));
+  });
+
+  testWidgets('challenges home, cards', (tester) async {
+    final key = GlobalKey();
+    await _open(tester, const ChallengesPage(style: ChallengeStyle.cards), pal, const Size(393, 1500), key);
+    await _shot(tester, key, 'chal_b');
     await tester.pumpWidget(const SizedBox());
     await tester.pump(const Duration(seconds: 1));
   });
