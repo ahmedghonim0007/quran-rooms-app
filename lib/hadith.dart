@@ -207,6 +207,32 @@ class HadithOfDay {
     return list;
   }
 
+  /// The card's hadith for today: the twenty-one qudsi hadiths, one a day,
+  /// walked in a different order each three-week cycle so the whole book is
+  /// spent before any of it comes back. Counted from the date alone, so the
+  /// card changes at five in the morning with no update and no network.
+  static Future<HadithOfDay?> qudsiToday(DateTime now) async {
+    final book = kHadithBooks.firstWhere((b) => b.id == 'qudsi');
+    final list = await HadithStore.i.load(book);
+    if (list.isEmpty) return null;
+    final day = dayIndex(now);
+    final cycle = day ~/ list.length;
+    final order = _order(list.length, cycle);
+    return HadithOfDay(book, list[order[day % list.length]]);
+  }
+
+  static List<int> _order(int n, int cycle) {
+    final list = List<int>.generate(n, (i) => i);
+    final rnd = math.Random(cycle * 7919 + 17);
+    for (var i = list.length - 1; i > 0; i--) {
+      final j = rnd.nextInt(i + 1);
+      final t = list[i];
+      list[i] = list[j];
+      list[j] = t;
+    }
+    return list;
+  }
+
   static Future<HadithOfDay?> today(DateTime now) async {
     final day = dayIndex(now);
     final cycle = day ~/ _pool.length;
@@ -236,7 +262,6 @@ class HadithLibraryPage extends StatefulWidget {
 
 class _HadithLibraryPageState extends State<HadithLibraryPage> {
   HadithOfDay? _day;
-  List<HadithOfDay?> _days = const <HadithOfDay?>[];
   bool _loading = true;
 
   @override
@@ -246,17 +271,12 @@ class _HadithLibraryPageState extends State<HadithLibraryPage> {
   }
 
   Future<void> _load() async {
-    final now = DateTime.now();
-    // The three days are read at the same time, not one after the other: each
-    // one opens a book, and waiting for them in turn is what made this card
-    // sit on its spinner.
-    final list = await Future.wait(<Future<HadithOfDay?>>[
-      for (var i = 0; i < 3; i++) HadithOfDay.today(now.subtract(Duration(days: i))),
-    ]);
+    // One hadith, the one this day carries. Nothing is kept from yesterday and
+    // there is no list of days: the card is the day itself.
+    final d = await HadithOfDay.qudsiToday(DateTime.now());
     if (!mounted) return;
     setState(() {
-      _day = list.first;
-      _days = list;
+      _day = d;
       _loading = false;
     });
   }
@@ -290,50 +310,11 @@ class _HadithLibraryPageState extends State<HadithLibraryPage> {
         SliverPadding(
           padding: const EdgeInsets.fromLTRB(16, 10, 16, 0),
           sliver: SliverToBoxAdapter(
-            child: _DayPager(
-              days: _days,
-              loading: _loading,
-              card: (d, i) => _dayCard(p, day: d, index: i, loading: _loading),
-            ),
-          ),
-        ),
-        SliverToBoxAdapter(
-          child: Padding(
-            padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
-            child: InkWell(
-              borderRadius: BorderRadius.circular(16),
-              onTap: () => Navigator.push(
-                context,
-                MaterialPageRoute(builder: (_) => const HeritageLibraryPage()),
-              ),
-              child: Container(
-                padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
-                decoration: BoxDecoration(
-                  color: p.line(.05),
-                  borderRadius: BorderRadius.circular(16),
-                  border: Border.all(color: (p.gold?.first ?? const Color(0xFFD9C08A)).withValues(alpha: .45)),
-                ),
-                child: Row(children: [
-                  Icon(Icons.menu_book_rounded, size: 18, color: p.gold?.first ?? const Color(0xFFD9C08A)),
-                  const SizedBox(width: 10),
-                  Expanded(
-                    child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                      Text(t('كتب التراث'),
-                          style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w800, color: p.text)),
-                      Text('${kHeritageBooks.length} ${t('كتابًا')} · ${t('من البداية والنهاية إلى كشف الشبهات')}',
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: TextStyle(fontSize: 10.5, color: p.dim)),
-                    ]),
-                  ),
-                  Icon(Icons.chevron_left_rounded, size: 18, color: p.dim),
-                ]),
-              ),
-            ),
+            child: _dayCard(p, day: _day, loading: _loading),
           ),
         ),
         SliverPadding(
-          padding: const EdgeInsets.fromLTRB(12, 10, 12, 26),
+          padding: const EdgeInsets.fromLTRB(12, 12, 12, 26),
           sliver: SliverGrid.builder(
             gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
               crossAxisCount: 2,
@@ -341,15 +322,20 @@ class _HadithLibraryPageState extends State<HadithLibraryPage> {
               crossAxisSpacing: 10,
               childAspectRatio: 1.0,
             ),
-            itemCount: kHadithBooks.length,
-            itemBuilder: (_, i) => _bookCard(p, kHadithBooks[i]),
+            // One shelf, one shape: the hadith books first, then the classical
+            // ones, each keeping its own order.
+            itemCount: kHadithBooks.length + kHeritageBooks.length,
+            itemBuilder: (_, i) {
+              if (i < kHadithBooks.length) return _bookCard(p, kHadithBooks[i]);
+              return _heritageCard(p, kHeritageBooks[i - kHadithBooks.length]);
+            },
           ),
         ),
       ]),
     );
   }
 
-  Widget _dayCard(Pal p, {HadithOfDay? day, int index = 0, bool? loading}) {
+  Widget _dayCard(Pal p, {HadithOfDay? day, bool? loading}) {
     final gold = p.gold?.first ?? const Color(0xFFD9C08A);
     final d = day ?? _day;
     final busy = loading ?? _loading;
@@ -407,29 +393,25 @@ class _HadithLibraryPageState extends State<HadithLibraryPage> {
                   child: Row(mainAxisSize: MainAxisSize.min, children: [
                     Icon(Icons.calendar_month_rounded, size: 14, color: gold),
                     const SizedBox(width: 5),
-                    Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
-                      Text(t(index == 0 ? 'حديث اليوم' : 'حديث سابق'),
-                          style: TextStyle(fontSize: 10, height: 1.15, fontWeight: FontWeight.w800, color: gold)),
-                      Text(t(index == 0 ? 'اليوم' : (index == 1 ? 'أمس' : 'قبل أمس')),
-                          style: TextStyle(fontSize: 8.5, height: 1.15, color: gold.withValues(alpha: .85))),
-                    ]),
+                    // One day only: the badge says which card this is, and there
+                    // is no yesterday and no day before it to name.
+                    Text(t('حديث اليوم'),
+                        style: TextStyle(fontSize: 10, height: 1.15, fontWeight: FontWeight.w800, color: gold)),
                   ]),
                 ),
                 const Spacer(),
-                Text('${t('قال رسول الله ﷺ')}:',
-                    style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700, color: brown)),
               ]),
               const SizedBox(height: 8),
               if (busy)
                 const SizedBox(height: 70, child: Center(child: SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2))))
               else if (d != null) ...[
-                Text(_matnSplit(d.hadith.text).text,
+                Text(_cardText(d.hadith.text).text,
                     textAlign: TextAlign.center,
                     maxLines: 6,
                     overflow: TextOverflow.ellipsis,
                     style: const TextStyle(fontFamily: 'AmiriText', fontSize: 19, height: 1.85, color: ink)),
-                // when the card shows only part of the matn, say so plainly
-                if (_matnSplit(d.hadith.text).cut)
+                // when the card shows only part of it, say so plainly
+                if (_cardText(d.hadith.text).cut)
                   Padding(
                     padding: const EdgeInsets.only(top: 2),
                     child: Text('…',
@@ -439,11 +421,10 @@ class _HadithLibraryPageState extends State<HadithLibraryPage> {
               ],
               const SizedBox(height: 6),
               if (!busy && d != null)
-                Text('${t('رواه')} ${d.book.name.replaceFirst('صحيح ', '')}',
+                Text(d.hadith.bab ?? '',
                     textAlign: TextAlign.center,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(fontSize: 10.5, color: brown)),
+                    maxLines: 2,
+                    style: const TextStyle(fontSize: 10.5, height: 1.5, color: brown)),
               const SizedBox(height: 10),
               if (!busy && d != null)
                 Center(
@@ -476,78 +457,91 @@ class _HadithLibraryPageState extends State<HadithLibraryPage> {
     );
   }
 
-  Widget _bookCard(Pal p, HadithBook b) {
+  Widget _bookCard(Pal p, HadithBook b) => _shelfCard(
+        p,
+        cover: 'assets/hadith/covers/${b.id}.webp',
+        name: b.name,
+        author: b.author,
+        onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => HadithBookPage(book: b))),
+      );
+
+  /// A classical book on the same shelf, in the same shape as the hadith ones.
+  Widget _heritageCard(Pal p, HeritageBook b) => _shelfCard(
+        p,
+        cover: b.cover,
+        name: b.title,
+        author: b.author,
+        onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => HeritageBookPage(book: b))),
+      );
+
+  Widget _shelfCard(Pal p, {required String cover, required String name, required String author, required VoidCallback onTap}) {
     final gold = p.gold?.first ?? const Color(0xFFD9C08A);
     // The cover gives way to the title. On a 360dp phone the old fixed 104dp
     // cover left about thirty pixels for the name, which drew «صحي…»; a smaller
     // picture of the book is worth less than the book's own name.
     return LayoutBuilder(builder: (context, c) {
       final coverW = (c.maxWidth - 26 - 64).clamp(56.0, 104.0);
-      return _bookCardBody(p, b, gold, coverW);
-    });
-  }
-
-  Widget _bookCardBody(Pal p, HadithBook b, Color gold, double coverW) {
-    return InkWell(
-      onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => HadithBookPage(book: b))),
-      borderRadius: BorderRadius.circular(18),
-      child: Container(
-        padding: const EdgeInsets.fromLTRB(10, 10, 10, 8),
-        decoration: BoxDecoration(
-          gradient: LinearGradient(
-            begin: Alignment.topLeft,
-            end: Alignment.bottomRight,
-            colors: p.dark
-                ? [const Color(0xFF0C1727), const Color(0xFF070F1B)]
-                : [const Color(0xFFF7EFDD), const Color(0xFFEADFC6)],
+      return InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(18),
+        child: Container(
+          padding: const EdgeInsets.fromLTRB(10, 10, 10, 8),
+          decoration: BoxDecoration(
+            gradient: LinearGradient(
+              begin: Alignment.topLeft,
+              end: Alignment.bottomRight,
+              colors: p.dark
+                  ? [const Color(0xFF0C1727), const Color(0xFF070F1B)]
+                  : [const Color(0xFFF7EFDD), const Color(0xFFEADFC6)],
+            ),
+            borderRadius: BorderRadius.circular(18),
+            border: Border.all(color: gold.withValues(alpha: .45), width: 1),
+            boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: p.dark ? .35 : .10), blurRadius: 10, offset: const Offset(0, 5))],
           ),
-          borderRadius: BorderRadius.circular(18),
-          border: Border.all(color: gold.withValues(alpha: .45), width: 1),
-          boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: p.dark ? .35 : .10), blurRadius: 10, offset: const Offset(0, 5))],
-        ),
-        child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-          Expanded(
-            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              const Spacer(),
-              Text(b.name, maxLines: 2, overflow: TextOverflow.ellipsis,
-                  style: TextStyle(fontSize: 14, height: 1.35, fontWeight: FontWeight.w800, color: p.dark ? const Color(0xFFF2E6CC) : const Color(0xFF2B2213))),
-              const SizedBox(height: 4),
-              Text(b.author, maxLines: 4, overflow: TextOverflow.ellipsis,
-                  style: TextStyle(fontSize: 9.5, height: 1.55, color: p.dark ? const Color(0xFFC9B48A) : const Color(0xFF6B5426))),
-              const Spacer(),
-              Align(
-                alignment: AlignmentDirectional.bottomStart,
-                child: Container(
-                  width: 24, height: 24,
-                  decoration: BoxDecoration(
-                    shape: BoxShape.circle,
-                    color: gold.withValues(alpha: .16),
-                    border: Border.all(color: gold.withValues(alpha: .85)),
+          child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+            Expanded(
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                const Spacer(),
+                Text(name, maxLines: 3, overflow: TextOverflow.ellipsis,
+                    style: TextStyle(fontSize: 14, height: 1.35, fontWeight: FontWeight.w800, color: p.dark ? const Color(0xFFF2E6CC) : const Color(0xFF2B2213))),
+                const SizedBox(height: 4),
+                Text(author, maxLines: 4, overflow: TextOverflow.ellipsis,
+                    style: TextStyle(fontSize: 9.5, height: 1.55, color: p.dark ? const Color(0xFFC9B48A) : const Color(0xFF6B5426))),
+                const Spacer(),
+                Align(
+                  alignment: AlignmentDirectional.bottomStart,
+                  child: Container(
+                    width: 24, height: 24,
+                    decoration: BoxDecoration(
+                      shape: BoxShape.circle,
+                      color: gold.withValues(alpha: .16),
+                      border: Border.all(color: gold.withValues(alpha: .85)),
+                    ),
+                    child: Icon(Icons.chevron_left_rounded, size: 15, color: gold),
                   ),
-                  child: Icon(Icons.chevron_left_rounded, size: 15, color: gold),
                 ),
-              ),
-            ]),
-          ),
-          const SizedBox(width: 6),
-          _coverArt(b, gold, coverW, 142),
-        ]),
-      ),
-    );
+              ]),
+            ),
+            const SizedBox(width: 6),
+            _coverArt(cover, name, gold, coverW, 142),
+          ]),
+        ),
+      );
+    });
   }
 
   /// The book's own cover, rendered once offline (tool/gen_covers.py): leather,
   /// a tooled gold frame, the title in gold, the page block, the spine and the
   /// shadow, all baked into one picture so the phone only draws an image.
-  Widget _coverArt(HadithBook b, Color gold, double w, double h) {
+  Widget _coverArt(String cover, String title, Color gold, double w, double h) {
     return SizedBox(
       width: w, height: h,
       child: Image.asset(
-        'assets/hadith/covers/${b.id}.webp',
+        cover,
         fit: BoxFit.contain,
         alignment: Alignment.bottomCenter,
         filterQuality: FilterQuality.medium,
-        errorBuilder: (_, __, ___) => _volume(b, gold, w, h),
+        errorBuilder: (_, __, ___) => _volume(title, gold, w, h),
       ),
     );
   }
@@ -555,10 +549,11 @@ class _HadithLibraryPageState extends State<HadithLibraryPage> {
   /// A book as a bound volume: a lit cover with a gradient, the page block
   /// showing on its edge, a spine in shadow, a gold frame in two tones with a
   /// hairline inside it, corner ornaments, a soft shadow and the shelf.
-  Widget _volume(HadithBook b, Color gold, double w, double h) {
-    final light = Color.lerp(b.color, Colors.white, .38)!;
-    final mid = b.color;
-    final dark = Color.lerp(b.color, Colors.black, .62)!;
+  Widget _volume(String title, Color gold, double w, double h) {
+    final base = Color.lerp(gold, const Color(0xFF6B4E14), .72)!;
+    final light = Color.lerp(base, Colors.white, .38)!;
+    final mid = base;
+    final dark = Color.lerp(base, Colors.black, .62)!;
     final goldLight = Color.lerp(gold, Colors.white, .35)!;
     final goldDeep = Color.lerp(gold, const Color(0xFF6B4E14), .45)!;
     return SizedBox(
@@ -653,7 +648,7 @@ class _HadithLibraryPageState extends State<HadithLibraryPage> {
                 child: Padding(
                   padding: const EdgeInsets.symmetric(horizontal: 10),
                   child: Text(
-                    b.name,
+                    title,
                     textAlign: TextAlign.center,
                     maxLines: 3,
                     overflow: TextOverflow.ellipsis,
@@ -694,6 +689,17 @@ class _HadithLibraryPageState extends State<HadithLibraryPage> {
 
   /// The Prophet's own words, for the card: the chain of narrators is not what a
   /// card of the day is for, and the full hadith with its isnad is one tap away.
+  /// What the card shows of the hadith: up to 240 letters, cut on a word, with
+  /// the ellipsis below saying plainly that there is more.
+  static ({String text, bool cut}) _cardText(String text) {
+    final t = text.trim();
+    if (t.length <= 240) return (text: t, cut: false);
+    var cut = t.substring(0, 240);
+    final space = cut.lastIndexOf(' ');
+    if (space > 160) cut = cut.substring(0, space);
+    return (text: cut.trim(), cut: true);
+  }
+
   static ({String text, bool cut}) _matnSplit(String text) {
     // The Prophet's own words, where the edition sets them apart.
     final open = text.indexOf('«');
@@ -744,75 +750,6 @@ const Map<String, int> _kCounts = <String, int>{
   'riyadsalihin': 1896,
   'qudsi': 21,
 };
-
-class _DayPager extends StatefulWidget {
-  const _DayPager({required this.days, required this.loading, required this.card});
-  final List<HadithOfDay?> days;
-  final bool loading;
-  final Widget Function(HadithOfDay?, int) card;
-  @override
-  State<_DayPager> createState() => _DayPagerState();
-}
-
-/// Shows one day's card, as tall as that day's hadith makes it. A sideways flick
-/// moves to the next day; the card slides in, and the page below it follows the
-/// card's own height instead of a height chosen for the tallest one.
-class _DayPagerState extends State<_DayPager> {
-  int at = 0;
-  bool _forward = true;
-
-  void _go(int dir) {
-    final n = widget.days.isEmpty ? 1 : widget.days.length;
-    if (n < 2) return;
-    setState(() {
-      _forward = dir > 0;
-      at = (at + dir) % n;
-    });
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final p = context.p;
-    final gold = p.gold?.first ?? const Color(0xFFD9C08A);
-    final n = widget.days.isEmpty ? 1 : widget.days.length;
-    return Column(children: [
-      GestureDetector(
-        behavior: HitTestBehavior.opaque,
-        onHorizontalDragEnd: (d) {
-          final v = d.primaryVelocity ?? 0;
-          if (v.abs() < 180) return;
-          _go(v < 0 ? 1 : -1);
-        },
-        child: AnimatedSwitcher(
-          duration: const Duration(milliseconds: 240),
-          switchInCurve: Curves.easeOutCubic,
-          switchOutCurve: Curves.easeOutCubic,
-          layoutBuilder: (current, previous) => Stack(
-            alignment: Alignment.topCenter,
-            children: <Widget>[...previous, if (current != null) current],
-          ),
-          transitionBuilder: (child, anim) => SlideTransition(
-            position: Tween<Offset>(begin: Offset(_forward ? .14 : -.14, 0), end: Offset.zero).animate(anim),
-            child: FadeTransition(opacity: anim, child: child),
-          ),
-          child: KeyedSubtree(
-            key: ValueKey<int>(at),
-            child: widget.card(widget.days.isEmpty ? null : widget.days[at], at),
-          ),
-        ),
-      ),
-      const SizedBox(height: 7),
-      Row(mainAxisAlignment: MainAxisAlignment.center, children: [
-        for (var i = 0; i < n; i++)
-          Container(
-            margin: const EdgeInsets.symmetric(horizontal: 3),
-            width: 6.5, height: 6.5,
-            decoration: BoxDecoration(shape: BoxShape.circle, color: i == at ? gold : p.line(.28)),
-          ),
-      ]),
-    ]);
-  }
-}
 
 /// Where the library's sources and licence live now, instead of a line under the
 /// last book: the same page the app's own «عن التطبيق» carries.
