@@ -28,7 +28,7 @@ import 'theme.dart';
 /// One hadith: its number in the printed edition, the chapter it sits in, and
 /// the text as the source has it.
 class Hadith {
-  const Hadith(this.number, this.kitab, this.bab, this.text, {this.explain});
+  const Hadith(this.number, this.kitab, this.bab, this.text, {this.explain, this.explainFrom});
   final int number;
   final String kitab;
   final String? bab;
@@ -37,6 +37,11 @@ class Hadith {
   /// The plain-Arabic explanation shown under the text. Null when the book has
   /// none yet, and then nothing is drawn.
   final String? explain;
+
+  /// Who the explanation is from. Null means it is our own short explanation,
+  /// written from the hadith's text, and it is labelled «شرح مختصر»; a name
+  /// means it is a summary of that published شرح and it is attributed to it.
+  final String? explainFrom;
 
   String get ref => arDigits('$number');
 }
@@ -122,9 +127,17 @@ class HadithStore {
       final em = jsonDecode(utf8.decode(gzip.decode(ex.buffer.asUint8List(ex.offsetInBytes, ex.lengthInBytes))))
           as Map<String, dynamic>;
       for (var i = 0; i < list.length; i++) {
-        final t = em['${list[i].number}'];
-        if (t is String && t.isNotEmpty) {
-          list[i] = Hadith(list[i].number, list[i].kitab, list[i].bab, list[i].text, explain: t);
+        final v = em['${list[i].number}'];
+        var body = '';
+        String? from;
+        if (v is String) {
+          body = v;
+        } else if (v is Map) {
+          body = (v['t'] as String?) ?? '';
+          from = v['from'] as String?;
+        }
+        if (body.isNotEmpty) {
+          list[i] = Hadith(list[i].number, list[i].kitab, list[i].bab, list[i].text, explain: body, explainFrom: from);
         }
       }
     } catch (_) {
@@ -826,7 +839,12 @@ class LibraryAboutPage extends StatelessWidget {
         Text(t('شرح الحديث'), style: TextStyle(fontSize: 14, fontWeight: FontWeight.w800, color: p.text)),
         const SizedBox(height: 8),
         Text(
-          'الشروح المبسطة ملخّصة من «شرح الأربعين النووية» الصادر من اللجنة العلمية بجمعية خدمة المحتوى الإسلامي باللغات، المنشور على islamenc.com — ملخّص مقيّد بشرح الحديث نفسه، بلا إضافة.',
+          '«شرح مختصر»: شرح قصير مكتوب من نص الحديث نفسه، يبيّن معناه وما يعلّمه، ولا يُنسب لعالم ولا يُنقل عن أحد. وأي شرح منقول عن شرح منشور يظهر اسم صاحبه في عنوانه.',
+          style: TextStyle(fontSize: 11, height: 1.9, color: p.text2),
+        ),
+        const SizedBox(height: 6),
+        Text(
+          'ولمن أراد التوسع: «شرح الأربعين النووية» الصادر من اللجنة العلمية بجمعية خدمة المحتوى الإسلامي باللغات، على islamenc.com.',
           style: TextStyle(fontSize: 11, height: 1.9, color: p.text2),
         ),
         const SizedBox(height: 6),
@@ -1280,7 +1298,12 @@ class HadithPage extends StatelessWidget {
               Row(children: [
                 Icon(Icons.lightbulb_outline, size: 15, color: p.accent),
                 const SizedBox(width: 6),
-                Text(t('الشرح'), style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w800, color: p.accent)),
+                Text(
+                  hadith.explainFrom == null
+                      ? t('شرح مختصر')
+                      : tp('شرح {s}', {'s': '${hadith.explainFrom}'}),
+                  style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w800, color: p.accent),
+                ),
               ]),
               const SizedBox(height: 8),
               Text(hadith.explain!, style: TextStyle(fontSize: 13.5, height: 2.0, color: p.text)),
