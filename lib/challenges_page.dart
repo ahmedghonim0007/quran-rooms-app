@@ -113,57 +113,24 @@ class _ChallengesPageState extends State<ChallengesPage> {
 
   /// Two, one, two, one...: the single tile sits centred, so the column reads as
   /// a diamond and every tile is the same size.
-  Widget _discs(Pal p) {
-    final items = _items;
-    if (widget.compact) {
-      return ListView(padding: const EdgeInsets.fromLTRB(12, 10, 12, 26), children: [
-        for (final s in items)
-          Padding(padding: const EdgeInsets.only(bottom: 22), child: Center(child: _DiscTile(spec: s))),
-      ]);
-    }
-    const gap = 20.0;
-    return LayoutBuilder(builder: (c, box) {
-      final w = (box.maxWidth - 24 - gap) / 2;
-      Widget tile(_TileSpec s) => SizedBox(width: w, child: _DiscTile(spec: s));
-      final rows = <Widget>[];
-      var i = 0;
-      var wide = true;
-      while (i < items.length) {
-        if (wide && i + 1 < items.length) {
-          rows.add(Row(
-            mainAxisAlignment: MainAxisAlignment.center,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [tile(items[i]), const SizedBox(width: gap), tile(items[i + 1])],
-          ));
-          i += 2;
-        } else {
-          rows.add(Center(child: tile(items[i])));
-          i += 1;
-        }
-        wide = !wide;
-        if (i < items.length) rows.add(const SizedBox(height: 24));
-      }
-      return SingleChildScrollView(
-        padding: const EdgeInsets.fromLTRB(12, 12, 12, 30),
-        child: Column(children: rows),
-      );
-    });
-  }
+  Widget _discs(Pal p) => _grid(p, medallion: false);
 
-  /// The diamond, measured off the reference: nine medals, two one two one two
+  Widget _medallions(Pal p) => _grid(p, medallion: true);
+
+  /// The diamond, measured off the reference: nine tiles, two one two one two
   /// one, each about a third of the width, the rows overlapping so the column
-  /// reads as one packed shape. The pictures come finished, so nothing is drawn
-  /// over them.
-  Widget _medallions(Pal p) {
+  /// reads as one packed shape. The same geometry serves both pictures: a disc
+  /// gets its ring and its name drawn, a medallion already carries them.
+  Widget _grid(Pal p, {required bool medallion}) {
     final items = _items;
     if (widget.compact) {
       return ListView(padding: const EdgeInsets.fromLTRB(12, 10, 12, 26), children: [
         for (final s in items)
-          Padding(padding: const EdgeInsets.only(bottom: 10), child: Center(child: _DiscTile(spec: s, medallion: true))),
+          Padding(padding: const EdgeInsets.only(bottom: 10), child: Center(child: _DiscTile(spec: s, medallion: medallion))),
       ]);
     }
     return LayoutBuilder(builder: (c, box) {
-      final s = math.min(box.maxWidth * .315, box.maxHeight / 4.62);
+      final s = math.min(box.maxWidth * .348, box.maxHeight / 4.75);
       final stepY = s * .724;
       final dx = s * .905;
       Widget at(int i, double cx, double cy) => Positioned(
@@ -171,7 +138,7 @@ class _ChallengesPageState extends State<ChallengesPage> {
             top: cy - s / 2,
             width: s,
             height: s,
-            child: _DiscTile(spec: items[i], medallion: true),
+            child: _DiscTile(spec: items[i], medallion: medallion),
           );
       final tiles = <Widget>[];
       var i = 0;
@@ -427,70 +394,81 @@ class _DiscTile extends StatelessWidget {
               SizedBox(width: d, height: d, child: picture),
             ]);
           }
-          return Stack(alignment: Alignment.center, children: [
-            glow,
-            SizedBox(
-              width: d * .98,
-              height: d * .98,
-              child: ClipOval(
-                child: Stack(fit: StackFit.expand, children: [
-                  picture,
-                  // The shading that makes a flat picture sit in a round hole.
-                  DecoratedBox(
-                    decoration: BoxDecoration(
-                      gradient: LinearGradient(
-                        begin: Alignment.topCenter,
-                        end: Alignment.bottomCenter,
-                        colors: [Colors.white.withValues(alpha: .05), Colors.black.withValues(alpha: .16), Colors.black.withValues(alpha: .46)],
-                        stops: const [0, .55, 1],
-                      ),
-                    ),
-                  ),
-                  // The gold band across the foot, the name written in it.
-                  Positioned(
-                    left: 0,
-                    right: 0,
-                    bottom: 0,
-                    height: band,
-                    child: Container(
-                      alignment: Alignment.center,
+          return Stack(
+            clipBehavior: Clip.none,
+            alignment: Alignment.center,
+            children: [
+              glow,
+              SizedBox(
+                width: d * .98,
+                height: d * .98,
+                child: ClipOval(
+                  child: Stack(fit: StackFit.expand, children: [
+                    picture,
+                    // The shading that makes a flat picture sit in a round hole.
+                    DecoratedBox(
                       decoration: BoxDecoration(
                         gradient: LinearGradient(
                           begin: Alignment.topCenter,
                           end: Alignment.bottomCenter,
-                          colors: [const Color(0xFFF7DE9E), const Color(0xFFE0B45B), const Color(0xFFB9852A)],
+                          colors: [Colors.white.withValues(alpha: .05), Colors.black.withValues(alpha: .16), Colors.black.withValues(alpha: .46)],
+                          stops: const [0, .55, 1],
                         ),
-                        border: Border(top: BorderSide(color: Colors.white.withValues(alpha: .45), width: .8)),
                       ),
-                      child: Padding(
-                        padding: EdgeInsets.symmetric(horizontal: d * .08),
-                        child: FittedBox(
-                          fit: BoxFit.scaleDown,
-                          child: Text(
-                            spec.name,
-                            maxLines: 1,
-                            style: const TextStyle(
-                              fontFamily: 'Cairo',
-                              fontSize: 15,
-                              height: 1.2,
-                              fontWeight: FontWeight.w900,
-                              color: Color(0xFF2A1B00),
-                            ),
+                    ),
+                  ]),
+                ),
+              ),
+              // The double gold ring, drawn.
+              SizedBox(
+                width: d * .98,
+                height: d * .98,
+                child: CustomPaint(painter: _RingPainter(gold)),
+              ),
+              // The name, on a plaque that straddles the foot of the disc the way
+              // the reference does it: wide enough to hold the words unbroken.
+              Align(
+                alignment: Alignment.bottomCenter,
+                child: Transform.translate(
+                  offset: Offset(0, d * .045),
+                  child: Container(
+                    width: d * .80,
+                    height: d * .165,
+                    alignment: Alignment.center,
+                    decoration: BoxDecoration(
+                      borderRadius: BorderRadius.circular(d * .05),
+                      gradient: LinearGradient(
+                        begin: Alignment.topCenter,
+                        end: Alignment.bottomCenter,
+                        colors: [const Color(0xFFF7DE9E), const Color(0xFFE0B45B), const Color(0xFFB9852A)],
+                      ),
+                      border: Border.all(color: Colors.white.withValues(alpha: .45), width: .8),
+                      boxShadow: [
+                        BoxShadow(color: Colors.black.withValues(alpha: .45), blurRadius: 6, offset: const Offset(0, 3)),
+                      ],
+                    ),
+                    child: Padding(
+                      padding: EdgeInsets.symmetric(horizontal: d * .04),
+                      child: FittedBox(
+                        fit: BoxFit.scaleDown,
+                        child: Text(
+                          spec.name,
+                          maxLines: 1,
+                          style: const TextStyle(
+                            fontFamily: 'Cairo',
+                            fontSize: 15,
+                            height: 1.15,
+                            fontWeight: FontWeight.w900,
+                            color: Color(0xFF2A1B00),
                           ),
                         ),
                       ),
                     ),
                   ),
-                ]),
+                ),
               ),
-            ),
-            // The double gold ring, drawn.
-            SizedBox(
-              width: d * .98,
-              height: d * .98,
-              child: CustomPaint(painter: _RingPainter(gold)),
-            ),
-          ]);
+            ],
+          );
         }),
       ),
     );
