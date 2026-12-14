@@ -10,12 +10,13 @@ import 'data.dart';
 import 'i18n.dart';
 import 'main.dart' show audio, Backdrop;
 import 'prayer.dart';
+import 'quran_text.dart' show arDigits;
 import 'theme.dart';
 
 /// One dhikr: the text as it is recited, how many times the counter wants it,
 /// and the audio asset that recites it.
 class AdhkarEntry {
-  const AdhkarEntry({required this.id, required this.audio, required this.text, required this.repeat, this.note});
+  const AdhkarEntry({required this.id, required this.audio, required this.text, required this.repeat, this.note, this.virtue, this.source});
   final String id;
   final String audio;
   final String text;
@@ -24,20 +25,42 @@ class AdhkarEntry {
   /// Counts that belong to a part of the dhikr rather than to the whole of it.
   final String? note;
 
+  /// The reward the book records for this dhikr. Empty for most of them, and
+  /// the line is simply not drawn then.
+  final String? virtue;
+
+  /// Where the text is taken from, when the book states it. Mostly empty.
+  final String? source;
+
   factory AdhkarEntry.fromJson(Map<String, dynamic> j) => AdhkarEntry(
         id: '${j['id']}',
         audio: '${j['audio'] ?? ''}',
         text: '${j['text'] ?? ''}',
         repeat: (j['repeat'] as num?)?.toInt() ?? 1,
         note: j['note'] as String?,
+        virtue: j['virtue'] as String?,
+        // The old lists carry the source as a small map; only a plain string is
+        // shown on the card.
+        source: j['source'] is String ? j['source'] as String : null,
       );
 }
 
 class AdhkarSection {
-  const AdhkarSection({required this.id, required this.title, required this.entries});
+  const AdhkarSection({required this.id, required this.title, required this.entries, this.plain});
   final String id;
   final String title;
+
+  /// The same title without its vowel marks, so a search typed plain still
+  /// finds the chapter.
+  final String? plain;
   final List<AdhkarEntry> entries;
+
+  bool matches(String q) {
+    final needle = q.trim();
+    if (needle.isEmpty) return true;
+    if (title.contains(needle)) return true;
+    return (plain ?? '').contains(needle);
+  }
 }
 
 class AdhkarList {
@@ -83,19 +106,38 @@ class AdhkarData {
             .toList(growable: false),
       ));
     }
+    // حصن المسلم: كل أبواب الكتاب، من ملفه هو.
     final hisn = <AdhkarSection>[];
-    for (final l in (m['lists'] as List)) {
-      final lm = l as Map<String, dynamic>;
-      if (lm['id'] != 'hisn') continue;
-      for (final s in (lm['sections'] as List)) {
-        final sm = s as Map<String, dynamic>;
+    try {
+      final hraw = await rootBundle.loadString('assets/adhkar/hisn.json');
+      final hm = jsonDecode(hraw) as Map<String, dynamic>;
+      for (final c in (hm['chapters'] as List)) {
+        final cm = c as Map<String, dynamic>;
         hisn.add(AdhkarSection(
-          id: '${sm['id']}',
-          title: '${sm['title']}',
-          entries: (sm['entries'] as List)
+          id: '${cm['id']}',
+          title: '${cm['title']}',
+          plain: cm['title_plain'] as String?,
+          entries: (cm['entries'] as List)
               .map((e) => AdhkarEntry.fromJson(e as Map<String, dynamic>))
               .toList(growable: false),
         ));
+      }
+    } catch (_) {}
+    if (hisn.isEmpty) {
+      // A build without the file falls back to whatever the old list carried.
+      for (final l in (m['lists'] as List)) {
+        final lm = l as Map<String, dynamic>;
+        if (lm['id'] != 'hisn') continue;
+        for (final sec in (lm['sections'] as List)) {
+          final sm = sec as Map<String, dynamic>;
+          hisn.add(AdhkarSection(
+            id: '${sm['id']}',
+            title: '${sm['title']}',
+            entries: (sm['entries'] as List)
+                .map((e) => AdhkarEntry.fromJson(e as Map<String, dynamic>))
+                .toList(growable: false),
+          ));
+        }
       }
     }
     return _cached = AdhkarData(lists: lists, hisn: hisn);
@@ -208,6 +250,12 @@ class _AdhkarPageState extends State<AdhkarPage> {
   AdhkarData? _data;
   final Map<String, AdhkarProgress> _prog = {};
 
+  /// What he typed in the chapter search.
+  String _q = '';
+
+  List<AdhkarSection> get _shown =>
+      (_data?.hisn ?? const <AdhkarSection>[]).where((s) => s.matches(_q)).toList(growable: false);
+
   @override
   void initState() {
     super.initState();
@@ -246,54 +294,122 @@ class _AdhkarPageState extends State<AdhkarPage> {
       ),
       body: d == null
           ? const Center(child: CircularProgressIndicator())
-          : ListView(
+          : ListView.builder(
               padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
-              children: [
-                for (final l in d.lists) ...[
-                  _card(
-                    p,
-                    title: t(l.title),
-                    sub: _count(p, _prog[l.id]?.done(l) ?? 0, l.entries.length),
-                    ratio: _prog[l.id]?.ratio(l) ?? 0,
-                    onTap: () async {
-                      await Navigator.push(
-                        context,
-                        MaterialPageRoute(builder: (_) => AdhkarListPage(listId: l.id)),
-                      );
-                      _boot();
-                    },
-                  ),
-                  const SizedBox(height: 10),
-                ],
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(4, 12, 4, 10),
-                  child: Text(
-                    t('حصن المسلم'),
-                    style: TextStyle(color: p.text, fontSize: 16, fontWeight: FontWeight.w700),
-                  ),
-                ),
-                // One chapter per subject, each opening a list that reads like
-                // the morning and evening ones: cards, a counter, a bar.
-                for (final sec in d.hisn) ...[
-                  _card(
-                    p,
-                    title: sec.title,
-                    sub: _count(p, _prog[sec.id]?.done(AdhkarList(id: sec.id, title: sec.title, entries: sec.entries)) ?? 0, sec.entries.length),
-                    ratio: _prog[sec.id]?.ratio(AdhkarList(id: sec.id, title: sec.title, entries: sec.entries)) ?? 0,
-                    onTap: () async {
-                      await Navigator.push(
-                        context,
-                        MaterialPageRoute(builder: (_) => AdhkarListPage(listId: sec.id)),
-                      );
-                      _boot();
-                    },
-                  ),
-                  const SizedBox(height: 10),
-                ],
-              ],
+              itemCount: 1 + _shown.length,
+              itemBuilder: (c, i) {
+                if (i == 0) return _hubHead(p, d);
+                final sec = _shown[i - 1];
+                final list = AdhkarList(id: sec.id, title: sec.title, entries: sec.entries);
+                final done = _prog[sec.id]?.done(list) ?? 0;
+                return Padding(
+                  padding: const EdgeInsets.only(bottom: 8),
+                  child: _chapterCard(p, sec, done, list),
+                );
+              },
             ),
     ));
   }
+
+  /// The two timed lists, then the book's chapters with a search of their own.
+  Widget _hubHead(Pal p, AdhkarData d) {
+    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+      for (final l in d.lists) ...[
+        _card(
+          p,
+          title: t(l.title),
+          sub: _count(p, _prog[l.id]?.done(l) ?? 0, l.entries.length),
+          ratio: _prog[l.id]?.ratio(l) ?? 0,
+          onTap: () async {
+            await Navigator.push(context, MaterialPageRoute(builder: (_) => AdhkarListPage(listId: l.id)));
+            _boot();
+          },
+        ),
+        const SizedBox(height: 10),
+      ],
+      Padding(
+        padding: const EdgeInsets.fromLTRB(4, 12, 4, 8),
+        child: Row(children: [
+          Text(t('حصن المسلم'), style: TextStyle(color: p.text, fontSize: 16, fontWeight: FontWeight.w700)),
+          const SizedBox(width: 8),
+          Text('${arDigits(d.hisn.length)} ${t('باب')}', style: TextStyle(color: p.dim, fontSize: 11.5)),
+        ]),
+      ),
+      TextField(
+        onChanged: (v) => setState(() => _q = v.trim()),
+        style: TextStyle(color: p.text, fontSize: 12.5),
+        decoration: InputDecoration(
+          hintText: t('دوّر على باب...'),
+          hintStyle: TextStyle(color: p.dim),
+          prefixIcon: Icon(Icons.search_rounded, color: p.icon, size: 18),
+          filled: true,
+          fillColor: p.line(.05),
+          contentPadding: const EdgeInsets.symmetric(vertical: 13),
+          border: OutlineInputBorder(borderRadius: BorderRadius.circular(16), borderSide: BorderSide(color: p.line(.11))),
+          enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(16), borderSide: BorderSide(color: p.line(.11))),
+          focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(16), borderSide: BorderSide(color: p.tint(.55))),
+        ),
+      ),
+      const SizedBox(height: 10),
+    ]);
+  }
+
+  /// One chapter: its number, its title, and how far he got in it.
+  Widget _chapterCard(Pal p, AdhkarSection sec, int done, AdhkarList list) {
+    final ratio = list.entries.isEmpty ? 0.0 : done / list.entries.length;
+    return InkWell(
+      onTap: () async {
+        await Navigator.push(context, MaterialPageRoute(builder: (_) => AdhkarListPage(listId: sec.id)));
+        _boot();
+      },
+      borderRadius: BorderRadius.circular(16),
+      child: Container(
+        padding: const EdgeInsets.fromLTRB(12, 11, 12, 11),
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(16),
+          color: p.raised,
+          border: Border.all(color: p.line(.08)),
+        ),
+        child: Row(children: [
+          Container(
+            width: 30,
+            height: 30,
+            alignment: Alignment.center,
+            decoration: BoxDecoration(shape: BoxShape.circle, color: p.line(.06)),
+            child: Text(arDigits(_num(sec)), style: TextStyle(color: p.text2, fontSize: 11.5, fontWeight: FontWeight.w700)),
+          ),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Text(sec.title, maxLines: 2, overflow: TextOverflow.ellipsis,
+                  style: TextStyle(color: p.text, fontSize: 13.5, height: 1.35, fontWeight: FontWeight.w600)),
+              const SizedBox(height: 5),
+              Row(children: [
+                _count(p, done, list.entries.length),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: ClipRRect(
+                    borderRadius: BorderRadius.circular(3),
+                    child: LinearProgressIndicator(
+                      value: ratio,
+                      minHeight: 3,
+                      backgroundColor: p.line(.08),
+                      valueColor: AlwaysStoppedAnimation<Color>(p.accent),
+                    ),
+                  ),
+                ),
+              ]),
+            ]),
+          ),
+          const SizedBox(width: 6),
+          Icon(Icons.chevron_left_rounded, color: p.dim, size: 20),
+        ]),
+      ),
+    );
+  }
+
+  /// The book's own chapter number, read from its id.
+  int _num(AdhkarSection sec) => int.tryParse(sec.id.replaceAll(RegExp(r'[^0-9]'), '')) ?? 0;
 
   Widget _card(Pal p, {required String title, required Widget sub, required double? ratio, required VoidCallback onTap}) {
     return InkWell(
@@ -418,6 +534,9 @@ class AdhkarListPage extends StatefulWidget {
 class _AdhkarListPageState extends State<AdhkarListPage> {
   AdhkarList? _list;
 
+  /// So the reset button can take him back to the first dhikr of the list.
+  final ScrollController _scroll = ScrollController();
+
   /// The list as one recording, when the app ships one for it: the order, the
   /// timings and the texts that the voice actually says.
   AdhkarVoice? _voice;
@@ -427,6 +546,12 @@ class _AdhkarListPageState extends State<AdhkarListPage> {
   void initState() {
     super.initState();
     _boot();
+  }
+
+  @override
+  void dispose() {
+    _scroll.dispose();
+    super.dispose();
   }
 
   Future<void> _boot() async {
@@ -487,6 +612,19 @@ class _AdhkarListPageState extends State<AdhkarListPage> {
         ]),
       ),
     );
+  }
+
+  /// Puts the whole list back to zero and takes him to the first dhikr. It
+  /// touches the counters and nothing else: no setting, no audio, no saved
+  /// place of any other list.
+  Future<void> _resetAll(AdhkarList l) async {
+    final pr = _prog;
+    if (pr == null) return;
+    setState(() => pr.counts.clear());
+    await pr.save(widget.listId);
+    if (_scroll.hasClients) {
+      await _scroll.animateTo(0, duration: const Duration(milliseconds: 260), curve: Curves.easeOut);
+    }
   }
 
   /// Plays the whole list in order, or starts it again from the top.
@@ -572,7 +710,7 @@ class _AdhkarListPageState extends State<AdhkarListPage> {
                       Row(children: [
                         _round(p, Icons.play_arrow_rounded, () => _play(l, false)),
                         const SizedBox(width: 8),
-                        _round(p, Icons.replay_rounded, () => _play(l, true)),
+                        _round(p, Icons.replay_rounded, () => _resetAll(l)),
                         const SizedBox(width: 10),
                         _count(p, pr.done(l), l.entries.length),
                         const Spacer(),
@@ -588,6 +726,7 @@ class _AdhkarListPageState extends State<AdhkarListPage> {
                 ),
                 Expanded(
                   child: ListView.separated(
+                    controller: _scroll,
                     padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),
                     itemCount: l.entries.length,
                     separatorBuilder: (_, __) => const SizedBox(height: 10),
@@ -605,6 +744,25 @@ class _AdhkarListPageState extends State<AdhkarListPage> {
       bottomNavigationBar: const _AdhkarSoundBar(),
     ));
   }
+
+  /// سطر صغير تحت الذكر: عنوانه وبعده النص، بلون أهدى من نص الذكر.
+  Widget _smallBlock(Pal p, String title, String body) => Padding(
+        padding: const EdgeInsets.only(top: 8),
+        child: Container(
+          padding: const EdgeInsets.fromLTRB(10, 8, 10, 8),
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(12),
+            color: p.line(.04),
+            border: Border.all(color: p.line(.07)),
+          ),
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Text(title, style: TextStyle(color: p.tint(.9), fontSize: 11, fontWeight: FontWeight.w800)),
+            const SizedBox(height: 3),
+            Text(body, textAlign: TextAlign.right, textDirection: TextDirection.rtl,
+                style: TextStyle(color: p.text2, fontSize: 11.5, height: 1.75)),
+          ]),
+        ),
+      );
 
   Widget _row(Pal p, AdhkarList list, AdhkarEntry e, int n, bool done) {
     return InkWell(
@@ -637,6 +795,10 @@ class _AdhkarListPageState extends State<AdhkarListPage> {
                 padding: const EdgeInsets.only(top: 6),
                 child: Text(e.note!, textAlign: TextAlign.right, style: TextStyle(color: p.dim, fontSize: 11.5)),
               ),
+            // الفضل والتخريج: بيتعرضوا بس لما الكتاب يذكرهم. مفيش سطر فاضي
+            // ولا «غير متوفر»، والقسم ما بيبانش ناقص من غيرهم.
+            if ((e.virtue ?? '').isNotEmpty) _smallBlock(p, t('الفضل'), e.virtue!),
+            if ((e.source ?? '').isNotEmpty) _smallBlock(p, t('التخريج'), e.source!),
             const SizedBox(height: 10),
             Row(children: [
               Container(

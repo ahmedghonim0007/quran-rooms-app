@@ -784,13 +784,17 @@ class QiraatBar extends StatelessWidget {
           InkWell(
             onTap: onImage,
             borderRadius: BorderRadius.circular(12),
+            // نفس مقاس مربع الغلاف في كل أشرطة التشغيل: 40.
             child: ClipRRect(
-              borderRadius: BorderRadius.circular(12),
-              child: Image(
-                image: image ?? const AssetImage('assets/icons3d2/qiraat.png'),
-                width: 44,
-                height: 44,
-                filterQuality: FilterQuality.medium,
+              borderRadius: BorderRadius.circular(9.6),
+              child: SizedBox(
+                width: 40,
+                height: 40,
+                child: Image(
+                  image: image ?? const AssetImage('assets/icons3d2/qiraat.png'),
+                  filterQuality: FilterQuality.medium,
+                  fit: BoxFit.cover,
+                ),
               ),
             ),
           ),

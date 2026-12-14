@@ -2616,6 +2616,52 @@ class _SheenPainter extends CustomPainter {
   bool shouldRepaint(_SheenPainter o) => false;
 }
 
+/// The little square at the side of every playback bar: the section's own
+/// picture where it has one (the ten qiraat), and the section's icon where it
+/// does not. One size everywhere, so the bar never changes height or shape
+/// from one section to the next.
+class MiniCover extends StatelessWidget {
+  const MiniCover({super.key, required this.track, this.size = 40, this.onTap, this.adhan = false});
+
+  final Track? track;
+  final double size;
+  final VoidCallback? onTap;
+
+  /// The adhan rehearsal bar has no track of its own: it always shows the adhan
+  /// picture, at the same size as every other bar.
+  final bool adhan;
+
+  static const List<String> _qiraat = ['assets/icons3d2/qiraat.png'];
+
+  /// Which icon belongs to what is playing, read from the track itself.
+  static String artFor(Track? t) {
+    if (t == null) return 'headphones';
+    final url = t.url;
+    final title = t.title;
+    if (url.startsWith('asset:assets/adhkar/')) return 'adhkar';
+    if (url.contains('audio-ibtihal') || title.contains('ابتهال')) return 'ibtihal';
+    if (url.contains('adhan') || title.contains('أذان')) return 'adhan';
+    return 'headphones';
+  }
+
+  /// True when the bar should show the qiraat picture instead of an icon.
+  static bool isQiraat(Track? t) => t != null && qiraatOn.value && kSurahs.contains(t.title);
+
+  @override
+  Widget build(BuildContext context) {
+    final p = context.p;
+    final t = track;
+    final art = adhan
+        ? icon3d('adhan', size, p)
+        : isQiraat(t)
+        ? Image.asset(_qiraat.first, width: size, height: size, filterQuality: FilterQuality.medium)
+        : icon3d(artFor(t), size, p);
+    final box = SizedBox(width: size, height: size, child: ClipRRect(borderRadius: BorderRadius.circular(size * .24), child: art));
+    if (onTap == null) return box;
+    return InkWell(onTap: onTap, borderRadius: BorderRadius.circular(size * .24), child: box);
+  }
+}
+
 class MiniPlayer extends StatelessWidget {
   const MiniPlayer({super.key});
 
@@ -2699,14 +2745,8 @@ class MiniPlayer extends StatelessWidget {
               padding: const EdgeInsets.fromLTRB(13, 11, 11, 10),
               child: Column(mainAxisSize: MainAxisSize.min, children: [
                 Row(crossAxisAlignment: CrossAxisAlignment.center, children: [
-                  IconButton(
-                    onPressed: audio.stop,
-                    visualDensity: VisualDensity.compact,
-                    padding: EdgeInsets.zero,
-                    constraints: const BoxConstraints(minWidth: 26, minHeight: 26),
-                    icon: Icon(Icons.close_rounded, color: p.dim, size: 17),
-                  ),
-                  const SizedBox(width: 4),
+                  MiniCover(track: t, size: 40, onTap: audio.toggle),
+                  const SizedBox(width: 10),
                   Expanded(
                     child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
                       MarqueeText(
@@ -2727,14 +2767,13 @@ class MiniPlayer extends StatelessWidget {
                       ),
                     ]),
                   ),
-                  const SizedBox(width: 12),
-                  SpinDisc(
-                    spinning: audio.playing && !audio.loading,
-                    disc: Color.alphaBlend(Colors.black.withValues(alpha: .62), p.raised),
-                    label: p.accent,
-                    groove: p.line(.10),
-                    hole: p.bg,
-                    size: 48,
+                  const SizedBox(width: 6),
+                  IconButton(
+                    onPressed: audio.stop,
+                    visualDensity: VisualDensity.compact,
+                    padding: EdgeInsets.zero,
+                    constraints: const BoxConstraints(minWidth: 30, minHeight: 30),
+                    icon: Icon(Icons.close_rounded, color: p.dim, size: 18),
                   ),
                 ]),
                 const SizedBox(height: 5),
@@ -2862,14 +2901,8 @@ class AdhanBar extends StatelessWidget {
         padding: const EdgeInsets.fromLTRB(13, 11, 11, 10),
         child: Column(mainAxisSize: MainAxisSize.min, children: [
           Row(crossAxisAlignment: CrossAxisAlignment.center, children: [
-            IconButton(
-              onPressed: a.stop,
-              visualDensity: VisualDensity.compact,
-              padding: EdgeInsets.zero,
-              constraints: const BoxConstraints(minWidth: 26, minHeight: 26),
-              icon: Icon(Icons.close_rounded, color: p.dim, size: 17),
-            ),
-            const SizedBox(width: 4),
+            const MiniCover(track: null, size: 40, adhan: true),
+            const SizedBox(width: 10),
             Expanded(
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
                 MarqueeText(
@@ -2885,14 +2918,13 @@ class AdhanBar extends StatelessWidget {
                 ),
               ]),
             ),
-            const SizedBox(width: 12),
-            SpinDisc(
-              spinning: a.playing,
-              disc: Color.alphaBlend(Colors.black.withValues(alpha: .62), p.raised),
-              label: p.accent,
-              groove: p.line(.10),
-              hole: p.bg,
-              size: 48,
+            const SizedBox(width: 6),
+            IconButton(
+              onPressed: a.stop,
+              visualDensity: VisualDensity.compact,
+              padding: EdgeInsets.zero,
+              constraints: const BoxConstraints(minWidth: 30, minHeight: 30),
+              icon: Icon(Icons.close_rounded, color: p.dim, size: 18),
             ),
           ]),
           if (canSeek) ...[
