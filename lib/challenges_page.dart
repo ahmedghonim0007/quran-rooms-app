@@ -55,7 +55,7 @@ class _ChallengesPageState extends State<ChallengesPage> {
         child: Stack(children: [
           // The ground: one soft light from above, a shadow at the edges, and a
           // texture fine enough to read as material and not as a pattern.
-          Positioned.fill(child: CustomPaint(painter: _GroundPainter(p))),
+          Positioned.fill(child: RepaintBoundary(child: CustomPaint(painter: _GroundPainter(p)))),
           SafeArea(
             child: Column(children: [
               Padding(
@@ -554,9 +554,11 @@ Widget challengesTileArt(Pal p, double size) {
 
 String _ar(int n) => '$n'.replaceAllMapped(RegExp(r'[0-9]'), (m) => '٠١٢٣٤٥٦٧٨٩'[int.parse(m[0]!)]);
 
-/// The screen's own ground. It is drawn, not a picture: a single soft light
-/// falling from the top, a shadow gathering at the edges, a hairline under the
-/// header and a dot texture at a strength you feel rather than see.
+/// The screen's own ground, drawn rather than shipped as a picture: a real
+/// colour gradient from deep green down to black, a faint eight-point star
+/// lattice over it, a light falling from the top, and a vignette so the screen
+/// has edges. Everything is strokes and gradients on one canvas, painted once
+/// per size and palette, so it costs nothing to scroll over.
 class _GroundPainter extends CustomPainter {
   const _GroundPainter(this.p);
   final Pal p;
@@ -566,58 +568,92 @@ class _GroundPainter extends CustomPainter {
     final gold = p.gold?.first ?? const Color(0xFFD9C08A);
     final rect = Offset.zero & size;
 
-    // The light from above.
+    // The body of the ground: deep green at the top, black at the bottom. On a
+    // pale palette it is the same idea the other way round, warm cream into
+    // sand, so the screen keeps a body instead of a flat field.
+    final dark = p.dark;
+    final top = dark ? const Color(0xFF0B2621) : const Color(0xFFF4EFE3);
+    final bottom = dark ? const Color(0xFF05070A) : const Color(0xFFE7DFCC);
+    canvas.drawRect(
+      rect,
+      Paint()
+        ..shader = LinearGradient(
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+          colors: [Color.alphaBlend(top.withValues(alpha: .92), p.bg), Color.alphaBlend(bottom.withValues(alpha: .55), p.bg)],
+          stops: const [0, 1],
+        ).createShader(rect),
+    );
+
+    // The light falling from above, warm and wide.
     canvas.drawRect(
       rect,
       Paint()
         ..shader = RadialGradient(
-          center: const Alignment(0, -1.05),
-          radius: 1.15,
-          colors: [gold.withValues(alpha: .14), gold.withValues(alpha: .035), Colors.transparent],
-          stops: const [0, .45, 1],
+          center: const Alignment(0, -1.02),
+          radius: 1.2,
+          colors: [gold.withValues(alpha: .16), gold.withValues(alpha: .04), Colors.transparent],
+          stops: const [0, .42, 1],
         ).createShader(rect),
     );
 
-    // The shadow at the edges, so the middle sits forward.
+    // The lattice: an eight-point star in every cell, on a fine grid. Low
+    // enough to read as texture, and never over the cards' own contrast.
+    final star = Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = .9
+      ..color = (dark ? Colors.white : Colors.black).withValues(alpha: .045);
+    final grid = Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = .7
+      ..color = (dark ? Colors.white : Colors.black).withValues(alpha: .016);
+    const s = 46.0;
+    for (double y = -s; y < size.height + s; y += s) {
+      canvas.drawLine(Offset(0, y), Offset(size.width, y), grid);
+      for (double x = -s; x < size.width + s; x += s) {
+        if (y == -s) canvas.drawLine(Offset(x, 0), Offset(x, size.height), grid);
+        final c = Offset(x + s / 2, y + s / 2);
+        final r = s * .30;
+        canvas.drawRect(Rect.fromCenter(center: c, width: r * 2, height: r * 2), star);
+        canvas.save();
+        canvas.translate(c.dx, c.dy);
+        canvas.rotate(0.785398);
+        canvas.drawRect(Rect.fromCenter(center: Offset.zero, width: r * 2, height: r * 2), star);
+        canvas.restore();
+      }
+    }
+
+    // The sheen under the header: wide and soft, not a band.
+    final sheen = Rect.fromLTWH(0, 0, size.width, 170);
+    canvas.drawRect(
+      sheen,
+      Paint()
+        ..shader = LinearGradient(
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+          colors: [gold.withValues(alpha: .13), gold.withValues(alpha: .04), Colors.transparent],
+          stops: const [0, .45, 1],
+        ).createShader(sheen),
+    );
+    canvas.drawRect(
+      Rect.fromLTWH(0, 58, size.width, 1),
+      Paint()
+        ..shader = LinearGradient(
+          colors: [Colors.transparent, gold.withValues(alpha: .20), Colors.transparent],
+          stops: const [0, .5, 1],
+        ).createShader(Rect.fromLTWH(0, 58, size.width, 1)),
+    );
+
+    // The vignette: the middle sits forward, the corners fall away.
     canvas.drawRect(
       rect,
       Paint()
         ..shader = RadialGradient(
           center: Alignment.center,
-          radius: 1.05,
-          colors: [Colors.transparent, Colors.black.withValues(alpha: .36)],
-          stops: const [.55, 1],
+          radius: 1.02,
+          colors: [Colors.transparent, Colors.black.withValues(alpha: dark ? .42 : .16)],
+          stops: const [.5, 1],
         ).createShader(rect),
-    );
-
-    // The texture: one dot every sixteen points.
-    final dot = Paint()..color = Colors.white.withValues(alpha: .016);
-    for (double y = 0; y < size.height; y += 16) {
-      for (double x = (y ~/ 16).isEven ? 0 : 8; x < size.width; x += 16) {
-        canvas.drawCircle(Offset(x, y), .7, dot);
-      }
-    }
-
-    // A sheen across the top third: light falling on a surface, not a glow.
-    canvas.drawRect(
-      Rect.fromLTWH(0, 0, size.width, size.height * .34),
-      Paint()
-        ..shader = LinearGradient(
-          begin: Alignment.topCenter,
-          end: Alignment.bottomCenter,
-          colors: [Colors.white.withValues(alpha: .022), Colors.transparent],
-        ).createShader(Rect.fromLTWH(0, 0, size.width, size.height * .34)),
-    );
-
-    // A hairline under the header, gold, fading out at both ends.
-    final y = 58.0;
-    canvas.drawRect(
-      Rect.fromLTWH(0, y, size.width, 1),
-      Paint()
-        ..shader = LinearGradient(
-          colors: [Colors.transparent, gold.withValues(alpha: .22), Colors.transparent],
-          stops: const [0, .5, 1],
-        ).createShader(Rect.fromLTWH(0, y, size.width, 1)),
     );
   }
 
