@@ -2307,7 +2307,7 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
               _tile(
                 p,
                 icon3d('book', art, p),
-                t('الأحاديث النبوية'),
+                t('الأحاديث'),
                 () => Navigator.push(context, MaterialPageRoute(builder: (_) => const HadithLibraryPage())),
                 height: 138,
                 lines: 2,

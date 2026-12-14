@@ -56,23 +56,6 @@ Widget icon3d(String name, double size, Pal p, {bool frame = true}) {
     child: Stack(
       alignment: Alignment.center,
       children: [
-        // A soft shadow under the picture, so the gold lifts off the square on
-        // the pale looks instead of sinking into it.
-        Positioned(
-          left: size * .14,
-          right: size * .14,
-          bottom: size * .10,
-          child: Container(
-            height: size * .16,
-            decoration: BoxDecoration(
-              borderRadius: BorderRadius.all(Radius.elliptical(size, size)),
-              gradient: RadialGradient(colors: [
-                Colors.black.withValues(alpha: p.dark ? .26 : (softLightTiles ? .38 : .30)),
-                Colors.black.withValues(alpha: 0),
-              ]),
-            ),
-          ),
-        ),
         Padding(padding: EdgeInsets.all(size * .11), child: image),
       ],
     ),
