@@ -262,7 +262,26 @@ class _HadithLibraryPageState extends State<HadithLibraryPage> {
     return Scaffold(
       backgroundColor: p.bg,
       body: CustomScrollView(slivers: [
-        SliverToBoxAdapter(child: _Header(p: p)),
+        SliverToBoxAdapter(
+          child: Padding(
+            padding: EdgeInsets.fromLTRB(16, MediaQuery.paddingOf(context).top + 6, 16, 0),
+            child: DecoratedBox(
+              decoration: BoxDecoration(
+                borderRadius: BorderRadius.circular(18),
+                boxShadow: [
+                  BoxShadow(
+                      color: Colors.black.withValues(alpha: p.dark ? .45 : .16),
+                      blurRadius: 18,
+                      offset: const Offset(0, 8)),
+                ],
+              ),
+              child: ClipRRect(
+                borderRadius: BorderRadius.circular(18),
+                child: _Header(p: p),
+              ),
+            ),
+          ),
+        ),
         SliverPadding(
           padding: const EdgeInsets.fromLTRB(16, 10, 16, 0),
           sliver: SliverToBoxAdapter(
@@ -371,7 +390,7 @@ class _HadithLibraryPageState extends State<HadithLibraryPage> {
             ),
           Padding(
             padding: const EdgeInsets.fromLTRB(28, 20, 28, 18),
-            child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+            child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
               Row(children: [
                 Container(
                   padding: const EdgeInsets.fromLTRB(9, 6, 9, 7),
@@ -719,8 +738,21 @@ class _DayPager extends StatefulWidget {
   State<_DayPager> createState() => _DayPagerState();
 }
 
+/// Shows one day's card, as tall as that day's hadith makes it. A sideways flick
+/// moves to the next day; the card slides in, and the page below it follows the
+/// card's own height instead of a height chosen for the tallest one.
 class _DayPagerState extends State<_DayPager> {
   int at = 0;
+  bool _forward = true;
+
+  void _go(int dir) {
+    final n = widget.days.isEmpty ? 1 : widget.days.length;
+    if (n < 2) return;
+    setState(() {
+      _forward = dir > 0;
+      at = (at + dir) % n;
+    });
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -728,12 +760,29 @@ class _DayPagerState extends State<_DayPager> {
     final gold = p.gold?.first ?? const Color(0xFFD9C08A);
     final n = widget.days.isEmpty ? 1 : widget.days.length;
     return Column(children: [
-      SizedBox(
-        height: 300,
-        child: PageView.builder(
-          itemCount: n,
-          onPageChanged: (i) => setState(() => at = i),
-          itemBuilder: (_, i) => widget.card(widget.days.isEmpty ? null : widget.days[i], i),
+      GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onHorizontalDragEnd: (d) {
+          final v = d.primaryVelocity ?? 0;
+          if (v.abs() < 180) return;
+          _go(v < 0 ? 1 : -1);
+        },
+        child: AnimatedSwitcher(
+          duration: const Duration(milliseconds: 240),
+          switchInCurve: Curves.easeOutCubic,
+          switchOutCurve: Curves.easeOutCubic,
+          layoutBuilder: (current, previous) => Stack(
+            alignment: Alignment.topCenter,
+            children: <Widget>[...previous, if (current != null) current],
+          ),
+          transitionBuilder: (child, anim) => SlideTransition(
+            position: Tween<Offset>(begin: Offset(_forward ? .14 : -.14, 0), end: Offset.zero).animate(anim),
+            child: FadeTransition(opacity: anim, child: child),
+          ),
+          child: KeyedSubtree(
+            key: ValueKey<int>(at),
+            child: widget.card(widget.days.isEmpty ? null : widget.days[at], at),
+          ),
         ),
       ),
       const SizedBox(height: 7),
@@ -899,7 +948,7 @@ class _Header extends StatelessWidget {
               Text(t('نور يهدي .. وعلم ينتفع به'), style: TextStyle(fontSize: 10.5, color: Colors.white.withValues(alpha: .82))),
             ]),
             const Spacer(),
-            _round(p, Icons.settings_rounded, () => Navigator.push(context, MaterialPageRoute(builder: (_) => const LibraryAboutPage()))),
+            _round(p, Icons.info_outline_rounded, () => Navigator.push(context, MaterialPageRoute(builder: (_) => const LibraryAboutPage()))),
           ]),
         ),
       ]),
