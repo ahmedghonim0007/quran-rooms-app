@@ -477,6 +477,7 @@ const List<Mubtahil> kMubtahilin = [
     Track('https://github.com/ahmedghonim0007/quran-rooms-app/releases/download/audio-ibtihal/ibtihal-hina-yahdi-al-sabah-clean.mp3', 'حين يهدى الصبح إشراق سناه', 'ابتهال · تسجيلات الإذاعة المصرية'),
   ]),
   Mubtahil('سيد النقشبندي', 'مبتهل مصري · تسجيلات الإذاعة', 'https://archive.org/details/m_944', [
+    Track('https://github.com/ahmedghonim0007/quran-rooms-app/releases/download/audio-ibtihal/ibtihal-man-lahu-al-amr.mp3', 'يا من له الأمر والتدبير', 'ابتهال · تسجيلات الإذاعة المصرية'),
     Track('https://github.com/ahmedghonim0007/quran-rooms-app/releases/download/audio-ibtihal/ibtihal-sitr-ali-jamil.mp3', 'يا من له ستر عليّ جميل', 'ابتهال · تسجيلات الإذاعة المصرية'),
     Track('https://github.com/ahmedghonim0007/quran-rooms-app/releases/download/audio-ibtihal/ibtihal-azumat-dhunubi.mp3', 'يا رب إن عظمت ذنوبي كثرة', 'ابتهال · تسجيلات الإذاعة المصرية'),
     Track('https://github.com/ahmedghonim0007/quran-rooms-app/releases/download/audio-ibtihal/ibtihal-zalamtu-nafsi.mp3', 'ظلمت نفسي بعصياني', 'ابتهال · تسجيلات الإذاعة المصرية'),
