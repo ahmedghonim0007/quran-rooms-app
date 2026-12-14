@@ -53,22 +53,20 @@ class QuizQuestion {
 /// A round's subject. Seven of them, in the order he named them, with the cup
 /// last.
 class QuizCategory {
-  const QuizCategory(this.id, this.name, this.hint);
+  const QuizCategory(this.id, this.name);
   final String id;
   final String name;
-
-  /// One line under the name on the tile, so a tile says what is inside it.
-  final String hint;
 }
 
 const List<QuizCategory> kQuizCategories = <QuizCategory>[
-  QuizCategory('quran', 'القرآن الكريم', 'سور وآيات'),
-  QuizCategory('prophets', 'الأنبياء', 'قصص الأنبياء'),
-  QuizCategory('seerah', 'السيرة النبوية', 'من المولد إلى الفتح'),
-  QuizCategory('hadith', 'الأحاديث', 'كتب ورواة'),
-  QuizCategory('fiqh', 'الفقه', 'أحكام وعبادات'),
-  QuizCategory('tajweed', 'التجويد', 'مخارج وأحكام'),
-  QuizCategory('mixed', 'أسئلة مجمعة', 'من كل باب'),
+  QuizCategory('quran', 'القرآن الكريم'),
+  QuizCategory('prophets', 'الأنبياء'),
+  QuizCategory('seerah', 'السيرة النبوية'),
+  QuizCategory('hadith', 'الأحاديث'),
+  QuizCategory('fiqh', 'الفقه'),
+  QuizCategory('tajweed', 'التجويد'),
+  QuizCategory('mixed', 'أسئلة مجمعة'),
+  QuizCategory('sahaba', 'الصحابة'),
 ];
 
 /// The running score. It only ever grows, it lives on the device, and it is the

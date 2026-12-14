@@ -52,12 +52,16 @@ class _ChallengesPageState extends State<ChallengesPage> {
     return Scaffold(
       backgroundColor: p.bg,
       body: Backdrop(
-        child: SafeArea(
-          child: Column(children: [
-            Padding(
-              padding: const EdgeInsets.fromLTRB(16, 14, 16, 0),
-              child: Row(children: [
-                IconBox(icon: Icons.arrow_forward_rounded, onTap: () => Navigator.pop(context)),
+        child: Stack(children: [
+          // The ground: one soft light from above, a shadow at the edges, and a
+          // texture fine enough to read as material and not as a pattern.
+          Positioned.fill(child: CustomPaint(painter: _GroundPainter(p))),
+          SafeArea(
+            child: Column(children: [
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 14, 16, 0),
+                child: Row(children: [
+                  IconBox(icon: Icons.arrow_forward_rounded, onTap: () => Navigator.pop(context)),
                 const SizedBox(width: 12),
                 Expanded(
                   child: Text(t('التحديات'),
@@ -71,11 +75,11 @@ class _ChallengesPageState extends State<ChallengesPage> {
                 const _ScoreCup(),
               ]),
             ),
-            const SizedBox(height: 12),
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 16),
-              child: Row(children: [
-                _Pill(
+              const SizedBox(height: 12),
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 16),
+                child: Row(children: [
+                  _Pill(
                   icon: Icons.emoji_events_outlined,
                   label: t('الصدارة'),
                   onTap: () => Navigator.push(
@@ -85,10 +89,11 @@ class _ChallengesPageState extends State<ChallengesPage> {
                 ),
               ]),
             ),
-            const SizedBox(height: 6),
-            Expanded(child: _grid(p)),
-          ]),
-        ),
+              const SizedBox(height: 6),
+              Expanded(child: _grid(p)),
+            ]),
+          ),
+        ]),
       ),
     );
   }
@@ -98,14 +103,12 @@ class _ChallengesPageState extends State<ChallengesPage> {
       for (final c in kQuizCategories)
         _TileSpec(
           name: c.name,
-          hint: c.hint,
           icon: _icon(c.id),
           tint: _tint(c.id),
           onTap: () => _open(c),
         ),
       _TileSpec(
         name: t('المسابقة'),
-        hint: t('بطولة بين اللاعبين'),
         icon: 'cup',
         tint: const Color(0xFFD9A331),
         onTap: _openCup,
@@ -119,7 +122,7 @@ class _ChallengesPageState extends State<ChallengesPage> {
       ]);
     }
 
-    // Two, one, two, one, two: the odd tile sits centred between two empty
+    // Two, one, two, one...: the single tile sits centred between two empty
     // halves, so the column reads as a diamond and every tile is the same size.
     const gap = 26.0;
     return LayoutBuilder(builder: (c, box) {
@@ -132,19 +135,24 @@ class _ChallengesPageState extends State<ChallengesPage> {
           );
       Widget single(_TileSpec s) => Center(child: tile(s));
 
+      final rows = <Widget>[];
+      var i = 0;
+      var wide = true;
+      while (i < items.length) {
+        if (wide && i + 1 < items.length) {
+          rows.add(pair(items[i], items[i + 1]));
+          i += 2;
+        } else {
+          rows.add(single(items[i]));
+          i += 1;
+        }
+        wide = !wide;
+        if (i < items.length) rows.add(const SizedBox(height: 26));
+      }
+
       return SingleChildScrollView(
         padding: const EdgeInsets.fromLTRB(16, 12, 16, 30),
-        child: Column(children: [
-          pair(items[0], items[1]),
-          const SizedBox(height: 26),
-          single(items[2]),
-          const SizedBox(height: 26),
-          pair(items[3], items[4]),
-          const SizedBox(height: 26),
-          single(items[5]),
-          const SizedBox(height: 26),
-          pair(items[6], items[7]),
-        ]),
+        child: Column(children: rows),
       );
     });
   }
@@ -184,13 +192,12 @@ class _ChallengesPageState extends State<ChallengesPage> {
 }
 
 class _TileSpec {
-  const _TileSpec({required this.name, required this.hint, required this.icon, required this.tint, required this.onTap});
+  const _TileSpec({required this.name, required this.icon, required this.tint, required this.onTap});
 
   /// The picture in the slot, as a file: `assets/quiz/icons/<icon>.png`. One
   /// file per tile, so swapping an icon is replacing that file and nothing else.
   final String icon;
   final String name;
-  final String hint;
   final Color tint;
   final VoidCallback onTap;
 }
@@ -327,12 +334,6 @@ class _RoundTile extends StatelessWidget {
             maxLines: 2,
             overflow: TextOverflow.ellipsis,
             style: TextStyle(fontSize: 13, fontWeight: FontWeight.w800, height: 1.35, letterSpacing: .1, color: p.text)),
-        const SizedBox(height: 3),
-        Text(spec.hint,
-            textAlign: TextAlign.center,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: TextStyle(fontSize: 9.5, fontWeight: FontWeight.w600, letterSpacing: .2, color: p.dim)),
       ]),
     );
   }
@@ -552,3 +553,74 @@ Widget challengesTileArt(Pal p, double size) {
 }
 
 String _ar(int n) => '$n'.replaceAllMapped(RegExp(r'[0-9]'), (m) => '٠١٢٣٤٥٦٧٨٩'[int.parse(m[0]!)]);
+
+/// The screen's own ground. It is drawn, not a picture: a single soft light
+/// falling from the top, a shadow gathering at the edges, a hairline under the
+/// header and a dot texture at a strength you feel rather than see.
+class _GroundPainter extends CustomPainter {
+  const _GroundPainter(this.p);
+  final Pal p;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final gold = p.gold?.first ?? const Color(0xFFD9C08A);
+    final rect = Offset.zero & size;
+
+    // The light from above.
+    canvas.drawRect(
+      rect,
+      Paint()
+        ..shader = RadialGradient(
+          center: const Alignment(0, -1.05),
+          radius: 1.15,
+          colors: [gold.withValues(alpha: .14), gold.withValues(alpha: .035), Colors.transparent],
+          stops: const [0, .45, 1],
+        ).createShader(rect),
+    );
+
+    // The shadow at the edges, so the middle sits forward.
+    canvas.drawRect(
+      rect,
+      Paint()
+        ..shader = RadialGradient(
+          center: Alignment.center,
+          radius: 1.05,
+          colors: [Colors.transparent, Colors.black.withValues(alpha: .36)],
+          stops: const [.55, 1],
+        ).createShader(rect),
+    );
+
+    // The texture: one dot every sixteen points.
+    final dot = Paint()..color = Colors.white.withValues(alpha: .016);
+    for (double y = 0; y < size.height; y += 16) {
+      for (double x = (y ~/ 16).isEven ? 0 : 8; x < size.width; x += 16) {
+        canvas.drawCircle(Offset(x, y), .7, dot);
+      }
+    }
+
+    // A sheen across the top third: light falling on a surface, not a glow.
+    canvas.drawRect(
+      Rect.fromLTWH(0, 0, size.width, size.height * .34),
+      Paint()
+        ..shader = LinearGradient(
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+          colors: [Colors.white.withValues(alpha: .022), Colors.transparent],
+        ).createShader(Rect.fromLTWH(0, 0, size.width, size.height * .34)),
+    );
+
+    // A hairline under the header, gold, fading out at both ends.
+    final y = 58.0;
+    canvas.drawRect(
+      Rect.fromLTWH(0, y, size.width, 1),
+      Paint()
+        ..shader = LinearGradient(
+          colors: [Colors.transparent, gold.withValues(alpha: .22), Colors.transparent],
+          stops: const [0, .5, 1],
+        ).createShader(Rect.fromLTWH(0, y, size.width, 1)),
+    );
+  }
+
+  @override
+  bool shouldRepaint(covariant _GroundPainter oldDelegate) => oldDelegate.p != p;
+}

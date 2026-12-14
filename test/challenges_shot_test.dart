@@ -69,7 +69,7 @@ void main() {
 
   testWidgets('challenges home', (tester) async {
     final key = GlobalKey();
-    await _open(tester, const ChallengesPage(), pal, const Size(393, 1560), key);
+    await _open(tester, const ChallengesPage(), pal, const Size(393, 1720), key);
     await _shot(tester, key, 'chal_home');
     await tester.pumpWidget(const SizedBox());
     await tester.pump(const Duration(seconds: 1));
