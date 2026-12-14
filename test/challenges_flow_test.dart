@@ -72,14 +72,19 @@ void main() {
 
   testWidgets('every medallion opens its own round', (tester) async {
     final key = GlobalKey();
-    final bank = await loadQuizBank();
+    final bank = (await tester.runAsync(loadQuizBank))!;
+    final handle = tester.ensureSemantics();
     final report = <String>[];
     for (final c in kQuizCategories) {
       await _open(tester, const ChallengesPage(), pal, const Size(360, 800), key);
-      await tester.tap(find.text(c.name).first);
-      await tester.pump(const Duration(milliseconds: 400));
+      await tester.tap(find.bySemanticsLabel(c.name).first);
+      for (var k = 0; k < 4; k++) {
+        await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 150)));
+        await tester.pump(const Duration(milliseconds: 80));
+      }
       final inRound = find.byType(QuizRoundPage).evaluate().isNotEmpty;
-      report.add('${c.name} (${c.id}): bank=${bank[c.id]?.length ?? 0} → ${inRound ? "ROUND OPENED" : "did not open"}');
+      final locked = kLockedQuiz.contains(c.id);
+      report.add('${c.name} (${c.id}): bank=${bank[c.id]?.length ?? 0} locked=$locked → ${inRound ? "ROUND OPENED" : locked ? "LOCKED, no round" : "did not open"}');
       if (inRound) {
         final shown = find.byType(Text).evaluate().map((e) => (e.widget as Text).data ?? '').toList();
         report.add('   first question: ${shown.firstWhere((s) => s.length > 12, orElse: () => "")}');
@@ -89,46 +94,55 @@ void main() {
     }
     // the cup is its own page, not a quiz
     await _open(tester, const ChallengesPage(), pal, const Size(360, 800), key);
-    await tester.tap(find.text('المسابقة').first);
-    await tester.pump(const Duration(milliseconds: 400));
+    await tester.tap(find.bySemanticsLabel('المسابقة').first);
+    for (var k = 0; k < 4; k++) {
+      await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 150)));
+      await tester.pump(const Duration(milliseconds: 80));
+    }
     report.add('المسابقة: ${find.byType(TournamentPage).evaluate().isNotEmpty ? "TOURNAMENT OPENED" : "did not open"}');
     // ignore: avoid_print
     print('FLOW REPORT\n${report.join("\n")}');
+    handle.dispose();
     await tester.pumpWidget(const SizedBox());
     await tester.pump(const Duration(seconds: 1));
   });
 
   testWidgets('a round played from a medallion pays the coins', (tester) async {
     final key = GlobalKey();
-    final bank = await loadQuizBank();
+    final bank = (await tester.runAsync(loadQuizBank))!;
     final fiqh = bank['fiqh']!;
-    // three questions, so the round is short enough to finish in a test
     await _open(tester, const ChallengesPage(), pal, const Size(360, 800), key);
-    await tester.tap(find.text('الفقه').first);
-    await tester.pump(const Duration(milliseconds: 400));
+    final handle = tester.ensureSemantics();
+    await tester.tap(find.bySemanticsLabel('الفقه').first);
+    handle.dispose();
+    for (var i = 0; i < 4; i++) {
+      await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 150)));
+      await tester.pump(const Duration(milliseconds: 80));
+    }
     expect(find.byType(QuizRoundPage), findsOneWidget);
     await _shot(tester, key, 'flow_round');
 
-    // The round is dealt from the real bank with a random order, so the right
-    // answer is read off the page: the question card names the question, and the
-    // bank says which of its answers is the right one.
     final beforeCoins = coinBalance.value;
     final beforeScore = quizScore.value;
     var answered = 0;
-    for (var step = 0; step < 3; step++) {
+    for (var step = 0; step < 12; step++) {
+      if (find.byType(QuizResultPage).evaluate().isNotEmpty) break;
       final texts = find.byType(Text).evaluate().map((e) => (e.widget as Text).data ?? '').toList();
       final q = fiqh.firstWhere((x) => texts.contains(x.q), orElse: () => fiqh.first);
-      final right = q.answers[q.right];
-      final target = find.text(right);
+      final target = find.text(q.answers[q.right]);
       if (target.evaluate().isEmpty) break;
       await tester.tap(target.first);
       answered++;
-      await tester.pump(const Duration(milliseconds: 200));
+      await tester.pump(const Duration(milliseconds: 220));
+      if (answered == 1) await _shot(tester, key, 'flow_answer');
       await tester.pump(const Duration(milliseconds: 900));
-      await tester.pump(const Duration(milliseconds: 200));
+      await tester.pump(const Duration(milliseconds: 220));
     }
     // ignore: avoid_print
-    print('PLAYED: answered=$answered coins=$beforeCoins→${coinBalance.value} score=$beforeScore→${quizScore.value}');
+    print('PLAYED: answered=$answered coins=$beforeCoins→${coinBalance.value} '
+        'score=$beforeScore→${quizScore.value} '
+        'result=${find.byType(QuizResultPage).evaluate().isNotEmpty}');
+    expect(find.byType(QuizResultPage), findsOneWidget);
     expect(coinBalance.value, beforeCoins + answered * kCoinsPerRight);
     expect(quizScore.value, beforeScore + answered * kPointsPerRight);
     await _shot(tester, key, 'flow_result');

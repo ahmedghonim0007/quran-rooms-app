@@ -37,6 +37,12 @@ class _ChallengesPageState extends State<ChallengesPage> {
   }
 
   Future<void> _open(QuizCategory c) async {
+    if (kLockedQuiz.contains(c.id)) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(t('أسئلة ${c.name} لسه بتتكتب، جاية قريب'))),
+      );
+      return;
+    }
     final bank = await _bank;
     final list = bank[c.id] ?? const <QuizQuestion>[];
     if (!mounted) return;
@@ -61,7 +67,12 @@ class _ChallengesPageState extends State<ChallengesPage> {
 
   List<_TileSpec> get _items => <_TileSpec>[
     for (final c in kQuizCategories)
-      _TileSpec(name: c.name, icon: _icon(c.id), onTap: () => _open(c)),
+      _TileSpec(
+        name: c.name,
+        icon: _icon(c.id),
+        onTap: () => _open(c),
+        locked: kLockedQuiz.contains(c.id),
+      ),
     _TileSpec(name: t('المسابقة'), icon: 'cup', onTap: _openCup, cup: true),
   ];
 
@@ -195,6 +206,7 @@ class _TileSpec {
     required this.icon,
     required this.onTap,
     this.cup = false,
+    this.locked = false,
   });
   final String name;
 
@@ -202,6 +214,10 @@ class _TileSpec {
   final String icon;
   final VoidCallback onTap;
   final bool cup;
+
+  /// Its bank is still being written: shown dimmed and locked, and it opens
+  /// nothing.
+  final bool locked;
 }
 
 /// The header both versions share: the title in gold, a decorative rule under
@@ -409,33 +425,62 @@ class _Medallion extends StatelessWidget {
           child: LayoutBuilder(
             builder: (c, box) {
               final d = box.maxWidth;
+              final picture = SizedBox(
+                width: d,
+                height: d,
+                child: Image.asset(
+                  'assets/quiz/icons/${spec.icon}.png',
+                  fit: BoxFit.contain,
+                  filterQuality: FilterQuality.high,
+                  errorBuilder: (c, e, st) => const _BlankSlot(),
+                ),
+              );
               return Stack(
                 alignment: Alignment.center,
                 children: [
-                  Container(
-                    width: d * .92,
-                    height: d * .92,
-                    decoration: BoxDecoration(
-                      shape: BoxShape.circle,
-                      boxShadow: [
-                        BoxShadow(
-                          color: gold.withValues(alpha: .16),
-                          blurRadius: 30,
-                          spreadRadius: 2,
+                  if (!spec.locked)
+                    Container(
+                      width: d * .92,
+                      height: d * .92,
+                      decoration: BoxDecoration(
+                        shape: BoxShape.circle,
+                        boxShadow: [
+                          BoxShadow(
+                            color: gold.withValues(alpha: .16),
+                            blurRadius: 30,
+                            spreadRadius: 2,
+                          ),
+                        ],
+                      ),
+                    ),
+                  // A subject whose bank is still being written: the medallion
+                  // keeps its place, dimmed, with the lock on its shoulder.
+                  if (spec.locked)
+                    Opacity(opacity: .42, child: picture)
+                  else
+                    picture,
+                  if (spec.locked)
+                    Align(
+                      alignment: Alignment.topRight,
+                      child: Container(
+                        margin: EdgeInsets.all(d * .06),
+                        width: d * .21,
+                        height: d * .21,
+                        decoration: BoxDecoration(
+                          shape: BoxShape.circle,
+                          color: const Color(0xFF0B1A18).withValues(alpha: .82),
+                          border: Border.all(
+                            color: gold.withValues(alpha: .55),
+                            width: 1,
+                          ),
                         ),
-                      ],
+                        child: Icon(
+                          Icons.lock_rounded,
+                          size: d * .11,
+                          color: gold,
+                        ),
+                      ),
                     ),
-                  ),
-                  SizedBox(
-                    width: d,
-                    height: d,
-                    child: Image.asset(
-                      'assets/quiz/icons/${spec.icon}.png',
-                      fit: BoxFit.contain,
-                      filterQuality: FilterQuality.high,
-                      errorBuilder: (c, e, st) => const _BlankSlot(),
-                    ),
-                  ),
                 ],
               );
             },

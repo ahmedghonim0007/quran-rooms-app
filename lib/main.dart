@@ -402,8 +402,8 @@ Future<void> main() async {
   } catch (_) {}
   try {
     prefs = await SharedPreferences.getInstance();
-    // The coin pill shows its own stored balance. Nothing feeds it yet: the
-    // coins only come from the store, and the store is not built.
+    // The coin pill shows its own stored balance. The quiz adds to it as it is
+    // played, and the store spends from the same number.
     coinBalance.value = prefs?.getInt('coins_balance') ?? 0;
     // The balance is saved the moment it changes, so a purchase never has to
     // remember to do it.

@@ -61,7 +61,7 @@ void main() {
 
   setUp(() async {
     await _fonts();
-    SharedPreferences.setMockInitialValues(<String, Object>{'quiz_score': 1290});
+    SharedPreferences.setMockInitialValues(<String, Object>{'quiz_score': 1290, 'coins_balance': 1290});
     app.prefs = await SharedPreferences.getInstance();
     i18n.gLang = 'ar';
     UiSound.i.mute = true;
