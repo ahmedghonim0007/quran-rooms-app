@@ -39,6 +39,34 @@ class Hadith {
   final String? explain;
 
   String get ref => arDigits('$number');
+
+  /// The text as it is read: the matn alone. The compiler's takhrij (who
+  /// reported it, its number in the source, its grade) sits at the end of the
+  /// stored text and is not part of what the Prophet ﷺ said, so it is cut for
+  /// reading. Only a marker in the last half of the text counts, so a word that
+  /// merely looks like one inside the matn is left alone.
+  String get body {
+    var cut = text.length;
+    for (final m in _takhrij) {
+      final i = text.indexOf(m);
+      if (i > 0 && i < cut && i > text.length * 0.5) cut = i;
+    }
+    if (cut == text.length) return text.replaceAll('<br>', '\n').trim();
+    var out = text.substring(0, cut).replaceAll('<br>', '\n');
+    out = out.replaceAll(RegExp(r'[\s\.،,;:\-\[\]«»"]+$'), '');
+    return out.trim();
+  }
+
+  static const List<String> _takhrij = <String>[
+    'رَوَاهُ',
+    'رَوَيْنَاهُ',
+    'رَوَاه',
+    'رَوَيْنَاه',
+    'حَدِيثٌ حَسَنٌ',
+    'حَدِيثٌ صَحِيحٌ',
+    'مُتَّفَقٌ عَلَيْهِ',
+    'متفق عليه',
+  ];
 }
 
 /// One of the six books.
@@ -1207,7 +1235,7 @@ class HadithChapterPage extends StatelessWidget {
                         ),
                     ]),
                   const SizedBox(height: 6),
-                  Text(h.text,
+                  Text(h.body,
                       maxLines: 3,
                       overflow: TextOverflow.ellipsis,
                       style: TextStyle(fontFamily: 'AmiriText', fontSize: 14, height: 1.85, color: p.text)),
@@ -1255,7 +1283,7 @@ class HadithPage extends StatelessWidget {
             borderRadius: BorderRadius.circular(16),
             border: Border.all(color: gold.withValues(alpha: .35)),
           ),
-          child: Text(hadith.text, style: TextStyle(fontFamily: 'AmiriText', fontSize: 17, height: 2.0, color: p.text)),
+          child: Text(hadith.body, style: TextStyle(fontFamily: 'AmiriText', fontSize: 17, height: 2.0, color: p.text)),
         ),
         if (hadith.explain != null && hadith.explain!.isNotEmpty) ...[
           const SizedBox(height: 14),
@@ -1430,7 +1458,7 @@ class _HadithSearchPageState extends State<HadithSearchPage> {
                           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                             Text('${b.name} · ${h.ref}', style: TextStyle(fontSize: 10, fontWeight: FontWeight.w700, color: p.accent)),
                             const SizedBox(height: 5),
-                            Text(h.text,
+                            Text(h.body,
                                 maxLines: 3,
                                 overflow: TextOverflow.ellipsis,
                                 style: TextStyle(fontFamily: 'AmiriText', fontSize: 13.5, height: 1.8, color: p.text)),
