@@ -823,6 +823,16 @@ class LibraryAboutPage extends StatelessWidget {
         Text('النص من طبعة رياض الصالحين بتحقيق محمد الفحل (المكتبة الشاملة).',
             style: TextStyle(fontSize: 11, height: 1.9, color: p.text2)),
         const SizedBox(height: 18),
+        Text(t('شرح الحديث'), style: TextStyle(fontSize: 14, fontWeight: FontWeight.w800, color: p.text)),
+        const SizedBox(height: 8),
+        Text(
+          'الشروح المبسطة ملخّصة من «شرح الأربعين النووية» الصادر من اللجنة العلمية بجمعية خدمة المحتوى الإسلامي باللغات، المنشور على islamenc.com — ملخّص مقيّد بشرح الحديث نفسه، بلا إضافة.',
+          style: TextStyle(fontSize: 11, height: 1.9, color: p.text2),
+        ),
+        const SizedBox(height: 6),
+        Text('islamenc.com/ar/books/367',
+            textDirection: TextDirection.ltr, style: TextStyle(fontSize: 10, color: p.dim)),
+        const SizedBox(height: 18),
         Text(t('صورة الغلاف'), style: TextStyle(fontSize: 14, fontWeight: FontWeight.w800, color: p.text)),
         const SizedBox(height: 8),
         Text('مسجد السلطان عمر علي سيف الدين بالشروق — تصوير Romain Pontida، رخصة CC BY-SA 2.0، من ويكيميديا كومنز.',
@@ -1277,19 +1287,6 @@ class HadithPage extends StatelessWidget {
             ]),
           ),
         ],
-        const SizedBox(height: 14),
-        if (book.bySubject) ...[
-          Text(hadith.bab ?? '', style: TextStyle(fontSize: 11.5, height: 1.6, color: p.text2)),
-        ] else ...[
-          Text('${t('الكتاب')}: ${book.name}', style: TextStyle(fontSize: 11.5, color: p.text2)),
-          const SizedBox(height: 4),
-          Text('${t('الحديث رقم')}: ${hadith.ref}', style: TextStyle(fontSize: 11.5, color: p.text2)),
-        ],
-        const SizedBox(height: 14),
-        Text(
-          'النص من مشروع open-hadith-data (رخصة البيانات CC BY 4.0)، منشور بلا تشكيل كما في المصدر.',
-          style: TextStyle(fontSize: 10, height: 1.7, color: p.dim),
-        ),
       ]),
     );
   }
