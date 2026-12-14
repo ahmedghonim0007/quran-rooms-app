@@ -18,6 +18,7 @@ import 'package:url_launcher/url_launcher.dart';
 import 'adhkar.dart';
 import 'api.dart';
 import 'audio_cache.dart';
+import 'challenges_page.dart';
 import 'coins_pill.dart';
 import 'gold_wordmark.dart';
 import 'countries.dart';
@@ -2368,7 +2369,14 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
               // opens nothing until the store is built and he approves it.
               _tile(p, icon3d('store', art, p), t('متجر'), () {}, height: 138),
               const SizedBox(width: 8),
-              const Expanded(child: SizedBox()),
+              _tile(
+                p,
+                challengesTileArt(p, art),
+                t('التحديات'),
+                () => Navigator.push(context, MaterialPageRoute(builder: (_) => const ChallengesPage())),
+                height: 138,
+                lines: 2,
+              ),
             ]),
           ),
         ]),

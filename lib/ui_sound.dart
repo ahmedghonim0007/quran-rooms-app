@@ -17,11 +17,16 @@ class UiSound {
   /// speaker behind it.
   String? lastAsked;
 
+  /// Nothing is played while this is on. The tests turn it on, because a test
+  /// box has no audio plugin and a missing one is not a failure of the screen.
+  bool mute = false;
+
   AudioPlayer get _player =>
       _p ??= AudioPlayer(handleAudioSessionActivation: false);
 
   Future<void> _play(String asset) async {
     lastAsked = asset;
+    if (mute) return;
     try {
       final p = _player;
       if (_loaded != asset) {
