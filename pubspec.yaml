@@ -107,6 +107,21 @@ flutter:
 
   assets:
     - assets/cities.json
+    - assets/library/
+    - assets/library/11728/
+    - assets/library/158/
+    - assets/library/1711/
+    - assets/library/1969/
+    - assets/library/197/
+    - assets/library/216/
+    - assets/library/23649/
+    - assets/library/30097/
+    - assets/library/390/
+    - assets/library/583/
+    - assets/library/6832/
+    - assets/library/6848/
+    - assets/library/932/
+    - assets/library/covers/
     - assets/data/
     - assets/adhkar/
     - assets/hadith/

@@ -7,6 +7,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import 'adhan_plan.dart' show arDigits;
+import 'heritage.dart';
 import 'i18n.dart';
 import 'theme.dart';
 
@@ -269,6 +270,41 @@ class _HadithLibraryPageState extends State<HadithLibraryPage> {
               days: _days,
               loading: _loading,
               card: (d, i) => _dayCard(p, day: d, index: i, loading: _loading),
+            ),
+          ),
+        ),
+        SliverToBoxAdapter(
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
+            child: InkWell(
+              borderRadius: BorderRadius.circular(16),
+              onTap: () => Navigator.push(
+                context,
+                MaterialPageRoute(builder: (_) => const HeritageLibraryPage()),
+              ),
+              child: Container(
+                padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
+                decoration: BoxDecoration(
+                  color: p.line(.05),
+                  borderRadius: BorderRadius.circular(16),
+                  border: Border.all(color: (p.gold?.first ?? const Color(0xFFD9C08A)).withValues(alpha: .45)),
+                ),
+                child: Row(children: [
+                  Icon(Icons.menu_book_rounded, size: 18, color: p.gold?.first ?? const Color(0xFFD9C08A)),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                      Text(t('كتب التراث'),
+                          style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w800, color: p.text)),
+                      Text('${kHeritageBooks.length} ${t('كتابًا')} · ${t('من البداية والنهاية إلى كشف الشبهات')}',
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(fontSize: 10.5, color: p.dim)),
+                    ]),
+                  ),
+                  Icon(Icons.chevron_left_rounded, size: 18, color: p.dim),
+                ]),
+              ),
             ),
           ),
         ),
