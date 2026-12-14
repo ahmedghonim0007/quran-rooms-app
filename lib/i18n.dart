@@ -194,6 +194,7 @@ const Map<String, String> kEn = <String, String>{
   'رواه': 'Narrated in',
   'حديث رقم': 'Hadith no.',
   'الحديث رقم': 'Hadith no.',
+  'الشرح': 'Explanation',
   'اقرأ الحديث كاملًا': 'Read the full hadith',
   'حديثًا': 'hadiths',
   'ابحث في الكتب الستة': 'Search the six books',
