@@ -2966,7 +2966,7 @@ class AdhanBar extends StatelessWidget {
                 const SizedBox(height: 3),
                 Text(
                   a.failed
-                      ? t('تعذر التشغيل — دوس للمحاولة تانية')
+                      ? t('تعذر التشغيل، تأكد من الاتصال')
                       : a.sub.isEmpty
                           ? t('الأذان')
                           : '${a.sub} · ${t('الأذان')}',
