@@ -1749,6 +1749,27 @@ class _CountryPageState extends State<CountryPage> {
 }
 
 
+/// The very top of the home page: the app name on the right, the coin counter
+/// on the left, and nothing else. The greeting row underneath is untouched.
+class HomeTopBar extends StatelessWidget {
+  const HomeTopBar({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(20, 14, 16, 0),
+      child: Row(crossAxisAlignment: CrossAxisAlignment.center, children: [
+        const GoldWordmark(size: 22, fontFamily: 'AmiriText'),
+        const Spacer(),
+        ValueListenableBuilder<int>(
+          valueListenable: tasbihTotal,
+          builder: (c, coins, _) => CoinCounterPill(coins: coins, height: 28),
+        ),
+      ]),
+    );
+  }
+}
+
 /// The top row of the home page: his picture, his name, the two dates, and the
 /// mark. Its own widget so a render can show exactly what the page shows.
 class HomeHeaderRow extends StatelessWidget {
@@ -1766,15 +1787,10 @@ class HomeHeaderRow extends StatelessWidget {
       child: LayoutBuilder(builder: (c, box) {
         // The name is never cut: it gets whatever it needs, up to a third of
         // the row, and the date shrinks itself into what is left.
-        final maxName = box.maxWidth * .22;
-        // Read right to left: the app name opens the row on the right, the
-        // coin counter closes it on the left, and the greeting, the date and
-        // his picture sit between them.
+        final maxName = box.maxWidth * .34;
         return Row(crossAxisAlignment: CrossAxisAlignment.center, children: [
-          const GoldWordmark(size: 21, fontFamily: 'AmiriText'),
-          const SizedBox(width: 10),
           userAvatar(p, 46),
-          const SizedBox(width: 10),
+          const SizedBox(width: 12),
           ConstrainedBox(
             constraints: BoxConstraints(maxWidth: maxName),
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
@@ -1783,18 +1799,10 @@ class HomeHeaderRow extends StatelessWidget {
                   style: TextStyle(fontSize: 17, fontWeight: FontWeight.w800, color: p.text)),
             ]),
           ),
-          // The date takes the whole gap between the name and the coins and
+          // The date takes the whole gap between the name and the mark and
           // centres itself in it: it is the widest thing in this row.
-          // The date takes what is left and scales itself down rather than
-          // pushing anything out of the row.
-          const Expanded(child: Center(child: FittedBox(fit: BoxFit.scaleDown, child: HomeDate()))),
-          const SizedBox(width: 6),
-          ValueListenableBuilder<int>(
-            valueListenable: tasbihTotal,
-            builder: (c, coins, _) => CoinCounterPill(coins: coins, height: 28),
-          ),
-          const SizedBox(width: 6),
-          const Mark(size: 34, radius: 12),
+          const Expanded(child: Center(child: HomeDate())),
+          const Mark(size: 42, radius: 14),
         ]);
       }),
     );
@@ -2181,6 +2189,7 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
         onRefresh: _boot,
         color: p.accent,
         child: ListView(padding: const EdgeInsets.only(bottom: 20), children: [
+          const HomeTopBar(),
           // The home page carries the Egyptian Quran Radio in the same round
           // shape as the readers' circles: the broadcast itself, live.
           Padding(
