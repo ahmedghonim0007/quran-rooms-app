@@ -41,6 +41,7 @@ import 'profile_link.dart';
 import 'prophets_view.dart';
 import 'haram_recitations.dart';
 import 'reels.dart';
+import 'tasbih.dart';
 import 'theme.dart';
 import 'tajweed_view.dart';
 import 'auto_place.dart';
@@ -2293,7 +2294,14 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
                 lines: 2,
               ),
               const SizedBox(width: 8),
-              const Expanded(child: SizedBox()),
+              _tile(
+                p,
+                icon3d('misbaha', art, p),
+                t('قائمة التسبيح'),
+                () => Navigator.push(context, MaterialPageRoute(builder: (_) => const TasbihPage())),
+                height: 138,
+                lines: 2,
+              ),
               const SizedBox(width: 8),
               const Expanded(child: SizedBox()),
               const SizedBox(width: 8),
