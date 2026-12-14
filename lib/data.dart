@@ -493,7 +493,6 @@ const List<Mubtahil> kMubtahilin = [
     Track('https://github.com/ahmedghonim0007/quran-rooms-app/releases/download/audio-ibtihal/ibtihal-ahlan-ramadan-clean.mp3', 'أهلا رمضان', 'ابتهال · تسجيلات الإذاعة المصرية'),
     Track('https://github.com/ahmedghonim0007/quran-rooms-app/releases/download/audio-ibtihal/ibtihal-ilahi-in-yakun-dhanbi-clean.mp3', 'إلهي إن يكن ذنبي عظيماً فعفوك يا إله الكون أعظم', 'ابتهال · تسجيلات الإذاعة المصرية'),
     Track('https://github.com/ahmedghonim0007/quran-rooms-app/releases/download/audio-ibtihal/ibtihal-ahab-rasul-allah-clean.mp3', 'أحب رسول الله', 'ابتهال · تسجيلات الإذاعة المصرية'),
-    Track('https://github.com/ahmedghonim0007/quran-rooms-app/releases/download/audio-ibtihal/ibtihal-aqsam-bil-shihab-clean.mp3', 'أقسم الله بالشهاب إذا هوي', 'ابتهال · تسجيلات الإذاعة المصرية'),
     Track('https://github.com/ahmedghonim0007/quran-rooms-app/releases/download/audio-ibtihal/ibtihal-man-lahu-al-amr.mp3', 'يا من له الأمر والتدبير', 'ابتهال · تسجيلات الإذاعة المصرية'),
     Track('https://github.com/ahmedghonim0007/quran-rooms-app/releases/download/audio-ibtihal/ibtihal-sitr-ali-jamil.mp3', 'يا من له ستر عليّ جميل', 'ابتهال · تسجيلات الإذاعة المصرية'),
     Track('https://github.com/ahmedghonim0007/quran-rooms-app/releases/download/audio-ibtihal/ibtihal-azumat-dhunubi.mp3', 'يا رب إن عظمت ذنوبي كثرة', 'ابتهال · تسجيلات الإذاعة المصرية'),
