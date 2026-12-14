@@ -53,32 +53,14 @@ class HadithBook {
 const List<HadithBook> kHadithBooks = <HadithBook>[
   HadithBook('bukhari', 'صحيح البخاري', 'للإمام محمد بن إسماعيل البخاري', 'bukhari', Color(0xFF7E1F1F)),
   HadithBook('muslim', 'صحيح مسلم', 'للإمام مسلم بن الحجاج', 'muslim', Color(0xFF1F4A2E)),
-  HadithBook('abudawud', 'سنن أبي داود', 'للإمام سليمان بن الأشعث السجستاني', 'abudawud', Color(0xFF1F3A5F)),
-  HadithBook('tirmidhi', 'جامع الترمذي', 'للإمام أبي عيسى الترمذي', 'tirmidhi', Color(0xFF4A2A5E)),
   HadithBook('nasai', 'سنن النسائي', 'للإمام أحمد بن شعيب النسائي', 'nasai', Color(0xFF1F4F55)),
+  HadithBook('abudawud', 'سنن أبي داود', 'للإمام سليمان بن الأشعث السجستاني', 'abudawud', Color(0xFF1F3A5F)),
   HadithBook('ibnmajah', 'سنن ابن ماجه', 'للإمام محمد بن يزيد ابن ماجه', 'ibnmajah', Color(0xFF6B4423)),
-  HadithBook('nawawi', 'الأربعون النووية', 'للإمام يحيى بن شرف النووي', 'nawawi', Color(0xFF8A6A2A)),
+  HadithBook('tirmidhi', 'جامع الترمذي', 'للإمام أبي عيسى الترمذي', 'tirmidhi', Color(0xFF4A2A5E)),
   HadithBook('malik', 'موطأ مالك', 'للإمام مالك بن أنس', 'malik', Color(0xFF2F4A2A)),
-  HadithBook('darimi', 'سنن الدارمي', 'للإمام عبد الله بن عبد الرحمن الدارمي', 'darimi', Color(0xFF3A3A5E)),
-  HadithBook('ahmad', 'مسند أحمد', 'للإمام أحمد بن حنبل', 'ahmad', Color(0xFF5A2E2E)),
   HadithBook('adabmufrad', 'الأدب المفرد', 'للإمام محمد بن إسماعيل البخاري', 'adabmufrad', Color(0xFF2E4A44)),
-  HadithBook('nasaikubra', 'السنن الكبرى للنسائي', 'للإمام أحمد بن شعيب النسائي', 'nasaikubra', Color(0xFF1F4F55)),
-  HadithBook('tahawi', 'شرح معاني الآثار', 'للإمام أبو جعفر الطحاوي', 'tahawi', Color(0xFF4A3A22)),
-  HadithBook('ibnabishaybah', 'مصنف ابن أبي شيبة', 'للإمام أبو بكر ابن أبي شيبة', 'ibnabishaybah', Color(0xFF33333A)),
-  HadithBook('abdurrazzaq', 'مصنف عبد الرزاق', 'للإمام عبد الرزاق الصنعاني', 'abdurrazzaq', Color(0xFF3E2E44)),
-  HadithBook('hakim', 'المستدرك على الصحيحين', 'للإمام الحاكم النيسابوري', 'hakim', Color(0xFF24405E)),
-  HadithBook('ibnhibban', 'صحيح ابن حبان', 'للإمام ابن حبان البستي', 'ibnhibban', Color(0xFF2A4436)),
-  HadithBook('ibnkhuzaymah', 'صحيح ابن خزيمة', 'للإمام ابن خزيمة النيسابوري', 'ibnkhuzaymah', Color(0xFF2E3A44)),
-  HadithBook('daraqutni', 'سنن الدارقطني', 'للإمام علي بن عمر الدارقطني', 'daraqutni', Color(0xFF44302A)),
-  HadithBook('bayhaqi', 'السنن الكبرى للبيهقي', 'للإمام أبو بكر البيهقي', 'bayhaqi', Color(0xFF2A3E4A)),
-  HadithBook('tabaranikabir', 'المعجم الكبير للطبراني', 'للإمام سليمان بن أحمد الطبراني', 'tabaranikabir', Color(0xFF4A3E2A)),
-  HadithBook('tabaraniawsat', 'المعجم الأوسط للطبراني', 'للإمام سليمان بن أحمد الطبراني', 'tabaraniawsat', Color(0xFF3A4432)),
-  HadithBook('tabaranisaghir', 'المعجم الصغير للطبراني', 'للإمام سليمان بن أحمد الطبراني', 'tabaranisaghir', Color(0xFF44363E)),
-  HadithBook('abuyala', 'مسند أبي يعلى', 'للإمام أبو يعلى الموصلي', 'abuyala', Color(0xFF38302A)),
-  HadithBook('bazzar', 'مسند البزار', 'للإمام أبو بكر البزار', 'bazzar', Color(0xFF2E2A3E)),
-  HadithBook('tayalisi', 'مسند الطيالسي', 'للإمام أبو داود الطيالسي', 'tayalisi', Color(0xFF3E3A2A)),
-  HadithBook('humaydi', 'مسند الحميدي', 'للإمام عبد الله بن الزبير الحميدي', 'humaydi', Color(0xFF2A3A3E)),
-  HadithBook('ibnjarud', 'المنتقى لابن الجارود', 'للإمام ابن الجارود النيسابوري', 'ibnjarud', Color(0xFF34302E)),
+  HadithBook('nawawi', 'الأربعون النووية', 'للإمام يحيى بن شرف النووي', 'nawawi', Color(0xFF8A6A2A)),
+  HadithBook('riyadsalihin', 'رياض الصالحين', 'للإمام يحيى بن شرف النووي', 'riyadsalihin', Color(0xFF12563C)),
 ];
 
 /// The books already read out of the bundle, so walking back into one costs
@@ -248,6 +230,7 @@ class HadithLibraryPage extends StatefulWidget {
 
 class _HadithLibraryPageState extends State<HadithLibraryPage> {
   HadithOfDay? _day;
+  List<HadithOfDay?> _days = const <HadithOfDay?>[];
   bool _loading = true;
 
   @override
@@ -257,10 +240,15 @@ class _HadithLibraryPageState extends State<HadithLibraryPage> {
   }
 
   Future<void> _load() async {
-    final d = await HadithOfDay.today(DateTime.now());
+    final now = DateTime.now();
+    final list = <HadithOfDay?>[];
+    for (var i = 0; i < 3; i++) {
+      list.add(await HadithOfDay.today(now.subtract(Duration(days: i))));
+    }
     if (!mounted) return;
     setState(() {
-      _day = d;
+      _day = list.first;
+      _days = list;
       _loading = false;
     });
   }
@@ -273,159 +261,266 @@ class _HadithLibraryPageState extends State<HadithLibraryPage> {
       body: CustomScrollView(slivers: [
         SliverToBoxAdapter(child: _Header(p: p)),
         SliverPadding(
-          padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
-          sliver: SliverToBoxAdapter(child: _dayCard(p)),
-        ),
-        SliverPadding(
-          padding: const EdgeInsets.fromLTRB(16, 8, 16, 6),
+          padding: const EdgeInsets.fromLTRB(16, 10, 16, 0),
           sliver: SliverToBoxAdapter(
-            child: Text(t('كتب الحديث'), style: TextStyle(fontSize: 14, fontWeight: FontWeight.w800, color: p.text)),
+            child: _DayPager(
+              days: _days,
+              loading: _loading,
+              card: (d, i) => _dayCard(p, day: d, index: i, loading: _loading),
+            ),
           ),
         ),
         SliverPadding(
-          padding: const EdgeInsets.fromLTRB(12, 0, 12, 6),
-          sliver: SliverList.builder(
+          padding: const EdgeInsets.fromLTRB(12, 10, 12, 26),
+          sliver: SliverGrid.builder(
+            gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+              crossAxisCount: 2,
+              mainAxisSpacing: 10,
+              crossAxisSpacing: 10,
+              childAspectRatio: 1.06,
+            ),
             itemCount: kHadithBooks.length,
             itemBuilder: (_, i) => _bookCard(p, kHadithBooks[i]),
-          ),
-        ),
-        SliverPadding(
-          padding: const EdgeInsets.fromLTRB(18, 6, 18, 26),
-          sliver: SliverToBoxAdapter(
-            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text(
-                'النصوص من مشروع open-hadith-data (النسخة v0.1.0): البيانات برخصة CC BY 4.0 والكود MIT، ومتون الأحاديث ملك عام. النص منشور بلا تشكيل كما في المصدر، وحواشي المحققين وأحكامهم غير منشورة.',
-                style: TextStyle(fontSize: 9.5, height: 1.8, color: p.dim),
-              ),
-              const SizedBox(height: 3),
-              Text('github.com/samt-qa/open-hadith-data',
-                  textDirection: TextDirection.ltr,
-                  style: TextStyle(fontSize: 9, color: p.dim)),
-            ]),
           ),
         ),
       ]),
     );
   }
 
-  Widget _dayCard(Pal p) {
+  Widget _dayCard(Pal p, {HadithOfDay? day, int index = 0, bool? loading}) {
     final gold = p.gold?.first ?? const Color(0xFFD9C08A);
-    final d = _day;
+    final d = day ?? _day;
+    final busy = loading ?? _loading;
+    const ink = Color(0xFF2B2213);
+    const brown = Color(0xFF6B5426);
     return Container(
       decoration: BoxDecoration(
         gradient: const LinearGradient(
           begin: Alignment.topRight,
           end: Alignment.bottomLeft,
-          colors: [Color(0xFFF6EBD3), Color(0xFFE7D6B4)],
+          colors: [Color(0xFFF7EDD7), Color(0xFFE8D6B2)],
         ),
         borderRadius: BorderRadius.circular(18),
-        border: Border.all(color: gold.withValues(alpha: .75), width: 1.4),
-        boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: p.dark ? .35 : .14), blurRadius: 16, offset: const Offset(0, 7))],
+        border: Border.all(color: gold.withValues(alpha: .8), width: 1.4),
+        boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: p.dark ? .38 : .14), blurRadius: 16, offset: const Offset(0, 7))],
       ),
-      child: Padding(
-        padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
-        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Row(children: [
-            Container(
-              padding: const EdgeInsets.fromLTRB(10, 6, 10, 8),
-              decoration: BoxDecoration(
-                color: const Color(0xFF0E4A33),
-                borderRadius: BorderRadius.circular(12),
-                border: Border.all(color: gold.withValues(alpha: .6)),
-              ),
-              child: Column(mainAxisSize: MainAxisSize.min, children: [
-                Icon(Icons.calendar_month_rounded, size: 15, color: gold),
-                const SizedBox(height: 3),
-                Text(t('حديث اليوم'), style: TextStyle(fontSize: 9.5, fontWeight: FontWeight.w800, color: gold)),
-              ]),
-            ),
-            const SizedBox(width: 10),
-            Expanded(
-              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Text('${t('قال رسول الله ﷺ')}:',
-                    style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700, color: Color(0xFF6B5426))),
-                const SizedBox(height: 4),
-                if (_loading)
-                  const SizedBox(height: 40, child: Center(child: SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2)))),
-                if (!_loading && d != null)
-                  Text('«${_matn(d.hadith.text)}»',
-                      maxLines: 4,
-                      overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(fontFamily: 'AmiriText', fontSize: 14.5, height: 1.75, color: Color(0xFF2B2213))),
-              ]),
-            ),
+      child: Stack(children: [
+        Padding(
+          padding: const EdgeInsets.fromLTRB(74, 12, 14, 12),
+          child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+            Text('${t('قال رسول الله ﷺ')}:',
+                textAlign: TextAlign.center,
+                style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700, color: brown)),
+            const SizedBox(height: 6),
+            if (busy)
+              const SizedBox(height: 70, child: Center(child: SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2))))
+            else if (d != null)
+              Text('«${_matn(d.hadith.text)}»',
+                  textAlign: TextAlign.center,
+                  maxLines: 4,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(fontFamily: 'AmiriText', fontSize: 14, height: 1.7, color: ink)),
+            const Spacer(),
+            if (!busy && d != null)
+              Text('${t('رواه')} ${d.book.name.replaceFirst('صحيح ', '')}',
+                  textAlign: TextAlign.center,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(fontSize: 10.5, color: brown)),
           ]),
-          if (!_loading && d != null) ...[
-            const SizedBox(height: 8),
-            Row(children: [
-              Expanded(
-                child: Text('${t('رواه')} ${d.book.name} — ${t('حديث رقم')} ${d.hadith.ref}',
-                    style: const TextStyle(fontSize: 10.5, color: Color(0xFF6B5426))),
-              ),
-              InkWell(
-                onTap: () => Navigator.push(
-                  context,
-                  MaterialPageRoute(builder: (_) => HadithPage(book: d.book, hadith: d.hadith)),
-                ),
-                borderRadius: BorderRadius.circular(14),
-                child: Container(
-                  padding: const EdgeInsets.fromLTRB(10, 6, 10, 6),
-                  decoration: BoxDecoration(color: const Color(0xFF0E4A33), borderRadius: BorderRadius.circular(14)),
-                  child: Row(mainAxisSize: MainAxisSize.min, children: [
-                    Icon(Icons.menu_book_rounded, size: 13, color: gold),
-                    const SizedBox(width: 5),
-                    Text(t('اقرأ الحديث كاملًا'), style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.w700, color: gold)),
-                  ]),
-                ),
-              ),
+        ),
+        // The badge, on the card's own left edge, over the border.
+        Positioned(
+          left: 8, top: 12, bottom: 44,
+          child: Container(
+            width: 58,
+            padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 4),
+            decoration: BoxDecoration(
+              gradient: const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFF12563C), Color(0xFF0A3826)]),
+              borderRadius: BorderRadius.circular(14),
+              border: Border.all(color: gold.withValues(alpha: .65)),
+            ),
+            child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
+              Icon(Icons.calendar_month_rounded, size: 15, color: gold),
+              const SizedBox(height: 4),
+              Text(t(index == 0 ? 'حديث اليوم' : 'حديث سابق'),
+                  textAlign: TextAlign.center,
+                  style: TextStyle(fontSize: 9.5, height: 1.3, fontWeight: FontWeight.w800, color: gold)),
+              const SizedBox(height: 2),
+              Text(t(index == 0 ? 'اليوم' : (index == 1 ? 'أمس' : 'قبل أمس')),
+                  style: TextStyle(fontSize: 8.5, color: gold.withValues(alpha: .85))),
             ]),
-          ],
-        ]),
-      ),
+          ),
+        ),
+        // The read-more button, bottom left, under the badge.
+        if (!busy && d != null)
+          Positioned(
+            left: 8, bottom: 10,
+            child: InkWell(
+              onTap: () => Navigator.push(
+                context,
+                MaterialPageRoute(builder: (_) => HadithPage(book: d.book, hadith: d.hadith)),
+              ),
+              borderRadius: BorderRadius.circular(14),
+              child: Container(
+                padding: const EdgeInsets.fromLTRB(9, 5, 9, 5),
+                decoration: BoxDecoration(color: const Color(0xFF0E4A33), borderRadius: BorderRadius.circular(14)),
+                child: Row(mainAxisSize: MainAxisSize.min, children: [
+                  Icon(Icons.menu_book_rounded, size: 12, color: gold),
+                  const SizedBox(width: 4),
+                  Text(t('اقرأ الحديث كاملًا'), style: TextStyle(fontSize: 9.5, fontWeight: FontWeight.w700, color: gold)),
+                ]),
+              ),
+            ),
+          ),
+      ]),
     );
   }
 
   Widget _bookCard(Pal p, HadithBook b) {
     final gold = p.gold?.first ?? const Color(0xFFD9C08A);
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 10),
-      child: InkWell(
-        onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => HadithBookPage(book: b))),
-        borderRadius: BorderRadius.circular(16),
-        child: Container(
-          padding: const EdgeInsets.fromLTRB(12, 10, 12, 10),
-          decoration: BoxDecoration(
-            color: p.surface,
-            borderRadius: BorderRadius.circular(16),
-            border: Border.all(color: p.line(.12)),
+    return InkWell(
+      onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => HadithBookPage(book: b))),
+      borderRadius: BorderRadius.circular(18),
+      child: Container(
+        padding: const EdgeInsets.fromLTRB(10, 10, 10, 8),
+        decoration: BoxDecoration(
+          gradient: LinearGradient(
+            begin: Alignment.topLeft,
+            end: Alignment.bottomRight,
+            colors: p.dark
+                ? [const Color(0xFF0C1727), const Color(0xFF070F1B)]
+                : [const Color(0xFFF7EFDD), const Color(0xFFEADFC6)],
           ),
-          child: Row(children: [
-            _cover(b, gold, 54, 72),
-            const SizedBox(width: 12),
-            Expanded(
-              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Text(b.name, style: TextStyle(fontSize: 14.5, fontWeight: FontWeight.w800, color: p.text)),
-                const SizedBox(height: 3),
-                Text(b.author, style: TextStyle(fontSize: 11, height: 1.5, color: p.text2)),
-                const SizedBox(height: 6),
-                Text(_countLine(b), style: TextStyle(fontSize: 10, color: p.dim)),
-              ]),
-            ),
-            Icon(Icons.chevron_left_rounded, color: p.dim, size: 20),
-          ]),
+          borderRadius: BorderRadius.circular(18),
+          border: Border.all(color: gold.withValues(alpha: .45), width: 1),
+          boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: p.dark ? .35 : .10), blurRadius: 10, offset: const Offset(0, 5))],
         ),
+        child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          Expanded(
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              const Spacer(),
+              Text(b.name, maxLines: 2, overflow: TextOverflow.ellipsis,
+                  style: TextStyle(fontSize: 14, height: 1.35, fontWeight: FontWeight.w800, color: p.dark ? const Color(0xFFF2E6CC) : const Color(0xFF2B2213))),
+              const SizedBox(height: 4),
+              Text(b.author, maxLines: 3, overflow: TextOverflow.ellipsis,
+                  style: TextStyle(fontSize: 9.5, height: 1.55, color: p.dark ? const Color(0xFFC9B48A) : const Color(0xFF6B5426))),
+              const Spacer(),
+              Align(
+                alignment: AlignmentDirectional.bottomStart,
+                child: Container(
+                  width: 24, height: 24,
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    color: gold.withValues(alpha: .16),
+                    border: Border.all(color: gold.withValues(alpha: .85)),
+                  ),
+                  child: Icon(Icons.chevron_left_rounded, size: 15, color: gold),
+                ),
+              ),
+            ]),
+          ),
+          const SizedBox(width: 6),
+          _volume(b, gold, 74, 108),
+        ]),
       ),
+    );
+  }
+
+  /// A book as a bound volume, not a picture: a lit cover, a spine in shadow, a
+  /// gold frame, the pages' edge on top, and the shelf it stands on.
+  Widget _volume(HadithBook b, Color gold, double w, double h) {
+    final light = Color.lerp(b.color, Colors.white, .30)!;
+    final dark = Color.lerp(b.color, Colors.black, .55)!;
+    return SizedBox(
+      width: w, height: h,
+      child: Stack(clipBehavior: Clip.none, children: [
+        // the shadow the volume casts on the shelf
+        Positioned(
+          left: 2, right: 2, bottom: 0, height: 10,
+          child: Container(decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(20),
+            gradient: RadialGradient(colors: [Colors.black.withValues(alpha: .55), Colors.black.withValues(alpha: 0)]),
+          )),
+        ),
+        // the cover
+        Positioned(
+          left: 0, right: 0, top: 6, bottom: 6,
+          child: Container(
+            decoration: BoxDecoration(
+              gradient: LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [light, b.color, dark]),
+              borderRadius: BorderRadius.circular(4),
+              border: Border.all(color: gold.withValues(alpha: .9), width: 1.1),
+              boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: .45), blurRadius: 9, offset: const Offset(2, 5))],
+            ),
+            child: Stack(children: [
+              // the pages' edge along the top
+              Positioned(top: 0, left: 4, right: 4, height: 3,
+                  child: Container(color: const Color(0xFFF3E7CB).withValues(alpha: .85))),
+              // the gold frame on the face
+              Positioned(
+                left: 8, right: 8, top: 9, bottom: 9,
+                child: Container(decoration: BoxDecoration(
+                  border: Border.all(color: gold.withValues(alpha: .8), width: 1),
+                  borderRadius: BorderRadius.circular(2),
+                )),
+              ),
+              // the title, set in the gold inside the frame
+              Center(
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 9),
+                  child: Text(
+                    b.name,
+                    textAlign: TextAlign.center,
+                    maxLines: 3,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(fontFamily: 'AmiriText', fontSize: 11.5, height: 1.4, fontWeight: FontWeight.w700, color: gold),
+                  ),
+                ),
+              ),
+            ]),
+          ),
+        ),
+        // the spine, in shadow on the right of the volume
+        Positioned(
+          right: 0, top: 6, bottom: 6, width: 9,
+          child: Container(
+            decoration: BoxDecoration(
+              gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [dark, Color.lerp(b.color, Colors.black, .3)!, dark]),
+              borderRadius: const BorderRadius.horizontal(left: Radius.circular(2), right: Radius.circular(4)),
+            ),
+            child: Column(mainAxisAlignment: MainAxisAlignment.spaceEvenly, children: [
+              for (var i = 0; i < 4; i++)
+                Container(width: 5, height: 1.2, color: gold.withValues(alpha: .75)),
+            ]),
+          ),
+        ),
+        // the shelf: one gold line under the volume
+        Positioned(
+          left: 0, right: 0, bottom: 2, height: 2,
+          child: Container(decoration: BoxDecoration(
+            gradient: LinearGradient(colors: [gold.withValues(alpha: 0), gold.withValues(alpha: .7), gold.withValues(alpha: 0)]),
+          )),
+        ),
+      ]),
     );
   }
 
   /// The Prophet's own words, for the card: the chain of narrators is not what a
   /// card of the day is for, and the full hadith with its isnad is one tap away.
   static String _matn(String text) {
+    // The Prophet's own words, where the edition sets them apart.
+    final open = text.indexOf('«');
+    if (open >= 0) {
+      final close = text.indexOf('»', open + 1);
+      if (close > open + 20) {
+        final q = text.substring(open, close + 1);
+        return q.length > 220 ? '${q.substring(0, 220)}…' : q;
+      }
+    }
     for (final mark in <String>[
-      'سمعت رسول الله',
-      'سمعت النبي',
-      'رسول الله ﷺ يقول',
       'قال رسول الله',
+      'رسول الله ﷺ يقول',
       'قال النبي',
       'عن النبي',
       'أن رسول الله',
@@ -433,16 +528,13 @@ class _HadithLibraryPageState extends State<HadithLibraryPage> {
       final i = text.indexOf(mark);
       if (i > 20) {
         final rest = text.substring(i);
-        return rest.length > 240 ? '${rest.substring(0, 240)}…' : rest;
+        return rest.length > 220 ? '${rest.substring(0, 220)}…' : rest;
       }
     }
-    return text.length > 240 ? '${text.substring(0, 240)}…' : text;
+    return text.length > 220 ? '${text.substring(0, 220)}…' : text;
   }
 
-  String _countLine(HadithBook b) {
-    final n = _kCounts[b.id] ?? 0;
-    return '${arDigits('$n')} ${t('حديثًا')}';
-  }
+
 }
 
 /// The number of hadiths in each book, measured from the bundled data so the
@@ -450,33 +542,107 @@ class _HadithLibraryPageState extends State<HadithLibraryPage> {
 const Map<String, int> _kCounts = <String, int>{
   'bukhari': 7481,
   'muslim': 7733,
-  'abudawud': 5274,
-  'tirmidhi': 4336,
   'nasai': 5765,
+  'abudawud': 5274,
   'ibnmajah': 4341,
-  'nawawi': 42,
+  'tirmidhi': 4336,
   'malik': 1903,
-  'darimi': 3545,
-  'ahmad': 27757,
   'adabmufrad': 1324,
-  'nasaikubra': 11972,
-  'tahawi': 7434,
-  'ibnabishaybah': 40757,
-  'abdurrazzaq': 19400,
-  'hakim': 9147,
-  'ibnhibban': 7399,
-  'ibnkhuzaymah': 3066,
-  'daraqutni': 4825,
-  'bayhaqi': 21846,
-  'tabaranikabir': 21922,
-  'tabaraniawsat': 9477,
-  'tabaranisaghir': 1192,
-  'abuyala': 7565,
-  'bazzar': 10444,
-  'tayalisi': 2891,
-  'humaydi': 1332,
-  'ibnjarud': 1199,
+  'nawawi': 42,
+  'riyadsalihin': 1896,
 };
+
+class _DayPager extends StatefulWidget {
+  const _DayPager({required this.days, required this.loading, required this.card});
+  final List<HadithOfDay?> days;
+  final bool loading;
+  final Widget Function(HadithOfDay?, int) card;
+  @override
+  State<_DayPager> createState() => _DayPagerState();
+}
+
+class _DayPagerState extends State<_DayPager> {
+  int at = 0;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = context.p;
+    final gold = p.gold?.first ?? const Color(0xFFD9C08A);
+    final n = widget.days.isEmpty ? 1 : widget.days.length;
+    return Column(children: [
+      SizedBox(
+        height: 202,
+        child: PageView.builder(
+          itemCount: n,
+          onPageChanged: (i) => setState(() => at = i),
+          itemBuilder: (_, i) => widget.card(widget.days.isEmpty ? null : widget.days[i], i),
+        ),
+      ),
+      const SizedBox(height: 7),
+      Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+        for (var i = 0; i < n; i++)
+          Container(
+            margin: const EdgeInsets.symmetric(horizontal: 3),
+            width: 6.5, height: 6.5,
+            decoration: BoxDecoration(shape: BoxShape.circle, color: i == at ? gold : p.line(.28)),
+          ),
+      ]),
+    ]);
+  }
+}
+
+/// Where the library's sources and licence live now, instead of a line under the
+/// last book: the same page the app's own «عن التطبيق» carries.
+class LibraryAboutPage extends StatelessWidget {
+  const LibraryAboutPage({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final p = context.p;
+    final gold = p.gold?.first ?? const Color(0xFFD9C08A);
+    return Scaffold(
+      backgroundColor: p.bg,
+      appBar: AppBar(
+        backgroundColor: p.bg,
+        elevation: 0,
+        title: Text(t('عن المكتبة'), style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: p.text)),
+        iconTheme: IconThemeData(color: p.icon),
+      ),
+      body: ListView(padding: const EdgeInsets.fromLTRB(18, 8, 18, 26), children: [
+        Text(t('المكتبة'), style: TextStyle(fontSize: 14, fontWeight: FontWeight.w800, color: p.text)),
+        const SizedBox(height: 8),
+        Text(
+          '${arDigits('${kHadithBooks.length}')} ${t('كتابًا')} · ${arDigits('${_kCounts.values.fold<int>(0, (a, b) => a + b)}')} ${t('حديثًا')}',
+          style: TextStyle(fontSize: 11.5, height: 1.8, color: p.text2),
+        ),
+        const SizedBox(height: 16),
+        Text(t('المصدر والترخيص'), style: TextStyle(fontSize: 14, fontWeight: FontWeight.w800, color: p.text)),
+        const SizedBox(height: 8),
+        Text(
+          'النصوص من مشروع open-hadith-data (النسخة v0.1.0): البيانات برخصة CC BY 4.0 والكود MIT، ومتون الأحاديث ملك عام. النص منشور بلا تشكيل كما في المصدر، وحواشي المحققين وأحكامهم غير منشورة.',
+          style: TextStyle(fontSize: 11, height: 1.9, color: p.text2),
+        ),
+        const SizedBox(height: 6),
+        Text('github.com/samt-qa/open-hadith-data',
+            textDirection: TextDirection.ltr, style: TextStyle(fontSize: 10, color: p.dim)),
+        const SizedBox(height: 18),
+        Text(t('الكتب'), style: TextStyle(fontSize: 14, fontWeight: FontWeight.w800, color: p.text)),
+        const SizedBox(height: 8),
+        Text(
+          'الصحيحان والسنن والموطأ والأدب المفرد والأربعون ورياض الصالحين، بنصوصها كما في مصادرها. راجع أهل العلم فيما تشكل عليك.',
+          style: TextStyle(fontSize: 11, height: 1.9, color: p.text2),
+        ),
+        const SizedBox(height: 18),
+        Container(height: 1, color: gold.withValues(alpha: .25)),
+        const SizedBox(height: 18),
+        Text(t('رياض الصالحين'), style: TextStyle(fontSize: 14, fontWeight: FontWeight.w800, color: p.text)),
+        const SizedBox(height: 8),
+        Text('النص من طبعة رياض الصالحين بتحقيق محمد الفحل (المكتبة الشاملة).',
+            style: TextStyle(fontSize: 11, height: 1.9, color: p.text2)),
+      ]),
+    );
+  }
+}
 
 /// A book's cover, drawn rather than photographed: his own colour, a gold frame
 /// and the title in the same gold.
@@ -536,10 +702,10 @@ class _Header extends StatelessWidget {
           left: 8,
           right: 8,
           child: Row(children: [
-            const SizedBox(width: 40),
+            _round(p, Icons.settings_rounded, () => Navigator.push(context, MaterialPageRoute(builder: (_) => const LibraryAboutPage()))),
             const Spacer(),
             Column(children: [
-              Text(t('الأحاديث النبوية'),
+              Text(t('مكتبة الحديث الشريف'),
                   style: TextStyle(
                     fontFamily: 'AmiriText',
                     fontSize: 24,
@@ -552,6 +718,7 @@ class _Header extends StatelessWidget {
             ]),
             const Spacer(),
             _round(p, Icons.search_rounded, () => _search(context, p)),
+            const SizedBox(width: 40),
           ]),
         ),
       ]),
@@ -603,29 +770,52 @@ class _SkyPainter extends CustomPainter {
     canvas.drawCircle(moon, 15, Paint()..color = gold.withValues(alpha: .92));
     canvas.drawCircle(moon.translate(7, -4), 14, Paint()..color = night ? const Color(0xFF081222) : const Color(0xFF233A56));
 
-    // The mosque: a dome, two minarets and a wall, in one silhouette.
+    // The mosque: a wall, a wide dome, two small domes and two minarets, in
+    // one silhouette along the bottom edge.
     final base = size.height;
-    final ink = Paint()..color = night ? const Color(0xFF05080F) : const Color(0xFF10192A);
-    final wallTop = base - 34;
+    final ink = Paint()..color = night ? const Color(0xFF05080F) : const Color(0xFF0B1524);
+    final wallTop = base - 30;
     canvas.drawRect(Rect.fromLTRB(0, wallTop, size.width, base), ink);
     final cx = size.width * .5;
-    final domeR = size.width * .16;
-    canvas.drawArc(Rect.fromCircle(center: Offset(cx, wallTop), radius: domeR), math.pi, math.pi, true, ink);
-    canvas.drawRect(Rect.fromLTRB(cx - domeR, wallTop - 2, cx + domeR, wallTop + 6), ink);
-    for (final dx in <double>[-size.width * .30, size.width * .30]) {
-      final mx = cx + dx;
-      canvas.drawRect(Rect.fromLTRB(mx - 5, base - 92, mx + 5, base), ink);
-      canvas.drawCircle(Offset(mx, base - 96), 7, ink);
-      canvas.drawRect(Rect.fromLTRB(mx - 9, base - 74, mx + 9, base - 66), ink);
+    // the central dome
+    final domeR = size.width * .155;
+    canvas.drawArc(Rect.fromCircle(center: Offset(cx, wallTop + 2), radius: domeR), math.pi, math.pi, true, ink);
+    canvas.drawRect(Rect.fromLTRB(cx - domeR, wallTop - 1, cx + domeR, wallTop + 8), ink);
+    canvas.drawCircle(Offset(cx, wallTop - domeR - 3), 3.5, ink);
+    // two side domes
+    for (final dx in <double>[-.23, .23]) {
+      final sx = cx + size.width * dx;
+      final r = size.width * .085;
+      canvas.drawArc(Rect.fromCircle(center: Offset(sx, wallTop + 2), radius: r), math.pi, math.pi, true, ink);
+      canvas.drawRect(Rect.fromLTRB(sx - r, wallTop - 1, sx + r, wallTop + 8), ink);
     }
+    // two minarets, each with a balcony and a finial
+    for (final dx in <double>[-.38, .38]) {
+      final mx = cx + size.width * dx;
+      canvas.drawRect(Rect.fromLTRB(mx - 5, base - 104, mx + 5, base), ink);
+      canvas.drawRect(Rect.fromLTRB(mx - 9, base - 78, mx + 9, base - 71), ink);
+      canvas.drawCircle(Offset(mx, base - 108), 6, ink);
+      canvas.drawRect(Rect.fromLTRB(mx - 1.2, base - 120, mx + 1.2, base - 110), ink);
+    }
+    // the arch of the doorway, a shade lighter than the wall
+    final door = Paint()..color = (night ? const Color(0xFF0C1424) : const Color(0xFF16233A));
+    canvas.drawRRect(
+      RRect.fromRectAndCorners(
+        Rect.fromCenter(center: Offset(cx, base - 8), width: 22, height: 26),
+        topLeft: const Radius.circular(11),
+        topRight: const Radius.circular(11),
+      ),
+      door,
+    );
+
     // Two lanterns hanging from the top corners.
-    for (final dx in <double>[18.0, size.width - 18]) {
-      canvas.drawLine(Offset(dx, 0), Offset(dx, 74), Paint()..color = gold.withValues(alpha: .5)..strokeWidth = 1);
-      final glow = Paint()..color = gold.withValues(alpha: .22);
-      canvas.drawCircle(Offset(dx, 86), 16, glow);
+    for (final dx in <double>[20.0, size.width - 20]) {
+      final cord = Paint()..color = gold.withValues(alpha: .45)..strokeWidth = 1;
+      canvas.drawLine(Offset(dx, 0), Offset(dx, 58), cord);
+      canvas.drawCircle(Offset(dx, 66), 11, Paint()..color = gold.withValues(alpha: .16));
       canvas.drawRRect(
-        RRect.fromRectAndRadius(Rect.fromCenter(center: Offset(dx, 86), width: 13, height: 19), const Radius.circular(4)),
-        Paint()..color = gold.withValues(alpha: .55),
+        RRect.fromRectAndRadius(Rect.fromCenter(center: Offset(dx, 66), width: 9, height: 14), const Radius.circular(3)),
+        Paint()..color = gold.withValues(alpha: .5),
       );
     }
     // A few stars, only at night.
