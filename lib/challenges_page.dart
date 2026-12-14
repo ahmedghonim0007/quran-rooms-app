@@ -6,19 +6,30 @@ import 'coins_pill.dart';
 import 'i18n.dart';
 import 'icon3d.dart' show tileGround;
 import 'leaderboard_page.dart';
-import 'main.dart' show Backdrop, IconBox;
+import 'main.dart' show Backdrop;
 import 'quiz_data.dart';
 import 'quiz_page.dart';
 import 'theme.dart';
 import 'tournament_page.dart';
 
-/// The chosen shape: big discs, a drawn double gold ring, the name in a gold
-/// band at the foot of each disc. Every picture is a slot, so a new one drops in
-/// by name with no code change.
+/// How a picture is shown.
+///
+/// * [TileMode.disc] — the picture fills a disc, the code draws a double gold
+///   ring over it and writes the name in a gold band at its foot.
+/// * [TileMode.medallion] — the picture is a finished medal that already holds
+///   its ring and its name, so it is shown whole (`contain`), and the code draws
+///   nothing over it but the glow and the shadow.
+///
+/// Either way a picture is a slot: a new one drops in by name, no code change.
+enum TileMode { disc, medallion }
 /// The challenges section: the coin strip and the score at the top, then the
 /// subjects.
 class ChallengesPage extends StatefulWidget {
-  const ChallengesPage({super.key, this.compact = false});
+  const ChallengesPage({super.key, this.compact = false, this.mode = TileMode.disc});
+
+  /// Which shape the pictures are drawn in. The disc is live; the medallion is
+  /// ready for the day the pictures arrive as finished medals.
+  final TileMode mode;
 
   /// Lays everything in a single column. The tests use it for narrow renders.
   final bool compact;
@@ -82,7 +93,7 @@ class _ChallengesPageState extends State<ChallengesPage> {
             child: Column(children: [
               const _Header(),
               Expanded(
-                child: _discs(p),
+                child: widget.mode == TileMode.medallion ? _medallions(p) : _discs(p),
               ),
             ]),
           ),
@@ -130,6 +141,58 @@ class _ChallengesPageState extends State<ChallengesPage> {
     });
   }
 
+  /// The diamond, measured off the reference: nine medals, two one two one two
+  /// one, each about a third of the width, the rows overlapping so the column
+  /// reads as one packed shape. The pictures come finished, so nothing is drawn
+  /// over them.
+  Widget _medallions(Pal p) {
+    final items = _items;
+    if (widget.compact) {
+      return ListView(padding: const EdgeInsets.fromLTRB(12, 10, 12, 26), children: [
+        for (final s in items)
+          Padding(padding: const EdgeInsets.only(bottom: 10), child: Center(child: _DiscTile(spec: s, medallion: true))),
+      ]);
+    }
+    return LayoutBuilder(builder: (c, box) {
+      final s = math.min(box.maxWidth * .315, box.maxHeight / 4.62);
+      final stepY = s * .724;
+      final dx = s * .905;
+      Widget at(int i, double cx, double cy) => Positioned(
+            left: box.maxWidth / 2 + cx - s / 2,
+            top: cy - s / 2,
+            width: s,
+            height: s,
+            child: _DiscTile(spec: items[i], medallion: true),
+          );
+      final tiles = <Widget>[];
+      var i = 0;
+      var wide = true;
+      var cy = s / 2;
+      while (i < items.length) {
+        if (wide && i + 1 < items.length) {
+          tiles.add(at(i, dx, cy));
+          tiles.add(at(i + 1, -dx, cy));
+          i += 2;
+        } else {
+          tiles.add(at(i, 0, cy));
+          i += 1;
+        }
+        wide = !wide;
+        cy += stepY;
+      }
+      return Align(
+        alignment: Alignment.topCenter,
+        child: Padding(
+          padding: const EdgeInsets.only(top: 6),
+          child: SizedBox(
+            width: box.maxWidth,
+            height: s + stepY * (items.length > 1 ? 5 : 0),
+            child: Stack(clipBehavior: Clip.none, children: tiles),
+          ),
+        ),
+      );
+    });
+  }
 }
 
 class _TileSpec {
@@ -153,55 +216,107 @@ class _Header extends StatelessWidget {
     final gold = p.gold?.first ?? const Color(0xFFD9C08A);
     return Column(children: [
       Padding(
-        padding: const EdgeInsets.fromLTRB(14, 12, 14, 0),
+        padding: const EdgeInsets.fromLTRB(12, 10, 12, 0),
         child: Row(children: [
-          IconBox(icon: Icons.arrow_forward_rounded, onTap: () => Navigator.pop(context)),
-          const SizedBox(width: 12),
-          Expanded(
-            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              ShaderMask(
-                blendMode: BlendMode.srcIn,
-                shaderCallback: (r) => LinearGradient(
-                  begin: Alignment.topCenter,
-                  end: Alignment.bottomCenter,
-                  colors: [const Color(0xFFFFEBB4), gold, const Color(0xFFC79A3E)],
-                ).createShader(r),
-                child: Text(
-                  t('التحديات'),
-                  style: TextStyle(
-                    fontSize: 24,
-                    fontWeight: FontWeight.w900,
-                    height: 1.1,
-                    color: Colors.white,
-                    shadows: [Shadow(color: gold.withValues(alpha: .35), blurRadius: 12)],
-                  ),
-                ),
-              ),
-              const SizedBox(height: 5),
-              const _Rule(),
-            ]),
-          ),
+          _BackButton(onTap: () => Navigator.pop(context)),
           const SizedBox(width: 10),
+          Expanded(
+            child: Align(
+              alignment: AlignmentDirectional.centerStart,
+              child: IntrinsicWidth(
+                child: Column(crossAxisAlignment: CrossAxisAlignment.center, children: [
+                  ShaderMask(
+                    blendMode: BlendMode.srcIn,
+                    shaderCallback: (r) => LinearGradient(
+                      begin: Alignment.topCenter,
+                      end: Alignment.bottomCenter,
+                      colors: [const Color(0xFFFFEBB4), gold, const Color(0xFFC79A3E)],
+                    ).createShader(r),
+                    child: Text(
+                      t('التحديات'),
+                      style: TextStyle(
+                        fontSize: 26,
+                        fontWeight: FontWeight.w900,
+                        height: 1.1,
+                        color: Colors.white,
+                        shadows: [Shadow(color: gold.withValues(alpha: .40), blurRadius: 14)],
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 4),
+                  const _Rule(),
+                ]),
+              ),
+            ),
+          ),
+          const SizedBox(width: 8),
           ValueListenableBuilder<int>(
             valueListenable: coinBalance,
-            builder: (c, coins, _) => CoinCounterPill(coins: coins, height: 30),
+            builder: (c, coins, _) => CoinCounterPill(coins: coins, height: 32),
           ),
         ]),
       ),
-      const SizedBox(height: 12),
+      const SizedBox(height: 10),
       Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 14),
+        padding: const EdgeInsets.symmetric(horizontal: 12),
         child: Row(children: [
-          const _ScoreCup(),
-          const SizedBox(width: 8),
           _Pill(
             icon: Icons.emoji_events_outlined,
             label: t('الصدارة'),
             onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const LeaderboardPage())),
           ),
+          const SizedBox(width: 8),
+          const _ScoreCup(),
         ]),
       ),
+      const SizedBox(height: 9),
+      // The hairline that closes the top of the screen.
+      Container(
+        height: 1,
+        margin: const EdgeInsets.symmetric(horizontal: 8),
+        decoration: BoxDecoration(
+          gradient: LinearGradient(colors: [
+            gold.withValues(alpha: 0),
+            gold.withValues(alpha: .30),
+            gold.withValues(alpha: 0),
+          ]),
+        ),
+      ),
     ]);
+  }
+}
+
+/// The way back: a rounded square with a gold edge, the arrow pointing the way
+/// it reads in Arabic.
+class _BackButton extends StatelessWidget {
+  const _BackButton({required this.onTap});
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = context.p;
+    final gold = p.gold?.first ?? const Color(0xFFD9C08A);
+    return GestureDetector(
+      onTap: onTap,
+      behavior: HitTestBehavior.opaque,
+      child: Container(
+        width: 42,
+        height: 42,
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(12),
+          border: Border.all(color: gold.withValues(alpha: .55), width: 1.1),
+          gradient: LinearGradient(
+            begin: Alignment.topCenter,
+            end: Alignment.bottomCenter,
+            colors: [
+              Color.alphaBlend(gold.withValues(alpha: .13), p.bg),
+              Color.alphaBlend(gold.withValues(alpha: .03), p.bg),
+            ],
+          ),
+        ),
+        child: Icon(Icons.arrow_back_rounded, size: 20, color: gold),
+      ),
+    );
   }
 }
 
@@ -252,8 +367,12 @@ class _RulePainter extends CustomPainter {
 /// over it, the light and the shadow give it depth, and the name sits in a gold
 /// band across its foot.
 class _DiscTile extends StatelessWidget {
-  const _DiscTile({required this.spec});
+  const _DiscTile({required this.spec, this.medallion = false});
   final _TileSpec spec;
+
+  /// The picture is a finished medal: it is shown whole, and the code draws
+  /// nothing over it but the glow and the shadow.
+  final bool medallion;
 
   @override
   Widget build(BuildContext context) {
@@ -267,30 +386,46 @@ class _DiscTile extends StatelessWidget {
         child: LayoutBuilder(builder: (c, box) {
           final d = box.maxWidth;
           final band = d * .21;
-          return Stack(alignment: Alignment.center, children: [
-            // The glow and the shadow the disc sits in.
-            Container(
-              width: d * .98,
-              height: d * .98,
-              decoration: BoxDecoration(
-                shape: BoxShape.circle,
-                boxShadow: [
-                  BoxShadow(color: Colors.black.withValues(alpha: .45), blurRadius: 20, offset: const Offset(0, 10)),
-                  BoxShadow(color: gold.withValues(alpha: .16), blurRadius: 30, spreadRadius: 2),
-                ],
-              ),
+          final glow = Container(
+            width: d * .96,
+            height: d * .96,
+            decoration: BoxDecoration(
+              shape: BoxShape.circle,
+              boxShadow: [
+                BoxShadow(
+                  color: Colors.black.withValues(alpha: medallion ? .50 : .45),
+                  blurRadius: medallion ? 16 : 20,
+                  offset: Offset(0, medallion ? 6 : 10),
+                ),
+                BoxShadow(
+                  color: gold.withValues(alpha: medallion ? .10 : .16),
+                  blurRadius: medallion ? 24 : 30,
+                  spreadRadius: medallion ? 1 : 2,
+                ),
+              ],
             ),
+          );
+          final picture = Image.asset(
+            'assets/quiz/icons/${spec.icon}.png',
+            fit: medallion ? BoxFit.contain : BoxFit.cover,
+            filterQuality: FilterQuality.high,
+            errorBuilder: (c, e, st) => _BlankSlot(),
+          );
+          if (medallion) {
+            // The medal arrives with its ring and its name in it: show all of it.
+            return Stack(alignment: Alignment.center, children: [
+              glow,
+              SizedBox(width: d, height: d, child: picture),
+            ]);
+          }
+          return Stack(alignment: Alignment.center, children: [
+            glow,
             SizedBox(
               width: d * .98,
               height: d * .98,
               child: ClipOval(
                 child: Stack(fit: StackFit.expand, children: [
-                  Image.asset(
-                    'assets/quiz/icons/${spec.icon}.png',
-                    fit: BoxFit.cover,
-                    filterQuality: FilterQuality.high,
-                    errorBuilder: (c, e, st) => _BlankSlot(),
-                  ),
+                  picture,
                   // The shading that makes a flat picture sit in a round hole.
                   DecoratedBox(
                     decoration: BoxDecoration(
@@ -437,12 +572,12 @@ class _ScoreCup extends StatelessWidget {
               Color.alphaBlend(gold.withValues(alpha: .04), p.bg),
             ],
           ),
-          border: Border.all(color: gold.withValues(alpha: .38)),
+          border: Border.all(color: gold.withValues(alpha: .55)),
         ),
         child: Row(mainAxisSize: MainAxisSize.min, children: [
           Icon(Icons.emoji_events_rounded, size: 14, color: gold),
           const SizedBox(width: 6),
-          Text(_ar(score), style: TextStyle(fontSize: 13, fontWeight: FontWeight.w900, color: p.text)),
+          Text(_ar(score), style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w900, color: p.text)),
         ]),
       ),
     );
@@ -466,7 +601,7 @@ class _Pill extends StatelessWidget {
         padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 8),
         decoration: BoxDecoration(
           borderRadius: BorderRadius.circular(30),
-          border: Border.all(color: gold.withValues(alpha: .38)),
+          border: Border.all(color: gold.withValues(alpha: .55)),
           gradient: LinearGradient(
             begin: Alignment.topCenter,
             end: Alignment.bottomCenter,
@@ -479,7 +614,7 @@ class _Pill extends StatelessWidget {
         child: Row(mainAxisSize: MainAxisSize.min, children: [
           Icon(icon, size: 14, color: gold),
           const SizedBox(width: 7),
-          Text(label, style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w800, letterSpacing: .2, color: p.text)),
+          Text(label, style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w800, letterSpacing: .2, color: p.text)),
           const SizedBox(width: 2),
           Icon(Icons.chevron_left_rounded, size: 14, color: p.dim),
         ]),
@@ -502,68 +637,86 @@ class _GroundPainter extends CustomPainter {
     final rect = Offset.zero & size;
     final dark = p.dark;
 
-    // The body: deep green into black (warm cream into sand on a pale palette).
-    final top = dark ? const Color(0xFF0A241F) : const Color(0xFFF6F1E6);
-    final bottom = dark ? const Color(0xFF04060A) : const Color(0xFFE5DCC8);
+    // The body: emerald at the top, near-black at the foot (cream into sand on a
+    // pale palette).
+    final top = dark ? const Color(0xFF10332E) : const Color(0xFFF6F1E6);
+    final mid = dark ? const Color(0xFF0C2523) : const Color(0xFFEFE7D7);
+    final bottom = dark ? const Color(0xFF08131A) : const Color(0xFFE3DAC6);
     canvas.drawRect(
       rect,
       Paint()
         ..shader = LinearGradient(
           begin: Alignment.topCenter,
           end: Alignment.bottomCenter,
-          colors: [Color.alphaBlend(top.withValues(alpha: .95), p.bg), Color.alphaBlend(bottom.withValues(alpha: .6), p.bg)],
+          colors: [
+            Color.alphaBlend(top.withValues(alpha: .95), p.bg),
+            Color.alphaBlend(mid.withValues(alpha: .92), p.bg),
+            Color.alphaBlend(bottom.withValues(alpha: .70), p.bg),
+          ],
+          stops: const [0, .45, 1],
         ).createShader(rect),
     );
 
-    // One light, in the middle of the screen.
+    // A quiet light behind the middle, so the column of medals sits in a pool
+    // rather than on a flat sheet.
     canvas.drawRect(
       rect,
       Paint()
         ..shader = RadialGradient(
-          center: const Alignment(0, -.15),
-          radius: .85,
-          colors: [gold.withValues(alpha: .20), gold.withValues(alpha: .05), Colors.transparent],
-          stops: const [0, .5, 1],
+          center: const Alignment(0, -.30),
+          radius: .95,
+          colors: [gold.withValues(alpha: .07), gold.withValues(alpha: .02), Colors.transparent],
+          stops: const [0, .45, 1],
         ).createShader(rect),
     );
 
-    // The lattice, quieter than before.
-    final star = Paint()
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = .8
-      ..color = (dark ? Colors.white : Colors.black).withValues(alpha: .028);
-    const s = 54.0;
-    for (double y = -s; y < size.height + s; y += s) {
-      for (double x = -s; x < size.width + s; x += s) {
-        final c = Offset(x + s / 2, y + s / 2);
-        final r = s * .30;
-        canvas.drawRect(Rect.fromCenter(center: c, width: r * 2, height: r * 2), star);
-        canvas.save();
-        canvas.translate(c.dx, c.dy);
-        canvas.rotate(0.785398);
-        canvas.drawRect(Rect.fromCenter(center: Offset.zero, width: r * 2, height: r * 2), star);
-        canvas.restore();
+    // The arabesque: two eight-point lattices, one square to the screen and one
+    // turned, dark enough to read as a pattern and quiet enough not to compete.
+    void lattice(double step, double alpha, double angle) {
+      final paint = Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = .7
+        ..color = (dark ? Colors.white : Colors.black).withValues(alpha: alpha);
+      canvas.save();
+      canvas.translate(size.width / 2, size.height / 2);
+      canvas.rotate(angle);
+      final reach = size.longestSide;
+      for (double y = -reach; y < reach; y += step) {
+        for (double x = -reach; x < reach; x += step) {
+          final c = Offset(x + step / 2, y + step / 2);
+          final r = step * .36;
+          canvas.drawRect(Rect.fromCenter(center: c, width: r * 2, height: r * 2), paint);
+          canvas.save();
+          canvas.translate(c.dx, c.dy);
+          canvas.rotate(0.785398);
+          canvas.drawRect(Rect.fromCenter(center: Offset.zero, width: r * 2, height: r * 2), paint);
+          canvas.restore();
+        }
       }
+      canvas.restore();
     }
 
-    // Gold dust: a hundred small specks, placed once, never moving.
+    lattice(44, dark ? .040 : .028, 0);
+    lattice(44, dark ? .020 : .016, 0.392699);
+
+    // A little gold dust, barely there.
     final rnd = math.Random(7);
-    for (int i = 0; i < 130; i++) {
+    for (int i = 0; i < 48; i++) {
       final dx = rnd.nextDouble() * size.width;
       final dy = rnd.nextDouble() * size.height;
-      final a = .06 + rnd.nextDouble() * .16;
-      canvas.drawCircle(Offset(dx, dy), .5 + rnd.nextDouble() * .9, Paint()..color = gold.withValues(alpha: a));
+      final a = .04 + rnd.nextDouble() * .10;
+      canvas.drawCircle(Offset(dx, dy), .4 + rnd.nextDouble() * .7, Paint()..color = gold.withValues(alpha: a));
     }
 
-    // The vignette.
+    // The vignette: the edges fall away, which is what gives the screen depth.
     canvas.drawRect(
       rect,
       Paint()
         ..shader = RadialGradient(
           center: Alignment.center,
-          radius: 1.0,
-          colors: [Colors.transparent, Colors.black.withValues(alpha: dark ? .44 : .16)],
-          stops: const [.52, 1],
+          radius: 1.05,
+          colors: [Colors.transparent, Colors.black.withValues(alpha: dark ? .66 : .18)],
+          stops: const [.30, 1],
         ).createShader(rect),
     );
   }

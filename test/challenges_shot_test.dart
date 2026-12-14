@@ -76,6 +76,14 @@ void main() {
   });
 
 
+  testWidgets('challenges home, medallion mode', (tester) async {
+    final key = GlobalKey();
+    await _open(tester, const ChallengesPage(mode: TileMode.medallion), pal, const Size(393, 852), key);
+    await _shot(tester, key, 'chal_med');
+    await tester.pumpWidget(const SizedBox());
+    await tester.pump(const Duration(seconds: 1));
+  });
+
   testWidgets('a question, before and after an answer', (tester) async {
     final key = GlobalKey();
     final cat = kQuizCategories.first;
