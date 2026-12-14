@@ -277,7 +277,7 @@ class _HadithLibraryPageState extends State<HadithLibraryPage> {
               crossAxisCount: 2,
               mainAxisSpacing: 10,
               crossAxisSpacing: 10,
-              childAspectRatio: 1.06,
+              childAspectRatio: 1.0,
             ),
             itemCount: kHadithBooks.length,
             itemBuilder: (_, i) => _bookCard(p, kHadithBooks[i]),
@@ -425,8 +425,24 @@ class _HadithLibraryPageState extends State<HadithLibraryPage> {
             ]),
           ),
           const SizedBox(width: 6),
-          _volume(b, gold, 74, 108),
+          _coverArt(b, gold, 104, 142),
         ]),
+      ),
+    );
+  }
+
+  /// The book's own cover, rendered once offline (tool/gen_covers.py): leather,
+  /// a tooled gold frame, the title in gold, the page block, the spine and the
+  /// shadow, all baked into one picture so the phone only draws an image.
+  Widget _coverArt(HadithBook b, Color gold, double w, double h) {
+    return SizedBox(
+      width: w, height: h,
+      child: Image.asset(
+        'assets/hadith/covers/${b.id}.webp',
+        fit: BoxFit.contain,
+        alignment: Alignment.bottomCenter,
+        filterQuality: FilterQuality.medium,
+        errorBuilder: (_, __, ___) => _volume(b, gold, w, h),
       ),
     );
   }
