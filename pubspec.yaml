@@ -130,6 +130,7 @@ flutter:
     - assets/hadith/
     - assets/hadith/covers/
     - assets/sfx/
+    - assets/quiz/
     - assets/haram/
     - assets/radio/
     - assets/quran/uthmani.txt

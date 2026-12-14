@@ -74,6 +74,7 @@ String tp(String ar, Map<String, String> vars) {
 }
 
 const Map<String, String> kEn = <String, String>{
+  'سنة': 'years',
   'من أصل': 'of',
   'التحديات': 'Challenges',
   'الصدارة': 'Leaderboard',

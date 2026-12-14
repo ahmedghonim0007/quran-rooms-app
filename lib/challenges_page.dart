@@ -9,15 +9,16 @@ import 'quiz_page.dart';
 import 'theme.dart';
 import 'tournament_page.dart';
 
-/// The challenges section: the score and its cup at the top, the leaderboard
-/// under them, and the round tiles below, two by two, the second one dropped
-/// half a step so the column reads as a path and not as a table. The cup is the
-/// last tile.
+/// The challenges section.
+///
+/// The grid is a diamond, not two even columns: a row of two, then one tile
+/// centred, then two, then one, then two. Eight slots for eight subjects, with
+/// the cup in the last one.
 class ChallengesPage extends StatefulWidget {
-  const ChallengesPage({super.key, this.columns = 2});
+  const ChallengesPage({super.key, this.compact = false});
 
-  /// Tiles per row. Two on a phone; the tests render a wider page.
-  final int columns;
+  /// Lays the tiles in a single column. The tests use it for a narrow render.
+  final bool compact;
 
   @override
   State<ChallengesPage> createState() => _ChallengesPageState();
@@ -43,6 +44,8 @@ class _ChallengesPageState extends State<ChallengesPage> {
     Navigator.push(context, MaterialPageRoute(builder: (_) => QuizRoundPage(category: c, bank: list)));
   }
 
+  void _openCup() => Navigator.push(context, MaterialPageRoute(builder: (_) => const TournamentPage()));
+
   @override
   Widget build(BuildContext context) {
     final p = context.p;
@@ -58,9 +61,14 @@ class _ChallengesPageState extends State<ChallengesPage> {
                 const SizedBox(width: 12),
                 Expanded(
                   child: Text(t('التحديات'),
-                      style: TextStyle(fontSize: 20, fontWeight: FontWeight.w800, color: p.text)),
+                      style: TextStyle(
+                        fontSize: 19,
+                        fontWeight: FontWeight.w800,
+                        letterSpacing: .2,
+                        color: p.text,
+                      )),
                 ),
-                _ScoreCup(),
+                const _ScoreCup(),
               ]),
             ),
             const SizedBox(height: 12),
@@ -77,169 +85,347 @@ class _ChallengesPageState extends State<ChallengesPage> {
                 ),
               ]),
             ),
-            const SizedBox(height: 8),
-            Expanded(child: _tiles(p)),
+            const SizedBox(height: 6),
+            Expanded(child: _grid(p)),
           ]),
         ),
       ),
     );
   }
 
-  Widget _tiles(Pal p) {
+  Widget _grid(Pal p) {
     final items = <_TileSpec>[
       for (final c in kQuizCategories)
         _TileSpec(
           name: c.name,
           hint: c.hint,
-          icon: _glyph(c.id),
+          asset: _art(c.id),
           tint: _tint(c.id),
           onTap: () => _open(c),
         ),
       _TileSpec(
         name: t('المسابقة'),
         hint: t('بطولة بين اللاعبين'),
-        icon: Icons.emoji_events_rounded,
-        tint: const Color(0xFFF0CB6C),
-        onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const TournamentPage())),
+        tint: const Color(0xFFD9A331),
+        onTap: _openCup,
       ),
     ];
 
-    if (widget.columns < 2) {
-      return ListView(padding: const EdgeInsets.fromLTRB(16, 6, 16, 26), children: [
-        for (final t in items) Padding(padding: const EdgeInsets.only(bottom: 18), child: _RoundTile(spec: t, size: 96)),
+    if (widget.compact) {
+      return ListView(padding: const EdgeInsets.fromLTRB(16, 10, 16, 26), children: [
+        for (final s in items)
+          Padding(padding: const EdgeInsets.only(bottom: 22), child: Center(child: _RoundTile(spec: s))),
       ]);
     }
 
-    final left = <_TileSpec>[];
-    final right = <_TileSpec>[];
-    for (int i = 0; i < items.length; i++) {
-      (i.isEven ? left : right).add(items[i]);
-    }
-    return SingleChildScrollView(
-      padding: const EdgeInsets.fromLTRB(16, 10, 16, 26),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Expanded(
-            child: Column(children: [
-              for (final t in left) Padding(padding: const EdgeInsets.only(bottom: 20), child: _RoundTile(spec: t)),
-            ]),
-          ),
-          const SizedBox(width: 14),
-          Expanded(
-            child: Column(children: [
-              const SizedBox(height: 34),
-              for (final t in right) Padding(padding: const EdgeInsets.only(bottom: 20), child: _RoundTile(spec: t)),
-            ]),
-          ),
-        ],
-      ),
-    );
+    // Two, one, two, one, two: the odd tile sits centred between two empty
+    // halves, so the column reads as a diamond and every tile is the same size.
+    const gap = 26.0;
+    return LayoutBuilder(builder: (c, box) {
+      final w = (box.maxWidth - 32 - gap) / 2;
+      Widget tile(_TileSpec s) => SizedBox(width: w, child: _RoundTile(spec: s));
+      Widget pair(_TileSpec a, _TileSpec b) => Row(
+            mainAxisAlignment: MainAxisAlignment.center,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [tile(a), const SizedBox(width: gap), tile(b)],
+          );
+      Widget single(_TileSpec s) => Center(child: tile(s));
+
+      return SingleChildScrollView(
+        padding: const EdgeInsets.fromLTRB(16, 12, 16, 30),
+        child: Column(children: [
+          pair(items[0], items[1]),
+          const SizedBox(height: 26),
+          single(items[2]),
+          const SizedBox(height: 26),
+          pair(items[3], items[4]),
+          const SizedBox(height: 26),
+          single(items[5]),
+          const SizedBox(height: 26),
+          pair(items[6], items[7]),
+        ]),
+      );
+    });
   }
 
-  IconData _glyph(String id) {
+  /// The picture inside each medallion: the app's own modelled icons, on a
+  /// transparent ground, so the medallion is the frame and the object inside it
+  /// has real depth. The cup has no model yet, so it is drawn in gold.
+  String? _art(String id) {
     switch (id) {
       case 'quran':
-        return Icons.menu_book_rounded;
+        return 'mushaf';
       case 'prophets':
-        return Icons.auto_awesome_rounded;
+        return 'crescent';
       case 'seerah':
-        return Icons.mosque_rounded;
+        return 'mosque';
       case 'hadith':
-        return Icons.library_books_rounded;
+        return 'hadith';
       case 'fiqh':
-        return Icons.balance_rounded;
+        return 'book';
       case 'tajweed':
-        return Icons.graphic_eq_rounded;
+        return 'tajweed';
       default:
-        return Icons.help_outline_rounded;
+        return 'misbaha';
     }
   }
 
   Color _tint(String id) {
     switch (id) {
       case 'quran':
-        return const Color(0xFF6FAE8F);
+        return const Color(0xFF3E7A5E);
       case 'prophets':
-        return const Color(0xFF9C86C8);
+        return const Color(0xFF6B5A96);
       case 'seerah':
-        return const Color(0xFF7FA7C9);
+        return const Color(0xFF3F6A8C);
       case 'hadith':
-        return const Color(0xFFC9A06F);
+        return const Color(0xFF8A6234);
       case 'fiqh':
-        return const Color(0xFF8FB59C);
+        return const Color(0xFF4A7256);
       case 'tajweed':
-        return const Color(0xFFC98F9C);
+        return const Color(0xFF8A4E5C);
       default:
-        return const Color(0xFFB9A16B);
+        return const Color(0xFF7A6836);
     }
   }
 }
 
 class _TileSpec {
-  const _TileSpec({required this.name, required this.hint, required this.icon, required this.tint, required this.onTap});
+  const _TileSpec({required this.name, required this.hint, required this.tint, required this.onTap, this.asset});
   final String name;
   final String hint;
-  final IconData icon;
+  final String? asset;
   final Color tint;
   final VoidCallback onTap;
 }
 
-/// One round: a big round picture, the name under it, and a line saying what is
-/// inside. The picture is a drawn medallion until the art arrives, in the
-/// category's own tint so the grid reads at a glance.
+/// One subject: a medallion with the app's modelled icon inside it, and the
+/// name under it. The medallion is built like an object: a gold ring, a face
+/// that catches the light at the top left, a shadow underneath, and the picture
+/// standing inside on its own glow.
 class _RoundTile extends StatelessWidget {
-  const _RoundTile({required this.spec, this.size = 118});
+  const _RoundTile({required this.spec});
   final _TileSpec spec;
-  final double size;
 
   @override
   Widget build(BuildContext context) {
     final p = context.p;
+    final gold = p.gold?.first ?? const Color(0xFFD9C08A);
+    final base = Color.alphaBlend(spec.tint.withValues(alpha: .20), p.bg);
     return GestureDetector(
       onTap: spec.onTap,
       behavior: HitTestBehavior.opaque,
       child: Column(children: [
-        Container(
-          width: size,
-          height: size,
-          decoration: BoxDecoration(
-            shape: BoxShape.circle,
-            gradient: RadialGradient(
-              center: const Alignment(-.25, -.35),
-              radius: .95,
-              colors: [
-                Color.alphaBlend(spec.tint.withValues(alpha: .30), p.bg),
-                Color.alphaBlend(spec.tint.withValues(alpha: .10), p.bg),
-              ],
-            ),
-            border: Border.all(color: spec.tint.withValues(alpha: .45), width: 1.4),
-            boxShadow: [
-              BoxShadow(color: spec.tint.withValues(alpha: .18), blurRadius: 18, offset: const Offset(0, 8)),
-            ],
-          ),
-          child: Icon(spec.icon, size: size * .42, color: Color.alphaBlend(spec.tint.withValues(alpha: .95), p.text)),
+        AspectRatio(
+          aspectRatio: 1,
+          child: LayoutBuilder(builder: (c, box) {
+            final d = box.maxWidth;
+            return Stack(alignment: Alignment.center, children: [
+              // The shadow the medallion sits in.
+              Container(
+                width: d * .96,
+                height: d * .96,
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  boxShadow: [
+                    BoxShadow(color: Colors.black.withValues(alpha: .42), blurRadius: 18, offset: const Offset(0, 9)),
+                    BoxShadow(color: spec.tint.withValues(alpha: .26), blurRadius: 26, spreadRadius: 1),
+                  ],
+                ),
+              ),
+              // The face and the light on it, cut to the circle so nothing
+              // spills over the edge.
+              SizedBox(
+                width: d * .96,
+                height: d * .96,
+                child: ClipOval(
+                  child: Stack(children: [
+                    Positioned.fill(
+                      child: DecoratedBox(
+                        decoration: BoxDecoration(
+                          gradient: RadialGradient(
+                            center: const Alignment(-.38, -.5),
+                            radius: 1.02,
+                            colors: [
+                              Color.alphaBlend(Colors.white.withValues(alpha: .13), base),
+                              base,
+                              Color.alphaBlend(Colors.black.withValues(alpha: .58), base),
+                            ],
+                            stops: const [0, .5, 1],
+                          ),
+                        ),
+                      ),
+                    ),
+                    Positioned(
+                      left: 0,
+                      right: 0,
+                      bottom: 0,
+                      height: d * .42,
+                      child: DecoratedBox(
+                        decoration: BoxDecoration(
+                          gradient: LinearGradient(
+                            begin: Alignment.bottomCenter,
+                            end: Alignment.topCenter,
+                            colors: [Colors.black.withValues(alpha: .34), Colors.black.withValues(alpha: 0)],
+                          ),
+                        ),
+                      ),
+                    ),
+                    Positioned(
+                      top: d * .05,
+                      left: d * .12,
+                      child: Transform.rotate(
+                        angle: -.5,
+                        child: Container(
+                          width: d * .56,
+                          height: d * .22,
+                          decoration: BoxDecoration(
+                            borderRadius: BorderRadius.circular(d),
+                            gradient: LinearGradient(
+                              begin: Alignment.topCenter,
+                              end: Alignment.bottomCenter,
+                              colors: [Colors.white.withValues(alpha: .13), Colors.white.withValues(alpha: 0)],
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ]),
+                ),
+              ),
+              // The gold ring, and a finer one inside it: a bevelled edge.
+              Container(
+                width: d * .96,
+                height: d * .96,
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  border: Border.all(color: gold.withValues(alpha: .7), width: 1.4),
+                ),
+              ),
+              Container(
+                width: d * .88,
+                height: d * .88,
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  border: Border.all(color: Colors.white.withValues(alpha: .055), width: 1),
+                ),
+              ),
+              // The object itself.
+              if (spec.asset != null)
+                Image.asset(
+                  'assets/icons3d2/${spec.asset}.png',
+                  width: d * .58,
+                  height: d * .58,
+                  filterQuality: FilterQuality.high,
+                )
+              else
+                SizedBox(
+                  width: d * .5,
+                  height: d * .5,
+                  child: const CustomPaint(painter: _CupPainter()),
+                ),
+            ]);
+          }),
         ),
-        const SizedBox(height: 10),
+        const SizedBox(height: 12),
         Text(spec.name,
             textAlign: TextAlign.center,
             maxLines: 2,
             overflow: TextOverflow.ellipsis,
-            style: TextStyle(fontSize: 13, fontWeight: FontWeight.w800, height: 1.4, color: p.text)),
-        const SizedBox(height: 2),
+            style: TextStyle(fontSize: 13, fontWeight: FontWeight.w800, height: 1.35, letterSpacing: .1, color: p.text)),
+        const SizedBox(height: 3),
         Text(spec.hint,
             textAlign: TextAlign.center,
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
-            style: TextStyle(fontSize: 10, fontWeight: FontWeight.w600, color: p.dim)),
+            style: TextStyle(fontSize: 9.5, fontWeight: FontWeight.w600, letterSpacing: .2, color: p.dim)),
       ]),
     );
   }
 }
 
+/// The cup, drawn in gold with a light side and a dark side so it reads as
+/// metal and not as a glyph.
+class _CupPainter extends CustomPainter {
+  const _CupPainter();
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final w = size.width, h = size.height;
+    final gold = const LinearGradient(
+      begin: Alignment.topLeft,
+      end: Alignment.bottomRight,
+      colors: [Color(0xFFFFEBB4), Color(0xFFF0CB6C), Color(0xFFB98A2A)],
+    ).createShader(Rect.fromLTWH(0, 0, w, h));
+    final paint = Paint()..shader = gold;
+
+    // Bowl.
+    final bowl = Path()
+      ..moveTo(w * .22, h * .12)
+      ..lineTo(w * .78, h * .12)
+      ..cubicTo(w * .78, h * .46, w * .66, h * .56, w * .54, h * .58)
+      ..lineTo(w * .46, h * .58)
+      ..cubicTo(w * .34, h * .56, w * .22, h * .46, w * .22, h * .12)
+      ..close();
+    canvas.drawPath(bowl, paint);
+
+    // Handles.
+    final handle = Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = w * .055
+      ..shader = gold;
+    canvas.drawArc(Rect.fromLTWH(w * .04, h * .13, w * .22, h * .26), -1.2, 2.4, false, handle);
+    canvas.drawArc(Rect.fromLTWH(w * .74, h * .13, w * .22, h * .26), 1.9, 2.4, false, handle);
+
+    // Stem and foot.
+    canvas.drawRect(Rect.fromLTWH(w * .455, h * .56, w * .09, h * .16), paint);
+    final foot = RRect.fromRectAndRadius(Rect.fromLTWH(w * .30, h * .72, w * .40, h * .10), Radius.circular(h * .05));
+    canvas.drawRRect(foot, paint);
+    final base = RRect.fromRectAndRadius(Rect.fromLTWH(w * .24, h * .84, w * .52, h * .08), Radius.circular(h * .04));
+    canvas.drawRRect(base, paint);
+
+    // The rim of the bowl, a shade darker so the mouth reads as an edge.
+    canvas.drawOval(
+      Rect.fromLTWH(w * .22, h * .095, w * .56, h * .075),
+      Paint()..color = const Color(0xFF8A5E12).withValues(alpha: .55),
+    );
+    canvas.drawOval(
+      Rect.fromLTWH(w * .235, h * .10, w * .53, h * .055),
+      Paint()..color = const Color(0xFFFFEBB4).withValues(alpha: .55),
+    );
+
+    // The light down the left of the bowl.
+    canvas.drawPath(
+      Path()
+        ..moveTo(w * .26, h * .17)
+        ..lineTo(w * .36, h * .17)
+        ..cubicTo(w * .37, h * .40, w * .40, h * .50, w * .44, h * .54)
+        ..lineTo(w * .36, h * .53)
+        ..cubicTo(w * .30, h * .46, w * .27, h * .33, w * .26, h * .17)
+        ..close(),
+      Paint()..color = Colors.white.withValues(alpha: .28),
+    );
+
+    // The dark side of the metal.
+    canvas.drawPath(
+      Path()
+        ..moveTo(w * .55, h * .12)
+        ..lineTo(w * .78, h * .12)
+        ..cubicTo(w * .78, h * .46, w * .66, h * .56, w * .55, h * .58)
+        ..close(),
+      Paint()..color = Colors.black.withValues(alpha: .16),
+    );
+  }
+
+  @override
+  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
+}
+
 /// The running score with its cup: the number only grows, and the cup sits
 /// beside it so the number reads as a competition and not as a counter.
 class _ScoreCup extends StatelessWidget {
+  const _ScoreCup();
+
   @override
   Widget build(BuildContext context) {
     final p = context.p;
@@ -250,14 +436,20 @@ class _ScoreCup extends StatelessWidget {
         padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
         decoration: BoxDecoration(
           borderRadius: BorderRadius.circular(30),
-          color: p.line(.05),
-          border: Border.all(color: p.line(.12)),
+          gradient: LinearGradient(
+            begin: Alignment.topCenter,
+            end: Alignment.bottomCenter,
+            colors: [
+              Color.alphaBlend(gold.withValues(alpha: .14), p.bg),
+              Color.alphaBlend(gold.withValues(alpha: .04), p.bg),
+            ],
+          ),
+          border: Border.all(color: gold.withValues(alpha: .38)),
         ),
         child: Row(mainAxisSize: MainAxisSize.min, children: [
-          Icon(Icons.emoji_events_rounded, size: 15, color: gold),
+          Icon(Icons.emoji_events_rounded, size: 14, color: gold),
           const SizedBox(width: 6),
-          Text(_ar(score),
-              style: TextStyle(fontSize: 13, fontWeight: FontWeight.w900, color: p.text)),
+          Text(_ar(score), style: TextStyle(fontSize: 13, fontWeight: FontWeight.w900, color: p.text)),
         ]),
       ),
     );
@@ -281,22 +473,27 @@ class _Pill extends StatelessWidget {
         padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 8),
         decoration: BoxDecoration(
           borderRadius: BorderRadius.circular(30),
-          border: Border.all(color: gold.withValues(alpha: .45)),
-          color: gold.withValues(alpha: .08),
+          border: Border.all(color: gold.withValues(alpha: .38)),
+          gradient: LinearGradient(
+            begin: Alignment.topCenter,
+            end: Alignment.bottomCenter,
+            colors: [
+              Color.alphaBlend(gold.withValues(alpha: .10), p.bg),
+              Color.alphaBlend(gold.withValues(alpha: .02), p.bg),
+            ],
+          ),
         ),
         child: Row(mainAxisSize: MainAxisSize.min, children: [
-          Icon(icon, size: 15, color: gold),
+          Icon(icon, size: 14, color: gold),
           const SizedBox(width: 7),
-          Text(label, style: TextStyle(fontSize: 12, fontWeight: FontWeight.w800, color: p.text)),
+          Text(label, style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w800, letterSpacing: .2, color: p.text)),
           const SizedBox(width: 2),
-          Icon(Icons.chevron_left_rounded, size: 15, color: p.dim),
+          Icon(Icons.chevron_left_rounded, size: 14, color: p.dim),
         ]),
       ),
     );
   }
 }
-
-String _ar(int n) => '$n'.replaceAllMapped(RegExp(r'[0-9]'), (m) => '٠١٢٣٤٥٦٧٨٩'[int.parse(m[0]!)]);
 
 /// The home tile's picture, drawn in the same frame as the app's other tiles
 /// until the real artwork arrives: the cup, in the theme's gold, on the tile
@@ -316,7 +513,9 @@ Widget challengesTileArt(Pal p, double size) {
       border: Border.all(color: gold.withValues(alpha: .55), width: 1),
     ),
     child: Center(
-      child: Icon(Icons.emoji_events_rounded, size: size * .46, color: gold),
+      child: SizedBox(width: size * .52, height: size * .52, child: const CustomPaint(painter: _CupPainter())),
     ),
   );
 }
+
+String _ar(int n) => '$n'.replaceAllMapped(RegExp(r'[0-9]'), (m) => '٠١٢٣٤٥٦٧٨٩'[int.parse(m[0]!)]);

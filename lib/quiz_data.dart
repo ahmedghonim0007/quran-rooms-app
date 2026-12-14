@@ -11,12 +11,17 @@ import 'main.dart' show prefs;
 /// The answers are stored in the order they were written and shuffled when a
 /// round is dealt, so the right answer is never in the same place twice.
 class QuizQuestion {
-  const QuizQuestion(this.q, this.answers, this.right, {this.difficulty = 'mixed'});
+  const QuizQuestion(this.q, this.answers, this.right, {this.difficulty = 'mixed', this.source = ''});
 
   final String q;
   final List<String> answers;
   final int right;
   final String difficulty;
+
+  /// Where the answer comes from: a surah and ayah, a book of hadith, a named
+  /// reference. Every religious question in the bank carries one, and it is
+  /// shown once the answer is revealed so a learner can check it.
+  final String source;
 
   /// Reads one question from the bank file. The file is written by hand (or by
   /// whoever writes the banks), so a malformed row is skipped rather than
@@ -32,7 +37,8 @@ class QuizQuestion {
     if (c is! int || c < 0 || c >= a.length) return null;
     final answers = a.whereType<String>().map((e) => e.trim()).where((e) => e.isNotEmpty).toList();
     if (answers.length != a.length) return null;
-    return QuizQuestion(q.trim(), answers, c, difficulty: '${raw['d'] ?? 'mixed'}');
+    return QuizQuestion(q.trim(), answers, c,
+        difficulty: '${raw['d'] ?? 'mixed'}', source: '${raw['s'] ?? raw['source'] ?? ''}'.trim());
   }
 
   /// The same question with its answers in a fresh order, and [right] moved to
@@ -40,7 +46,7 @@ class QuizQuestion {
   QuizQuestion shuffled(math.Random r) {
     final order = List<int>.generate(answers.length, (i) => i)..shuffle(r);
     final moved = order.map((i) => answers[i]).toList();
-    return QuizQuestion(q, moved, order.indexOf(right), difficulty: difficulty);
+    return QuizQuestion(q, moved, order.indexOf(right), difficulty: difficulty, source: source);
   }
 }
 

@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 
 import 'i18n.dart';
-import 'main.dart' show Backdrop, IconBox;
+import 'main.dart' show Backdrop, IconBox, countryWithFlag;
 import 'theme.dart';
 
 /// The leaderboard is built but not live: he wants to see the shape before real
@@ -242,11 +242,10 @@ class _Step extends StatelessWidget {
             textAlign: TextAlign.center,
             style: TextStyle(fontSize: crown ? 13 : 11.5, fontWeight: FontWeight.w800, color: p.text)),
         const SizedBox(height: 2),
-        Text(row.country,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            textAlign: TextAlign.center,
-            style: TextStyle(fontSize: 10, fontWeight: FontWeight.w600, color: p.dim)),
+        FittedBox(
+          fit: BoxFit.scaleDown,
+          child: countryWithFlag(row.country, p, fontSize: 10, height: 9, weight: FontWeight.w600, color: p.dim),
+        ),
         const SizedBox(height: 6),
         Container(
           padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 3),
@@ -328,10 +327,7 @@ class _Line extends StatelessWidget {
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
                 style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w800, color: p.text)),
-            Text(row.country,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: TextStyle(fontSize: 10, fontWeight: FontWeight.w600, color: p.dim)),
+            countryWithFlag(row.country, p, fontSize: 10, height: 9, weight: FontWeight.w600, color: p.dim),
           ]),
         ),
         Text(_ar(row.score),

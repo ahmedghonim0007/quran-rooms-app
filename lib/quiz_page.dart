@@ -174,7 +174,7 @@ class _QuizRoundPageState extends State<QuizRoundPage> {
               child: ListView(
                 padding: const EdgeInsets.fromLTRB(16, 0, 16, 22),
                 children: [
-                  _QuestionCard(text: q.q),
+                  _QuestionCard(text: q.q, source: _shown ? q.source : null),
                   const SizedBox(height: 14),
                   for (int i = 0; i < q.answers.length; i++) ...[
                     _Answer(
@@ -262,8 +262,9 @@ class _Answer extends StatelessWidget {
 }
 
 class _QuestionCard extends StatelessWidget {
-  const _QuestionCard({required this.text});
+  const _QuestionCard({required this.text, this.source});
   final String text;
+  final String? source;
 
   @override
   Widget build(BuildContext context) {
@@ -283,11 +284,21 @@ class _QuestionCard extends StatelessWidget {
         ),
         boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: .18), blurRadius: 16, offset: const Offset(0, 7))],
       ),
-      child: Text(
-        text,
-        textAlign: TextAlign.center,
-        style: TextStyle(fontSize: 19, height: 1.85, fontWeight: FontWeight.w800, color: p.text),
-      ),
+      child: Column(mainAxisSize: MainAxisSize.min, children: [
+        Text(
+          text,
+          textAlign: TextAlign.center,
+          style: TextStyle(fontSize: 19, height: 1.85, fontWeight: FontWeight.w800, color: p.text),
+        ),
+        if (source != null && source!.isNotEmpty) ...[
+          const SizedBox(height: 12),
+          Container(height: 1, width: 40, color: p.line(.16)),
+          const SizedBox(height: 10),
+          Text('${t('المصدر')}: $source',
+              textAlign: TextAlign.center,
+              style: TextStyle(fontSize: 10.5, height: 1.6, fontWeight: FontWeight.w600, color: p.dim)),
+        ],
+      ]),
     );
   }
 }

@@ -69,7 +69,7 @@ void main() {
 
   testWidgets('challenges home', (tester) async {
     final key = GlobalKey();
-    await _open(tester, const ChallengesPage(), pal, const Size(393, 1180), key);
+    await _open(tester, const ChallengesPage(), pal, const Size(393, 1560), key);
     await _shot(tester, key, 'chal_home');
     await tester.pumpWidget(const SizedBox());
     await tester.pump(const Duration(seconds: 1));
@@ -78,9 +78,10 @@ void main() {
   testWidgets('a question, before and after an answer', (tester) async {
     final key = GlobalKey();
     final cat = kQuizCategories.first;
+    final bank = await tester.runAsync(() async => (await loadQuizBank())['quran']!);
     await _open(
       tester,
-      QuizRoundPage(category: cat, bank: kSampleBank['quran']!, random: math.Random(4)),
+      QuizRoundPage(category: cat, bank: bank!, random: math.Random(4)),
       pal,
       const Size(393, 760),
       key,
