@@ -2042,10 +2042,26 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
     super.dispose();
   }
 
+  /// Decodes the hadith library's artwork in the background so opening it the
+  /// first time is a build, not a wait.
+  void _warmHadithArt() {
+    for (final a in const <String>[
+      'assets/hadith/mosque_dusk.jpg',
+      'assets/hadith/card_paper.png',
+      'assets/hadith/card_ornament.png',
+    ]) {
+      precacheImage(AssetImage(a), context, onError: (_, __) {});
+    }
+  }
+
   Future<void> _boot() async {
     final l = await PlayerState2.lastPlayed();
     final settings = await PrayerSettings.load();
     await StoryFeed.load();
+    // The hadith library's pictures are decoded while the home screen is
+    // already up, not on the way into the library: that one-time decode was
+    // what made the first visit sit on a spinner.
+    _warmHadithArt();
     final story = StoryPlaces.storyOf(l?.url);
     final at = story == null ? Duration.zero : await StoryPlaces.savedAt(story.id);
     if (!mounted) return;

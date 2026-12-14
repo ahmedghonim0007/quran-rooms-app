@@ -241,10 +241,12 @@ class _HadithLibraryPageState extends State<HadithLibraryPage> {
 
   Future<void> _load() async {
     final now = DateTime.now();
-    final list = <HadithOfDay?>[];
-    for (var i = 0; i < 3; i++) {
-      list.add(await HadithOfDay.today(now.subtract(Duration(days: i))));
-    }
+    // The three days are read at the same time, not one after the other: each
+    // one opens a book, and waiting for them in turn is what made this card
+    // sit on its spinner.
+    final list = await Future.wait(<Future<HadithOfDay?>>[
+      for (var i = 0; i < 3; i++) HadithOfDay.today(now.subtract(Duration(days: i))),
+    ]);
     if (!mounted) return;
     setState(() {
       _day = list.first;
