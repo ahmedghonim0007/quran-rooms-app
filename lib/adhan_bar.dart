@@ -163,6 +163,12 @@ class AdhanPreview extends ChangeNotifier {
     loading = s.loading;
     failed = s.failed;
     seekable = s.seekable;
+    // A voice that is really coming out of the phone is the truth, whatever else
+    // the state says: a spinner must never sit on top of a playing adhan.
+    if (s.playing) {
+      loading = false;
+      failed = false;
+    }
     if (s.dur > Duration.zero) dur = s.dur;
     notifyListeners();
   }
