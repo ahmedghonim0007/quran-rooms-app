@@ -724,8 +724,8 @@ class _GroundPattern extends StatelessWidget {
         image: DecorationImage(
           image: const AssetImage('assets/quiz/arabesque.png'),
           repeat: ImageRepeat.repeat,
-          scale: 3.4,
-          opacity: p.dark ? .30 : .18,
+          scale: 3.2,
+          opacity: p.dark ? .36 : .20,
           filterQuality: FilterQuality.medium,
         ),
       ),
