@@ -427,7 +427,7 @@ class _QuranRadioCardState extends State<QuranRadioCard>
       softWrap: false,
       style: style,
     );
-    if (goldOf != null) body = goldInk(body, goldOf);
+    if (goldOf != null) body = goldInk(body, goldOf, pad: size * s * .30);
     if (maxW != null) {
       body = SizedBox(
         width: maxW * s,

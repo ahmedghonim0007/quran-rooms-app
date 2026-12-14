@@ -48,18 +48,42 @@ List<Color> sectionGround(Pal p) {
 /// A heading in the look's own gold, when the look has one. The gradient is
 /// kept to the few biggest words on a screen; smaller text stays a flat colour
 /// so it never goes soft at 11 or 12 points.
-Widget goldInk(Widget child, Pal p, {bool on = true}) {
+Widget goldInk(Widget child, Pal p, {bool on = true, double pad = 0}) {
   final g = p.gold;
   if (g == null || !on) return child;
-  return ShaderMask(
+
+  Widget mask(Rect Function(Rect) rectOf) => ShaderMask(
+        blendMode: BlendMode.srcIn,
+        shaderCallback: (r) => LinearGradient(
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+          colors: g,
+        ).createShader(rectOf(r)),
+        child: child,
+      );
+
+  // No padding asked for: the shader box is the text box, as it always was.
+  if (pad <= 0) return mask((r) => r);
+
+  // Arabic ink overshoots the text box. A ShaderMask only paints its shader
+  // inside the box it was given, so ink outside it keeps the base colour and
+  // shows as pale fringes along the tops and the tails of the letters. Give the
+  // mask a padded box, keep the gradient on the original text box so the gold
+  // ramp is unchanged, and hold the layout at the unpadded size so nothing
+  // around the text moves.
+  final masked = ShaderMask(
     blendMode: BlendMode.srcIn,
     shaderCallback: (r) => LinearGradient(
       begin: Alignment.topCenter,
       end: Alignment.bottomCenter,
       colors: g,
-    ).createShader(r),
-    child: child,
+    ).createShader(Rect.fromLTRB(r.left, r.top + pad, r.right, r.bottom - pad)),
+    child: Padding(padding: EdgeInsets.symmetric(vertical: pad), child: child),
   );
+  return Stack(clipBehavior: Clip.none, children: [
+    Opacity(opacity: 0, child: child),
+    Positioned(left: 0, top: -pad, child: masked),
+  ]);
 }
 
 Color _c(int v) => Color(0xFF000000 | v);

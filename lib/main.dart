@@ -18,6 +18,8 @@ import 'package:url_launcher/url_launcher.dart';
 import 'adhkar.dart';
 import 'api.dart';
 import 'audio_cache.dart';
+import 'coins_pill.dart';
+import 'gold_wordmark.dart';
 import 'countries.dart';
 import 'i18n.dart';
 import 'lighting.dart';
@@ -1762,8 +1764,12 @@ class HomeHeaderRow extends StatelessWidget {
       child: LayoutBuilder(builder: (c, box) {
         // The name is never cut: it gets whatever it needs, up to a third of
         // the row, and the date shrinks itself into what is left.
-        final maxName = box.maxWidth * .34;
+        final maxName = box.maxWidth * .30;
         return Row(crossAxisAlignment: CrossAxisAlignment.center, children: [
+          // Coins sit at one end of the row and the app name at the other, the
+          // two of them level with each other.
+          CoinCounterPill(coins: prefs?.getInt('coins') ?? 0, height: 28),
+          const SizedBox(width: 10),
           userAvatar(p, 46),
           const SizedBox(width: 12),
           ConstrainedBox(
@@ -1777,7 +1783,8 @@ class HomeHeaderRow extends StatelessWidget {
           // The date takes the whole gap between the name and the mark and
           // centres itself in it: it is the widest thing in this row.
           const Expanded(child: Center(child: HomeDate())),
-          const Mark(size: 42, radius: 14),
+          const SizedBox(width: 8),
+          const GoldWordmark(size: 21, fontFamily: 'AmiriText'),
         ]);
       }),
     );

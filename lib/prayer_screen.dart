@@ -514,6 +514,8 @@ class _PrayerTimesPageState extends State<PrayerTimesPage>
         fontFamily: widget.style == PrayerStyle.ornament ? 'AmiriQuran' : null,
       );
 
+  double get _nextNameSize => widget.style == PrayerStyle.night ? 21 : 19;
+
   Widget _nextCard(Pal p, PrayerDay day, NextTime? nx) {
     if (nx == null) return const SizedBox.shrink();
     final list = day.all;
@@ -547,8 +549,9 @@ class _PrayerTimesPageState extends State<PrayerTimesPage>
             const SizedBox(height: 2),
             goldInk(
               Text(t(kPrayerKeys[nx.index]),
-                  style: TextStyle(fontSize: widget.style == PrayerStyle.night ? 21 : 19, fontWeight: FontWeight.w800, color: p.text)),
+                  style: TextStyle(fontSize: _nextNameSize, fontWeight: FontWeight.w800, color: p.text)),
               p,
+              pad: _nextNameSize * .30,
             ),
           ]),
         ),
