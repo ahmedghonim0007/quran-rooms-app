@@ -19,6 +19,7 @@ import 'adhkar.dart';
 import 'api.dart';
 import 'audio_cache.dart';
 import 'coins_pill.dart';
+import 'store_page.dart';
 import 'gold_wordmark.dart';
 import 'countries.dart';
 import 'i18n.dart';
@@ -404,6 +405,9 @@ Future<void> main() async {
     // The coin pill shows its own stored balance. Nothing feeds it yet: the
     // coins only come from the store, and the store is not built.
     coinBalance.value = prefs?.getInt('coins_balance') ?? 0;
+    // The balance is saved the moment it changes, so a purchase never has to
+    // remember to do it.
+    coinBalance.addListener(() => prefs?.setInt('coins_balance', coinBalance.value));
     // A phone that never picked a look opens in the calm one; a pick stays put.
     final savedTheme = prefs?.getInt('theme');
     themeIdx.value = (savedTheme ?? kDefaultThemeIdx).clamp(0, kPalettes.length - 1);
@@ -2363,7 +2367,8 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
               const SizedBox(width: 8),
               // The store the coins are spent in. Only the tile for now: it
               // opens nothing until the store is built.
-              _tile(p, icon3d('store', art, p), t('متجر'), () {}, height: 138),
+              _tile(p, icon3d('store', art, p), t('متجر'),
+                  () => Navigator.push(context, MaterialPageRoute(builder: (_) => const StorePage())), height: 138),
               const SizedBox(width: 8),
               const Expanded(child: SizedBox()),
             ]),

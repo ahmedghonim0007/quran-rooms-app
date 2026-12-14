@@ -87,6 +87,8 @@ const Map<String, String> kEn = <String, String>{
   'التسبيح': 'Tasbih',
   'الأحاديث': 'Hadiths',
   'متجر': 'Store',
+  'الأطارات': 'Frames',
+  'الأطارات جاية قريب': 'Frames are coming soon',
   'بحث في الكتاب': 'Search this book',
   'فقرة': 'paragraphs',
   'حجم الخط': 'Text size',
