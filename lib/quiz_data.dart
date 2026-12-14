@@ -93,12 +93,10 @@ const List<QuizCategory> kQuizCategories = <QuizCategory>[
 /// The subjects whose bank is still being written. They keep their place in the
 /// grid, but they are drawn dimmed with a lock and do not open a round yet, so
 /// nobody taps a subject and lands in an empty round.
-const Set<String> kLockedQuiz = <String>{
-  'prophets',
-  'seerah',
-  'hadith',
-  'mixed',
-};
+///
+/// «أسئلة مجمعة» is not locked and needs no bank of its own: its round is dealt
+/// from every other subject at once.
+const Set<String> kLockedQuiz = <String>{'prophets', 'seerah', 'hadith'};
 
 /// The running score. It only ever grows, it lives on the device, and it is the
 /// number the cup beside it counts.

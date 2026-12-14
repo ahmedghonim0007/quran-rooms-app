@@ -44,7 +44,14 @@ class _ChallengesPageState extends State<ChallengesPage> {
       return;
     }
     final bank = await _bank;
-    final list = bank[c.id] ?? const <QuizQuestion>[];
+    // «أسئلة مجمعة» has no bank of its own: it is dealt from every subject we
+    // have, so a mixed round is a round of everything.
+    final list = c.id == 'mixed'
+        ? <QuizQuestion>[
+            for (final e in bank.entries)
+              if (e.key != 'mixed') ...e.value,
+          ]
+        : (bank[c.id] ?? const <QuizQuestion>[]);
     if (!mounted) return;
     if (list.isEmpty) {
       ScaffoldMessenger.of(
