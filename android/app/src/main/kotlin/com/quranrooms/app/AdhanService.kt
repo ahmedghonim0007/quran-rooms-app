@@ -94,6 +94,14 @@ class AdhanService : Service() {
     /// What is playing, so the screen can tell its own track from another one.
     private var key: String = ""
 
+    /// True when the recording in hand never reached the phone. The bar says so
+    /// instead of spinning for ever, which is what a stalled host used to cost.
+    private var failed: Boolean = false
+
+    /// The ceiling on one address, and the handle that removes it.
+    private val watch = android.os.Handler(android.os.Looper.getMainLooper())
+    private var prepareWatch: Runnable? = null
+
     override fun onBind(intent: Intent?): IBinder? = null
 
     override fun onCreate() {
@@ -134,7 +142,10 @@ class AdhanService : Service() {
             "dur" to dur,
             "playing" to playing,
             "seekable" to (prepared && dur > 0),
-            "loading" to !prepared,
+            // A voice that never arrived is not loading any more: the bar has to
+            // stop spinning and say what happened.
+            "loading" to (!prepared && !failed),
+            "failed" to failed,
             "key" to key
         )
     }
@@ -212,7 +223,7 @@ class AdhanService : Service() {
                 finish()
                 return START_NOT_STICKY
             }
-            stream(url)
+            stream(url, relayOf(url))
             return START_NOT_STICKY
         }
         val a = AdhanAlarm.of(intent) ?: run {
@@ -292,6 +303,7 @@ class AdhanService : Service() {
     private fun stream(url: String, fallback: String? = null) {
         release()
         key = url
+        failed = false
         val attrs = AudioAttributes.Builder()
             .setUsage(AudioAttributes.USAGE_ALARM)
             .setContentType(AudioAttributes.CONTENT_TYPE_SPEECH)
@@ -317,6 +329,7 @@ class AdhanService : Service() {
                 setDataSource(url)
                 setVolume(1f, 1f)
                 setOnPreparedListener { p ->
+                    clearWatch()
                     boost(url, p)
                     prepared = true
                     p.start()
@@ -324,20 +337,61 @@ class AdhanService : Service() {
                 }
                 setOnCompletionListener { finish() }
                 setOnErrorListener { _, _, _ ->
-                    // The chosen address did not play: try the fallback voice
-                    // once, then stop rather than sit there in silence.
-                    if (!fallback.isNullOrEmpty() && fallback != url) {
-                        stream(fallback, null)
-                    } else {
-                        finish()
-                    }
+                    // The chosen address did not play: try the next one, and if
+                    // there is none say so rather than sit there in silence.
+                    nextOrFail(url, fallback)
                     true
                 }
                 prepareAsync()
             }
+            armWatch(url, fallback)
         } catch (e: Exception) {
-            finish()
+            nextOrFail(url, fallback)
         }
+    }
+
+    /// The next address to try when this one did not answer: the one handed in,
+    /// then our own Worker fetching the same file, which is what reaches a phone
+    /// whose network cannot reach the host directly.
+    private fun relayOf(url: String): String =
+        "https://quran-rooms-signal.ahmedghonim0007.workers.dev/audio?u=" +
+            java.net.URLEncoder.encode(url, "UTF-8")
+
+    /// Moves to the next address, or tells the bar the recording never came.
+    private fun nextOrFail(url: String, fallback: String?) {
+        clearWatch()
+        val next = when {
+            !fallback.isNullOrEmpty() && fallback != url -> fallback
+            !url.contains("/audio?u=") -> relayOf(url)
+            else -> null
+        }
+        if (next != null) {
+            stream(next, null)
+        } else {
+            failed = true
+            playing = false
+            prepared = false
+            keysFollow?.invoke(false)
+        }
+    }
+
+    /// Ten seconds is more than a slow file needs and far less than a man will
+    /// wait. Past it the next address is tried instead of a spinner that never
+    /// ends.
+    private fun armWatch(url: String, fallback: String?) {
+        clearWatch()
+        val r = Runnable {
+            prepareWatch = null
+            if (prepared) return@Runnable
+            nextOrFail(url, fallback)
+        }
+        prepareWatch = r
+        watch.postDelayed(r, 10_000)
+    }
+
+    private fun clearWatch() {
+        prepareWatch?.let { watch.removeCallbacks(it) }
+        prepareWatch = null
     }
 
     /// The voice is out: from here the keys move the alarm stream.
@@ -362,6 +416,7 @@ class AdhanService : Service() {
     }
 
     private fun release() {
+        clearWatch()
         playing = false
         prepared = false
         keysFollow?.invoke(false)
