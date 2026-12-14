@@ -66,8 +66,12 @@ const List<HadithBook> kHadithBooks = <HadithBook>[
   HadithBook('adabmufrad', 'الأدب المفرد', 'للإمام محمد بن إسماعيل البخاري', 'adabmufrad', Color(0xFF2E4A44)),
   HadithBook('nawawi', 'الأربعون النووية', 'للإمام يحيى بن شرف النووي', 'nawawi', Color(0xFF8A6A2A)),
   HadithBook('riyadsalihin', 'رياض الصالحين', 'للإمام يحيى بن شرف النووي', 'riyadsalihin', Color(0xFF12563C)),
-  HadithBook('qudsi', 'الأحاديث القدسية', 'من صحيحَي البخاري ومسلم', 'qudsi', Color(0xFF4A3B6B)),
 ];
+
+/// The qudsi collection is not a book on the shelf: it is the pool the card of
+/// the day draws from. Its data ships, its card and cover do not.
+const HadithBook kQudsiBook =
+    HadithBook('qudsi', 'الأحاديث القدسية', 'من صحيحَي البخاري ومسلم', 'qudsi', Color(0xFF4A3B6B));
 
 /// The books already read out of the bundle, so walking back into one costs
 /// nothing.
@@ -212,7 +216,7 @@ class HadithOfDay {
   /// spent before any of it comes back. Counted from the date alone, so the
   /// card changes at five in the morning with no update and no network.
   static Future<HadithOfDay?> qudsiToday(DateTime now) async {
-    final book = kHadithBooks.firstWhere((b) => b.id == 'qudsi');
+    const book = kQudsiBook;
     final list = await HadithStore.i.load(book);
     if (list.isEmpty) return null;
     final day = dayIndex(now);
@@ -748,7 +752,6 @@ const Map<String, int> _kCounts = <String, int>{
   'adabmufrad': 1324,
   'nawawi': 42,
   'riyadsalihin': 1896,
-  'qudsi': 21,
 };
 
 /// Where the library's sources and licence live now, instead of a line under the
