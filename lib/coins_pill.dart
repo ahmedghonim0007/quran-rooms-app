@@ -3,6 +3,13 @@ import 'package:flutter/material.dart';
 
 import 'theme.dart';
 
+/// The coin balance the home pill shows. It is the app's own counter and it
+/// starts at 0; nothing feeds it. Coins are only ever meant to come from the
+/// store, and the store does not exist yet, so the number stays where it is
+/// until the coin system is built. It lives on the device so it never moves on
+/// its own.
+final ValueNotifier<int> coinBalance = ValueNotifier<int>(0);
+
 /// The gold of the coin counter, in one place so the pill, the pile and the
 /// shimmer all read as the same metal.
 const Color kCoinGoldLight = Color(0xFFFFEBB4);

@@ -401,8 +401,9 @@ Future<void> main() async {
   } catch (_) {}
   try {
     prefs = await SharedPreferences.getInstance();
-    // The home header shows the tasbih total before the misbaha is ever opened.
-    tasbihTotal.value = prefs?.getInt('tasbih_total') ?? 0;
+    // The coin pill shows its own stored balance. Nothing feeds it yet: the
+    // coins only come from the store, and the store is not built.
+    coinBalance.value = prefs?.getInt('coins_balance') ?? 0;
     // A phone that never picked a look opens in the calm one; a pick stays put.
     final savedTheme = prefs?.getInt('theme');
     themeIdx.value = (savedTheme ?? kDefaultThemeIdx).clamp(0, kPalettes.length - 1);
@@ -1762,7 +1763,7 @@ class HomeTopBar extends StatelessWidget {
         const GoldWordmark(size: 22, fontFamily: 'AmiriText'),
         const Spacer(),
         ValueListenableBuilder<int>(
-          valueListenable: tasbihTotal,
+          valueListenable: coinBalance,
           builder: (c, coins, _) => CoinCounterPill(coins: coins, height: 28),
         ),
       ]),
