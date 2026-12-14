@@ -431,79 +431,140 @@ class _HadithLibraryPageState extends State<HadithLibraryPage> {
     );
   }
 
-  /// A book as a bound volume, not a picture: a lit cover, a spine in shadow, a
-  /// gold frame, the pages' edge on top, and the shelf it stands on.
+  /// A book as a bound volume: a lit cover with a gradient, the page block
+  /// showing on its edge, a spine in shadow, a gold frame in two tones with a
+  /// hairline inside it, corner ornaments, a soft shadow and the shelf.
   Widget _volume(HadithBook b, Color gold, double w, double h) {
-    final light = Color.lerp(b.color, Colors.white, .30)!;
-    final dark = Color.lerp(b.color, Colors.black, .55)!;
+    final light = Color.lerp(b.color, Colors.white, .38)!;
+    final mid = b.color;
+    final dark = Color.lerp(b.color, Colors.black, .62)!;
+    final goldLight = Color.lerp(gold, Colors.white, .35)!;
+    final goldDeep = Color.lerp(gold, const Color(0xFF6B4E14), .45)!;
     return SizedBox(
       width: w, height: h,
       child: Stack(clipBehavior: Clip.none, children: [
-        // the shadow the volume casts on the shelf
+        // the soft shadow the volume lays on the shelf
         Positioned(
-          left: 2, right: 2, bottom: 0, height: 10,
+          left: 1, right: 1, bottom: 1, height: 14,
           child: Container(decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(20),
-            gradient: RadialGradient(colors: [Colors.black.withValues(alpha: .55), Colors.black.withValues(alpha: 0)]),
+            borderRadius: BorderRadius.circular(30),
+            gradient: RadialGradient(colors: [Colors.black.withValues(alpha: .62), Colors.black.withValues(alpha: 0)]),
           )),
         ),
-        // the cover
+        // the page block, on the volume's left edge, seen edge-on
         Positioned(
-          left: 0, right: 0, top: 6, bottom: 6,
+          left: 0, top: 10, bottom: 12, width: 7,
           child: Container(
             decoration: BoxDecoration(
-              gradient: LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [light, b.color, dark]),
-              borderRadius: BorderRadius.circular(4),
-              border: Border.all(color: gold.withValues(alpha: .9), width: 1.1),
-              boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: .45), blurRadius: 9, offset: const Offset(2, 5))],
+              gradient: const LinearGradient(begin: Alignment.centerLeft, end: Alignment.centerRight,
+                  colors: [Color(0xFFFBF3DF), Color(0xFFD9C9A4), Color(0xFFB39F76)]),
+              borderRadius: const BorderRadius.horizontal(left: Radius.circular(2)),
+            ),
+            child: Column(mainAxisAlignment: MainAxisAlignment.spaceEvenly, children: [
+              for (var i = 0; i < 12; i++)
+                Container(height: .7, color: const Color(0xFF8C7A56).withValues(alpha: .45)),
+            ]),
+          ),
+        ),
+        // the cover itself
+        Positioned(
+          left: 6, right: 0, top: 6, bottom: 6,
+          child: Container(
+            decoration: BoxDecoration(
+              gradient: LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [light, mid, dark]),
+              borderRadius: const BorderRadius.horizontal(left: Radius.circular(3), right: Radius.circular(2)),
+              boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: .5), blurRadius: 10, offset: const Offset(3, 5))],
             ),
             child: Stack(children: [
-              // the pages' edge along the top
-              Positioned(top: 0, left: 4, right: 4, height: 3,
-                  child: Container(color: const Color(0xFFF3E7CB).withValues(alpha: .85))),
-              // the gold frame on the face
+              // the gold frame, in two tones, drawn as a gradient plate under an inset cover
+              Positioned.fill(
+                child: Container(
+                  margin: const EdgeInsets.all(3),
+                  decoration: BoxDecoration(
+                    gradient: LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [goldLight, gold, goldDeep]),
+                    borderRadius: BorderRadius.circular(2),
+                  ),
+                  child: Container(
+                    margin: const EdgeInsets.all(2),
+                    decoration: BoxDecoration(
+                      gradient: LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight,
+                          colors: [Color.lerp(mid, Colors.white, .12)!, mid, Color.lerp(mid, Colors.black, .35)!]),
+                      borderRadius: BorderRadius.circular(1.5),
+                    ),
+                  ),
+                ),
+              ),
+              // the hairline inside the frame
+              Positioned.fill(
+                child: Container(
+                  margin: const EdgeInsets.all(9),
+                  decoration: BoxDecoration(
+                    border: Border.all(color: goldLight.withValues(alpha: .55), width: .8),
+                  ),
+                ),
+              ),
+              // the corner ornaments
+              for (final a in <Alignment>[Alignment.topLeft, Alignment.topRight, Alignment.bottomLeft, Alignment.bottomRight])
+                Align(
+                  alignment: a,
+                  child: Padding(
+                    padding: const EdgeInsets.all(5),
+                    child: Transform.rotate(
+                      angle: math.pi / 4,
+                      child: Container(
+                        width: 4, height: 4,
+                        decoration: BoxDecoration(color: goldLight.withValues(alpha: .9), borderRadius: BorderRadius.circular(1)),
+                      ),
+                    ),
+                  ),
+                ),
+              // the specular highlight, a narrow band down the left of the cover
               Positioned(
-                left: 8, right: 8, top: 9, bottom: 9,
+                left: 12, top: 8, bottom: 8, width: 5,
                 child: Container(decoration: BoxDecoration(
-                  border: Border.all(color: gold.withValues(alpha: .8), width: 1),
-                  borderRadius: BorderRadius.circular(2),
+                  gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter,
+                      colors: [Colors.white.withValues(alpha: .30), Colors.white.withValues(alpha: .04)]),
+                  borderRadius: BorderRadius.circular(3),
                 )),
               ),
               // the title, set in the gold inside the frame
               Center(
                 child: Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 9),
+                  padding: const EdgeInsets.symmetric(horizontal: 10),
                   child: Text(
                     b.name,
                     textAlign: TextAlign.center,
                     maxLines: 3,
                     overflow: TextOverflow.ellipsis,
-                    style: TextStyle(fontFamily: 'AmiriText', fontSize: 11.5, height: 1.4, fontWeight: FontWeight.w700, color: gold),
+                    style: TextStyle(fontFamily: 'AmiriText', fontSize: 11.5, height: 1.45, fontWeight: FontWeight.w700,
+                        color: goldLight, shadows: [Shadow(color: Colors.black.withValues(alpha: .55), blurRadius: 3)]),
                   ),
                 ),
               ),
             ]),
           ),
         ),
-        // the spine, in shadow on the right of the volume
+        // the spine, in shadow on the volume's right
         Positioned(
-          right: 0, top: 6, bottom: 6, width: 9,
+          right: 0, top: 6, bottom: 6, width: 8,
           child: Container(
             decoration: BoxDecoration(
-              gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [dark, Color.lerp(b.color, Colors.black, .3)!, dark]),
-              borderRadius: const BorderRadius.horizontal(left: Radius.circular(2), right: Radius.circular(4)),
+              gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter,
+                  colors: [Color.lerp(dark, Colors.black, .2)!, Color.lerp(mid, Colors.black, .45)!, Color.lerp(dark, Colors.black, .2)!]),
+              borderRadius: const BorderRadius.horizontal(left: Radius.circular(2), right: Radius.circular(3)),
             ),
             child: Column(mainAxisAlignment: MainAxisAlignment.spaceEvenly, children: [
               for (var i = 0; i < 4; i++)
-                Container(width: 5, height: 1.2, color: gold.withValues(alpha: .75)),
+                Container(width: 4.5, height: 1.1, color: gold.withValues(alpha: .8)),
             ]),
           ),
         ),
-        // the shelf: one gold line under the volume
+        // the shelf
         Positioned(
-          left: 0, right: 0, bottom: 2, height: 2,
+          left: -2, right: -2, bottom: 0, height: 3,
           child: Container(decoration: BoxDecoration(
-            gradient: LinearGradient(colors: [gold.withValues(alpha: 0), gold.withValues(alpha: .7), gold.withValues(alpha: 0)]),
+            borderRadius: BorderRadius.circular(2),
+            gradient: LinearGradient(colors: [gold.withValues(alpha: 0), gold.withValues(alpha: .85), gold.withValues(alpha: 0)]),
           )),
         ),
       ]),
