@@ -21,7 +21,7 @@ void main() {
     SharedPreferences.setMockInitialValues(<String, Object>{});
     app.prefs = await SharedPreferences.getInstance();
     i18n.gLang = 'ar';
-    tester.view.physicalSize = const Size(1179, 2550);
+    tester.view.physicalSize = const Size(1179, 3900);
     tester.view.devicePixelRatio = 3;
     final pal = kPalettes.firstWhere((p) => p.key == 'navy');
     final b = buildTheme(pal);
@@ -45,7 +45,7 @@ void main() {
       final rb = key.currentContext!.findRenderObject() as RenderRepaintBoundary;
       final img = await rb.toImage(pixelRatio: 1);
       final png = await img.toByteData(format: ui.ImageByteFormat.png);
-      File('/downloads/store_shell.png').writeAsBytesSync(png!.buffer.asUint8List());
+      File('/downloads/store_grid.png').writeAsBytesSync(png!.buffer.asUint8List());
     });
     await tester.pumpWidget(const SizedBox());
     await tester.pump(const Duration(seconds: 1));
