@@ -44,17 +44,17 @@ class HeritageBook {
 }
 
 const List<HeritageBook> kHeritageBooks = <HeritageBook>[
-  HeritageBook(id: '30097', title: 'البداية والنهاية', author: 'ابن كثير', sections: 2766, color: <int>[94, 26, 26], note: 'ط دار ابن كثير'),
-  HeritageBook(id: '1711', title: 'شرح صحيح مسلم', author: 'النووي', sections: 1145, color: <int>[26, 74, 46]),
-  HeritageBook(id: '197', title: 'زاد المعاد', author: 'ابن القيم', sections: 2012, color: <int>[30, 54, 92], note: 'ط عطاءات العلم'),
+  HeritageBook(id: '30097', title: 'البداية والنهاية', author: 'ابن كثير', sections: 2604, color: <int>[94, 26, 26], note: 'ط دار ابن كثير'),
+  HeritageBook(id: '1711', title: 'شرح صحيح مسلم', author: 'النووي', sections: 1144, color: <int>[26, 74, 46]),
+  HeritageBook(id: '197', title: 'زاد المعاد', author: 'ابن القيم', sections: 1749, color: <int>[30, 54, 92], note: 'ط عطاءات العلم'),
   HeritageBook(id: '11728', title: 'الإتقان في علوم القرآن', author: 'السيوطي', sections: 106, color: <int>[26, 66, 78]),
   HeritageBook(id: '932', title: 'قصص الأنبياء', author: 'ابن كثير', sections: 45, color: <int>[74, 40, 92], note: 'من البداية والنهاية'),
-  HeritageBook(id: '390', title: 'الروح', author: 'ابن القيم', sections: 497, color: <int>[16, 84, 60]),
-  HeritageBook(id: '23649', title: 'الطب النبوي', author: 'ابن القيم', sections: 139, color: <int>[104, 66, 32]),
+  HeritageBook(id: '390', title: 'الروح', author: 'ابن القيم', sections: 402, color: <int>[16, 84, 60]),
+  HeritageBook(id: '23649', title: 'الطب النبوي', author: 'ابن القيم', sections: 131, color: <int>[104, 66, 32]),
   HeritageBook(id: '158', title: 'الداء والدواء', author: 'ابن القيم', sections: 106, color: <int>[44, 70, 40], note: 'الجواب الكافي'),
-  HeritageBook(id: '6832', title: 'الفوائد', author: 'ابن القيم', sections: 184, color: <int>[128, 96, 40], note: 'ط العلمية'),
-  HeritageBook(id: '6848', title: 'الكبائر', author: 'الذهبي', sections: 121, color: <int>[60, 34, 34]),
-  HeritageBook(id: '216', title: 'الوابل الصيب', author: 'ابن القيم', sections: 78, color: <int>[40, 72, 66], note: 'ط دار الحديث'),
+  HeritageBook(id: '6832', title: 'الفوائد', author: 'ابن القيم', sections: 115, color: <int>[128, 96, 40], note: 'ط العلمية'),
+  HeritageBook(id: '6848', title: 'الكبائر', author: 'الذهبي', sections: 116, color: <int>[60, 34, 34]),
+  HeritageBook(id: '216', title: 'الوابل الصيب', author: 'ابن القيم', sections: 76, color: <int>[40, 72, 66], note: 'ط دار الحديث'),
   HeritageBook(id: '1969', title: 'التبيان في آداب حملة القرآن', author: 'النووي', sections: 107, color: <int>[30, 60, 50]),
   HeritageBook(id: '583', title: 'كشف الشبهات', author: 'محمد بن عبد الوهاب', sections: 45, color: <int>[70, 40, 30], note: 'ت القاسم'),
 ];
