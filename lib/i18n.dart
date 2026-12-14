@@ -92,8 +92,8 @@ const Map<String, String> kEn = <String, String>{
   'شراء': 'Buy',
   'الهدايا': 'Gifts',
   'إهداء': 'Gift',
-  'الإرسال هيتفعّل مع الشات. الهدية هتتبعت لصاحبك في المحادثة وتفضل على بروفايله.':
-      'Sending arrives with the chat. The gift goes to your friend in the conversation and stays on their profile.',
+  'الشراء لسه مش مفعّل. الهدية هتتشرى بالكوينز، والإرسال هيبقى من المحادثة وتفضل على بروفايل صاحبك.':
+      'Buying is not live yet. The gift is bought with coins, and sending happens from the chat and stays on your friend\'s profile.',
   'بحث في الكتاب': 'Search this book',
   'فقرة': 'paragraphs',
   'حجم الخط': 'Text size',

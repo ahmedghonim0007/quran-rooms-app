@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 
 import 'coins_pill.dart';
@@ -75,18 +77,17 @@ class _GiftMallPageState extends State<GiftMallPage> {
         crossAxisCount: widget.columns,
         mainAxisSpacing: 10,
         crossAxisSpacing: 10,
-        childAspectRatio: widget.columns == 3 ? .56 : widget.columns == 4 ? .48 : .40,
+        childAspectRatio: widget.columns == 3 ? .52 : widget.columns == 4 ? .45 : .38,
       ),
       itemCount: _gifts.length,
-      itemBuilder: (c, i) => _GiftCard(spec: _gifts[i], number: i + 1),
+      itemBuilder: (c, i) => _GiftCard(spec: _gifts[i]),
     );
   }
 }
 
 class _GiftCard extends StatelessWidget {
-  const _GiftCard({required this.spec, required this.number});
+  const _GiftCard({required this.spec});
   final GiftSpec spec;
-  final int number;
 
   @override
   Widget build(BuildContext context) {
@@ -96,54 +97,30 @@ class _GiftCard extends StatelessWidget {
       behavior: HitTestBehavior.opaque,
       child: Container(
         decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(20),
-          border: Border.all(color: p.line(.14)),
-          gradient: LinearGradient(begin: Alignment.topRight, end: Alignment.bottomLeft, colors: sectionGround(p)),
+          borderRadius: BorderRadius.circular(22),
+          border: Border.all(color: p.line(.10)),
+          gradient: LinearGradient(
+            begin: Alignment.topCenter,
+            end: Alignment.bottomCenter,
+            colors: [
+              Color.alphaBlend(p.text.withValues(alpha: .055), p.bg),
+              Color.alphaBlend(p.text.withValues(alpha: .015), p.bg),
+            ],
+          ),
+          boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: .20), blurRadius: 16, offset: const Offset(0, 7))],
         ),
-        padding: const EdgeInsets.fromLTRB(6, 8, 6, 8),
+        padding: const EdgeInsets.fromLTRB(8, 10, 8, 8),
         child: Column(children: [
-          Align(
-            alignment: AlignmentDirectional.centerStart,
-            child: Container(
-              width: 24,
-              height: 24,
-              alignment: Alignment.center,
-              decoration: BoxDecoration(
-                shape: BoxShape.circle,
-                color: p.tint(.12),
-                border: Border.all(color: p.accent.withValues(alpha: .55)),
-              ),
-              child: Text(arDigits(number), style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.w800, color: p.accent, height: 1.1)),
-            ),
-          ),
-          Expanded(
-            child: LayoutBuilder(
-              builder: (c, k) => Center(child: GiftArt(spec: spec, size: k.maxWidth.clamp(56.0, 140.0))),
-            ),
-          ),
+          Expanded(child: _art(p)),
+          const SizedBox(height: 4),
           Text(spec.name,
               maxLines: 2,
               textAlign: TextAlign.center,
               overflow: TextOverflow.ellipsis,
-              style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w800, height: 1.35, color: p.text)),
-          const SizedBox(height: 6),
-          Row(mainAxisAlignment: MainAxisAlignment.center, children: [
-            Container(
-              width: 13,
-              height: 13,
-              decoration: const BoxDecoration(
-                shape: BoxShape.circle,
-                gradient: LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [kCoinGoldLight, kCoinGoldMid]),
-              ),
-            ),
-            const SizedBox(width: 5),
-            Text('${arDigits(spec.price)} ${t('كوينز')}',
-                maxLines: 1,
-                softWrap: false,
-                overflow: TextOverflow.visible,
-                style: TextStyle(fontSize: 13, fontWeight: FontWeight.w800, color: p.text2)),
-          ]),
+              style: TextStyle(fontSize: 12, fontWeight: FontWeight.w800, height: 1.3, color: p.text)),
           const SizedBox(height: 7),
+          _pricePill(p),
+          const SizedBox(height: 8),
           Container(
             height: 28,
             width: double.infinity,
@@ -152,10 +129,55 @@ class _GiftCard extends StatelessWidget {
               borderRadius: BorderRadius.circular(10),
               gradient: const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [kCoinGoldLight, kCoinGold, kCoinGoldMid]),
             ),
-            child: Text(t('إهداء'), style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w900, color: Color(0xFF3A2606), height: 1.1)),
+            child: Text(t('شراء'), style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w900, color: Color(0xFF3A2606), height: 1.1)),
           ),
         ]),
       ),
+    );
+  }
+
+  /// The gift, as big as the card allows, sitting in a pool of its own light
+  /// so it belongs to the card instead of floating on top of it.
+  Widget _art(Pal p) {
+    return LayoutBuilder(builder: (c, k) {
+      final side = math.min(k.maxWidth, k.maxHeight);
+      return Stack(alignment: Alignment.center, children: [
+        Container(
+          width: k.maxWidth * 1.12,
+          height: k.maxHeight * 1.12,
+          decoration: BoxDecoration(
+            shape: BoxShape.circle,
+            gradient: RadialGradient(colors: [
+              p.accent.withValues(alpha: p.dark ? .16 : .12),
+              p.accent.withValues(alpha: 0),
+            ]),
+          ),
+        ),
+        GiftArt(spec: spec, size: side * .98),
+      ]);
+    });
+  }
+
+  Widget _pricePill(Pal p) {
+    return Container(
+      padding: const EdgeInsets.fromLTRB(9, 4, 10, 4),
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(20),
+        color: p.line(.05),
+        border: Border.all(color: p.line(.12)),
+      ),
+      child: Row(mainAxisSize: MainAxisSize.min, children: [
+        Container(
+          width: 12,
+          height: 12,
+          decoration: const BoxDecoration(
+            shape: BoxShape.circle,
+            gradient: LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [kCoinGoldLight, kCoinGoldMid]),
+          ),
+        ),
+        const SizedBox(width: 5),
+        Text(arDigits(spec.price), style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w800, color: p.text2, height: 1.2)),
+      ]),
     );
   }
 }
@@ -207,6 +229,17 @@ Future<void> showGiftSheet(BuildContext context, GiftSpec spec) {
           ),
           const SizedBox(height: 18),
           Container(
+            height: 46,
+            width: double.infinity,
+            alignment: Alignment.center,
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(14),
+              gradient: const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [kCoinGoldLight, kCoinGold, kCoinGoldMid]),
+            ),
+            child: Text(t('شراء'), style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w900, color: Color(0xFF3A2606), height: 1.1)),
+          ),
+          const SizedBox(height: 14),
+          Container(
             width: double.infinity,
             padding: const EdgeInsets.fromLTRB(14, 13, 14, 13),
             decoration: BoxDecoration(
@@ -219,7 +252,7 @@ Future<void> showGiftSheet(BuildContext context, GiftSpec spec) {
               const SizedBox(width: 10),
               Expanded(
                 child: Text(
-                  t('الإرسال هيتفعّل مع الشات. الهدية هتتبعت لصاحبك في المحادثة وتفضل على بروفايله.'),
+                  t('الشراء لسه مش مفعّل. الهدية هتتشرى بالكوينز، والإرسال هيبقى من المحادثة وتفضل على بروفايل صاحبك.'),
                   style: TextStyle(fontSize: 12.5, height: 1.75, fontWeight: FontWeight.w600, color: p.text2),
                 ),
               ),
