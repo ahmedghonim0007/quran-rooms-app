@@ -31,6 +31,7 @@ class GoldWordmark extends StatefulWidget {
     this.fontFamily = 'Cairo',
     this.gold = kWordmarkGold,
     this.passMs = 3200,
+    this.wipeColor = const Color(0xFFE9E0CC),
     this.wipeOpacity = .92,
     this.debugPhase,
   });
@@ -43,6 +44,10 @@ class GoldWordmark extends StatefulWidget {
   /// Time for one pass of the boundary, in milliseconds. A full white→gold→
   /// white cycle is two passes.
   final int passMs;
+
+  /// The colour the wash is made of: an off-white, not bright white, so the
+  /// pass reads as a wash of light rather than a flash.
+  final Color wipeColor;
   final double wipeOpacity;
 
   /// Pins the wipe at a fixed phase of the full cycle for stills.
@@ -112,16 +117,27 @@ class _GoldWordmarkState extends State<GoldWordmark> with SingleTickerProviderSt
     final boxH = widget.size * 1.1 + pad * 2;
     final inkTop = pad / boxH;
     final inkBottom = 1 - inkTop;
-    const margin = .20;
+    // The boundary turns around exactly where it stops touching the ink (the
+    // half-width of the soft edge), so there is no stretch of a pass where the
+    // word sits still: white finishes at the bottom and gold starts at the top
+    // on the next frame, with no resting phase at either end.
+    // A narrow feathered edge: the wash has to read as a moving front, not a
+    // hard line, but every unit of band width is a unit of the pass that
+    // changes nothing on screen. This keeps that dead stretch under a tenth of
+    // a pass while the edge still fades over a few pixels.
+    const soft = .03;
+    // The boundary turns around exactly on the first and last row of ink, so no
+    // part of a pass is spent crossing empty space: the wash finishes at the
+    // bottom edge and the gold front is already entering at the top edge.
+    const margin = 0.0;
     // The boundary travels from above the ink to below it on every pass, so the
     // colour above it always moves downwards across the letters: white wipes
     // the gold away, then gold wipes the white away.
     final boundary = (inkTop - margin) + (inkBottom - inkTop + margin * 2) * local;
     final whiteAbove = pass == 0;
-    final clear = Colors.white.withValues(alpha: 0);
-    final white = Colors.white.withValues(alpha: widget.wipeOpacity);
+    final clear = widget.wipeColor.withValues(alpha: 0);
+    final white = widget.wipeColor.withValues(alpha: widget.wipeOpacity);
 
-    const soft = .14;
     final a = (boundary - soft).clamp(0.0, 1.0);
     final b = (boundary + soft).clamp(0.0, 1.0);
     final top = whiteAbove ? white : clear;
