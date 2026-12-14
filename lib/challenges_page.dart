@@ -214,7 +214,6 @@ class _RoundTile extends StatelessWidget {
   Widget build(BuildContext context) {
     final p = context.p;
     final gold = p.gold?.first ?? const Color(0xFFD9C08A);
-    final base = Color.alphaBlend(spec.tint.withValues(alpha: .20), p.bg);
     return GestureDetector(
       onTap: spec.onTap,
       behavior: HitTestBehavior.opaque,
@@ -236,26 +235,31 @@ class _RoundTile extends StatelessWidget {
                   ],
                 ),
               ),
-              // The face and the light on it, cut to the circle so nothing
-              // spills over the edge.
+              // The picture is the disc: it fills the circle from edge to edge,
+              // cropped by it, with the light and the shadow laid over the top.
               SizedBox(
                 width: d * .96,
                 height: d * .96,
                 child: ClipOval(
-                  child: Stack(children: [
-                    Positioned.fill(
-                      child: DecoratedBox(
-                        decoration: BoxDecoration(
-                          gradient: RadialGradient(
-                            center: const Alignment(-.38, -.5),
-                            radius: 1.02,
-                            colors: [
-                              Color.alphaBlend(Colors.white.withValues(alpha: .13), base),
-                              base,
-                              Color.alphaBlend(Colors.black.withValues(alpha: .58), base),
-                            ],
-                            stops: const [0, .5, 1],
-                          ),
+                  child: Stack(fit: StackFit.expand, children: [
+                    Image.asset(
+                      'assets/quiz/icons/${spec.icon}.png',
+                      fit: BoxFit.cover,
+                      filterQuality: FilterQuality.high,
+                      errorBuilder: (c, e, st) => _BlankSlot(tint: spec.tint),
+                    ),
+                    // The shading that makes a flat picture sit in a round hole.
+                    DecoratedBox(
+                      decoration: BoxDecoration(
+                        gradient: RadialGradient(
+                          center: const Alignment(-.3, -.45),
+                          radius: 1.0,
+                          colors: [
+                            Colors.white.withValues(alpha: .10),
+                            Colors.transparent,
+                            Colors.black.withValues(alpha: .38),
+                          ],
+                          stops: const [0, .55, 1],
                         ),
                       ),
                     ),
@@ -263,32 +267,13 @@ class _RoundTile extends StatelessWidget {
                       left: 0,
                       right: 0,
                       bottom: 0,
-                      height: d * .42,
+                      height: d * .30,
                       child: DecoratedBox(
                         decoration: BoxDecoration(
                           gradient: LinearGradient(
                             begin: Alignment.bottomCenter,
                             end: Alignment.topCenter,
-                            colors: [Colors.black.withValues(alpha: .34), Colors.black.withValues(alpha: 0)],
-                          ),
-                        ),
-                      ),
-                    ),
-                    Positioned(
-                      top: d * .05,
-                      left: d * .12,
-                      child: Transform.rotate(
-                        angle: -.5,
-                        child: Container(
-                          width: d * .56,
-                          height: d * .22,
-                          decoration: BoxDecoration(
-                            borderRadius: BorderRadius.circular(d),
-                            gradient: LinearGradient(
-                              begin: Alignment.topCenter,
-                              end: Alignment.bottomCenter,
-                              colors: [Colors.white.withValues(alpha: .13), Colors.white.withValues(alpha: 0)],
-                            ),
+                            colors: [Colors.black.withValues(alpha: .30), Colors.transparent],
                           ),
                         ),
                       ),
@@ -311,18 +296,6 @@ class _RoundTile extends StatelessWidget {
                 decoration: BoxDecoration(
                   shape: BoxShape.circle,
                   border: Border.all(color: Colors.white.withValues(alpha: .055), width: 1),
-                ),
-              ),
-              // The slot: the picture sits in it whole, on its own glow, and a
-              // missing file leaves a neutral blank rather than a hole.
-              SizedBox(
-                width: d * .66,
-                height: d * .66,
-                child: Image.asset(
-                  'assets/quiz/icons/${spec.icon}.png',
-                  fit: BoxFit.contain,
-                  filterQuality: FilterQuality.high,
-                  errorBuilder: (c, e, st) => _BlankSlot(tint: spec.tint),
                 ),
               ),
             ]);
