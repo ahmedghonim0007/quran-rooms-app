@@ -54,7 +54,7 @@ void main() {
   for (final keyName in <String>['emerald', 'ivory']) {
     testWidgets('tasbih $keyName', (tester) async {
       i18n.gLang = 'ar';
-      SharedPreferences.setMockInitialValues(<String, Object>{'name': 'أحمد', 'tasbih_total': 1420});
+      SharedPreferences.setMockInitialValues(<String, Object>{'name': 'أحمد', 'tasbih_total': 1420, 'tasbih_sound': false});
       skyLight.value = keyName == 'ivory'
           ? const SkyLight(day: 1, warm: .1, arc: .5, at: null)
           : const SkyLight(day: 0, warm: 0, arc: 0, at: null);
@@ -72,7 +72,7 @@ void main() {
 
   testWidgets('tasbih dhikr sheet', (tester) async {
     i18n.gLang = 'ar';
-    SharedPreferences.setMockInitialValues(<String, Object>{'name': 'أحمد', 'tasbih_total': 1420});
+    SharedPreferences.setMockInitialValues(<String, Object>{'name': 'أحمد', 'tasbih_total': 1420, 'tasbih_sound': false});
     skyLight.value = const SkyLight(day: 1, warm: .1, arc: .5, at: null);
     tester.view.physicalSize = const Size(393 * 3, 852 * 3);
     tester.view.devicePixelRatio = 3;

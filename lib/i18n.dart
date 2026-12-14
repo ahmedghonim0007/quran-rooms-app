@@ -166,6 +166,7 @@ const Map<String, String> kEn = <String, String>{
   'اكتب الذكر هنا': 'Write the dhikr here',
   'ذكرك': 'Yours',
   'اضغط هنا للتسبيح': 'Tap here to count',
+  'صوت التكة': 'Bead sound',
   'اضغط للعد': 'Tap to count',
   'خلصت': 'Done',
   '{n} ذكرًا': '{n} dhikr',

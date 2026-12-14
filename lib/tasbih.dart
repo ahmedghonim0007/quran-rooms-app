@@ -7,6 +7,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'adhan_plan.dart' show arDigits;
 import 'i18n.dart';
 import 'theme.dart';
+import 'ui_sound.dart';
 
 /// The electronic misbaha: one dhikr at a time, a ring of beads that steps back
 /// with every tap, and a running total that never resets with the round.
@@ -62,8 +63,14 @@ class _TasbihPageState extends State<TasbihPage> with SingleTickerProviderStateM
   static const String _kIndex = 'tasbih_dhikr';
   static const String _kTarget = 'tasbih_target';
   static const String _kTotal = 'tasbih_total';
+  static const String _kSound = 'tasbih_sound';
 
   int _at = 0;
+
+  /// The bead's own tick, on unless he turns it off from the speaker in the
+  /// corner. It rides the same instant as the turn, so the sound and the step
+  /// are one thing.
+  bool _sound = true;
   int _count = 0;
   int _target = 33;
   int _total = 0;
@@ -98,6 +105,7 @@ class _TasbihPageState extends State<TasbihPage> with SingleTickerProviderStateM
       _at = at < 0 || at >= kTasbihAdhkar.length ? 0 : at;
       _target = p.getInt(_kTarget) ?? 33;
       _total = p.getInt(_kTotal) ?? 0;
+      _sound = p.getBool(_kSound) ?? true;
     });
   }
 
@@ -106,10 +114,12 @@ class _TasbihPageState extends State<TasbihPage> with SingleTickerProviderStateM
     await p.setInt(_kIndex, _at);
     await p.setInt(_kTarget, _target);
     await p.setInt(_kTotal, _total);
+    await p.setBool(_kSound, _sound);
   }
 
   void _tap() {
     HapticFeedback.selectionClick();
+    if (_sound) UiSound.i.tick();
     final free = _target == 0;
     setState(() {
       _count++;
@@ -119,6 +129,7 @@ class _TasbihPageState extends State<TasbihPage> with SingleTickerProviderStateM
         _rounds++;
       }
     });
+    if (!free && _count == _target && _sound) UiSound.i.complete();
     // One step back per tap, from wherever the ring has arrived.
     final step = (2 * math.pi) / _beads;
     final now = _turn.value;
@@ -183,6 +194,15 @@ class _TasbihPageState extends State<TasbihPage> with SingleTickerProviderStateM
                 icon: Icon(Icons.arrow_forward_rounded, color: p.icon, size: 22),
               ),
               const Spacer(),
+              IconButton(
+                onPressed: () {
+                  setState(() => _sound = !_sound);
+                  _save();
+                },
+                tooltip: t('صوت التكة'),
+                icon: Icon(_sound ? Icons.volume_up_rounded : Icons.volume_off_rounded,
+                    color: _sound ? p.icon : p.dim, size: 21),
+              ),
               _totalChip(p),
             ]),
           ),
