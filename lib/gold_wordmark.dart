@@ -30,7 +30,7 @@ class GoldWordmark extends StatefulWidget {
     this.size = 26,
     this.fontFamily = 'Cairo',
     this.gold = kWordmarkGold,
-    this.passMs = 3200,
+    this.passMs = 2300,
     this.wipeColor = const Color(0xFFE9E0CC),
     this.wipeOpacity = .92,
     this.debugPhase,
