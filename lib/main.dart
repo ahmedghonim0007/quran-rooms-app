@@ -2621,15 +2621,18 @@ class _SheenPainter extends CustomPainter {
 /// does not. One size everywhere, so the bar never changes height or shape
 /// from one section to the next.
 class MiniCover extends StatelessWidget {
-  const MiniCover({super.key, required this.track, this.size = 40, this.onTap, this.adhan = false});
+  const MiniCover({super.key, required this.track, this.size = 40, this.onTap, this.adhan = false, this.adhanUrl = ''});
 
   final Track? track;
   final double size;
   final VoidCallback? onTap;
 
-  /// The adhan rehearsal bar has no track of its own: it always shows the adhan
-  /// picture, at the same size as every other bar.
+  /// The adhan rehearsal bar has no track of its own: it shows the picture of
+  /// the mosque the recording comes from, at the same size as every other bar.
   final bool adhan;
+
+  /// Which recording the adhan bar is on, so its square can name the mosque.
+  final String adhanUrl;
 
   static const List<String> _qiraat = ['assets/icons3d2/qiraat.png'];
 
@@ -2640,8 +2643,42 @@ class MiniCover extends StatelessWidget {
     final title = t.title;
     if (url.startsWith('asset:assets/adhkar/')) return 'adhkar';
     if (url.contains('audio-ibtihal') || title.contains('ابتهال')) return 'ibtihal';
-    if (url.contains('adhan') || title.contains('أذان')) return 'adhan';
+    // A surah is the Book, not a pair of headphones.
+    if (kSurahs.contains(title)) return 'mushaf';
+    if (url.contains('adhan') || title.contains('أذان')) return adhanArt(url);
     return 'headphones';
+  }
+
+  /// The picture of the place the adhan comes from: the Haram at Makkah, the
+  /// Prophet's mosque at Madinah, a Cairene mosque with its minaret for Egypt,
+  /// and the plain adhan mark for a muezzin whose mosque is not named.
+  static String adhanArt(String url) {
+    for (final m in kMuezzinin) {
+      for (final t in m.tracks) {
+        if (t.url == url) return masjidArt(m.sub);
+      }
+    }
+    return 'adhan';
+  }
+
+  static String masjidArt(String sub) {
+    if (sub.contains('المكي') || sub.contains('مكة') || sub.contains('الحرام المكي')) return 'kaaba';
+    if (sub.contains('المدني') || sub.contains('النبوي') || sub.contains('المدينة')) return 'mosque';
+    if (sub.contains('مصر') || sub.contains('الأزهر') || sub.contains('القاهرة')) return 'masjid';
+    return 'adhan';
+  }
+
+  /// A picture the app already holds of the thing itself, when there is one: a
+  /// reader's portrait from the Haram. Null means the section's icon is the
+  /// truth and the modelled icon is drawn instead.
+  static String? photoFor(Track? t) {
+    if (t == null) return null;
+    final sub = t.sub.split('·').first.trim();
+    if (sub.isEmpty) return null;
+    for (final r in haramReciters) {
+      if (r.name == sub && r.portrait != null) return r.portrait;
+    }
+    return null;
   }
 
   /// True when the bar should show the qiraat picture instead of an icon.
@@ -2651,8 +2688,11 @@ class MiniCover extends StatelessWidget {
   Widget build(BuildContext context) {
     final p = context.p;
     final t = track;
-    final art = adhan
-        ? icon3d('adhan', size, p)
+    final photo = adhan ? null : photoFor(t);
+    final art = photo != null
+        ? Image.asset(photo, width: size, height: size, fit: BoxFit.cover, filterQuality: FilterQuality.medium)
+        : adhan
+        ? icon3d(adhanArt(adhanUrl), size, p)
         : isQiraat(t)
         ? Image.asset(_qiraat.first, width: size, height: size, filterQuality: FilterQuality.medium)
         : icon3d(artFor(t), size, p);
@@ -2805,7 +2845,17 @@ class MiniPlayer extends StatelessWidget {
                   _BarIcon(icon: Icons.shuffle_rounded, color: audio.shuffle ? p.accent : p.dim, size: 19, onTap: audio.toggleShuffle),
                   _BarIcon(icon: Icons.replay_10_rounded, color: p.icon, size: 20, onTap: () => audio.seekBy(const Duration(seconds: -10))),
                   _BarIcon(icon: Icons.skip_previous_rounded, color: audio.qi > 0 ? p.icon : p.dim, size: 25, onTap: audio.prev),
-                  audio.loading
+                  audio.stalled
+                      ? GestureDetector(
+                          onTap: audio.retry,
+                          child: Container(
+                            width: 46,
+                            height: 46,
+                            decoration: BoxDecoration(color: p.accent, shape: BoxShape.circle),
+                            child: Icon(Icons.refresh_rounded, color: p.onAccent, size: 25),
+                          ),
+                        )
+                      : audio.loading
                       ? SizedBox(width: 46, height: 46, child: Center(child: SizedBox(width: 22, height: 22, child: CircularProgressIndicator(strokeWidth: 2.4, color: p.accent))))
                       : GestureDetector(
                           onTap: audio.toggle,
@@ -2858,7 +2908,9 @@ class AdhanBar extends StatelessWidget {
     final maxMs = total.inMilliseconds.toDouble();
     final canSeek = a.seekable && maxMs > 0;
     final big = GestureDetector(
-      onTap: a.toggle,
+      // A voice that never arrived turns this button into another try, so the
+      // bar is never a dead end.
+      onTap: a.failed ? a.retry : a.toggle,
       child: Container(
         width: 46,
         height: 46,
@@ -2872,7 +2924,9 @@ class AdhanBar extends StatelessWidget {
                 ]
               : null,
         ),
-        child: a.loading
+        child: a.failed
+            ? Icon(Icons.refresh_rounded, color: p.onAccent, size: 25)
+            : a.loading
             ? Padding(
                 padding: const EdgeInsets.all(13),
                 child: CircularProgressIndicator(strokeWidth: 2.4, color: p.onAccent),
@@ -2901,7 +2955,7 @@ class AdhanBar extends StatelessWidget {
         padding: const EdgeInsets.fromLTRB(13, 11, 11, 10),
         child: Column(mainAxisSize: MainAxisSize.min, children: [
           Row(crossAxisAlignment: CrossAxisAlignment.center, children: [
-            const MiniCover(track: null, size: 40, adhan: true),
+            MiniCover(track: null, size: 40, adhan: true, adhanUrl: a.url),
             const SizedBox(width: 10),
             Expanded(
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
@@ -2911,10 +2965,19 @@ class AdhanBar extends StatelessWidget {
                 ),
                 const SizedBox(height: 3),
                 Text(
-                  a.sub.isEmpty ? t('الأذان') : '${a.sub} · ${t('الأذان')}',
+                  a.failed
+                      ? t('تعذر التشغيل — دوس للمحاولة تانية')
+                      : a.sub.isEmpty
+                          ? t('الأذان')
+                          : '${a.sub} · ${t('الأذان')}',
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: TextStyle(fontSize: 11.5, height: 1.15, fontWeight: FontWeight.w500, color: p.text2.withValues(alpha: .92)),
+                  style: TextStyle(
+                    fontSize: 11.5,
+                    height: 1.15,
+                    fontWeight: FontWeight.w500,
+                    color: a.failed ? p.accent : p.text2.withValues(alpha: .92),
+                  ),
                 ),
               ]),
             ),

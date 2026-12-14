@@ -64,6 +64,11 @@ class PlayerState2 extends BaseAudioHandler
   String? error;
   bool loading = false;
 
+  /// True when the engine sat in loading past every ceiling without a single
+  /// sample. The bar stops spinning and offers another try instead, which is
+  /// what a stall used to cost: a circle that turned for ever.
+  bool stalled = false;
+
   /// Cancelled the moment the engine reports audio, so it only ever fires for a
   /// load that never finished.
   Timer? _loadWatchdog;
@@ -127,6 +132,7 @@ class PlayerState2 extends BaseAudioHandler
       if (s.processingState == ProcessingState.ready || s.processingState == ProcessingState.completed || s.playing) {
         _loadWatchdog?.cancel();
         _loadWatchdog = null;
+        stalled = false;
       }
       if (s.processingState == ProcessingState.completed) {
         if (continuous) {
@@ -294,6 +300,32 @@ class PlayerState2 extends BaseAudioHandler
   /// A load that is taking longer than the ceiling is still a live load. It
   /// finishes on its own: either the recitation starts, or the engine reports
   /// a real error, and only then does the row say the connection failed.
+  /// Nothing about a load may run for ever, on any section. Past the ceiling the
+  /// row says the connection failed and the tap tries again, whether the file
+  /// came over the network or out of the app's own bundle.
+  void _armStall() {
+    _loadWatchdog?.cancel();
+    _loadWatchdog = Timer(const Duration(seconds: 25), () {
+      _loadWatchdog = null;
+      if (audible || processing == ProcessingState.ready) return;
+      if (!loading && error == null) return;
+      stalled = true;
+      error = t('تعذر التشغيل، تأكد من الاتصال');
+      loading = false;
+      playing = false;
+      notifyListeners();
+      _publish();
+    });
+  }
+
+  /// Another try at what is already chosen: the same track, from the start of
+  /// its load.
+  Future<void> retry() async {
+    stalled = false;
+    error = null;
+    await _load(autoPlay: true);
+  }
+
   void _adopt(Future<void> load, Track tr) {
     load.then((_) {
       if (!identical(track, tr)) return;
@@ -348,8 +380,10 @@ class PlayerState2 extends BaseAudioHandler
     _dropIdx();
     track = tracks[qi];
     error = null;
+    stalled = false;
     loading = true;
     var started = false;
+    _armStall();
     notifyListeners();
     _publish();
     try {
@@ -418,7 +452,11 @@ class PlayerState2 extends BaseAudioHandler
               // says the connection failed and the tap retries.
               _loadWatchdog?.cancel();
               _loadWatchdog = Timer(const Duration(seconds: 20), () {
-                if (!loading || playing) return;
+                // `playing` is the intent, set the moment the tap calls play();
+                // it says nothing about whether a single sample ever arrived, so
+                // watching it let a stalled load spin for ever. The engine's own
+                // state is what says the voice is really here.
+                if (!loading || processing == ProcessingState.ready) return;
                 error = t('تعذر التشغيل، تأكد من الاتصال');
                 loading = false;
                 notifyListeners();
@@ -444,6 +482,7 @@ class PlayerState2 extends BaseAudioHandler
       error = t('تعذر التشغيل، تأكد من الاتصال');
       loading = false;
       playing = false;
+      stalled = true;
     }
     notifyListeners();
     _publish();

@@ -324,6 +324,7 @@ class AdhanPlay {
     required this.playing,
     required this.seekable,
     this.loading = false,
+    this.failed = false,
     this.key = '',
   });
   final Duration pos;
@@ -334,6 +335,10 @@ class AdhanPlay {
   /// True while the phone is still fetching the recording: the bar is up and the
   /// voice is coming, but there is nothing to move yet.
   final bool loading;
+
+  /// True when the recording never reached the phone on any address it was
+  /// given. The bar says so and offers another try instead of spinning.
+  final bool failed;
 
   /// The address of the recording this belongs to, so a bar can tell whether
   /// what is playing is still the piece it started.
@@ -493,6 +498,7 @@ class AdhanAlarms {
         playing: r['playing'] == true,
         seekable: r['seekable'] == true,
         loading: r['loading'] == true,
+        failed: r['failed'] == true,
         key: (r['key'] as String?) ?? '',
       );
     } catch (_) {

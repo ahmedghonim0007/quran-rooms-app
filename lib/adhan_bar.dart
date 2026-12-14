@@ -38,6 +38,15 @@ class AdhanPreview extends ChangeNotifier {
   /// arrived yet.
   bool loading = false;
 
+  /// True when the voice never arrived on any address the phone tried. The bar
+  /// stops spinning, says so, and offers another try.
+  bool failed = false;
+
+  /// What started this rehearsal, kept so the same recording can be asked for
+  /// again after a failure without going back to the list.
+  bool _day = true;
+  bool _notify = false;
+
   /// When this rehearsal was started, so the first polls do not read the moment
   /// before the service is up as "nothing is playing".
   DateTime _since = DateTime.fromMillisecondsSinceEpoch(0);
@@ -61,11 +70,28 @@ class AdhanPreview extends ChangeNotifier {
     dur = Duration(seconds: kTrackSeconds[url] ?? 0);
     playing = true;
     loading = true;
+    failed = false;
+    seekable = false;
+    active = true;
+    _day = day;
+    _notify = notify;
+    _since = DateTime.now();
+    notifyListeners();
+    await AdhanAlarms.preview(url: url, name: title, day: day, notify: notify);
+    _listen();
+  }
+
+  /// Asks the phone for the same recording again after it never arrived.
+  Future<void> retry() async {
+    if (url.isEmpty) return;
+    failed = false;
+    loading = true;
+    playing = true;
     seekable = false;
     active = true;
     _since = DateTime.now();
     notifyListeners();
-    await AdhanAlarms.preview(url: url, name: title, day: day, notify: notify);
+    await AdhanAlarms.preview(url: url, name: title, day: _day, notify: _notify);
     _listen();
   }
 
@@ -126,6 +152,7 @@ class AdhanPreview extends ChangeNotifier {
         active = false;
         playing = false;
         loading = false;
+        failed = false;
         notifyListeners();
       }
       return;
@@ -134,6 +161,7 @@ class AdhanPreview extends ChangeNotifier {
     pos = s.pos;
     playing = s.playing;
     loading = s.loading;
+    failed = s.failed;
     seekable = s.seekable;
     if (s.dur > Duration.zero) dur = s.dur;
     notifyListeners();
@@ -151,6 +179,7 @@ class AdhanPreview extends ChangeNotifier {
     bool playing = true,
     bool seekable = true,
     bool loading = false,
+    bool failed = false,
     bool active = true,
   }) {
     this.url = url;
@@ -161,6 +190,7 @@ class AdhanPreview extends ChangeNotifier {
     this.playing = playing;
     this.seekable = seekable;
     this.loading = loading;
+    this.failed = failed;
     this.active = active;
     notifyListeners();
   }
