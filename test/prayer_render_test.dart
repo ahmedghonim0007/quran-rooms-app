@@ -80,6 +80,11 @@ void main() {
     await tester.pumpWidget(_wrap(key, app.HomePage(go: (int i) {})));
     await _frames(tester);
     await _shot(tester, key, '/downloads/prayer_home.png');
+    // The home page starts the stories refresh, whose retry timers outlive the
+    // tree; walk them out so the test ends with nothing pending.
+    for (final s in <int>[6, 21, 61, 121, 301, 601]) {
+      await tester.pump(Duration(seconds: s));
+    }
   });
 
   testWidgets('first open asks for the location and offers both ways', (tester) async {

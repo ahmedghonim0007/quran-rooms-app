@@ -227,7 +227,7 @@ class _PrayerTimesPageState extends State<PrayerTimesPage>
 
   void _compute() {
     final place = s.place;
-    if (place == null) return;
+    if (place == null || !mounted) return;
     // The place counts its own calendar day, which is not the phone's day when
     // the user picked a city in another country.
     final localNow = tz.TZDateTime.from(now, zoneOf(place));
@@ -247,13 +247,13 @@ class _PrayerTimesPageState extends State<PrayerTimesPage>
     });
     try {
       if (!await Geolocator.isLocationServiceEnabled()) {
-        setState(() => error = t('خدمة الموقع في الجهاز مقفولة'));
+        if (mounted) setState(() => error = t('خدمة الموقع في الجهاز مقفولة'));
         return;
       }
       var perm = await Geolocator.checkPermission();
       if (perm == LocationPermission.denied) perm = await Geolocator.requestPermission();
       if (perm == LocationPermission.denied || perm == LocationPermission.deniedForever) {
-        setState(() => error = t('من غير السماح بالموقع لازم تختار المدينة يدويًا'));
+        if (mounted) setState(() => error = t('من غير السماح بالموقع لازم تختار مدينة يدويًا'));
         return;
       }
       final pos = await Geolocator.getCurrentPosition(

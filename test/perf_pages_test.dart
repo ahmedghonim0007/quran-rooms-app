@@ -28,6 +28,33 @@ void main() {
     'الابتهالات': () => const IbtihalPage(),
   };
 
+  testWidgets('open الأحاديث after the art is precached', (tester) async {
+    i18n.gLang = 'ar';
+    SharedPreferences.setMockInitialValues(<String, Object>{'name': 'أحمد'});
+    await tester.pumpWidget(MaterialApp(
+      home: Builder(builder: (c) {
+        for (final a in const <String>[
+          'assets/hadith/mosque_dusk.jpg',
+          'assets/hadith/card_paper.png',
+          'assets/hadith/card_ornament.png',
+        ]) {
+          precacheImage(AssetImage(a), c);
+        }
+        return const SizedBox();
+      }),
+    ));
+    await tester.pumpAndSettle(const Duration(milliseconds: 50));
+    final sw = Stopwatch()..start();
+    await tester.pumpWidget(MaterialApp(
+      theme: buildTheme(kPalettes.first),
+      debugShowCheckedModeBanner: false,
+      locale: const Locale('ar'),
+      home: Directionality(textDirection: TextDirection.rtl, child: HadithLibraryPage()),
+    ));
+    // ignore: avoid_print
+    print('PERF\tالأحاديث (precached)\tfirst=${sw.elapsedMilliseconds} ms');
+  });
+
   pages.forEach((name, build) {
     testWidgets('open $name', (tester) async {
       i18n.gLang = 'ar';
