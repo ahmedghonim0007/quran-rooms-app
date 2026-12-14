@@ -714,14 +714,14 @@ class _Header extends StatelessWidget {
               begin: Alignment.topCenter,
               end: Alignment.bottomCenter,
               colors: p.dark
-                  ? [const Color(0xE6050A18), const Color(0xCC0B1B33), const Color(0xF012233D)]
+                  ? [const Color(0xB3050A18), const Color(0x8C0B1B33), const Color(0xD912233D)]
                   : [const Color(0xB3122A4A), const Color(0x993C4E6B), const Color(0xCCB98B54)],
             ),
           ),
         ),
         // The crescent, in the app's gold, over the photograph's own sky.
         Positioned(
-          top: 26, left: 26,
+          top: 74, right: 30,
           child: CustomPaint(size: const Size(30, 30), painter: _CrescentPainter(p.gold?.first ?? const Color(0xFFE9D3A0))),
         ),
         // The title, with the two doors beside it.
@@ -730,7 +730,7 @@ class _Header extends StatelessWidget {
           left: 8,
           right: 8,
           child: Row(children: [
-            _round(p, Icons.settings_rounded, () => Navigator.push(context, MaterialPageRoute(builder: (_) => const LibraryAboutPage()))),
+            _round(p, Icons.search_rounded, () => _search(context, p)),
             const Spacer(),
             Column(children: [
               Text(t('مكتبة الحديث الشريف'),
@@ -745,8 +745,7 @@ class _Header extends StatelessWidget {
               Text(t('نور يهدي .. وعلم ينتفع به'), style: TextStyle(fontSize: 10.5, color: Colors.white.withValues(alpha: .82))),
             ]),
             const Spacer(),
-            _round(p, Icons.search_rounded, () => _search(context, p)),
-            const SizedBox(width: 40),
+            _round(p, Icons.settings_rounded, () => Navigator.push(context, MaterialPageRoute(builder: (_) => const LibraryAboutPage()))),
           ]),
         ),
       ]),
