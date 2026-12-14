@@ -25,10 +25,11 @@ enum TileMode { disc, medallion }
 /// The challenges section: the coin strip and the score at the top, then the
 /// subjects.
 class ChallengesPage extends StatefulWidget {
-  const ChallengesPage({super.key, this.compact = false, this.mode = TileMode.disc});
+  const ChallengesPage({super.key, this.compact = false, this.mode = TileMode.medallion});
 
-  /// Which shape the pictures are drawn in. The disc is live; the medallion is
-  /// ready for the day the pictures arrive as finished medals.
+  /// Which shape the pictures are drawn in. The medallion is the default now
+  /// that the pictures arrive as finished medals; the disc is kept for the day
+  /// a plain picture has to go in a slot.
   final TileMode mode;
 
   /// Lays everything in a single column. The tests use it for narrow renders.
@@ -88,7 +89,15 @@ class _ChallengesPageState extends State<ChallengesPage> {
       backgroundColor: p.bg,
       body: Backdrop(
         child: Stack(children: [
-          Positioned.fill(child: RepaintBoundary(child: CustomPaint(painter: _GroundPainter(p)))),
+          Positioned.fill(
+            child: RepaintBoundary(
+              child: Stack(children: [
+                Positioned.fill(child: CustomPaint(painter: _GroundPainter(p))),
+                Positioned.fill(child: IgnorePointer(child: _GroundPattern(p))),
+                Positioned.fill(child: IgnorePointer(child: CustomPaint(painter: _GroundPainter(p, overlay: true)))),
+              ]),
+            ),
+          ),
           SafeArea(
             child: Column(children: [
               const _Header(),
@@ -623,13 +632,17 @@ class _Pill extends StatelessWidget {
   }
 }
 
-/// The screen's ground: one light in the middle, gold dust at a size you feel
-/// rather than see, a quiet eight-point lattice, and a vignette at the edges.
+/// The screen's ground: the emerald body and one quiet light, then (in the
+/// overlay pass) a little gold dust and the vignette that sinks the edges.
 /// All of it is strokes and dots on one canvas, painted once per size and
 /// palette, so scrolling never repaints it.
 class _GroundPainter extends CustomPainter {
-  const _GroundPainter(this.p);
+  const _GroundPainter(this.p, {this.overlay = false});
   final Pal p;
+
+  /// The first pass lays the colour and the light; the second lays the dust and
+  /// the vignette over the arabesque that sits between them.
+  final bool overlay;
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -670,34 +683,7 @@ class _GroundPainter extends CustomPainter {
         ).createShader(rect),
     );
 
-    // The arabesque: two eight-point lattices, one square to the screen and one
-    // turned, dark enough to read as a pattern and quiet enough not to compete.
-    void lattice(double step, double alpha, double angle) {
-      final paint = Paint()
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = .7
-        ..color = (dark ? Colors.white : Colors.black).withValues(alpha: alpha);
-      canvas.save();
-      canvas.translate(size.width / 2, size.height / 2);
-      canvas.rotate(angle);
-      final reach = size.longestSide;
-      for (double y = -reach; y < reach; y += step) {
-        for (double x = -reach; x < reach; x += step) {
-          final c = Offset(x + step / 2, y + step / 2);
-          final r = step * .36;
-          canvas.drawRect(Rect.fromCenter(center: c, width: r * 2, height: r * 2), paint);
-          canvas.save();
-          canvas.translate(c.dx, c.dy);
-          canvas.rotate(0.785398);
-          canvas.drawRect(Rect.fromCenter(center: Offset.zero, width: r * 2, height: r * 2), paint);
-          canvas.restore();
-        }
-      }
-      canvas.restore();
-    }
-
-    lattice(44, dark ? .040 : .028, 0);
-    lattice(44, dark ? .020 : .016, 0.392699);
+    if (!overlay) return;
 
     // A little gold dust, barely there.
     final rnd = math.Random(7);
@@ -722,7 +708,29 @@ class _GroundPainter extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(covariant _GroundPainter oldDelegate) => oldDelegate.p != p;
+  bool shouldRepaint(covariant _GroundPainter oldDelegate) => oldDelegate.p != p || oldDelegate.overlay != overlay;
+}
+
+/// The arabesque behind everything: a plate cut out of the reference's own
+/// background, mirrored into a seamless tile and laid at low opacity.
+class _GroundPattern extends StatelessWidget {
+  const _GroundPattern(this.p);
+  final Pal p;
+
+  @override
+  Widget build(BuildContext context) {
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        image: DecorationImage(
+          image: const AssetImage('assets/quiz/arabesque.png'),
+          repeat: ImageRepeat.repeat,
+          scale: 3.4,
+          opacity: p.dark ? .30 : .18,
+          filterQuality: FilterQuality.medium,
+        ),
+      ),
+    );
+  }
 }
 
 /// The home tile's picture: the cup, filling its frame like the other tiles.

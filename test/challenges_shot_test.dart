@@ -69,7 +69,7 @@ void main() {
 
   testWidgets('challenges home, discs', (tester) async {
     final key = GlobalKey();
-    await _open(tester, const ChallengesPage(), pal, const Size(393, 1720), key);
+    await _open(tester, const ChallengesPage(mode: TileMode.disc), pal, const Size(393, 1720), key);
     await _shot(tester, key, 'chal_a');
     await tester.pumpWidget(const SizedBox());
     await tester.pump(const Duration(seconds: 1));
@@ -78,7 +78,7 @@ void main() {
 
   testWidgets('challenges home, medallion mode', (tester) async {
     final key = GlobalKey();
-    await _open(tester, const ChallengesPage(mode: TileMode.medallion), pal, const Size(393, 852), key);
+    await _open(tester, const ChallengesPage(), pal, const Size(393, 852), key);
     await _shot(tester, key, 'chal_med');
     await tester.pumpWidget(const SizedBox());
     await tester.pump(const Duration(seconds: 1));
