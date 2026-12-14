@@ -49,8 +49,7 @@ void main() {
     skyLight.value = SkyLight(day: .35, warm: .1, arc: .95, at: DateTime(2026, 12, 14, 20, 15));
     tester.view.physicalSize = const Size(1179, 2550);
     tester.view.devicePixelRatio = 3;
-    for (final palKey in ['violet', 'ivory']) {
-    final pal = kPalettes.firstWhere((p) => p.key == palKey);
+    final pal = kPalettes.firstWhere((p) => p.key == 'violet');
     final book = kHadithBooks.firstWhere((b) => b.id == 'nawawi');
     final hadith = _load(1);
     expect(hadith.explain, isNotNull);
@@ -72,7 +71,7 @@ void main() {
       final b = key.currentContext!.findRenderObject() as RenderRepaintBoundary;
       final img = await b.toImage(pixelRatio: 2);
       final png = await img.toByteData(format: ui.ImageByteFormat.png);
-      File('/downloads/hadith_explain_$palKey.png').writeAsBytesSync(png!.buffer.asUint8List());
+      File('/downloads/hadith_explain.png').writeAsBytesSync(png!.buffer.asUint8List());
     });
     for (var d = 0; d < 3; d++) {
       await tester.drag(find.byType(ListView).first, const Offset(0, -600));
@@ -82,8 +81,7 @@ void main() {
       final b = key.currentContext!.findRenderObject() as RenderRepaintBoundary;
       final img = await b.toImage(pixelRatio: 2);
       final png = await img.toByteData(format: ui.ImageByteFormat.png);
-      File('/downloads/hadith_explain_${palKey}_scrolled.png').writeAsBytesSync(png!.buffer.asUint8List());
+      File('/downloads/hadith_explain_scrolled.png').writeAsBytesSync(png!.buffer.asUint8List());
     });
-    }
   });
 }
