@@ -1760,11 +1760,11 @@ class HomeTopBar extends StatelessWidget {
     return Padding(
       padding: const EdgeInsets.fromLTRB(20, 14, 16, 0),
       child: Row(crossAxisAlignment: CrossAxisAlignment.center, children: [
-        const GoldWordmark(size: 22, fontFamily: 'AmiriText'),
+        const GoldWordmark(size: 20, fontFamily: 'AmiriText'),
         const Spacer(),
         ValueListenableBuilder<int>(
           valueListenable: coinBalance,
-          builder: (c, coins, _) => CoinCounterPill(coins: coins, height: 28),
+          builder: (c, coins, _) => CoinCounterPill(coins: coins, height: 25),
         ),
       ]),
     );
