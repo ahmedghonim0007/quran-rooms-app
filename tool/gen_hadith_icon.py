@@ -25,15 +25,24 @@ def find_coeffs(pa, pb):
     return np.linalg.solve(a, b).tolist()
 
 
-def face(w, h, seed=5):
+def bright(gimg, k):
+    """Lift the gold without bleaching it: red climbs fastest, blue slowest,
+    so the metal stays warm instead of turning pale yellow."""
+    a = np.array(gimg, dtype=np.float32) * np.array([k, k * 0.97, k * 0.86], dtype=np.float32)
+    return Image.fromarray(np.clip(a, 0, 255).astype(np.uint8), 'RGB')
+
+
+def face(w, h, seed=5, gold=1.0):
     """A flat cover: leather, double gold frame, four small rosettes and one
     central medallion, sized so nothing overlaps."""
     img = Image.new('RGBA', (w, h), (0, 0, 0, 0))
     img.paste(G.leather(COLOR, (w, h), seed).convert('RGBA'), (0, 0))
 
-    gimg = G.gold_grad((w, h))
-    for box, rad, wid in (((12, 12, w - 12, h - 12), 5, 7),
-                          ((27, 27, w - 27, h - 27), 3, 3)):
+    gimg = bright(G.gold_grad((w, h)), gold)
+    outer = 7 if gold <= 1.02 else (9 if gold < 1.18 else 12)
+    inner = 3 if gold <= 1.02 else (4 if gold < 1.18 else 5)
+    for box, rad, wid in (((12, 12, w - 12, h - 12), 5, outer),
+                          ((27, 27, w - 27, h - 27), 3, inner)):
         m, _, _ = G.frame(None, box, rad, wid, G.GOLD_HI, G.GOLD_LO, gimg, (0, 0, w, h))
         img.paste(gimg, (0, 0), m)
         d = ImageDraw.Draw(img)
@@ -44,12 +53,12 @@ def face(w, h, seed=5):
         d.line([(x0, y1), (x1, y1)], fill=(30, 18, 4, 170), width=1)
 
     ros = G.rosette(120, 12, seed)
-    cs = 52
+    cs = 52 if gold <= 1.02 else (58 if gold < 1.18 else 60)
     for (px, py) in ((40, 40), (w - 40 - cs, 40), (40, h - 40 - cs), (w - 40 - cs, h - 40 - cs)):
         img.paste(gimg.crop((px, py, px + cs, py + cs)), (px, py), ros.resize((cs, cs), Image.LANCZOS))
 
     # one medallion, clear of the corner ornaments
-    ms = 196
+    ms = 196 if gold <= 1.02 else (215 if gold < 1.18 else 222)
     med = G.rosette(ms, 18, seed + 2)
     mx, my = (w - ms) // 2, int(h * 0.30)
     img.paste(gimg.crop((mx, my, mx + ms, my + ms)), (mx, my), med)
@@ -68,8 +77,11 @@ def face(w, h, seed=5):
 
 
 def main():
+    import sys
+    gold = float(sys.argv[1]) if len(sys.argv) > 1 else 1.0
+    out = sys.argv[2] if len(sys.argv) > 2 else OUT
     bw, bh = 300, 412
-    cover = face(bw, bh, 7)
+    cover = face(bw, bh, 7, gold)
 
     # a slim page block on the left, as on the shelf covers
     pages = np.zeros((bh, 26, 3), dtype=np.float32)
@@ -120,8 +132,8 @@ def main():
     square = Image.new('RGBA', (side, side), (0, 0, 0, 0))
     square.alpha_composite(canvas, (side // 2 - cx, side // 2 - cy))
     square = square.resize((S, S), Image.LANCZOS)
-    square.save(OUT, optimize=True)
-    print(OUT, os.path.getsize(OUT), square.size)
+    square.save(out, optimize=True)
+    print(out, os.path.getsize(out), square.size)
 
 
 if __name__ == '__main__':
