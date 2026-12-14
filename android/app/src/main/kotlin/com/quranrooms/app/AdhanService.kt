@@ -322,32 +322,62 @@ class AdhanService : Service() {
             }
         } catch (e: Exception) {
         }
+        // The player is built here, on the main thread, so the bar has something
+        // to read the moment it asks: from then on `mp` is never null while an
+        // address is being tried, and the bar stays up with its spinner.
+        val p = MediaPlayer()
         try {
-            mp = MediaPlayer().apply {
-                setAudioAttributes(attrs)
-                setWakeMode(applicationContext, PowerManager.PARTIAL_WAKE_LOCK)
-                setDataSource(url)
-                setVolume(1f, 1f)
-                setOnPreparedListener { p ->
-                    clearWatch()
-                    boost(url, p)
-                    prepared = true
-                    p.start()
-                    started()
-                }
-                setOnCompletionListener { finish() }
-                setOnErrorListener { _, _, _ ->
-                    // The chosen address did not play: try the next one, and if
-                    // there is none say so rather than sit there in silence.
+            p.setAudioAttributes(attrs)
+            p.setWakeMode(applicationContext, PowerManager.PARTIAL_WAKE_LOCK)
+            p.setVolume(1f, 1f)
+            p.setOnPreparedListener { player ->
+                clearWatch()
+                boost(url, player)
+                prepared = true
+                try {
+                    player.start()
+                } catch (e: Exception) {
                     nextOrFail(url, fallback)
-                    true
+                    return@setOnPreparedListener
                 }
-                prepareAsync()
+                started()
             }
-            armWatch(url, fallback)
+            p.setOnCompletionListener { finish() }
+            p.setOnErrorListener { _, _, _ ->
+                // The chosen address did not play: try the next one, and if
+                // there is none say so rather than sit there in silence.
+                nextOrFail(url, fallback)
+                true
+            }
         } catch (e: Exception) {
             nextOrFail(url, fallback)
+            return
         }
+        mp = p
+        // The clock starts before the connection, so a host that hangs costs ten
+        // seconds and not a spinner that never ends.
+        armWatch(url, fallback)
+        // The fetch itself runs off the main thread. MediaPlayer.setDataSource on
+        // an http address opens the connection right there, and on a host that
+        // does not answer it blocks the caller: doing that on the main thread
+        // stopped the timeout from ever running, which is exactly what left the
+        // bar turning for ever on the phone.
+        Thread {
+            try {
+                p.setDataSource(url)
+                if (mp !== p) {
+                    // Another address took over while this one was connecting.
+                    try {
+                        p.release()
+                    } catch (e: Exception) {
+                    }
+                    return@Thread
+                }
+                p.prepareAsync()
+            } catch (e: Exception) {
+                nextOrFail(url, fallback)
+            }
+        }.apply { isDaemon = true }.start()
     }
 
     /// The next address to try when this one did not answer: the one handed in,
@@ -359,6 +389,10 @@ class AdhanService : Service() {
 
     /// Moves to the next address, or tells the bar the recording never came.
     private fun nextOrFail(url: String, fallback: String?) {
+        if (android.os.Looper.myLooper() != android.os.Looper.getMainLooper()) {
+            watch.post { nextOrFail(url, fallback) }
+            return
+        }
         clearWatch()
         val next = when {
             !fallback.isNullOrEmpty() && fallback != url -> fallback
@@ -416,6 +450,10 @@ class AdhanService : Service() {
     }
 
     private fun release() {
+        if (android.os.Looper.myLooper() != android.os.Looper.getMainLooper()) {
+            watch.post { release() }
+            return
+        }
         clearWatch()
         playing = false
         prepared = false
