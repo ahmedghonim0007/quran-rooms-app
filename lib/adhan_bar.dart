@@ -11,6 +11,7 @@ import 'dart:async';
 import 'package:flutter/foundation.dart';
 
 import 'adhan_plan.dart';
+import 'data.dart';
 import 'track_length.dart';
 
 class AdhanPreview extends ChangeNotifier {
@@ -47,6 +48,21 @@ class AdhanPreview extends ChangeNotifier {
   bool _day = true;
   bool _notify = false;
 
+  /// The list the rehearsal walks: the same transport the recitation player has,
+  /// because an adhan list is a list like any other. Shuffle and repeat are the
+  /// listener's, and they are remembered for the next rehearsal.
+  List<Track> queue = const <Track>[];
+  int index = 0;
+  bool shuffle = false;
+
+  /// 0 off, 1 the one recording again, 2 the whole list again.
+  int repeat = 0;
+
+  /// True once the phone said a voice was really playing in this rehearsal, so a
+  /// state that comes back empty afterwards means the recording ended rather
+  /// than never having started.
+  bool _startedVoice = false;
+
   /// When this rehearsal was started, so the first polls do not read the moment
   /// before the service is up as "nothing is playing".
   DateTime _since = DateTime.fromMillisecondsSinceEpoch(0);
@@ -81,6 +97,96 @@ class AdhanPreview extends ChangeNotifier {
     _listen();
   }
 
+  /// Starts a whole list at [at], so the bar can walk it: next, previous,
+  /// shuffle and repeat all work on this queue exactly as they do on the
+  /// recitation player.
+  Future<void> startQueue(List<Track> tracks, int at, {String sub = '', bool day = true, bool notify = false}) async {
+    if (tracks.isEmpty) return;
+    queue = List<Track>.from(tracks);
+    index = at.clamp(0, queue.length - 1);
+    await _playCurrent(sub: sub, day: day, notify: notify);
+  }
+
+  Future<void> _playCurrent({String? sub, bool? day, bool? notify}) async {
+    final t = queue[index];
+    this.url = t.url;
+    title = t.title;
+    this.sub = sub ?? this.sub;
+    _day = day ?? _day;
+    _notify = notify ?? _notify;
+    pos = Duration.zero;
+    dur = Duration(seconds: kTrackSeconds[t.url] ?? 0);
+    playing = true;
+    loading = true;
+    failed = false;
+    seekable = false;
+    active = true;
+    _startedVoice = false;
+    _since = DateTime.now();
+    notifyListeners();
+    await AdhanAlarms.preview(url: t.url, name: t.title, day: _day, notify: _notify);
+    _listen();
+  }
+
+  /// The next recording, by the list's order or by chance when shuffle is on.
+  Future<void> next() async {
+    if (queue.isEmpty) return;
+    if (queue.length == 1) {
+      await _playCurrent();
+      return;
+    }
+    index = shuffle ? _randomOther() : (index + 1) % queue.length;
+    await _playCurrent();
+  }
+
+  Future<void> prev() async {
+    if (queue.isEmpty) return;
+    if (queue.length == 1) {
+      await _playCurrent();
+      return;
+    }
+    index = shuffle ? _randomOther() : (index - 1 + queue.length) % queue.length;
+    await _playCurrent();
+  }
+
+  int _randomOther() {
+    if (queue.length <= 1) return index;
+    var i = index;
+    while (i == index) {
+      i = DateTime.now().microsecondsSinceEpoch % queue.length;
+    }
+    return i;
+  }
+
+  void toggleShuffle() {
+    shuffle = !shuffle;
+    notifyListeners();
+  }
+
+  /// Off → one → all → off, the same order as the recitation player.
+  void cycleRepeat() {
+    repeat = (repeat + 1) % 3;
+    notifyListeners();
+  }
+
+  /// What happens when a recording reaches its end.
+  Future<void> _onEnded() async {
+    if (repeat == 1) {
+      await _playCurrent();
+      return;
+    }
+    if (queue.isEmpty) {
+      await stop();
+      return;
+    }
+    final last = !shuffle && index + 1 >= queue.length;
+    if (last && repeat != 2) {
+      await stop();
+      return;
+    }
+    await next();
+  }
+
   /// Asks the phone for the same recording again after it never arrived.
   Future<void> retry() async {
     if (url.isEmpty) return;
@@ -101,6 +207,9 @@ class AdhanPreview extends ChangeNotifier {
     _tick = null;
     active = false;
     playing = false;
+    loading = false;
+    failed = false;
+    _startedVoice = false;
     notifyListeners();
     await AdhanAlarms.stop();
   }
@@ -149,6 +258,13 @@ class AdhanPreview extends ChangeNotifier {
       if (active) {
         _tick?.cancel();
         _tick = null;
+        // A voice that really played and has now stopped has finished its
+        // recording: the queue decides what comes next.
+        if (_startedVoice) {
+          _startedVoice = false;
+          await _onEnded();
+          return;
+        }
         active = false;
         playing = false;
         loading = false;
@@ -163,6 +279,19 @@ class AdhanPreview extends ChangeNotifier {
     loading = s.loading;
     failed = s.failed;
     seekable = s.seekable;
+    // A voice that is really coming out of the phone is the truth, whatever else
+    // the state says: a spinner must never sit on top of a playing adhan.
+    if (s.playing) {
+      loading = false;
+      failed = false;
+      _startedVoice = true;
+    }
+    if (!s.loading && s.dur > Duration.zero && s.pos >= s.dur) {
+      // The end of the file, before the service has let go of it.
+      _startedVoice = false;
+      await _onEnded();
+      return;
+    }
     if (s.dur > Duration.zero) dur = s.dur;
     notifyListeners();
   }

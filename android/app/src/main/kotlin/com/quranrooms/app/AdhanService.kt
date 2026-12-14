@@ -300,9 +300,13 @@ class AdhanService : Service() {
 
     /// The same player as the alarm, prepared off the main thread because the
     /// voice is fetched over the network instead of read from the phone.
-    private fun stream(url: String, fallback: String? = null) {
+    private fun stream(url: String, fallback: String? = null, identity: String = "") {
         release()
-        key = url
+        // The key is what the screen asked for, not the address that happened to
+        // carry it: a fallback through our own relay must not make the bar think
+        // a different recording started, or it stops reading the phone's state
+        // and spins for ever while the voice is playing.
+        key = if (identity.isNotEmpty()) identity else url
         failed = false
         val attrs = AudioAttributes.Builder()
             .setUsage(AudioAttributes.USAGE_ALARM)
@@ -400,7 +404,7 @@ class AdhanService : Service() {
             else -> null
         }
         if (next != null) {
-            stream(next, null)
+            stream(next, null, key)
         } else {
             failed = true
             playing = false

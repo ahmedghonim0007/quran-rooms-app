@@ -3039,10 +3039,16 @@ class AdhanBar extends StatelessWidget {
           // move gets play/pause and close, and nothing that would do nothing.
           if (canSeek)
             Row(mainAxisAlignment: MainAxisAlignment.spaceEvenly, children: [
-              _BarIcon(icon: Icons.replay_rounded, color: p.icon, size: 21, onTap: a.restart),
-              _BarIcon(icon: Icons.replay_10_rounded, color: p.icon, size: 20, onTap: () => a.skip(-10)),
+              _BarIcon(icon: Icons.shuffle_rounded, color: a.shuffle ? p.accent : p.dim, size: 19, onTap: a.toggleShuffle),
+              _BarIcon(icon: Icons.skip_previous_rounded, color: p.icon, size: 24, onTap: a.prev),
               big,
-              _BarIcon(icon: Icons.forward_10_rounded, color: p.icon, size: 20, onTap: () => a.skip(10)),
+              _BarIcon(icon: Icons.skip_next_rounded, color: p.icon, size: 24, onTap: a.next),
+              _BarIcon(
+                icon: a.repeat == 1 ? Icons.repeat_one_rounded : Icons.repeat_rounded,
+                color: a.repeat == 0 ? p.dim : p.accent,
+                size: 19,
+                onTap: a.cycleRepeat,
+              ),
             ])
           else
             big,
@@ -3450,9 +3456,11 @@ class _TrackListPageState extends State<TrackListPage> {
                               // The recitation player and the adhan player would
                               // otherwise both be heard at once.
                               audio.stop();
-                              AdhanPreview.i.start(
-                                url: tr.url,
-                                title: tr.title,
+                              // The whole list, not one file: the bar walks it
+                              // with next, previous, shuffle and repeat.
+                              AdhanPreview.i.startQueue(
+                                tracksForList(dlId, widget.tracks, only: list),
+                                i,
                                 sub: widget.title,
                                 day: !p.dark,
                                 // Auditioning from the adhan list is just
