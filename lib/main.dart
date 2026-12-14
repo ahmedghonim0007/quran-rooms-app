@@ -2218,9 +2218,6 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
                 height: 138,
               ),
               const SizedBox(width: 8),
-              _tile(p, icon3d('adhan', art, p), t('الأذان'),
-                  () => Navigator.push(context, MaterialPageRoute(builder: (_) => const AdhanPage())), height: 138),
-              const SizedBox(width: 8),
               _tile(p, icon3d('ibtihal', art, p), t('الابتهالات'),
                   () => Navigator.push(context, MaterialPageRoute(builder: (_) => const IbtihalPage())), height: 138),
               const SizedBox(width: 8),
@@ -2231,6 +2228,10 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
                 () => Navigator.push(context, MaterialPageRoute(builder: (_) => const QuranAudioPage())),
                 height: 138,
               ),
+              // تايل «الأذان» اتشال من الرئيسية (إعداداته مكانها جوه مواقيت
+              // الصلاة). الخانة الرابعة محفوظة فاضية في آخر الصف عشان التايل
+              // البديل يقع فيها من غير ما الصفوف تتزحزح أو يتعمل فراغ في النص.
+              const Expanded(child: SizedBox.shrink()),
             ]),
           ),
           // الأذكار والقصص: صف واحد تحت الأربعة، كل تايل بنفس عرض الواحد منهم،
