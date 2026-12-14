@@ -90,6 +90,10 @@ const Map<String, String> kEn = <String, String>{
   'الأطارات': 'Frames',
   'كوينز': 'coins',
   'شراء': 'Buy',
+  'الهدايا': 'Gifts',
+  'إهداء': 'Gift',
+  'الإرسال هيتفعّل مع الشات. الهدية هتتبعت لصاحبك في المحادثة وتفضل على بروفايله.':
+      'Sending arrives with the chat. The gift goes to your friend in the conversation and stays on their profile.',
   'بحث في الكتاب': 'Search this book',
   'فقرة': 'paragraphs',
   'حجم الخط': 'Text size',
