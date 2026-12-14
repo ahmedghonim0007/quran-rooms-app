@@ -212,8 +212,6 @@ class _RoundTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final p = context.p;
-    final gold = p.gold?.first ?? const Color(0xFFD9C08A);
     return GestureDetector(
       onTap: spec.onTap,
       behavior: HitTestBehavior.opaque,
@@ -255,9 +253,9 @@ class _RoundTile extends StatelessWidget {
                           center: const Alignment(-.3, -.45),
                           radius: 1.0,
                           colors: [
-                            Colors.white.withValues(alpha: .10),
-                            Colors.transparent,
-                            Colors.black.withValues(alpha: .38),
+                            Colors.white.withValues(alpha: .06),
+                            Colors.black.withValues(alpha: .10),
+                            Colors.black.withValues(alpha: .42),
                           ],
                           stops: const [0, .55, 1],
                         ),
@@ -284,8 +282,9 @@ class _RoundTile extends StatelessWidget {
                       decoration: BoxDecoration(
                         gradient: RadialGradient(
                           center: Alignment.center,
-                          radius: .62,
-                          colors: [Colors.black.withValues(alpha: .22), Colors.transparent],
+                          radius: .72,
+                          colors: [Colors.black.withValues(alpha: .34), Colors.black.withValues(alpha: .10), Colors.transparent],
+                          stops: const [0, .55, 1],
                         ),
                       ),
                     ),
@@ -294,7 +293,7 @@ class _RoundTile extends StatelessWidget {
                     // image, gold with a soft shadow to stand on any picture.
                     Center(
                       child: Padding(
-                        padding: EdgeInsets.symmetric(horizontal: d * .12, vertical: d * .10),
+                        padding: EdgeInsets.symmetric(horizontal: d * .10, vertical: d * .08),
                         child: FittedBox(
                           fit: BoxFit.scaleDown,
                           child: Text(
@@ -303,8 +302,8 @@ class _RoundTile extends StatelessWidget {
                             maxLines: 2,
                             style: TextStyle(
                               fontFamily: 'Cairo',
-                              fontSize: 17,
-                              height: 1.35,
+                              fontSize: 18,
+                              height: 1.3,
                               fontWeight: FontWeight.w800,
                               color: const Color(0xFFF0CB6C),
                               shadows: [
@@ -317,23 +316,6 @@ class _RoundTile extends StatelessWidget {
                       ),
                     ),
                   ]),
-                ),
-              ),
-              // The gold ring, and a finer one inside it: a bevelled edge.
-              Container(
-                width: d * .96,
-                height: d * .96,
-                decoration: BoxDecoration(
-                  shape: BoxShape.circle,
-                  border: Border.all(color: gold.withValues(alpha: .7), width: 1.4),
-                ),
-              ),
-              Container(
-                width: d * .88,
-                height: d * .88,
-                decoration: BoxDecoration(
-                  shape: BoxShape.circle,
-                  border: Border.all(color: Colors.white.withValues(alpha: .055), width: 1),
                 ),
               ),
             ]);
@@ -541,12 +523,13 @@ Widget challengesTileArt(Pal p, double size) {
       border: Border.all(color: gold.withValues(alpha: .55), width: 1),
     ),
     child: Center(
-      child: SizedBox(
-        width: size * .68,
-        height: size * .68,
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(size * .24),
         child: Image.asset(
           'assets/quiz/icons/cup.png',
-          fit: BoxFit.contain,
+          width: size,
+          height: size,
+          fit: BoxFit.cover,
           errorBuilder: (c, e, st) => SizedBox(
             width: size * .5,
             height: size * .5,
