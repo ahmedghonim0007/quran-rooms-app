@@ -167,6 +167,10 @@ class AdhanPreview extends ChangeNotifier {
     notifyListeners();
   }
 
+  /// Test hook: one reading of the phone, for a test with a mock channel.
+  @visibleForTesting
+  Future<void> readForTest() => _read();
+
   /// Test hook: the bar is drawn from this state, and a widget test has no phone
   /// to ask, so a test can put the state where a playing phone would.
   @visibleForTesting
