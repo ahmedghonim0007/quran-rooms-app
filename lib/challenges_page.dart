@@ -12,20 +12,13 @@ import 'quiz_page.dart';
 import 'theme.dart';
 import 'tournament_page.dart';
 
-/// Two shapes for the same screen, so he can pick one:
-///
-/// * [ChallengeStyle.discs] — big discs, double gold ring, the name in a gold
-///   band at the foot of the disc.
-/// * [ChallengeStyle.cards] — cards: picture on top, the name in a dark glass
-///   band under it, two to a row, the cup full width at the end.
-enum ChallengeStyle { discs, cards }
-
+/// The chosen shape: big discs, a drawn double gold ring, the name in a gold
+/// band at the foot of each disc. Every picture is a slot, so a new one drops in
+/// by name with no code change.
 /// The challenges section: the coin strip and the score at the top, then the
 /// subjects.
 class ChallengesPage extends StatefulWidget {
-  const ChallengesPage({super.key, this.style = ChallengeStyle.discs, this.compact = false});
-
-  final ChallengeStyle style;
+  const ChallengesPage({super.key, this.compact = false});
 
   /// Lays everything in a single column. The tests use it for narrow renders.
   final bool compact;
@@ -89,7 +82,7 @@ class _ChallengesPageState extends State<ChallengesPage> {
             child: Column(children: [
               const _Header(),
               Expanded(
-                child: widget.style == ChallengeStyle.discs ? _discs(p) : _cards(p),
+                child: _discs(p),
               ),
             ]),
           ),
@@ -137,33 +130,6 @@ class _ChallengesPageState extends State<ChallengesPage> {
     });
   }
 
-  /// Two to a row, and the cup across the full width at the end.
-  Widget _cards(Pal p) {
-    final items = _items;
-    final normal = items.where((e) => !e.cup).toList();
-    final cup = items.firstWhere((e) => e.cup);
-    const gap = 12.0;
-    return LayoutBuilder(builder: (c, box) {
-      final w = (box.maxWidth - 24 - gap) / 2;
-      final rows = <Widget>[];
-      for (int i = 0; i < normal.length; i += 2) {
-        rows.add(Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            SizedBox(width: w, child: _CardTile(spec: normal[i])),
-            const SizedBox(width: gap),
-            if (i + 1 < normal.length) SizedBox(width: w, child: _CardTile(spec: normal[i + 1])) else const SizedBox(width: 0),
-          ],
-        ));
-        rows.add(const SizedBox(height: 12));
-      }
-      rows.add(SizedBox(width: box.maxWidth - 24, child: _CardTile(spec: cup, wide: true)));
-      return SingleChildScrollView(
-        padding: const EdgeInsets.fromLTRB(12, 12, 12, 30),
-        child: Column(children: rows),
-      );
-    });
-  }
 }
 
 class _TileSpec {
@@ -429,82 +395,6 @@ class _RingPainter extends CustomPainter {
 
 /// Version B: a card. Picture on top, the name in a dark glass band under it, a
 /// gold gradient edge and a soft shadow.
-class _CardTile extends StatelessWidget {
-  const _CardTile({required this.spec, this.wide = false});
-  final _TileSpec spec;
-  final bool wide;
-
-  @override
-  Widget build(BuildContext context) {
-    final p = context.p;
-    final gold = p.gold?.first ?? const Color(0xFFD9C08A);
-    final band = Container(
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 9),
-      decoration: BoxDecoration(
-        color: Colors.black.withValues(alpha: .42),
-        border: Border(top: BorderSide(color: gold.withValues(alpha: .30), width: .8)),
-      ),
-      child: Text(
-        spec.name,
-        maxLines: 1,
-        textAlign: TextAlign.center,
-        overflow: TextOverflow.ellipsis,
-        style: TextStyle(
-          fontSize: 13,
-          fontWeight: FontWeight.w800,
-          height: 1.3,
-          color: const Color(0xFFF0CB6C),
-          shadows: [Shadow(color: Colors.black.withValues(alpha: .6), blurRadius: 6)],
-        ),
-      ),
-    );
-
-    final picture = Image.asset(
-      'assets/quiz/icons/${spec.icon}.png',
-      fit: BoxFit.cover,
-      filterQuality: FilterQuality.high,
-      errorBuilder: (c, e, st) => _BlankSlot(),
-    );
-
-    return GestureDetector(
-      onTap: spec.onTap,
-      behavior: HitTestBehavior.opaque,
-      child: Container(
-        decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(20),
-          gradient: LinearGradient(
-            begin: Alignment.topLeft,
-            end: Alignment.bottomRight,
-            colors: [gold.withValues(alpha: .85), gold.withValues(alpha: .25), gold.withValues(alpha: .7)],
-          ),
-          boxShadow: [
-            BoxShadow(color: Colors.black.withValues(alpha: .40), blurRadius: 16, offset: const Offset(0, 8)),
-            BoxShadow(color: gold.withValues(alpha: .10), blurRadius: 22, spreadRadius: 1),
-          ],
-        ),
-        padding: const EdgeInsets.all(1.3),
-        child: ClipRRect(
-          borderRadius: BorderRadius.circular(19),
-          child: wide
-              // The cup card runs the width of the screen: the picture across
-              // the whole card, the name band along its foot like the others.
-              ? SizedBox(
-                  height: 150,
-                  child: Stack(fit: StackFit.expand, children: [
-                    picture,
-                    Positioned(left: 0, right: 0, bottom: 0, child: band),
-                  ]),
-                )
-              : Column(children: [
-                  AspectRatio(aspectRatio: 1.18, child: picture),
-                  band,
-                ]),
-        ),
-      ),
-    );
-  }
-}
-
 /// What an empty slot looks like: a soft neutral plate, so a missing picture
 /// reads as "not here yet" and never as a broken image.
 class _BlankSlot extends StatelessWidget {
