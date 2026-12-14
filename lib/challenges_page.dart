@@ -99,13 +99,14 @@ class _ChallengesPageState extends State<ChallengesPage> {
         _TileSpec(
           name: c.name,
           hint: c.hint,
-          asset: _art(c.id),
+          icon: _icon(c.id),
           tint: _tint(c.id),
           onTap: () => _open(c),
         ),
       _TileSpec(
         name: t('المسابقة'),
         hint: t('بطولة بين اللاعبين'),
+        icon: 'cup',
         tint: const Color(0xFFD9A331),
         onTap: _openCup,
       ),
@@ -148,25 +149,17 @@ class _ChallengesPageState extends State<ChallengesPage> {
     });
   }
 
-  /// The picture inside each medallion: the app's own modelled icons, on a
-  /// transparent ground, so the medallion is the frame and the object inside it
-  /// has real depth. The cup has no model yet, so it is drawn in gold.
-  String? _art(String id) {
+  /// The file that fills each tile's slot. The names are the ones the pictures
+  /// arrive under, so a new picture replaces `assets/quiz/icons/<name>.png` and
+  /// the screen changes with it.
+  String _icon(String id) {
     switch (id) {
-      case 'quran':
-        return 'mushaf';
       case 'prophets':
-        return 'crescent';
+        return 'anbiya';
       case 'seerah':
-        return 'mosque';
-      case 'hadith':
-        return 'hadith';
-      case 'fiqh':
-        return 'book';
-      case 'tajweed':
-        return 'tajweed';
+        return 'sira';
       default:
-        return 'misbaha';
+        return id;
     }
   }
 
@@ -191,10 +184,13 @@ class _ChallengesPageState extends State<ChallengesPage> {
 }
 
 class _TileSpec {
-  const _TileSpec({required this.name, required this.hint, required this.tint, required this.onTap, this.asset});
+  const _TileSpec({required this.name, required this.hint, required this.icon, required this.tint, required this.onTap});
+
+  /// The picture in the slot, as a file: `assets/quiz/icons/<icon>.png`. One
+  /// file per tile, so swapping an icon is replacing that file and nothing else.
+  final String icon;
   final String name;
   final String hint;
-  final String? asset;
   final Color tint;
   final VoidCallback onTap;
 }
@@ -310,20 +306,18 @@ class _RoundTile extends StatelessWidget {
                   border: Border.all(color: Colors.white.withValues(alpha: .055), width: 1),
                 ),
               ),
-              // The object itself.
-              if (spec.asset != null)
-                Image.asset(
-                  'assets/icons3d2/${spec.asset}.png',
-                  width: d * .58,
-                  height: d * .58,
+              // The slot: the picture sits in it whole, on its own glow, and a
+              // missing file leaves a neutral blank rather than a hole.
+              SizedBox(
+                width: d * .66,
+                height: d * .66,
+                child: Image.asset(
+                  'assets/quiz/icons/${spec.icon}.png',
+                  fit: BoxFit.contain,
                   filterQuality: FilterQuality.high,
-                )
-              else
-                SizedBox(
-                  width: d * .5,
-                  height: d * .5,
-                  child: const CustomPaint(painter: _CupPainter()),
+                  errorBuilder: (c, e, st) => _BlankSlot(tint: spec.tint),
                 ),
+              ),
             ]);
           }),
         ),
@@ -340,6 +334,33 @@ class _RoundTile extends StatelessWidget {
             overflow: TextOverflow.ellipsis,
             style: TextStyle(fontSize: 9.5, fontWeight: FontWeight.w600, letterSpacing: .2, color: p.dim)),
       ]),
+    );
+  }
+}
+
+/// What an empty slot looks like: a soft neutral sphere, the same in every
+/// tile, so a missing picture reads as "not here yet" and never as a broken
+/// image.
+class _BlankSlot extends StatelessWidget {
+  const _BlankSlot({required this.tint});
+  final Color tint;
+
+  @override
+  Widget build(BuildContext context) {
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        shape: BoxShape.circle,
+        gradient: RadialGradient(
+          center: const Alignment(-.35, -.45),
+          radius: .9,
+          colors: [
+            Colors.white.withValues(alpha: .16),
+            Color.alphaBlend(tint.withValues(alpha: .25), Colors.black.withValues(alpha: .2)),
+            Colors.black.withValues(alpha: .45),
+          ],
+          stops: const [0, .55, 1],
+        ),
+      ),
     );
   }
 }
@@ -513,7 +534,19 @@ Widget challengesTileArt(Pal p, double size) {
       border: Border.all(color: gold.withValues(alpha: .55), width: 1),
     ),
     child: Center(
-      child: SizedBox(width: size * .52, height: size * .52, child: const CustomPaint(painter: _CupPainter())),
+      child: SizedBox(
+        width: size * .68,
+        height: size * .68,
+        child: Image.asset(
+          'assets/quiz/icons/cup.png',
+          fit: BoxFit.contain,
+          errorBuilder: (c, e, st) => SizedBox(
+            width: size * .5,
+            height: size * .5,
+            child: const CustomPaint(painter: _CupPainter()),
+          ),
+        ),
+      ),
     ),
   );
 }

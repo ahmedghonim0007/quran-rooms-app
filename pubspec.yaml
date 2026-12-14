@@ -131,6 +131,7 @@ flutter:
     - assets/hadith/covers/
     - assets/sfx/
     - assets/quiz/
+    - assets/quiz/icons/
     - assets/haram/
     - assets/radio/
     - assets/quran/uthmani.txt

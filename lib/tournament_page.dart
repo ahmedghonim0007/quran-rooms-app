@@ -289,30 +289,35 @@ class _MatchCard extends StatelessWidget {
               ? Text(t('بلا مقابل'), style: TextStyle(fontSize: 9.5, fontWeight: FontWeight.w700, color: p.dim))
               : Text('×', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w800, color: p.dim)),
         ),
-        Expanded(child: m.b == null ? const SizedBox.shrink() : _Side(e: m.b!)),
+        Expanded(child: m.b == null ? const SizedBox.shrink() : _Side(e: m.b!, mirrored: true)),
       ]),
     );
   }
 }
 
 class _Side extends StatelessWidget {
-  const _Side({required this.e});
+  const _Side({required this.e, this.mirrored = false});
+
   final Entrant e;
+
+  /// True for the player on the left of the card: his picture sits on his own
+  /// side of the card, so the two halves are mirrors of each other.
+  final bool mirrored;
 
   @override
   Widget build(BuildContext context) {
     final p = context.p;
-    return Row(children: [
-      PlayerFace(name: e.name, size: 30, ring: p.line(.20)),
-      const SizedBox(width: 8),
-      Expanded(
-        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+    final face = PlayerFace(name: e.name, size: 30, ring: p.line(.20));
+    final info = Expanded(
+      child: Column(
+        crossAxisAlignment: mirrored ? CrossAxisAlignment.end : CrossAxisAlignment.start,
+        children: [
           Text(e.name,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
               style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w800, color: p.text)),
           const SizedBox(height: 2),
-          Row(children: [
+          Row(mainAxisAlignment: mirrored ? MainAxisAlignment.end : MainAxisAlignment.start, children: [
             Text('${_ar(e.age)} ${t('سنة')}',
                 style: TextStyle(fontSize: 9.5, fontWeight: FontWeight.w600, color: p.dim)),
             const SizedBox(width: 6),
@@ -320,9 +325,12 @@ class _Side extends StatelessWidget {
               child: countryWithFlag(e.country, p, fontSize: 9.5, height: 9, weight: FontWeight.w600, color: p.dim),
             ),
           ]),
-        ]),
+        ],
       ),
-    ]);
+    );
+    return Row(children: mirrored
+        ? [info, const SizedBox(width: 8), face]
+        : [face, const SizedBox(width: 8), info]);
   }
 }
 
