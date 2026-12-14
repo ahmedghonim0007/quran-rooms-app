@@ -28,11 +28,15 @@ import 'theme.dart';
 /// One hadith: its number in the printed edition, the chapter it sits in, and
 /// the text as the source has it.
 class Hadith {
-  const Hadith(this.number, this.kitab, this.bab, this.text);
+  const Hadith(this.number, this.kitab, this.bab, this.text, {this.explain});
   final int number;
   final String kitab;
   final String? bab;
   final String text;
+
+  /// The plain-Arabic explanation shown under the text. Null when the book has
+  /// none yet, and then nothing is drawn.
+  final String? explain;
 
   String get ref => arDigits('$number');
 }
@@ -110,6 +114,22 @@ class HadithStore {
           row[3] as String,
         ),
     ];
+    // A book's plain-Arabic explanations live in their own asset, so a book
+    // without them costs nothing and the hadith files stay as the source has
+    // them.
+    try {
+      final ex = await rootBundle.load('assets/hadith/${b.id}.explain.json.gz');
+      final em = jsonDecode(utf8.decode(gzip.decode(ex.buffer.asUint8List(ex.offsetInBytes, ex.lengthInBytes))))
+          as Map<String, dynamic>;
+      for (var i = 0; i < list.length; i++) {
+        final t = em['${list[i].number}'];
+        if (t is String && t.isNotEmpty) {
+          list[i] = Hadith(list[i].number, list[i].kitab, list[i].bab, list[i].text, explain: t);
+        }
+      }
+    } catch (_) {
+      // no explanations for this book
+    }
     _books[b.id] = list;
     _order.add(b.id);
     while (_order.length > _keep) {
@@ -1237,6 +1257,26 @@ class HadithPage extends StatelessWidget {
           ),
           child: Text(hadith.text, style: TextStyle(fontFamily: 'AmiriText', fontSize: 17, height: 2.0, color: p.text)),
         ),
+        if (hadith.explain != null && hadith.explain!.isNotEmpty) ...[
+          const SizedBox(height: 14),
+          Container(
+            padding: const EdgeInsets.fromLTRB(14, 12, 14, 14),
+            decoration: BoxDecoration(
+              color: p.tint(.07),
+              borderRadius: BorderRadius.circular(16),
+              border: Border.all(color: p.line(.12)),
+            ),
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Row(children: [
+                Icon(Icons.lightbulb_outline, size: 15, color: p.accent),
+                const SizedBox(width: 6),
+                Text(t('الشرح'), style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w800, color: p.accent)),
+              ]),
+              const SizedBox(height: 8),
+              Text(hadith.explain!, style: TextStyle(fontSize: 13.5, height: 2.0, color: p.text)),
+            ]),
+          ),
+        ],
         const SizedBox(height: 14),
         if (book.bySubject) ...[
           Text(hadith.bab ?? '', style: TextStyle(fontSize: 11.5, height: 1.6, color: p.text2)),
