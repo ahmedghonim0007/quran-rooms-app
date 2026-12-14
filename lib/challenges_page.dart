@@ -37,21 +37,16 @@ class _ChallengesPageState extends State<ChallengesPage> {
   }
 
   Future<void> _open(QuizCategory c) async {
-    if (kLockedQuiz.contains(c.id)) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(t('أسئلة ${c.name} لسه بتتكتب، جاية قريب'))),
-      );
-      return;
-    }
     final bank = await _bank;
-    // «أسئلة مجمعة» has no bank of its own: it is dealt from every subject we
-    // have, so a mixed round is a round of everything.
-    final list = c.id == 'mixed'
-        ? <QuizQuestion>[
+    // A subject with a bank of its own plays it; one whose bank has not been
+    // written yet plays the shared pool, so every medallion opens a round.
+    final own = bank[c.id] ?? const <QuizQuestion>[];
+    final list = own.isNotEmpty
+        ? own
+        : <QuizQuestion>[
             for (final e in bank.entries)
               if (e.key != 'mixed') ...e.value,
-          ]
-        : (bank[c.id] ?? const <QuizQuestion>[]);
+          ];
     if (!mounted) return;
     if (list.isEmpty) {
       ScaffoldMessenger.of(
@@ -74,12 +69,7 @@ class _ChallengesPageState extends State<ChallengesPage> {
 
   List<_TileSpec> get _items => <_TileSpec>[
     for (final c in kQuizCategories)
-      _TileSpec(
-        name: c.name,
-        icon: _icon(c.id),
-        onTap: () => _open(c),
-        locked: kLockedQuiz.contains(c.id),
-      ),
+      _TileSpec(name: c.name, icon: _icon(c.id), onTap: () => _open(c)),
     _TileSpec(name: t('المسابقة'), icon: 'cup', onTap: _openCup, cup: true),
   ];
 
@@ -213,7 +203,6 @@ class _TileSpec {
     required this.icon,
     required this.onTap,
     this.cup = false,
-    this.locked = false,
   });
   final String name;
 
@@ -221,10 +210,6 @@ class _TileSpec {
   final String icon;
   final VoidCallback onTap;
   final bool cup;
-
-  /// Its bank is still being written: shown dimmed and locked, and it opens
-  /// nothing.
-  final bool locked;
 }
 
 /// The header both versions share: the title in gold, a decorative rule under
@@ -445,49 +430,21 @@ class _Medallion extends StatelessWidget {
               return Stack(
                 alignment: Alignment.center,
                 children: [
-                  if (!spec.locked)
-                    Container(
-                      width: d * .92,
-                      height: d * .92,
-                      decoration: BoxDecoration(
-                        shape: BoxShape.circle,
-                        boxShadow: [
-                          BoxShadow(
-                            color: gold.withValues(alpha: .16),
-                            blurRadius: 30,
-                            spreadRadius: 2,
-                          ),
-                        ],
-                      ),
-                    ),
-                  // A subject whose bank is still being written: the medallion
-                  // keeps its place, dimmed, with the lock on its shoulder.
-                  if (spec.locked)
-                    Opacity(opacity: .42, child: picture)
-                  else
-                    picture,
-                  if (spec.locked)
-                    Align(
-                      alignment: Alignment.topRight,
-                      child: Container(
-                        margin: EdgeInsets.all(d * .06),
-                        width: d * .21,
-                        height: d * .21,
-                        decoration: BoxDecoration(
-                          shape: BoxShape.circle,
-                          color: const Color(0xFF0B1A18).withValues(alpha: .82),
-                          border: Border.all(
-                            color: gold.withValues(alpha: .55),
-                            width: 1,
-                          ),
+                  Container(
+                    width: d * .92,
+                    height: d * .92,
+                    decoration: BoxDecoration(
+                      shape: BoxShape.circle,
+                      boxShadow: [
+                        BoxShadow(
+                          color: gold.withValues(alpha: .16),
+                          blurRadius: 30,
+                          spreadRadius: 2,
                         ),
-                        child: Icon(
-                          Icons.lock_rounded,
-                          size: d * .11,
-                          color: gold,
-                        ),
-                      ),
+                      ],
                     ),
+                  ),
+                  picture,
                 ],
               );
             },

@@ -83,8 +83,7 @@ void main() {
         await tester.pump(const Duration(milliseconds: 80));
       }
       final inRound = find.byType(QuizRoundPage).evaluate().isNotEmpty;
-      final locked = kLockedQuiz.contains(c.id);
-      report.add('${c.name} (${c.id}): bank=${bank[c.id]?.length ?? 0} locked=$locked → ${inRound ? "ROUND OPENED" : locked ? "LOCKED, no round" : "did not open"}');
+      report.add('${c.name} (${c.id}): own bank=${bank[c.id]?.length ?? 0} → ${inRound ? "ROUND OPENED" : "did not open"}');
       if (inRound) {
         final shown = find.byType(Text).evaluate().map((e) => (e.widget as Text).data ?? '').toList();
         report.add('   first question: ${shown.firstWhere((s) => s.length > 12, orElse: () => "")}');
@@ -107,7 +106,7 @@ void main() {
     await tester.pump(const Duration(seconds: 1));
   });
 
-  testWidgets('a round played from a medallion pays the coins', (tester) async {
+  testWidgets('an endless round pays the coins and ends on the close button', (tester) async {
     final key = GlobalKey();
     final bank = (await tester.runAsync(loadQuizBank))!;
     final fiqh = bank['fiqh']!;
@@ -125,8 +124,9 @@ void main() {
     final beforeCoins = coinBalance.value;
     final beforeScore = quizScore.value;
     var answered = 0;
+    // Twelve right answers: past the ten a round used to stop at, so this only
+    // passes if the round really has no end.
     for (var step = 0; step < 12; step++) {
-      if (find.byType(QuizResultPage).evaluate().isNotEmpty) break;
       final texts = find.byType(Text).evaluate().map((e) => (e.widget as Text).data ?? '').toList();
       final q = fiqh.firstWhere((x) => texts.contains(x.q), orElse: () => fiqh.first);
       final target = find.text(q.answers[q.right]);
@@ -138,13 +138,23 @@ void main() {
       await tester.pump(const Duration(milliseconds: 900));
       await tester.pump(const Duration(milliseconds: 220));
     }
+    expect(find.byType(QuizRoundPage), findsOneWidget, reason: 'the round should still be running');
     // ignore: avoid_print
-    print('PLAYED: answered=$answered coins=$beforeCoins→${coinBalance.value} '
-        'score=$beforeScore→${quizScore.value} '
-        'result=${find.byType(QuizResultPage).evaluate().isNotEmpty}');
-    expect(find.byType(QuizResultPage), findsOneWidget);
+    print('PLAYED: answered=$answered still running=true '
+        'coins=$beforeCoins→${coinBalance.value} score=$beforeScore→${quizScore.value}');
     expect(coinBalance.value, beforeCoins + answered * kCoinsPerRight);
     expect(quizScore.value, beforeScore + answered * kPointsPerRight);
+
+    // ignore: avoid_print
+    print('close icons: ${find.byIcon(Icons.close_rounded).evaluate().length}');
+    await tester.tap(find.byIcon(Icons.close_rounded).first);
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 600));
+    await tester.pump(const Duration(milliseconds: 600));
+    // ignore: avoid_print
+    print('after close: round=${find.byType(QuizRoundPage).evaluate().length} '
+        'result=${find.byType(QuizResultPage).evaluate().length}');
+    expect(find.byType(QuizResultPage), findsOneWidget);
     await _shot(tester, key, 'flow_result');
     await tester.pumpWidget(const SizedBox());
     await tester.pump(const Duration(seconds: 1));

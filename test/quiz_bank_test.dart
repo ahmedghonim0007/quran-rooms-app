@@ -10,25 +10,24 @@ import 'package:quran_rooms/quiz_data.dart';
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
-  test('the bank loads, every category, every question whole', () async {
+  test('every bank that exists is whole', () async {
     final bank = await loadQuizBank();
-    expect(bank.keys.toSet(), kQuizCategories.map((c) => c.id).toSet());
-    final want = {'quran': 120, 'prophets': 100, 'seerah': 118, 'hadith': 100, 'fiqh': 87, 'tajweed': 60, 'mixed': 69};
-    for (final e in want.entries) {
-      expect(bank[e.key]!.length, e.value, reason: e.key);
-    }
-    var total = 0;
-    for (final qs in bank.values) {
-      for (final q in qs) {
-        total++;
+    // A subject with no bank of its own plays the shared pool, so the file may
+    // hold fewer subjects than the grid shows; whatever is there must be whole.
+    expect(bank, isNotEmpty);
+    for (final e in bank.entries) {
+      for (final q in e.value) {
         expect(q.answers.length, 4, reason: q.q);
         expect(q.answers.toSet().length, 4, reason: q.q);
         expect(q.right, inInclusiveRange(0, 3), reason: q.q);
         expect(q.source.trim(), isNotEmpty, reason: q.q);
         expect(q.q.trim(), isNotEmpty);
       }
+      final sigs = {for (final q in e.value) '${q.q}|${q.answers.join("|")}|${q.right}'};
+      expect(sigs.length, e.value.length, reason: 'a repeated row in ${e.key}');
     }
-    expect(total, 654);
+    // ignore: avoid_print
+    print('BANKS ${bank.map((k, v) => MapEntry(k, v.length))}');
   });
 
   test('a dealt question keeps its right answer right', () async {
@@ -46,22 +45,17 @@ void main() {
     }
   });
 
-  test('a round of ten never repeats a question', () async {
+  test('the shuffled answers keep the right one right, again and again', () async {
     final bank = await loadQuizBank();
-    for (final e in bank.entries) {
-      final round = dealRound(e.value, 10, random: math.Random(3));
-      expect(round.length, 10, reason: e.key);
-      expect(round.map((q) => q.q).toSet().length, 10, reason: e.key);
-    }
-  });
-
-  test('how many rounds of ten each bank holds', () async {
-    final bank = await loadQuizBank();
-    final rounds = {for (final e in bank.entries) e.key: e.value.length ~/ 10};
-    // ignore: avoid_print
-    print('ROUNDS $rounds');
-    for (final e in rounds.entries) {
-      expect(e.value, greaterThanOrEqualTo(6), reason: e.key);
+    final r = math.Random(7);
+    for (final qs in bank.values) {
+      for (final q in qs.take(50)) {
+        final rightText = q.answers[q.right];
+        for (var i = 0; i < 3; i++) {
+          final dealt = q.shuffled(r);
+          expect(dealt.answers[dealt.right], rightText);
+        }
+      }
     }
   });
 }

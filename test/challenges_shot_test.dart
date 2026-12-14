@@ -108,7 +108,6 @@ void main() {
         right: 7,
         wrong: 2,
         missed: 1,
-        asked: 10,
         bank: kSampleBank['quran']!,
       ),
       pal,

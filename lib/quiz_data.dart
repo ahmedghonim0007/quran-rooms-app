@@ -90,14 +90,6 @@ const List<QuizCategory> kQuizCategories = <QuizCategory>[
   QuizCategory('sahaba', 'الصحابة'),
 ];
 
-/// The subjects whose bank is still being written. They keep their place in the
-/// grid, but they are drawn dimmed with a lock and do not open a round yet, so
-/// nobody taps a subject and lands in an empty round.
-///
-/// «أسئلة مجمعة» is not locked and needs no bank of its own: its round is dealt
-/// from every other subject at once.
-const Set<String> kLockedQuiz = <String>{'prophets', 'seerah', 'hadith'};
-
 /// The running score. It only ever grows, it lives on the device, and it is the
 /// number the cup beside it counts.
 final ValueNotifier<int> quizScore = ValueNotifier<int>(0);
@@ -165,20 +157,6 @@ Future<Map<String, List<QuizQuestion>>> loadQuizBank() async {
     // No bank file yet, or a broken one: the sample set answers for it.
   }
   return kSampleBank;
-}
-
-/// Deals a round: [count] different questions out of [bank], each with its
-/// answers in a fresh order. No question repeats inside a round, and the order
-/// differs every time the round is played.
-List<QuizQuestion> dealRound(
-  List<QuizQuestion> bank,
-  int count, {
-  math.Random? random,
-}) {
-  final r = random ?? math.Random();
-  final pool = List<QuizQuestion>.of(bank)..shuffle(r);
-  final n = math.min(count, pool.length);
-  return pool.take(n).map((q) => q.shuffled(r)).toList();
 }
 
 /// The sample questions. Plain, checkable facts only: every one of them is
