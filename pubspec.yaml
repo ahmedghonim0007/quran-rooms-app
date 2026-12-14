@@ -108,6 +108,7 @@ flutter:
   assets:
     - assets/cities.json
     - assets/adhkar/
+    - assets/hadith/
     - assets/sfx/
     - assets/haram/
     - assets/radio/

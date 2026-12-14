@@ -41,6 +41,7 @@ import 'profile_link.dart';
 import 'prophets_view.dart';
 import 'haram_recitations.dart';
 import 'reels.dart';
+import 'hadith.dart';
 import 'tasbih.dart';
 import 'theme.dart';
 import 'tajweed_view.dart';
@@ -2303,7 +2304,14 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
                 lines: 2,
               ),
               const SizedBox(width: 8),
-              const Expanded(child: SizedBox()),
+              _tile(
+                p,
+                icon3d('book', art, p),
+                t('الأحاديث النبوية'),
+                () => Navigator.push(context, MaterialPageRoute(builder: (_) => const HadithLibraryPage())),
+                height: 138,
+                lines: 2,
+              ),
               const SizedBox(width: 8),
               const Expanded(child: SizedBox()),
             ]),
@@ -2635,8 +2643,8 @@ class MiniCover extends StatelessWidget {
   final double size;
   final VoidCallback? onTap;
 
-  /// Kept so the two bars that draw this square keep their own signature; the
-  /// picture itself no longer changes with what is playing.
+  /// Kept so the two bars that draw this square can keep their own signature;
+  /// the picture itself no longer changes with what is playing.
   final bool adhan;
   final String adhanUrl;
 
@@ -4394,6 +4402,9 @@ class _SettingsPageState extends State<SettingsPage> {
                   ),
                 ]),
               ),
+            _aboutHead(p, t('الأحاديث النبوية')),
+            _aboutLine(p, 'نصوص الأحاديث من مشروع open-hadith-data (النسخة v0.1.0): البيانات برخصة CC BY 4.0، والكود MIT، ومتون الأحاديث ملك عام. النص منشور بلا تشكيل كما في المصدر.'),
+            _aboutLine(p, 'github.com/samt-qa/open-hadith-data'),
             _aboutHead(p, t('الأذكار')),
             _aboutLine(p, t('حصن المسلم من أذكار الكتاب والسنة — سعيد بن علي بن وهف القحطاني.')),
             _aboutLine(p, t('النصوص من صحيح البخاري وصحيح مسلم وسنن أبي داود وجامع الترمذي وسنن ابن ماجه وسنن النسائي والقرآن الكريم.')),
