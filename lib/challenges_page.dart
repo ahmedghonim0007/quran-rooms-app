@@ -41,23 +41,29 @@ class _ChallengesPageState extends State<ChallengesPage> {
     final list = bank[c.id] ?? const <QuizQuestion>[];
     if (!mounted) return;
     if (list.isEmpty) {
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(t('أسئلة القسم ده لسه ما وصلتش'))));
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text(t('أسئلة القسم ده لسه ما وصلتش'))));
       return;
     }
-    Navigator.push(context, MaterialPageRoute(builder: (_) => QuizRoundPage(category: c, bank: list)));
+    Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (_) => QuizRoundPage(category: c, bank: list),
+      ),
+    );
   }
 
-  void _openCup() => Navigator.push(context, MaterialPageRoute(builder: (_) => const TournamentPage()));
+  void _openCup() => Navigator.push(
+    context,
+    MaterialPageRoute(builder: (_) => const TournamentPage()),
+  );
 
   List<_TileSpec> get _items => <_TileSpec>[
-        for (final c in kQuizCategories)
-          _TileSpec(
-            name: c.name,
-            icon: _icon(c.id),
-            onTap: () => _open(c),
-          ),
-        _TileSpec(name: t('المسابقة'), icon: 'cup', onTap: _openCup, cup: true),
-      ];
+    for (final c in kQuizCategories)
+      _TileSpec(name: c.name, icon: _icon(c.id), onTap: () => _open(c)),
+    _TileSpec(name: t('المسابقة'), icon: 'cup', onTap: _openCup, cup: true),
+  ];
 
   String _icon(String id) {
     switch (id) {
@@ -76,86 +82,120 @@ class _ChallengesPageState extends State<ChallengesPage> {
     return Scaffold(
       backgroundColor: p.bg,
       body: Backdrop(
-        child: Stack(children: [
-          Positioned.fill(
-            child: RepaintBoundary(
-              child: Stack(children: [
-                Positioned.fill(child: CustomPaint(painter: _GroundPainter(p))),
-                Positioned.fill(child: IgnorePointer(child: _GroundPattern(p))),
-                Positioned.fill(child: IgnorePointer(child: CustomPaint(painter: _GroundPainter(p, overlay: true)))),
-              ]),
-            ),
-          ),
-          SafeArea(
-            child: Column(children: [
-              const _Header(),
-              Expanded(
-                child: _grid(p),
+        child: Stack(
+          children: [
+            Positioned.fill(
+              child: RepaintBoundary(
+                child: Stack(
+                  children: [
+                    Positioned.fill(
+                      child: CustomPaint(painter: _GroundPainter(p)),
+                    ),
+                    Positioned.fill(
+                      child: IgnorePointer(child: _GroundPattern(p)),
+                    ),
+                    Positioned.fill(
+                      child: IgnorePointer(
+                        child: CustomPaint(
+                          painter: _GroundPainter(p, overlay: true),
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
               ),
-            ]),
-          ),
-        ]),
+            ),
+            SafeArea(
+              child: Column(
+                children: [
+                  const _Header(),
+                  Expanded(child: _grid(p)),
+                ],
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }
 
-  /// Two, one, two, one...: the single tile sits centred, so the column reads as
-  /// a diamond and every tile is the same size.
-  /// The diamond, measured off the reference: nine tiles, two one two one two
-  /// one, each about a third of the width, the rows overlapping so the column
-  /// reads as one packed shape.
+  /// Two, one, two, one: the single medallion sits centred, so the column reads
+  /// as a diamond and every medallion is the same size.
+  ///
+  /// The whole column fills the height it is given: the size and the row step
+  /// are solved from the box, never fixed numbers, so a short phone and a tall
+  /// one both get a full screen and nothing is left empty at the bottom.
   Widget _grid(Pal p) {
     final items = _items;
     if (widget.compact) {
-      return ListView(padding: const EdgeInsets.fromLTRB(12, 10, 12, 26), children: [
-        for (final s in items)
-          Padding(padding: const EdgeInsets.only(bottom: 10), child: Center(child: _DiscTile(spec: s))),
-      ]);
-    }
-    return LayoutBuilder(builder: (c, box) {
-      final s = math.min(box.maxWidth * .348, box.maxHeight / 4.75);
-      final stepY = s * .724;
-      final dx = s * .905;
-      Widget at(int i, double cx, double cy) => Positioned(
-            left: box.maxWidth / 2 + cx - s / 2,
-            top: cy - s / 2,
-            width: s,
-            height: s,
-            child: _DiscTile(spec: items[i]),
-          );
-      final tiles = <Widget>[];
-      var i = 0;
-      var wide = true;
-      var cy = s / 2;
-      while (i < items.length) {
-        if (wide && i + 1 < items.length) {
-          tiles.add(at(i, dx, cy));
-          tiles.add(at(i + 1, -dx, cy));
-          i += 2;
-        } else {
-          tiles.add(at(i, 0, cy));
-          i += 1;
-        }
-        wide = !wide;
-        cy += stepY;
-      }
-      return Align(
-        alignment: Alignment.topCenter,
-        child: Padding(
-          padding: const EdgeInsets.only(top: 6),
-          child: SizedBox(
-            width: box.maxWidth,
-            height: s + stepY * (items.length > 1 ? 5 : 0),
-            child: Stack(clipBehavior: Clip.none, children: tiles),
-          ),
-        ),
+      return ListView(
+        padding: const EdgeInsets.fromLTRB(12, 10, 12, 26),
+        children: [
+          for (final s in items)
+            Padding(
+              padding: const EdgeInsets.only(bottom: 10),
+              child: Center(child: _Medallion(spec: s)),
+            ),
+        ],
       );
-    });
+    }
+    return LayoutBuilder(
+      builder: (c, box) {
+        final w = box.maxWidth;
+        final h = box.maxHeight;
+        final rows = items.length > 1 ? 5 : 1;
+        // A pair sits at ±.905 of the tile, so the widest row needs 2.81 tiles.
+        final byWidth = w / 2.81 * .99;
+        // The step between rows is about .72 of the tile: s + 5 * .72s = h.
+        final byHeight = h / (1 + rows * .72);
+        var s = math.min(byWidth, byHeight);
+        // Spread the rows evenly over the whole height, within what keeps the
+        // diamond from either collapsing or drifting apart.
+        var stepY = (h - s) / rows;
+        stepY = stepY.clamp(s * .46, s * 1.02);
+        final used = s + stepY * rows;
+        final top = math.max(0.0, (h - used) / 2);
+        final dx = s * .905;
+        Widget at(int i, double cx, double cy) => Positioned(
+          left: w / 2 + cx - s / 2,
+          top: top + cy - s / 2,
+          width: s,
+          height: s,
+          child: _Medallion(spec: items[i]),
+        );
+        final tiles = <Widget>[];
+        var i = 0;
+        var wide = true;
+        var cy = s / 2;
+        while (i < items.length) {
+          if (wide && i + 1 < items.length) {
+            tiles.add(at(i, dx, cy));
+            tiles.add(at(i + 1, -dx, cy));
+            i += 2;
+          } else {
+            tiles.add(at(i, 0, cy));
+            i += 1;
+          }
+          wide = !wide;
+          cy += stepY;
+        }
+        return SizedBox(
+          width: w,
+          height: h,
+          child: Stack(clipBehavior: Clip.none, children: tiles),
+        );
+      },
+    );
   }
 }
 
 class _TileSpec {
-  const _TileSpec({required this.name, required this.icon, required this.onTap, this.cup = false});
+  const _TileSpec({
+    required this.name,
+    required this.icon,
+    required this.onTap,
+    this.cup = false,
+  });
   final String name;
 
   /// The picture in the slot: `assets/quiz/icons/<icon>.png`.
@@ -173,75 +213,99 @@ class _Header extends StatelessWidget {
   Widget build(BuildContext context) {
     final p = context.p;
     final gold = p.gold?.first ?? const Color(0xFFD9C08A);
-    return Column(children: [
-      Padding(
-        padding: const EdgeInsets.fromLTRB(12, 10, 12, 0),
-        child: Row(children: [
-          _BackButton(onTap: () => Navigator.pop(context)),
-          const SizedBox(width: 10),
-          Expanded(
-            child: Align(
-              alignment: AlignmentDirectional.centerStart,
-              child: IntrinsicWidth(
-                child: Column(crossAxisAlignment: CrossAxisAlignment.center, children: [
-                  ShaderMask(
-                    blendMode: BlendMode.srcIn,
-                    shaderCallback: (r) => LinearGradient(
-                      begin: Alignment.topCenter,
-                      end: Alignment.bottomCenter,
-                      colors: [const Color(0xFFFFEBB4), gold, const Color(0xFFC79A3E)],
-                    ).createShader(r),
-                    child: Text(
-                      t('التحديات'),
-                      style: TextStyle(
-                        fontSize: 26,
-                        fontWeight: FontWeight.w900,
-                        height: 1.1,
-                        color: Colors.white,
-                        shadows: [Shadow(color: gold.withValues(alpha: .40), blurRadius: 14)],
-                      ),
+    return Column(
+      children: [
+        Padding(
+          padding: const EdgeInsets.fromLTRB(12, 10, 12, 0),
+          child: Row(
+            children: [
+              _BackButton(onTap: () => Navigator.pop(context)),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Align(
+                  alignment: AlignmentDirectional.centerStart,
+                  child: IntrinsicWidth(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.center,
+                      children: [
+                        ShaderMask(
+                          blendMode: BlendMode.srcIn,
+                          shaderCallback: (r) => LinearGradient(
+                            begin: Alignment.topCenter,
+                            end: Alignment.bottomCenter,
+                            colors: [
+                              const Color(0xFFFFEBB4),
+                              gold,
+                              const Color(0xFFC79A3E),
+                            ],
+                          ).createShader(r),
+                          child: Text(
+                            t('التحديات'),
+                            style: TextStyle(
+                              fontSize: 26,
+                              fontWeight: FontWeight.w900,
+                              height: 1.1,
+                              color: Colors.white,
+                              shadows: [
+                                Shadow(
+                                  color: gold.withValues(alpha: .40),
+                                  blurRadius: 14,
+                                ),
+                              ],
+                            ),
+                          ),
+                        ),
+                        const SizedBox(height: 4),
+                        const _Rule(),
+                      ],
                     ),
                   ),
-                  const SizedBox(height: 4),
-                  const _Rule(),
-                ]),
+                ),
               ),
+              const SizedBox(width: 8),
+              ValueListenableBuilder<int>(
+                valueListenable: coinBalance,
+                builder: (c, coins, _) =>
+                    CoinCounterPill(coins: coins, height: 32),
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(height: 10),
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 12),
+          child: Row(
+            children: [
+              _Pill(
+                icon: Icons.emoji_events_outlined,
+                label: t('الصدارة'),
+                onTap: () => Navigator.push(
+                  context,
+                  MaterialPageRoute(builder: (_) => const LeaderboardPage()),
+                ),
+              ),
+              const SizedBox(width: 8),
+              const _ScoreCup(),
+            ],
+          ),
+        ),
+        const SizedBox(height: 9),
+        // The hairline that closes the top of the screen.
+        Container(
+          height: 1,
+          margin: const EdgeInsets.symmetric(horizontal: 8),
+          decoration: BoxDecoration(
+            gradient: LinearGradient(
+              colors: [
+                gold.withValues(alpha: 0),
+                gold.withValues(alpha: .30),
+                gold.withValues(alpha: 0),
+              ],
             ),
           ),
-          const SizedBox(width: 8),
-          ValueListenableBuilder<int>(
-            valueListenable: coinBalance,
-            builder: (c, coins, _) => CoinCounterPill(coins: coins, height: 32),
-          ),
-        ]),
-      ),
-      const SizedBox(height: 10),
-      Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 12),
-        child: Row(children: [
-          _Pill(
-            icon: Icons.emoji_events_outlined,
-            label: t('الصدارة'),
-            onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const LeaderboardPage())),
-          ),
-          const SizedBox(width: 8),
-          const _ScoreCup(),
-        ]),
-      ),
-      const SizedBox(height: 9),
-      // The hairline that closes the top of the screen.
-      Container(
-        height: 1,
-        margin: const EdgeInsets.symmetric(horizontal: 8),
-        decoration: BoxDecoration(
-          gradient: LinearGradient(colors: [
-            gold.withValues(alpha: 0),
-            gold.withValues(alpha: .30),
-            gold.withValues(alpha: 0),
-          ]),
         ),
-      ),
-    ]);
+      ],
+    );
   }
 }
 
@@ -319,178 +383,69 @@ class _RulePainter extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(covariant _RulePainter oldDelegate) => oldDelegate.color != color;
+  bool shouldRepaint(covariant _RulePainter oldDelegate) =>
+      oldDelegate.color != color;
 }
 
-/// Version A: a big disc. The picture fills it, a double gold ring is drawn
-/// over it, the light and the shadow give it depth, and the name sits in a gold
-/// band across its foot.
-class _DiscTile extends StatelessWidget {
-  const _DiscTile({required this.spec});
+/// One medallion. The picture already holds its gold ring and its name, so it
+/// is shown whole (`contain`, nothing cropped, nothing written over it) with the
+/// outer glow and the drop shadow around it.
+class _Medallion extends StatelessWidget {
+  const _Medallion({required this.spec});
   final _TileSpec spec;
 
   @override
   Widget build(BuildContext context) {
     final p = context.p;
     final gold = p.gold?.first ?? const Color(0xFFD9C08A);
-    return GestureDetector(
-      onTap: spec.onTap,
-      behavior: HitTestBehavior.opaque,
-      child: AspectRatio(
-        aspectRatio: 1,
-        child: LayoutBuilder(builder: (c, box) {
-          final d = box.maxWidth;
-          final band = d * .21;
-          final glow = Container(
-            width: d * .96,
-            height: d * .96,
-            decoration: BoxDecoration(
-              shape: BoxShape.circle,
-              boxShadow: [
-                BoxShadow(
-                  color: Colors.black.withValues(alpha: .45),
-                  blurRadius: 20,
-                  offset: const Offset(0, 10),
-                ),
-                BoxShadow(
-                  color: gold.withValues(alpha: .16),
-                  blurRadius: 30,
-                  spreadRadius: 2,
-                ),
-              ],
-            ),
-          );
-          final picture = Image.asset(
-            'assets/quiz/icons/${spec.icon}.png',
-            fit: BoxFit.cover,
-            filterQuality: FilterQuality.high,
-            errorBuilder: (c, e, st) => _BlankSlot(),
-          );
-          return Stack(
-            clipBehavior: Clip.none,
-            alignment: Alignment.center,
-            children: [
-              glow,
-              SizedBox(
-                width: d * .98,
-                height: d * .98,
-                child: ClipOval(
-                  child: Stack(fit: StackFit.expand, children: [
-                    picture,
-                    // The shading that makes a flat picture sit in a round hole.
-                    DecoratedBox(
-                      decoration: BoxDecoration(
-                        gradient: LinearGradient(
-                          begin: Alignment.topCenter,
-                          end: Alignment.bottomCenter,
-                          colors: [Colors.white.withValues(alpha: .05), Colors.black.withValues(alpha: .16), Colors.black.withValues(alpha: .46)],
-                          stops: const [0, .55, 1],
-                        ),
-                      ),
-                    ),
-                  ]),
-                ),
-              ),
-              // The double gold ring, drawn.
-              SizedBox(
-                width: d * .98,
-                height: d * .98,
-                child: CustomPaint(painter: _RingPainter(gold)),
-              ),
-              // The name, on a plaque that straddles the foot of the disc the way
-              // the reference does it: wide enough to hold the words unbroken.
-              Align(
-                alignment: Alignment.bottomCenter,
-                child: Transform.translate(
-                  offset: Offset(0, d * .045),
-                  child: Container(
-                    width: d * .80,
-                    height: d * .165,
-                    alignment: Alignment.center,
+    return Semantics(
+      button: true,
+      label: spec.name,
+      child: GestureDetector(
+        onTap: spec.onTap,
+        behavior: HitTestBehavior.opaque,
+        child: AspectRatio(
+          aspectRatio: 1,
+          child: LayoutBuilder(
+            builder: (c, box) {
+              final d = box.maxWidth;
+              return Stack(
+                alignment: Alignment.center,
+                children: [
+                  Container(
+                    width: d * .92,
+                    height: d * .92,
                     decoration: BoxDecoration(
-                      borderRadius: BorderRadius.circular(d * .05),
-                      gradient: LinearGradient(
-                        begin: Alignment.topCenter,
-                        end: Alignment.bottomCenter,
-                        colors: [const Color(0xFFF7DE9E), const Color(0xFFE0B45B), const Color(0xFFB9852A)],
-                      ),
-                      border: Border.all(color: Colors.white.withValues(alpha: .45), width: .8),
+                      shape: BoxShape.circle,
                       boxShadow: [
-                        BoxShadow(color: Colors.black.withValues(alpha: .45), blurRadius: 6, offset: const Offset(0, 3)),
+                        BoxShadow(
+                          color: gold.withValues(alpha: .16),
+                          blurRadius: 30,
+                          spreadRadius: 2,
+                        ),
                       ],
                     ),
-                    child: Padding(
-                      padding: EdgeInsets.symmetric(horizontal: d * .04),
-                      child: FittedBox(
-                        fit: BoxFit.scaleDown,
-                        child: Text(
-                          spec.name,
-                          maxLines: 1,
-                          style: const TextStyle(
-                            fontFamily: 'Cairo',
-                            fontSize: 15,
-                            height: 1.15,
-                            fontWeight: FontWeight.w900,
-                            color: Color(0xFF2A1B00),
-                          ),
-                        ),
-                      ),
+                  ),
+                  SizedBox(
+                    width: d,
+                    height: d,
+                    child: Image.asset(
+                      'assets/quiz/icons/${spec.icon}.png',
+                      fit: BoxFit.contain,
+                      filterQuality: FilterQuality.high,
+                      errorBuilder: (c, e, st) => const _BlankSlot(),
                     ),
                   ),
-                ),
-              ),
-            ],
-          );
-        }),
+                ],
+              );
+            },
+          ),
+        ),
       ),
     );
   }
 }
 
-class _RingPainter extends CustomPainter {
-  const _RingPainter(this.gold);
-  final Color gold;
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final r = size.width / 2;
-    final c = Offset(r, r);
-    canvas.drawCircle(
-      c,
-      r - 1.2,
-      Paint()
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = 1.8
-        ..color = gold.withValues(alpha: .85),
-    );
-    canvas.drawCircle(
-      c,
-      r - 5.5,
-      Paint()
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = 1
-        ..color = Colors.white.withValues(alpha: .22),
-    );
-    // The inner shadow at the top of the picture, so the ring sits in the hole.
-    canvas.drawCircle(
-      c,
-      r - 9,
-      Paint()
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = 7
-        ..color = Colors.black.withValues(alpha: .16)
-        ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 4),
-    );
-  }
-
-  @override
-  bool shouldRepaint(covariant _RingPainter oldDelegate) => oldDelegate.gold != gold;
-}
-
-/// Version B: a card. Picture on top, the name in a dark glass band under it, a
-/// gold gradient edge and a soft shadow.
-/// What an empty slot looks like: a soft neutral plate, so a missing picture
-/// reads as "not here yet" and never as a broken image.
 class _BlankSlot extends StatelessWidget {
   const _BlankSlot();
 
@@ -533,11 +488,21 @@ class _ScoreCup extends StatelessWidget {
           ),
           border: Border.all(color: gold.withValues(alpha: .55)),
         ),
-        child: Row(mainAxisSize: MainAxisSize.min, children: [
-          Icon(Icons.emoji_events_rounded, size: 14, color: gold),
-          const SizedBox(width: 6),
-          Text(_ar(score), style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w900, color: p.text)),
-        ]),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(Icons.emoji_events_rounded, size: 14, color: gold),
+            const SizedBox(width: 6),
+            Text(
+              _ar(score),
+              style: TextStyle(
+                fontSize: 13.5,
+                fontWeight: FontWeight.w900,
+                color: p.text,
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }
@@ -570,13 +535,24 @@ class _Pill extends StatelessWidget {
             ],
           ),
         ),
-        child: Row(mainAxisSize: MainAxisSize.min, children: [
-          Icon(icon, size: 14, color: gold),
-          const SizedBox(width: 7),
-          Text(label, style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w800, letterSpacing: .2, color: p.text)),
-          const SizedBox(width: 2),
-          Icon(Icons.chevron_left_rounded, size: 14, color: p.dim),
-        ]),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(icon, size: 14, color: gold),
+            const SizedBox(width: 7),
+            Text(
+              label,
+              style: TextStyle(
+                fontSize: 12.5,
+                fontWeight: FontWeight.w800,
+                letterSpacing: .2,
+                color: p.text,
+              ),
+            ),
+            const SizedBox(width: 2),
+            Icon(Icons.chevron_left_rounded, size: 14, color: p.dim),
+          ],
+        ),
       ),
     );
   }
@@ -586,6 +562,7 @@ class _Pill extends StatelessWidget {
 /// overlay pass) a little gold dust and the vignette that sinks the edges.
 /// All of it is strokes and dots on one canvas, painted once per size and
 /// palette, so scrolling never repaints it.
+
 class _GroundPainter extends CustomPainter {
   const _GroundPainter(this.p, {this.overlay = false});
   final Pal p;
@@ -628,7 +605,11 @@ class _GroundPainter extends CustomPainter {
         ..shader = RadialGradient(
           center: const Alignment(0, -.30),
           radius: .95,
-          colors: [gold.withValues(alpha: .07), gold.withValues(alpha: .02), Colors.transparent],
+          colors: [
+            gold.withValues(alpha: .07),
+            gold.withValues(alpha: .02),
+            Colors.transparent,
+          ],
           stops: const [0, .45, 1],
         ).createShader(rect),
     );
@@ -641,7 +622,11 @@ class _GroundPainter extends CustomPainter {
       final dx = rnd.nextDouble() * size.width;
       final dy = rnd.nextDouble() * size.height;
       final a = .04 + rnd.nextDouble() * .10;
-      canvas.drawCircle(Offset(dx, dy), .4 + rnd.nextDouble() * .7, Paint()..color = gold.withValues(alpha: a));
+      canvas.drawCircle(
+        Offset(dx, dy),
+        .4 + rnd.nextDouble() * .7,
+        Paint()..color = gold.withValues(alpha: a),
+      );
     }
 
     // The vignette: the edges fall away, which is what gives the screen depth.
@@ -651,14 +636,18 @@ class _GroundPainter extends CustomPainter {
         ..shader = RadialGradient(
           center: Alignment.center,
           radius: 1.05,
-          colors: [Colors.transparent, Colors.black.withValues(alpha: dark ? .66 : .18)],
+          colors: [
+            Colors.transparent,
+            Colors.black.withValues(alpha: dark ? .66 : .18),
+          ],
           stops: const [.30, 1],
         ).createShader(rect),
     );
   }
 
   @override
-  bool shouldRepaint(covariant _GroundPainter oldDelegate) => oldDelegate.p != p || oldDelegate.overlay != overlay;
+  bool shouldRepaint(covariant _GroundPainter oldDelegate) =>
+      oldDelegate.p != p || oldDelegate.overlay != overlay;
 }
 
 /// The arabesque behind everything: a plate cut out of the reference's own
@@ -691,7 +680,11 @@ Widget challengesTileArt(Pal p, double size) {
     height: size,
     decoration: BoxDecoration(
       borderRadius: BorderRadius.circular(size * .24),
-      gradient: LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: tileGround(p)),
+      gradient: LinearGradient(
+        begin: Alignment.topLeft,
+        end: Alignment.bottomRight,
+        colors: tileGround(p),
+      ),
       border: Border.all(color: gold.withValues(alpha: .55), width: 1),
     ),
     child: ClipRRect(
@@ -707,4 +700,7 @@ Widget challengesTileArt(Pal p, double size) {
   );
 }
 
-String _ar(int n) => '$n'.replaceAllMapped(RegExp(r'[0-9]'), (m) => '٠١٢٣٤٥٦٧٨٩'[int.parse(m[0]!)]);
+String _ar(int n) => '$n'.replaceAllMapped(
+  RegExp(r'[0-9]'),
+  (m) => '٠١٢٣٤٥٦٧٨٩'[int.parse(m[0]!)],
+);
