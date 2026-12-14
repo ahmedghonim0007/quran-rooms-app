@@ -87,7 +87,7 @@ void main() {
     // The only play left on the page belongs to the محمد جبريل card.
     // ignore: avoid_print
     print('COUNT play icons: ${find.byIcon(Icons.play_arrow_rounded).evaluate().length}');
-    await _shot(tester, key, '/downloads/adhkar_morning.png');
+    await _shot(tester, key, '/downloads/adhkar_morning_no_play.png');
   }, timeout: const Timeout(Duration(seconds: 90)));
 
   testWidgets('adhkar hub', (tester) async {
@@ -111,9 +111,11 @@ void main() {
     tester.view.devicePixelRatio = 3;
     final key = GlobalKey();
     await tester.pumpWidget(_wrap(key, kPalettes.firstWhere((p) => p.key == 'navy'), const AdhkarListPage(listId: 'morning')));
-    await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 400)));
-    for (var i = 0; i < 12; i++) {
-      await tester.pump(const Duration(milliseconds: 90));
+    // Alternate real time and frames: the page loads its data off the fake
+    // clock, so pumping alone leaves it on the spinner.
+    for (var i = 0; i < 8; i++) {
+      await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 150)));
+      await tester.pump(const Duration(milliseconds: 50));
     }
     await _shot(tester, key, '/downloads/adhkar_morning.png');
   }, timeout: const Timeout(Duration(seconds: 90)));
