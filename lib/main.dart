@@ -401,6 +401,8 @@ Future<void> main() async {
   } catch (_) {}
   try {
     prefs = await SharedPreferences.getInstance();
+    // The home header shows the tasbih total before the misbaha is ever opened.
+    tasbihTotal.value = prefs?.getInt('tasbih_total') ?? 0;
     // A phone that never picked a look opens in the calm one; a pick stays put.
     final savedTheme = prefs?.getInt('theme');
     themeIdx.value = (savedTheme ?? kDefaultThemeIdx).clamp(0, kPalettes.length - 1);
@@ -1768,7 +1770,10 @@ class HomeHeaderRow extends StatelessWidget {
         return Row(crossAxisAlignment: CrossAxisAlignment.center, children: [
           // Coins sit at one end of the row and the app name at the other, the
           // two of them level with each other.
-          CoinCounterPill(coins: prefs?.getInt('coins') ?? 0, height: 28),
+          ValueListenableBuilder<int>(
+            valueListenable: tasbihTotal,
+            builder: (c, coins, _) => CoinCounterPill(coins: coins, height: 28),
+          ),
           const SizedBox(width: 10),
           userAvatar(p, 46),
           const SizedBox(width: 12),

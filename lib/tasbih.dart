@@ -52,6 +52,10 @@ const List<TasbihDhikr> kTasbihAdhkar = <TasbihDhikr>[
   TasbihDhikr('لَا إِلَهَ إِلَّا اللَّهُ', 'أَفْضَلُ الذِّكْرِ: لَا إِلَهَ إِلَّا اللَّهُ — رواه الترمذي، حسن'),
 ];
 
+/// The running tasbih total, shared so the coin counter in the home header
+/// shows the same number the misbaha is counting.
+final ValueNotifier<int> tasbihTotal = ValueNotifier<int>(0);
+
 class TasbihPage extends StatefulWidget {
   const TasbihPage({super.key});
 
@@ -105,6 +109,7 @@ class _TasbihPageState extends State<TasbihPage> with SingleTickerProviderStateM
       _at = at < 0 || at >= kTasbihAdhkar.length ? 0 : at;
       _target = p.getInt(_kTarget) ?? 33;
       _total = p.getInt(_kTotal) ?? 0;
+      tasbihTotal.value = _total;
       _sound = p.getBool(_kSound) ?? true;
     });
   }
@@ -124,6 +129,7 @@ class _TasbihPageState extends State<TasbihPage> with SingleTickerProviderStateM
     setState(() {
       _count++;
       _total++;
+      tasbihTotal.value = _total;
       if (!free && _count > _target) {
         _count = 1;
         _rounds++;
