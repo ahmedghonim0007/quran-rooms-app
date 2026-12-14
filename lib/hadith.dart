@@ -360,12 +360,21 @@ class _HadithLibraryPageState extends State<HadithLibraryPage> {
               const SizedBox(height: 8),
               if (busy)
                 const SizedBox(height: 70, child: Center(child: SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2))))
-              else if (d != null)
-                Text(_matn(d.hadith.text),
+              else if (d != null) ...[
+                Text(_matnSplit(d.hadith.text).text,
                     textAlign: TextAlign.center,
                     maxLines: 6,
                     overflow: TextOverflow.ellipsis,
                     style: const TextStyle(fontFamily: 'AmiriText', fontSize: 19, height: 1.85, color: ink)),
+                // when the card shows only part of the matn, say so plainly
+                if (_matnSplit(d.hadith.text).cut)
+                  Padding(
+                    padding: const EdgeInsets.only(top: 2),
+                    child: Text('…',
+                        textAlign: TextAlign.center,
+                        style: TextStyle(fontFamily: 'AmiriText', fontSize: 20, height: 1, letterSpacing: 2, color: brown.withValues(alpha: .9))),
+                  ),
+              ],
               const SizedBox(height: 6),
               if (!busy && d != null)
                 Text('${t('رواه')} ${d.book.name.replaceFirst('صحيح ', '')}',
@@ -613,14 +622,16 @@ class _HadithLibraryPageState extends State<HadithLibraryPage> {
 
   /// The Prophet's own words, for the card: the chain of narrators is not what a
   /// card of the day is for, and the full hadith with its isnad is one tap away.
-  static String _matn(String text) {
+  static ({String text, bool cut}) _matnSplit(String text) {
     // The Prophet's own words, where the edition sets them apart.
     final open = text.indexOf('«');
     if (open >= 0) {
       final close = text.indexOf('»', open + 1);
       if (close > open + 20) {
         final q = text.substring(open + 1, close).trim();
-        return q.length > 240 ? '${q.substring(0, 240)}…' : q;
+        return q.length > 240
+            ? (text: q.substring(0, 240), cut: true)
+            : (text: q, cut: false);
       }
     }
     for (final mark in <String>[
@@ -633,10 +644,14 @@ class _HadithLibraryPageState extends State<HadithLibraryPage> {
       final i = text.indexOf(mark);
       if (i > 20) {
         final rest = text.substring(i);
-        return rest.length > 220 ? '${rest.substring(0, 220)}…' : rest;
+        return rest.length > 220
+            ? (text: rest.substring(0, 220), cut: true)
+            : (text: rest, cut: false);
       }
     }
-    return text.length > 220 ? '${text.substring(0, 220)}…' : text;
+    return text.length > 220
+        ? (text: text.substring(0, 220), cut: true)
+        : (text: text, cut: false);
   }
 
 
