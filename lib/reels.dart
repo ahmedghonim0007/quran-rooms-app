@@ -19,6 +19,9 @@ import 'theme.dart';
 
 const String kReelsBase = 'https://quran-rooms-signal.ahmedghonim0007.workers.dev';
 
+/// Names kept out of the reels catalogue, checked on every clip that arrives.
+const List<String> _kBanned = <String>['الشعراوي', 'شعراوى', 'الشعراوى'];
+
 class Reel {
   const Reel({required this.id, required this.section, required this.title, required this.src});
   final String id, section, title, src;
@@ -31,6 +34,11 @@ class Reel {
     // the worker, so the player waited on a URL that never returns a byte and
     // the tab sat on a spinner. The clip itself is served at /reels/<id>.mp4.
     // Keep the catalogue's own URL only when it is a real media path.
+    // الشيخ الشعراوي is barred from the reels: Ahmed asked for him to be kept
+    // out, so a clip whose title or section names him never enters the feed,
+    // whoever adds it to the catalogue later.
+    final words = '${(j['title'] ?? '')} ${(j['section'] ?? '')}';
+    if (_kBanned.any((w) => words.contains(w))) return null;
     final broken = raw.isEmpty || RegExp(r'/r/[^/]+$').hasMatch(raw);
     return Reel(
       id: id,
@@ -279,7 +287,7 @@ class _ReelsPageState extends State<ReelsPage> {
       _all = all;
       _loading = false;
       _failed = all.isEmpty;
-      _queue = _batch(all.length.clamp(6, 40));
+      _queue = _batch(all.length.clamp(6, 20));
       setState(() {});
       // Only the visible tab may make sound. Off-tab we load the first clip
       // ready and wait for the tab to be entered.
@@ -346,7 +354,7 @@ class _ReelsPageState extends State<ReelsPage> {
 
   void _extend() {
     final inQueue = _queue.map((r) => r.id).toSet();
-    final more = _batch(12).where((r) => !inQueue.contains(r.id)).toList();
+    final more = _batch(20).where((r) => !inQueue.contains(r.id)).toList();
     if (more.isEmpty) return;
     setState(() => _queue = [..._queue, ...more]);
   }
