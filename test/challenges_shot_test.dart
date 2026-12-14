@@ -69,20 +69,12 @@ void main() {
 
   testWidgets('challenges home, discs', (tester) async {
     final key = GlobalKey();
-    await _open(tester, const ChallengesPage(mode: TileMode.disc), pal, const Size(360, 800), key);
+    await _open(tester, const ChallengesPage(), pal, const Size(360, 800), key);
     await _shot(tester, key, 'chal_a');
     await tester.pumpWidget(const SizedBox());
     await tester.pump(const Duration(seconds: 1));
   });
 
-
-  testWidgets('challenges home, medallion mode', (tester) async {
-    final key = GlobalKey();
-    await _open(tester, const ChallengesPage(), pal, const Size(360, 800), key);
-    await _shot(tester, key, 'chal_med');
-    await tester.pumpWidget(const SizedBox());
-    await tester.pump(const Duration(seconds: 1));
-  });
 
   testWidgets('a question, before and after an answer', (tester) async {
     final key = GlobalKey();

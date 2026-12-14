@@ -12,25 +12,13 @@ import 'quiz_page.dart';
 import 'theme.dart';
 import 'tournament_page.dart';
 
-/// How a picture is shown.
-///
-/// * [TileMode.disc] — the picture fills a disc, the code draws a double gold
-///   ring over it and writes the name in a gold band at its foot.
-/// * [TileMode.medallion] — the picture is a finished medal that already holds
-///   its ring and its name, so it is shown whole (`contain`), and the code draws
-///   nothing over it but the glow and the shadow.
-///
-/// Either way a picture is a slot: a new one drops in by name, no code change.
-enum TileMode { disc, medallion }
+/// A picture is a slot: `assets/quiz/icons/<name>.png`. It fills a disc, the
+/// code draws the double gold ring over it and writes the name on a plaque at
+/// its foot, so a new picture drops in by name with no code change.
 /// The challenges section: the coin strip and the score at the top, then the
 /// subjects.
 class ChallengesPage extends StatefulWidget {
-  const ChallengesPage({super.key, this.compact = false, this.mode = TileMode.medallion});
-
-  /// Which shape the pictures are drawn in. The medallion is the default now
-  /// that the pictures arrive as finished medals; the disc is kept for the day
-  /// a plain picture has to go in a slot.
-  final TileMode mode;
+  const ChallengesPage({super.key, this.compact = false});
 
   /// Lays everything in a single column. The tests use it for narrow renders.
   final bool compact;
@@ -102,7 +90,7 @@ class _ChallengesPageState extends State<ChallengesPage> {
             child: Column(children: [
               const _Header(),
               Expanded(
-                child: widget.mode == TileMode.medallion ? _medallions(p) : _discs(p),
+                child: _grid(p),
               ),
             ]),
           ),
@@ -113,20 +101,15 @@ class _ChallengesPageState extends State<ChallengesPage> {
 
   /// Two, one, two, one...: the single tile sits centred, so the column reads as
   /// a diamond and every tile is the same size.
-  Widget _discs(Pal p) => _grid(p, medallion: false);
-
-  Widget _medallions(Pal p) => _grid(p, medallion: true);
-
   /// The diamond, measured off the reference: nine tiles, two one two one two
   /// one, each about a third of the width, the rows overlapping so the column
-  /// reads as one packed shape. The same geometry serves both pictures: a disc
-  /// gets its ring and its name drawn, a medallion already carries them.
-  Widget _grid(Pal p, {required bool medallion}) {
+  /// reads as one packed shape.
+  Widget _grid(Pal p) {
     final items = _items;
     if (widget.compact) {
       return ListView(padding: const EdgeInsets.fromLTRB(12, 10, 12, 26), children: [
         for (final s in items)
-          Padding(padding: const EdgeInsets.only(bottom: 10), child: Center(child: _DiscTile(spec: s, medallion: medallion))),
+          Padding(padding: const EdgeInsets.only(bottom: 10), child: Center(child: _DiscTile(spec: s))),
       ]);
     }
     return LayoutBuilder(builder: (c, box) {
@@ -138,7 +121,7 @@ class _ChallengesPageState extends State<ChallengesPage> {
             top: cy - s / 2,
             width: s,
             height: s,
-            child: _DiscTile(spec: items[i], medallion: medallion),
+            child: _DiscTile(spec: items[i]),
           );
       final tiles = <Widget>[];
       var i = 0;
@@ -343,12 +326,8 @@ class _RulePainter extends CustomPainter {
 /// over it, the light and the shadow give it depth, and the name sits in a gold
 /// band across its foot.
 class _DiscTile extends StatelessWidget {
-  const _DiscTile({required this.spec, this.medallion = false});
+  const _DiscTile({required this.spec});
   final _TileSpec spec;
-
-  /// The picture is a finished medal: it is shown whole, and the code draws
-  /// nothing over it but the glow and the shadow.
-  final bool medallion;
 
   @override
   Widget build(BuildContext context) {
@@ -369,31 +348,24 @@ class _DiscTile extends StatelessWidget {
               shape: BoxShape.circle,
               boxShadow: [
                 BoxShadow(
-                  color: Colors.black.withValues(alpha: medallion ? .50 : .45),
-                  blurRadius: medallion ? 16 : 20,
-                  offset: Offset(0, medallion ? 6 : 10),
+                  color: Colors.black.withValues(alpha: .45),
+                  blurRadius: 20,
+                  offset: const Offset(0, 10),
                 ),
                 BoxShadow(
-                  color: gold.withValues(alpha: medallion ? .10 : .16),
-                  blurRadius: medallion ? 24 : 30,
-                  spreadRadius: medallion ? 1 : 2,
+                  color: gold.withValues(alpha: .16),
+                  blurRadius: 30,
+                  spreadRadius: 2,
                 ),
               ],
             ),
           );
           final picture = Image.asset(
             'assets/quiz/icons/${spec.icon}.png',
-            fit: medallion ? BoxFit.contain : BoxFit.cover,
+            fit: BoxFit.cover,
             filterQuality: FilterQuality.high,
             errorBuilder: (c, e, st) => _BlankSlot(),
           );
-          if (medallion) {
-            // The medal arrives with its ring and its name in it: show all of it.
-            return Stack(alignment: Alignment.center, children: [
-              glow,
-              SizedBox(width: d, height: d, child: picture),
-            ]);
-          }
           return Stack(
             clipBehavior: Clip.none,
             alignment: Alignment.center,
