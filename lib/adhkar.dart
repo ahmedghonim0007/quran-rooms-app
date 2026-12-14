@@ -6,7 +6,6 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import 'adhkar_voice.dart';
 import 'ui_sound.dart';
-import 'data.dart';
 import 'i18n.dart';
 import 'main.dart' show audio, Backdrop;
 import 'prayer.dart';
@@ -454,9 +453,10 @@ class _AdhkarPageState extends State<AdhkarPage> {
   }
 }
 
-/// The sound started from this screen stays on this screen: the bar under the
-/// list plays, pauses and stops it without opening the app's player or any other
-/// screen. It is only there while an adhkar recording is the one playing.
+/// The recording started from this screen stays reachable on it: the bar under
+/// the list carries its title, how far it has got, and a way to stop it. It has
+/// no play or pause of its own — Ahmed asked for that button to go — and it is
+/// only there while an adhkar recording is the one playing.
 class _AdhkarSoundBar extends StatelessWidget {
   const _AdhkarSoundBar();
 
@@ -474,24 +474,13 @@ class _AdhkarSoundBar extends StatelessWidget {
         final pos = audio.position.inMilliseconds.clamp(0, total == 0 ? 1 : total);
         return Container(
           margin: EdgeInsets.fromLTRB(16, 0, 16, 12 + MediaQuery.paddingOf(context).bottom),
-          padding: const EdgeInsets.fromLTRB(10, 8, 12, 8),
+          padding: const EdgeInsets.fromLTRB(12, 8, 8, 8),
           decoration: BoxDecoration(
             color: p.raised,
             borderRadius: BorderRadius.circular(20),
             border: Border.all(color: p.line(.12)),
           ),
           child: Row(children: [
-            InkWell(
-              onTap: () => audio.playing ? audio.pause() : audio.play(),
-              customBorder: const CircleBorder(),
-              child: Container(
-                width: 36,
-                height: 36,
-                decoration: BoxDecoration(shape: BoxShape.circle, color: p.accent),
-                child: Icon(audio.playing ? Icons.pause_rounded : Icons.play_arrow_rounded, color: p.onAccent, size: 21),
-              ),
-            ),
-            const SizedBox(width: 10),
             Expanded(
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
                 Text(track.title, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(color: p.text, fontSize: 13, fontWeight: FontWeight.w600)),
@@ -627,24 +616,6 @@ class _AdhkarListPageState extends State<AdhkarListPage> {
     }
   }
 
-  /// Plays the whole list in order, or starts it again from the top.
-  Future<void> _play(AdhkarList l, bool restart) async {
-    final q = <Track>[];
-    for (var i = 0; i < l.entries.length; i++) {
-      final e = l.entries[i];
-      if (e.audio.isEmpty) continue;
-      q.add(Track('asset:assets/adhkar/${e.audio}', t(l.title), '${i + 1}/${l.entries.length}'));
-    }
-    if (q.isEmpty) return;
-    if (restart) {
-      await audio.playQueue(q, 0);
-    } else if (audio.track?.url.startsWith('asset:assets/adhkar/') == true) {
-      await audio.play();
-    } else {
-      await audio.playQueue(q, 0);
-    }
-  }
-
   Widget _round(Pal p, IconData icon, VoidCallback onTap) => InkWell(
         onTap: onTap,
         customBorder: const CircleBorder(),
@@ -708,13 +679,9 @@ class _AdhkarListPageState extends State<AdhkarListPage> {
                       ),
                       const SizedBox(height: 8),
                       Row(children: [
-                        // Morning and evening carry the counter and the reset
-                        // alone: the voice there is the whole recording, so a
-                        // small play beside the reset is one button too many.
-                        if (l.id != 'morning' && l.id != 'evening') ...[
-                          _round(p, Icons.play_arrow_rounded, () => _play(l, false)),
-                          const SizedBox(width: 8),
-                        ],
+                        // The counter and the reset alone: no play button sits
+                        // in the page. The recording is reached from its own
+                        // card above the list.
                         _round(p, Icons.replay_rounded, () => _resetAll(l)),
                         const SizedBox(width: 10),
                         _count(p, pr.done(l), l.entries.length),

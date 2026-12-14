@@ -72,6 +72,24 @@ void main() {
     });
   }
 
+
+  testWidgets('adhkar morning page without a play button', (tester) async {
+    await seed();
+    i18n.gLang = 'ar';
+    tester.view.physicalSize = const Size(393 * 3, 852 * 3);
+    tester.view.devicePixelRatio = 3;
+    final key = GlobalKey();
+    await tester.pumpWidget(_wrap(key, kPalettes.firstWhere((p) => p.key == 'navy'), const AdhkarListPage(listId: 'morning')));
+    for (var i = 0; i < 8; i++) {
+      await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 150)));
+      await tester.pump(const Duration(milliseconds: 50));
+    }
+    // The only play left on the page belongs to the محمد جبريل card.
+    // ignore: avoid_print
+    print('COUNT play icons: ${find.byIcon(Icons.play_arrow_rounded).evaluate().length}');
+    await _shot(tester, key, '/downloads/adhkar_morning.png');
+  }, timeout: const Timeout(Duration(seconds: 90)));
+
   testWidgets('adhkar hub', (tester) async {
     await seed();
     i18n.gLang = 'ar';
