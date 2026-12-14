@@ -1766,15 +1766,15 @@ class HomeHeaderRow extends StatelessWidget {
       child: LayoutBuilder(builder: (c, box) {
         // The name is never cut: it gets whatever it needs, up to a third of
         // the row, and the date shrinks itself into what is left.
-        final maxName = box.maxWidth * .30;
+        final maxName = box.maxWidth * .22;
         // Read right to left: the app name opens the row on the right, the
         // coin counter closes it on the left, and the greeting, the date and
         // his picture sit between them.
         return Row(crossAxisAlignment: CrossAxisAlignment.center, children: [
           const GoldWordmark(size: 21, fontFamily: 'AmiriText'),
-          const SizedBox(width: 14),
+          const SizedBox(width: 10),
           userAvatar(p, 46),
-          const SizedBox(width: 12),
+          const SizedBox(width: 10),
           ConstrainedBox(
             constraints: BoxConstraints(maxWidth: maxName),
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
@@ -1785,12 +1785,16 @@ class HomeHeaderRow extends StatelessWidget {
           ),
           // The date takes the whole gap between the name and the coins and
           // centres itself in it: it is the widest thing in this row.
-          const Expanded(child: Center(child: HomeDate())),
-          const SizedBox(width: 8),
+          // The date takes what is left and scales itself down rather than
+          // pushing anything out of the row.
+          const Expanded(child: Center(child: FittedBox(fit: BoxFit.scaleDown, child: HomeDate()))),
+          const SizedBox(width: 6),
           ValueListenableBuilder<int>(
             valueListenable: tasbihTotal,
             builder: (c, coins, _) => CoinCounterPill(coins: coins, height: 28),
           ),
+          const SizedBox(width: 6),
+          const Mark(size: 34, radius: 12),
         ]);
       }),
     );
