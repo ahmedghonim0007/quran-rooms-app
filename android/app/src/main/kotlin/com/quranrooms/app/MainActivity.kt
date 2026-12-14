@@ -115,7 +115,10 @@ class MainActivity : AudioServiceActivity() {
                         // The adhan lists audition a recording; only the prayer
                         // screen's rehearsal wears the adhan's own notification.
                         val notify = call.argument<Boolean>("notify") ?: true
-                        AdhanService.preview(this, url, name, day, notify)
+                        // What the screen asked for, when the address carrying it
+                        // is the copy already on the phone.
+                        val key = call.argument<String>("key") ?: ""
+                        AdhanService.preview(this, url, name, day, notify, key)
                         result.success(null)
                     }
                     "stop" -> {

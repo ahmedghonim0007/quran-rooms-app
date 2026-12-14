@@ -11,6 +11,7 @@ import 'dart:async';
 import 'package:flutter/foundation.dart';
 
 import 'adhan_plan.dart';
+import 'audio_cache.dart';
 import 'data.dart';
 import 'track_length.dart';
 
@@ -93,7 +94,11 @@ class AdhanPreview extends ChangeNotifier {
     _notify = notify;
     _since = DateTime.now();
     notifyListeners();
-    await AdhanAlarms.preview(url: url, name: title, day: day, notify: notify);
+    // A copy on the device is the whole point: the bar comes up and the voice
+    // starts from the phone. Without one the recording is fetched behind the
+    // tap, and the copy is kept for next time.
+    final cached = AudioCache.local(url);
+    await AdhanAlarms.preview(url: cached ?? url, key: url, name: title, day: day, notify: notify);
     _listen();
   }
 

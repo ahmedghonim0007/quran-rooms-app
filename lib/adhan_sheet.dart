@@ -1,3 +1,4 @@
+import 'dart:async';
 /// The sheet that opens when a prayer is tapped: whose adhan calls it, and how
 /// long before the time he wants to be warned.
 ///
@@ -8,6 +9,7 @@ import 'track_length.dart';
 import 'package:flutter/material.dart';
 
 import 'adhan_bar.dart';
+import 'audio_cache.dart';
 import 'adhan_plan.dart';
 import 'data.dart';
 import 'i18n.dart';
@@ -83,6 +85,10 @@ class _AdhanSheetState extends State<AdhanSheet> {
   void initState() {
     super.initState();
     AdhanPreview.i.addListener(_onPreview);
+    // The muezzin he already chose is the one he is most likely to rehearse, so
+    // his recording is copied while the sheet is still being read.
+    final chosen = c.muezzin.tracks;
+    if (chosen.isNotEmpty) AudioCache.prefetchList(chosen.skip(c.ti).map((t) => t.url), limit: 1);
   }
 
   late AdhanChoice c = (widget.plan.by[widget.prayer] ?? AdhanChoice()).copy();
@@ -359,6 +365,8 @@ class _AdhanSheetState extends State<AdhanSheet> {
                     title: tr.title,
                     sub: m.name,
                     day: !p.dark,
+                    // An audition is not the adhan: no card on top of it.
+                    notify: false,
                   );
                 },
                 borderRadius: BorderRadius.circular(20),

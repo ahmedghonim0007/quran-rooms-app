@@ -55,12 +55,13 @@ class AdhanService : Service() {
         /// card on top of it is noise. Without it the service runs as a plain
         /// started service for as long as the app is on screen, which is exactly
         /// how long the bar under the list is there.
-        fun preview(ctx: Context, url: String, name: String, day: Boolean, notify: Boolean = true) {
+        fun preview(ctx: Context, url: String, name: String, day: Boolean, notify: Boolean = true, key: String = "") {
             val i = Intent(ctx, AdhanService::class.java).setAction(ACTION_PREVIEW)
             i.putExtra("url", url)
             i.putExtra("name", name)
             i.putExtra("day", day)
             i.putExtra("notify", notify)
+            i.putExtra("key", key)
             try {
                 // A service that will never post a notification must not be
                 // started through startForegroundService: the system would
@@ -223,7 +224,17 @@ class AdhanService : Service() {
                 finish()
                 return START_NOT_STICKY
             }
-            stream(url, relayOf(url))
+            // The copy on the phone, when there is one: the voice starts from
+            // the device with no connection at all. Otherwise the address is
+            // streamed, and the copy for next time is fetched behind it.
+            val identity = intent.getStringExtra("key") ?: url
+            if (File(url).exists()) {
+                play(url, identity)
+                cacheBehind(url, identity)
+            } else {
+                stream(url, relayOf(url), identity)
+                cacheBehind(url, identity)
+            }
             return START_NOT_STICKY
         }
         val a = AdhanAlarm.of(intent) ?: run {
@@ -387,6 +398,58 @@ class AdhanService : Service() {
     /// The next address to try when this one did not answer: the one handed in,
     /// then our own Worker fetching the same file, which is what reaches a phone
     /// whose network cannot reach the host directly.
+    /// The copy of a recording kept on the phone, under the same name the Dart
+    /// side gives it, so a file either side fetched is found by both.
+    private fun cacheName(url: String): String {
+        var h = 0x811c9dc5.toInt()
+        for (ch in url) {
+            h = h xor ch.code
+            h *= 0x01000193
+        }
+        val tail = url.substringAfterLast('/')
+        val dot = tail.lastIndexOf('.')
+        val ext = if (dot > 0 && tail.length - dot <= 6) tail.substring(dot).lowercase() else ".mp3"
+        return Integer.toHexString(h) + "-" + url.length + ext
+    }
+
+    private fun cacheFile(url: String): File {
+        val d = File(filesDir, "audio_cache")
+        if (!d.exists()) d.mkdirs()
+        return File(d, cacheName(url))
+    }
+
+    /// Fetches the recording behind a tap that is already playing, so the next
+    /// audition of it starts from the phone. One thread, one file, and nothing
+    /// on the main thread.
+    private fun cacheBehind(url: String, identity: String) {
+        if (!url.startsWith("http")) return
+        val f = try { cacheFile(url) } catch (e: Exception) { return }
+        if (f.exists() && f.length() > 20000) return
+        Thread {
+            var c: java.net.HttpURLConnection? = null
+            try {
+                c = java.net.URL(url).openConnection() as java.net.HttpURLConnection
+                c.instanceFollowRedirects = true
+                c.connectTimeout = 12000
+                c.readTimeout = 20000
+                c.setRequestProperty("User-Agent", "quran-rooms")
+                if (c.responseCode !in 200..299) return@Thread
+                val part = File(f.path + ".part")
+                c.inputStream.use { input -> part.outputStream().use { out -> input.copyTo(out) } }
+                if (part.length() > 20000) {
+                    if (f.exists()) f.delete()
+                    part.renameTo(f)
+                } else {
+                    part.delete()
+                }
+            } catch (e: Exception) {
+                try { File(f.path + ".part").delete() } catch (e2: Exception) {}
+            } finally {
+                try { c?.disconnect() } catch (e: Exception) {}
+            }
+        }.start()
+    }
+
     private fun relayOf(url: String): String =
         "https://quran-rooms-signal.ahmedghonim0007.workers.dev/audio?u=" +
             java.net.URLEncoder.encode(url, "UTF-8")

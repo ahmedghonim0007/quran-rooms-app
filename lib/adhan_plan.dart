@@ -467,6 +467,7 @@ class AdhanAlarms {
     required String name,
     required bool day,
     bool notify = true,
+    String key = '',
   }) async {
     try {
       await ch.invokeMethod<void>('preview', <String, dynamic>{
@@ -474,6 +475,9 @@ class AdhanAlarms {
         'name': name,
         'day': day,
         'notify': notify,
+        // What the screen asked for, kept apart from the address that carries
+        // it: a copy on the device must not look like a different recording.
+        'key': key,
       });
     } catch (_) {}
   }

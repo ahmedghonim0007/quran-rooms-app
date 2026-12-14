@@ -7,6 +7,7 @@ import 'package:flutter/foundation.dart';
 import 'package:just_audio/just_audio.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'audio_cache.dart';
 import 'data.dart';
 import 'main.dart' as app;
 import 'i18n.dart';
@@ -390,7 +391,11 @@ class PlayerState2 extends BaseAudioHandler
       // A recording that ships inside the app plays from the APK itself: no
       // connection, no buffering, no spinner — the adhan has to answer on a
       // phone whose data ran out.
-      final src = track!.url;
+      final remote = track!.url;
+      // A recording already on the device plays from the device: no connection,
+      // no buffering, no spinner. This is what makes a muezzin or a munshed
+      // start at once the second time, and what the prefetch fills in.
+      final src = AudioCache.local(remote) ?? remote;
       if (src.startsWith('asset:')) {
         await _p.setAsset(src.substring(6));
       } else if (src.startsWith('/') || src.startsWith('file:')) {
@@ -412,11 +417,18 @@ class PlayerState2 extends BaseAudioHandler
         final directOnly = track!.directOnly;
         final start = track!.clipStart;
         final end = track!.clipEnd;
+        final relay = (!directOnly && !src.contains('/audio?u=')) ? app.audioRelay(src) : null;
+        // archive.org is the host that answers in seconds or not at all from
+        // Egypt, and our own Worker sits on Cloudflare's edge: for a recording
+        // that lives there the relay is asked first instead of last.
+        final archive = src.contains('archive.org');
         final sources = <String>[
+          if (archive && relay != null) relay,
           if (_preferMirror && mirror != null) mirror else src,
-          if (mirror != null) if (_preferMirror) src else mirror,
+          if (mirror != null && !(archive && relay != null) ) if (_preferMirror) src else mirror,
+          if (mirror != null && (archive && relay != null) && !_preferMirror) mirror,
           if (cdn != null) cdn,
-          if (!directOnly && !src.contains('/audio?u=')) app.audioRelay(src),
+          if (!archive && relay != null) relay,
         ];
         Object? last;
         var reached = false;
@@ -445,6 +457,9 @@ class PlayerState2 extends BaseAudioHandler
             if (grace == LoadGrace.ready && mirror != null) {
               _preferMirror = u == mirror;
             }
+            // The voice is playing; the copy for next time is fetched behind it,
+            // so this tap costs one connection and the next one costs none.
+            if (!u.startsWith('/') && !u.startsWith('file:')) unawaited(AudioCache.prefetch(remote));
             reached = true;
             if (grace == LoadGrace.pending) {
               // Still opening after the ceiling: give the engine a longer

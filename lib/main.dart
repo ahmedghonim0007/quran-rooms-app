@@ -17,6 +17,7 @@ import 'package:url_launcher/url_launcher.dart';
 
 import 'adhkar.dart';
 import 'api.dart';
+import 'audio_cache.dart';
 import 'countries.dart';
 import 'i18n.dart';
 import 'lighting.dart';
@@ -410,6 +411,9 @@ Future<void> main() async {
   // while the network was down catches up on its own.
   if (profileComplete) publishPublicCopy();
   Dl.i.prime();
+  // Where the played recordings are kept. Resolved here, before any tap, so the
+  // play path can ask "is this one already on the phone?" without waiting.
+  AudioCache.ready();
   // The episode list: the copy in the APK at once, the repo copy after it.
   StoryFeed.load();
   // Each episode's place is kept from the engine itself, so it survives the
@@ -3348,6 +3352,14 @@ class _TrackListPageState extends State<TrackListPage> {
   /// The set this page downloads and plays: one id per list, so the button and
   /// the player agree on which files are on the device.
   String get dlId => 't${widget.title.hashCode}';
+
+  @override
+  void initState() {
+    super.initState();
+    // The first two recordings of the list are copied while he is still reading
+    // it, so the one he taps first does not wait for a server.
+    AudioCache.prefetchList(widget.tracks.map((x) => x.url), limit: 2);
+  }
 
   static String _norm(String s) => normAr(s);
 
