@@ -304,76 +304,80 @@ class _HadithLibraryPageState extends State<HadithLibraryPage> {
         border: Border.all(color: gold.withValues(alpha: .8), width: 1.4),
         boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: p.dark ? .38 : .14), blurRadius: 16, offset: const Offset(0, 7))],
       ),
-      child: Stack(children: [
-        Padding(
-          padding: const EdgeInsets.fromLTRB(74, 12, 14, 12),
-          child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-            Text('${t('قال رسول الله ﷺ')}:',
-                textAlign: TextAlign.center,
-                style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700, color: brown)),
-            const SizedBox(height: 6),
-            if (busy)
-              const SizedBox(height: 70, child: Center(child: SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2))))
-            else if (d != null)
-              Text('«${_matn(d.hadith.text)}»',
-                  textAlign: TextAlign.center,
-                  maxLines: 4,
-                  overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(fontFamily: 'AmiriText', fontSize: 14, height: 1.7, color: ink)),
-            const Spacer(),
-            if (!busy && d != null)
-              Text('${t('رواه')} ${d.book.name.replaceFirst('صحيح ', '')}',
-                  textAlign: TextAlign.center,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(fontSize: 10.5, color: brown)),
-          ]),
-        ),
-        // The badge, on the card's own left edge, over the border.
-        Positioned(
-          left: 8, top: 12, bottom: 44,
-          child: Container(
-            width: 58,
-            padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 4),
-            decoration: BoxDecoration(
-              gradient: const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFF12563C), Color(0xFF0A3826)]),
-              borderRadius: BorderRadius.circular(14),
-              border: Border.all(color: gold.withValues(alpha: .65)),
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(12, 12, 12, 10),
+        child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          // The badge: a small square in the card's top-left corner.
+          Align(
+            alignment: Alignment.topLeft,
+            child: Container(
+              width: 62,
+              padding: const EdgeInsets.symmetric(vertical: 9, horizontal: 4),
+              decoration: BoxDecoration(
+                gradient: const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFF12563C), Color(0xFF0A3826)]),
+                borderRadius: BorderRadius.circular(13),
+                border: Border.all(color: gold.withValues(alpha: .65)),
+              ),
+              child: Column(mainAxisSize: MainAxisSize.min, children: [
+                Icon(Icons.calendar_month_rounded, size: 15, color: gold),
+                const SizedBox(height: 4),
+                Text(t(index == 0 ? 'حديث اليوم' : 'حديث سابق'),
+                    textAlign: TextAlign.center,
+                    style: TextStyle(fontSize: 9.5, height: 1.3, fontWeight: FontWeight.w800, color: gold)),
+                const SizedBox(height: 1),
+                Text(t(index == 0 ? 'اليوم' : (index == 1 ? 'أمس' : 'قبل أمس')),
+                    style: TextStyle(fontSize: 8.5, color: gold.withValues(alpha: .85))),
+              ]),
             ),
-            child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
-              Icon(Icons.calendar_month_rounded, size: 15, color: gold),
-              const SizedBox(height: 4),
-              Text(t(index == 0 ? 'حديث اليوم' : 'حديث سابق'),
-                  textAlign: TextAlign.center,
-                  style: TextStyle(fontSize: 9.5, height: 1.3, fontWeight: FontWeight.w800, color: gold)),
+          ),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
               const SizedBox(height: 2),
-              Text(t(index == 0 ? 'اليوم' : (index == 1 ? 'أمس' : 'قبل أمس')),
-                  style: TextStyle(fontSize: 8.5, color: gold.withValues(alpha: .85))),
+              Text('${t('قال رسول الله ﷺ')}:',
+                  textAlign: TextAlign.center,
+                  style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700, color: brown)),
+              const SizedBox(height: 6),
+              if (busy)
+                const SizedBox(height: 62, child: Center(child: SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2))))
+              else if (d != null)
+                Text('«${_matn(d.hadith.text)}»',
+                    textAlign: TextAlign.center,
+                    maxLines: 3,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(fontFamily: 'AmiriText', fontSize: 14, height: 1.7, color: ink)),
+              const Spacer(),
+              if (!busy && d != null)
+                Text('${t('رواه')} ${d.book.name.replaceFirst('صحيح ', '')}',
+                    textAlign: TextAlign.center,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(fontSize: 10.5, color: brown)),
+              const SizedBox(height: 6),
+              if (!busy && d != null)
+                Align(
+                  alignment: AlignmentDirectional.centerStart,
+                  child: InkWell(
+                    onTap: () => Navigator.push(
+                      context,
+                      MaterialPageRoute(builder: (_) => HadithPage(book: d.book, hadith: d.hadith)),
+                    ),
+                    borderRadius: BorderRadius.circular(14),
+                    child: Container(
+                      padding: const EdgeInsets.fromLTRB(9, 5, 9, 5),
+                      decoration: BoxDecoration(color: const Color(0xFF0E4A33), borderRadius: BorderRadius.circular(14)),
+                      child: Row(mainAxisSize: MainAxisSize.min, children: [
+                        Icon(Icons.menu_book_rounded, size: 12, color: gold),
+                        const SizedBox(width: 4),
+                        Text(t('اقرأ الحديث كاملًا'), style: TextStyle(fontSize: 9.5, fontWeight: FontWeight.w700, color: gold)),
+                      ]),
+                    ),
+                  ),
+                ),
             ]),
           ),
-        ),
-        // The read-more button, bottom left, under the badge.
-        if (!busy && d != null)
-          Positioned(
-            left: 8, bottom: 10,
-            child: InkWell(
-              onTap: () => Navigator.push(
-                context,
-                MaterialPageRoute(builder: (_) => HadithPage(book: d.book, hadith: d.hadith)),
-              ),
-              borderRadius: BorderRadius.circular(14),
-              child: Container(
-                padding: const EdgeInsets.fromLTRB(9, 5, 9, 5),
-                decoration: BoxDecoration(color: const Color(0xFF0E4A33), borderRadius: BorderRadius.circular(14)),
-                child: Row(mainAxisSize: MainAxisSize.min, children: [
-                  Icon(Icons.menu_book_rounded, size: 12, color: gold),
-                  const SizedBox(width: 4),
-                  Text(t('اقرأ الحديث كاملًا'), style: TextStyle(fontSize: 9.5, fontWeight: FontWeight.w700, color: gold)),
-                ]),
-              ),
-            ),
-          ),
-      ]),
+        ]),
+      ),
     );
   }
 
@@ -639,6 +643,11 @@ class LibraryAboutPage extends StatelessWidget {
         const SizedBox(height: 8),
         Text('النص من طبعة رياض الصالحين بتحقيق محمد الفحل (المكتبة الشاملة).',
             style: TextStyle(fontSize: 11, height: 1.9, color: p.text2)),
+        const SizedBox(height: 18),
+        Text(t('صورة الغلاف'), style: TextStyle(fontSize: 14, fontWeight: FontWeight.w800, color: p.text)),
+        const SizedBox(height: 8),
+        Text('مسجد السلطان عمر علي سيف الدين بالشروق — تصوير Romain Pontida، رخصة CC BY-SA 2.0، من ويكيميديا كومنز.',
+            style: TextStyle(fontSize: 11, height: 1.9, color: p.text2)),
       ]),
     );
   }
@@ -695,7 +704,26 @@ class _Header extends StatelessWidget {
     return SizedBox(
       height: 196,
       child: Stack(fit: StackFit.expand, children: [
-        CustomPaint(painter: _SkyPainter(p)),
+        // A mosque at dusk, photographed, with the app's own night laid over it
+        // so the title reads and the look still belongs to the app.
+        Image.asset('assets/hadith/mosque_dusk.jpg', fit: BoxFit.cover,
+            errorBuilder: (_, __, ___) => CustomPaint(painter: _SkyPainter(p))),
+        DecoratedBox(
+          decoration: BoxDecoration(
+            gradient: LinearGradient(
+              begin: Alignment.topCenter,
+              end: Alignment.bottomCenter,
+              colors: p.dark
+                  ? [const Color(0xE6050A18), const Color(0xCC0B1B33), const Color(0xF012233D)]
+                  : [const Color(0xB3122A4A), const Color(0x993C4E6B), const Color(0xCCB98B54)],
+            ),
+          ),
+        ),
+        // The crescent, in the app's gold, over the photograph's own sky.
+        Positioned(
+          top: 26, left: 26,
+          child: CustomPaint(size: const Size(30, 30), painter: _CrescentPainter(p.gold?.first ?? const Color(0xFFE9D3A0))),
+        ),
         // The title, with the two doors beside it.
         Positioned(
           top: 8,
@@ -743,6 +771,24 @@ class _Header extends StatelessWidget {
   void _search(BuildContext context, Pal p) =>
       Navigator.push(context, MaterialPageRoute(builder: (_) => const HadithSearchPage()));
 
+}
+
+/// A crescent cut out of a disc: the app's own moon, not the photograph's.
+class _CrescentPainter extends CustomPainter {
+  _CrescentPainter(this.gold);
+  final Color gold;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final r = size.width / 2;
+    canvas.saveLayer(Offset.zero & size, Paint());
+    canvas.drawCircle(Offset(r, r), r, Paint()..color = gold.withValues(alpha: .95));
+    canvas.drawCircle(Offset(r + r * .42, r - r * .18), r * .92, Paint()..blendMode = BlendMode.clear);
+    canvas.restore();
+  }
+
+  @override
+  bool shouldRepaint(_CrescentPainter old) => old.gold != gold;
 }
 
 class _SkyPainter extends CustomPainter {
