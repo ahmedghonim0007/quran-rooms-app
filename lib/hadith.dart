@@ -49,6 +49,10 @@ class HadithBook {
   final String cover;
 
   String get asset => 'assets/hadith/$id.json.gz';
+
+  /// A book collected by subject, not a musnad with its own numbering: it cites
+  /// its sources instead of a number of its own.
+  bool get bySubject => id == 'qudsi';
 }
 
 const List<HadithBook> kHadithBooks = <HadithBook>[
@@ -62,6 +66,7 @@ const List<HadithBook> kHadithBooks = <HadithBook>[
   HadithBook('adabmufrad', 'الأدب المفرد', 'للإمام محمد بن إسماعيل البخاري', 'adabmufrad', Color(0xFF2E4A44)),
   HadithBook('nawawi', 'الأربعون النووية', 'للإمام يحيى بن شرف النووي', 'nawawi', Color(0xFF8A6A2A)),
   HadithBook('riyadsalihin', 'رياض الصالحين', 'للإمام يحيى بن شرف النووي', 'riyadsalihin', Color(0xFF12563C)),
+  HadithBook('qudsi', 'الأحاديث القدسية', 'من صحيحَي البخاري ومسلم', 'qudsi', Color(0xFF4A3B6B)),
 ];
 
 /// The books already read out of the bundle, so walking back into one costs
@@ -737,6 +742,7 @@ const Map<String, int> _kCounts = <String, int>{
   'adabmufrad': 1324,
   'nawawi': 42,
   'riyadsalihin': 1896,
+  'qudsi': 21,
 };
 
 class _DayPager extends StatefulWidget {
@@ -1220,18 +1226,26 @@ class HadithChapterPage extends StatelessWidget {
                   border: Border.all(color: p.line(.10)),
                 ),
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  Row(children: [
-                    Container(
-                      padding: const EdgeInsets.fromLTRB(7, 2, 7, 2),
-                      decoration: BoxDecoration(color: p.tint(.14), borderRadius: BorderRadius.circular(8)),
-                      child: Text(h.ref, style: TextStyle(fontSize: 10, fontWeight: FontWeight.w700, color: p.accent)),
-                    ),
-                    const Spacer(),
-                    if (h.bab != null && h.bab!.isNotEmpty)
-                      Flexible(
-                        child: Text(h.bab!, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 10, color: p.dim)),
+                  // A subject book has no number of its own: its whole source
+                  // line gets the width, on two lines, so «مسلم — كتاب البر
+                  // والصلة، باب تحريم الظلم» is never cut.
+                  if (book.bySubject)
+                    Text(h.bab ?? '',
+                        maxLines: 2,
+                        style: TextStyle(fontSize: 10, height: 1.5, color: p.dim))
+                  else
+                    Row(children: [
+                      Container(
+                        padding: const EdgeInsets.fromLTRB(7, 2, 7, 2),
+                        decoration: BoxDecoration(color: p.tint(.14), borderRadius: BorderRadius.circular(8)),
+                        child: Text(h.ref, style: TextStyle(fontSize: 10, fontWeight: FontWeight.w700, color: p.accent)),
                       ),
-                  ]),
+                      const Spacer(),
+                      if (h.bab != null && h.bab!.isNotEmpty)
+                        Flexible(
+                          child: Text(h.bab!, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 10, color: p.dim)),
+                        ),
+                    ]),
                   const SizedBox(height: 6),
                   Text(h.text,
                       maxLines: 3,
@@ -1263,11 +1277,13 @@ class HadithPage extends StatelessWidget {
       appBar: AppBar(
         backgroundColor: p.bg,
         elevation: 0,
-        title: Text('${book.name} · ${hadith.ref}', style: TextStyle(fontSize: 14, fontWeight: FontWeight.w800, color: p.text)),
+        title: Text(book.bySubject ? book.name : '${book.name} · ${hadith.ref}',
+            style: TextStyle(fontSize: 14, fontWeight: FontWeight.w800, color: p.text)),
         iconTheme: IconThemeData(color: p.icon),
       ),
       body: ListView(padding: const EdgeInsets.fromLTRB(18, 8, 18, 28), children: [
-        if (hadith.bab != null && hadith.bab!.isNotEmpty)
+        // A subject book carries its source under the text, not above it.
+        if (!book.bySubject && hadith.bab != null && hadith.bab!.isNotEmpty)
           Padding(
             padding: const EdgeInsets.only(bottom: 10),
             child: Text(hadith.bab!, style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: p.accent)),
@@ -1282,9 +1298,13 @@ class HadithPage extends StatelessWidget {
           child: Text(hadith.text, style: TextStyle(fontFamily: 'AmiriText', fontSize: 17, height: 2.0, color: p.text)),
         ),
         const SizedBox(height: 14),
-        Text('${t('الكتاب')}: ${book.name}', style: TextStyle(fontSize: 11.5, color: p.text2)),
-        const SizedBox(height: 4),
-        Text('${t('الحديث رقم')}: ${hadith.ref}', style: TextStyle(fontSize: 11.5, color: p.text2)),
+        if (book.bySubject) ...[
+          Text(hadith.bab ?? '', style: TextStyle(fontSize: 11.5, height: 1.6, color: p.text2)),
+        ] else ...[
+          Text('${t('الكتاب')}: ${book.name}', style: TextStyle(fontSize: 11.5, color: p.text2)),
+          const SizedBox(height: 4),
+          Text('${t('الحديث رقم')}: ${hadith.ref}', style: TextStyle(fontSize: 11.5, color: p.text2)),
+        ],
         const SizedBox(height: 14),
         Text(
           'النص من مشروع open-hadith-data (رخصة البيانات CC BY 4.0)، منشور بلا تشكيل كما في المصدر.',
