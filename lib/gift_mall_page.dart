@@ -119,7 +119,7 @@ class _GiftCard extends StatelessWidget {
               overflow: TextOverflow.ellipsis,
               style: TextStyle(fontSize: 12, fontWeight: FontWeight.w800, height: 1.3, color: p.text)),
           const SizedBox(height: 7),
-          _pricePill(p),
+          CoinPrice(coins: spec.price, height: 24),
           const SizedBox(height: 8),
           Container(
             height: 28,
@@ -157,29 +157,6 @@ class _GiftCard extends StatelessWidget {
       ]);
     });
   }
-
-  Widget _pricePill(Pal p) {
-    return Container(
-      padding: const EdgeInsets.fromLTRB(9, 4, 10, 4),
-      decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(20),
-        color: p.line(.05),
-        border: Border.all(color: p.line(.12)),
-      ),
-      child: Row(mainAxisSize: MainAxisSize.min, children: [
-        Container(
-          width: 12,
-          height: 12,
-          decoration: const BoxDecoration(
-            shape: BoxShape.circle,
-            gradient: LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [kCoinGoldLight, kCoinGoldMid]),
-          ),
-        ),
-        const SizedBox(width: 5),
-        Text(arDigits(spec.price), style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w800, color: p.text2, height: 1.2)),
-      ]),
-    );
-  }
 }
 
 /// A gift on its own: the big picture, the name, the price, and the one line
@@ -207,26 +184,7 @@ Future<void> showGiftSheet(BuildContext context, GiftSpec spec) {
           const SizedBox(height: 12),
           Text(spec.name, textAlign: TextAlign.center, style: TextStyle(fontSize: 20, fontWeight: FontWeight.w900, color: p.text)),
           const SizedBox(height: 10),
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
-            decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(22),
-              color: p.tint(.10),
-              border: Border.all(color: kCoinGoldMid.withValues(alpha: .55)),
-            ),
-            child: Row(mainAxisSize: MainAxisSize.min, children: [
-              Container(
-                width: 18,
-                height: 18,
-                decoration: const BoxDecoration(
-                  shape: BoxShape.circle,
-                  gradient: LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [kCoinGoldLight, kCoinGoldMid]),
-                ),
-              ),
-              const SizedBox(width: 7),
-              Text('${arDigits(spec.price)} ${t('كوينز')}', style: TextStyle(fontSize: 14, fontWeight: FontWeight.w900, color: p.text)),
-            ]),
-          ),
+          CoinPrice(coins: spec.price, height: 34),
           const SizedBox(height: 18),
           Container(
             height: 46,

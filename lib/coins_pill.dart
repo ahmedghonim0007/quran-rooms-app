@@ -17,6 +17,46 @@ const Color kCoinGold = Color(0xFFF0CB6C);
 const Color kCoinGoldMid = Color(0xFFD9A331);
 const Color kCoinGoldDark = Color(0xFF8A5E12);
 
+/// The coin as a price. It is the same stack the counter pill shows, at the
+/// same ratio of the pill's height, so the balance and a price can never drift
+/// into two different coins.
+class CoinPrice extends StatelessWidget {
+  const CoinPrice({super.key, required this.coins, this.height = 24});
+
+  final int coins;
+  final double height;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = context.p;
+    return Container(
+      height: height,
+      padding: EdgeInsetsDirectional.only(start: height * .36, end: height * .22),
+      decoration: BoxDecoration(
+        color: p.line(.05),
+        borderRadius: BorderRadius.circular(height * .5),
+        border: Border.all(color: p.line(.12)),
+      ),
+      child: Row(mainAxisSize: MainAxisSize.min, children: [
+        Text(
+          _arNum(coins),
+          style: TextStyle(
+            fontFamily: 'Cairo',
+            fontSize: height * .52,
+            fontWeight: FontWeight.w800,
+            color: p.text2,
+            height: 1.1,
+          ),
+        ),
+        SizedBox(width: height * .22),
+        CoinPile(size: height * .78),
+      ]),
+    );
+  }
+}
+
+String _arNum(int n) => '$n'.replaceAllMapped(RegExp(r'[0-9]'), (m) => '٠١٢٣٤٥٦٧٨٩'[int.parse(m[0]!)]);
+
 /// The coin stack and its laurel, cut from the design reference and shipped as
 /// an asset, with a soft band of light that travels down it.
 class CoinPile extends StatelessWidget {
