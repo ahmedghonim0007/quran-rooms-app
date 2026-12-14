@@ -58,6 +58,27 @@ const List<HadithBook> kHadithBooks = <HadithBook>[
   HadithBook('nasai', 'سنن النسائي', 'للإمام أحمد بن شعيب النسائي', 'nasai', Color(0xFF1F4F55)),
   HadithBook('ibnmajah', 'سنن ابن ماجه', 'للإمام محمد بن يزيد ابن ماجه', 'ibnmajah', Color(0xFF6B4423)),
   HadithBook('nawawi', 'الأربعون النووية', 'للإمام يحيى بن شرف النووي', 'nawawi', Color(0xFF8A6A2A)),
+  HadithBook('malik', 'موطأ مالك', 'للإمام مالك بن أنس', 'malik', Color(0xFF2F4A2A)),
+  HadithBook('darimi', 'سنن الدارمي', 'للإمام عبد الله بن عبد الرحمن الدارمي', 'darimi', Color(0xFF3A3A5E)),
+  HadithBook('ahmad', 'مسند أحمد', 'للإمام أحمد بن حنبل', 'ahmad', Color(0xFF5A2E2E)),
+  HadithBook('adabmufrad', 'الأدب المفرد', 'للإمام محمد بن إسماعيل البخاري', 'adabmufrad', Color(0xFF2E4A44)),
+  HadithBook('nasaikubra', 'السنن الكبرى للنسائي', 'للإمام أحمد بن شعيب النسائي', 'nasaikubra', Color(0xFF1F4F55)),
+  HadithBook('tahawi', 'شرح معاني الآثار', 'للإمام أبو جعفر الطحاوي', 'tahawi', Color(0xFF4A3A22)),
+  HadithBook('ibnabishaybah', 'مصنف ابن أبي شيبة', 'للإمام أبو بكر ابن أبي شيبة', 'ibnabishaybah', Color(0xFF33333A)),
+  HadithBook('abdurrazzaq', 'مصنف عبد الرزاق', 'للإمام عبد الرزاق الصنعاني', 'abdurrazzaq', Color(0xFF3E2E44)),
+  HadithBook('hakim', 'المستدرك على الصحيحين', 'للإمام الحاكم النيسابوري', 'hakim', Color(0xFF24405E)),
+  HadithBook('ibnhibban', 'صحيح ابن حبان', 'للإمام ابن حبان البستي', 'ibnhibban', Color(0xFF2A4436)),
+  HadithBook('ibnkhuzaymah', 'صحيح ابن خزيمة', 'للإمام ابن خزيمة النيسابوري', 'ibnkhuzaymah', Color(0xFF2E3A44)),
+  HadithBook('daraqutni', 'سنن الدارقطني', 'للإمام علي بن عمر الدارقطني', 'daraqutni', Color(0xFF44302A)),
+  HadithBook('bayhaqi', 'السنن الكبرى للبيهقي', 'للإمام أبو بكر البيهقي', 'bayhaqi', Color(0xFF2A3E4A)),
+  HadithBook('tabaranikabir', 'المعجم الكبير للطبراني', 'للإمام سليمان بن أحمد الطبراني', 'tabaranikabir', Color(0xFF4A3E2A)),
+  HadithBook('tabaraniawsat', 'المعجم الأوسط للطبراني', 'للإمام سليمان بن أحمد الطبراني', 'tabaraniawsat', Color(0xFF3A4432)),
+  HadithBook('tabaranisaghir', 'المعجم الصغير للطبراني', 'للإمام سليمان بن أحمد الطبراني', 'tabaranisaghir', Color(0xFF44363E)),
+  HadithBook('abuyala', 'مسند أبي يعلى', 'للإمام أبو يعلى الموصلي', 'abuyala', Color(0xFF38302A)),
+  HadithBook('bazzar', 'مسند البزار', 'للإمام أبو بكر البزار', 'bazzar', Color(0xFF2E2A3E)),
+  HadithBook('tayalisi', 'مسند الطيالسي', 'للإمام أبو داود الطيالسي', 'tayalisi', Color(0xFF3E3A2A)),
+  HadithBook('humaydi', 'مسند الحميدي', 'للإمام عبد الله بن الزبير الحميدي', 'humaydi', Color(0xFF2A3A3E)),
+  HadithBook('ibnjarud', 'المنتقى لابن الجارود', 'للإمام ابن الجارود النيسابوري', 'ibnjarud', Color(0xFF34302E)),
 ];
 
 /// The books already read out of the bundle, so walking back into one costs
@@ -66,13 +87,22 @@ class HadithStore {
   HadithStore._();
   static final HadithStore i = HadithStore._();
 
+  /// The books open right now. A book is a few megabytes of text, and the whole
+  /// library is far more than a phone should hold: the two most recent are kept
+  /// and the rest are read again when he walks back into them.
+  final List<String> _order = <String>[];
   final Map<String, List<Hadith>> _books = <String, List<Hadith>>{};
+  static const int _keep = 2;
 
   bool isLoaded(String id) => _books.containsKey(id);
 
   Future<List<Hadith>> load(HadithBook b) async {
     final ready = _books[b.id];
-    if (ready != null) return ready;
+    if (ready != null) {
+      _order.remove(b.id);
+      _order.add(b.id);
+      return ready;
+    }
     final data = await rootBundle.load(b.asset);
     final bytes = data.buffer.asUint8List(data.offsetInBytes, data.lengthInBytes);
     // The asset is a gzip: it stays small in the APK and costs one decode when
@@ -89,7 +119,28 @@ class HadithStore {
         ),
     ];
     _books[b.id] = list;
+    _order.add(b.id);
+    while (_order.length > _keep) {
+      _books.remove(_order.removeAt(0));
+    }
     return list;
+  }
+
+  /// Reads one book, scans it, and lets it go: the search over the whole library
+  /// must not keep 27 books in memory at once.
+  Future<List<Hadith>> scan(HadithBook b) async {
+    final data = await rootBundle.load(b.asset);
+    final bytes = data.buffer.asUint8List(data.offsetInBytes, data.lengthInBytes);
+    final map = jsonDecode(utf8.decode(gzip.decode(bytes))) as Map<String, dynamic>;
+    return <Hadith>[
+      for (final row in (map['hadiths'] as List))
+        Hadith(
+          ((row as List)[0] as num?)?.toInt() ?? 0,
+          (row[1] as String?) ?? '',
+          row[2] as String?,
+          row[3] as String,
+        ),
+    ];
   }
 }
 
@@ -404,6 +455,27 @@ const Map<String, int> _kCounts = <String, int>{
   'nasai': 5765,
   'ibnmajah': 4341,
   'nawawi': 42,
+  'malik': 1903,
+  'darimi': 3545,
+  'ahmad': 27757,
+  'adabmufrad': 1324,
+  'nasaikubra': 11972,
+  'tahawi': 7434,
+  'ibnabishaybah': 40757,
+  'abdurrazzaq': 19400,
+  'hakim': 9147,
+  'ibnhibban': 7399,
+  'ibnkhuzaymah': 3066,
+  'daraqutni': 4825,
+  'bayhaqi': 21846,
+  'tabaranikabir': 21922,
+  'tabaraniawsat': 9477,
+  'tabaranisaghir': 1192,
+  'abuyala': 7565,
+  'bazzar': 10444,
+  'tayalisi': 2891,
+  'humaydi': 1332,
+  'ibnjarud': 1199,
 };
 
 /// A book's cover, drawn rather than photographed: his own colour, a gold frame
@@ -809,6 +881,9 @@ class _HadithSearchPageState extends State<HadithSearchPage> {
     return b.toString();
   }
 
+  int _done = 0;
+  int _of = 0;
+
   Future<void> _run(String q) async {
     final needle = _bare(q.trim());
     if (needle.isEmpty) {
@@ -818,25 +893,34 @@ class _HadithSearchPageState extends State<HadithSearchPage> {
       });
       return;
     }
-    setState(() => _busy = true);
+    setState(() {
+      _busy = true;
+      _done = 0;
+      _of = widget.book != null ? 1 : kHadithBooks.length;
+    });
     final books = widget.book != null ? <HadithBook>[widget.book!] : kHadithBooks;
     final hits = <(HadithBook, Hadith)>[];
     for (final b in books) {
-      final list = await HadithStore.i.load(b);
+      // One book at a time, and let go of it after the scan: a phone must never
+      // hold the whole library at once, and the count on screen says how far the
+      // search has gone.
+      final list = widget.book != null ? await HadithStore.i.load(b) : await HadithStore.i.scan(b);
       for (final h in list) {
         if (_bare(h.text).contains(needle) || _bare(h.bab ?? '').contains(needle) || _bare(h.kitab).contains(needle)) {
           hits.add((b, h));
           if (hits.length >= 300) break;
         }
       }
+      if (!mounted) return;
+      setState(() {
+        _hits = List<(HadithBook, Hadith)>.from(hits);
+        _done++;
+        _searched = true;
+      });
       if (hits.length >= 300) break;
     }
     if (!mounted) return;
-    setState(() {
-      _hits = hits;
-      _busy = false;
-      _searched = true;
-    });
+    setState(() => _busy = false);
   }
 
   @override
@@ -864,8 +948,15 @@ class _HadithSearchPageState extends State<HadithSearchPage> {
           ),
         ),
       ),
-      body: _busy
-          ? Center(child: CircularProgressIndicator(strokeWidth: 2.4, color: p.accent))
+      body: _busy && _hits.isEmpty
+          ? Center(
+              child: Column(mainAxisSize: MainAxisSize.min, children: [
+                CircularProgressIndicator(strokeWidth: 2.4, color: p.accent),
+                const SizedBox(height: 10),
+                Text('${t('بحث')} ${arDigits('$_done')} / ${arDigits('$_of')}',
+                    style: TextStyle(fontSize: 11.5, color: p.dim)),
+              ]),
+            )
           : _hits.isEmpty
               ? Center(
                   child: Text(_searched ? t('لا نتائج') : t('اكتب كلمة للبحث'),

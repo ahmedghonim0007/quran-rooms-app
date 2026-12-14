@@ -179,6 +179,7 @@ const Map<String, String> kEn = <String, String>{
   'ابحث في الكتب الستة': 'Search the six books',
   'ابحث في هذا الكتاب': 'Search this book',
   'اكتب كلمة للبحث': 'Type a word to search',
+  'بحث': 'Searching',
   'الكتاب': 'Book',
   'نور يهدي .. وعلم ينتفع به': 'Light that guides, knowledge that benefits',
   'اضغط للعد': 'Tap to count',
