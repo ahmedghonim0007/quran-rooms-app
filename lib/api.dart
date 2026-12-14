@@ -1,6 +1,7 @@
 import 'dart:convert';
 
 import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart';
 
 import 'package:http/http.dart' as http;
 
@@ -56,6 +57,9 @@ class Qari {
 const String _api = 'https://www.mp3quran.net/api/v3/reciters?language=ar';
 const String _cacheKey = 'qaris_v1';
 
+/// The catalogue that ships inside the app, drawn until a newer one arrives.
+const String _kSeed = 'assets/data/qaris.json';
+
 /// Bumped when a background refresh brings a newer catalogue, so the open list
 /// redraws with it instead of waiting for him to leave and come back.
 final ValueNotifier<int> qarisTick = ValueNotifier<int>(0);
@@ -91,6 +95,19 @@ Future<List<Qari>> _load({bool force = false}) async {
       if (!fresh) _refresh(p);
       return list;
     }
+  }
+  // A phone that has never had the catalogue draws the copy that ships inside
+  // the app, so the section opens at once with no network at all; the newer
+  // one replaces it in the background.
+  if (!have) {
+    try {
+      final body = await rootBundle.loadString(_kSeed);
+      final list = _parse(body);
+      if (list.isNotEmpty) {
+        _refresh(p);
+        return list;
+      }
+    } catch (_) {}
   }
   try {
     final r = await http.get(Uri.parse(_api)).timeout(const Duration(seconds: 25));
