@@ -473,6 +473,16 @@ class _HadithLibraryPageState extends State<HadithLibraryPage> {
 
   Widget _bookCard(Pal p, HadithBook b) {
     final gold = p.gold?.first ?? const Color(0xFFD9C08A);
+    // The cover gives way to the title. On a 360dp phone the old fixed 104dp
+    // cover left about thirty pixels for the name, which drew «صحي…»; a smaller
+    // picture of the book is worth less than the book's own name.
+    return LayoutBuilder(builder: (context, c) {
+      final coverW = (c.maxWidth - 26 - 64).clamp(56.0, 104.0);
+      return _bookCardBody(p, b, gold, coverW);
+    });
+  }
+
+  Widget _bookCardBody(Pal p, HadithBook b, Color gold, double coverW) {
     return InkWell(
       onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => HadithBookPage(book: b))),
       borderRadius: BorderRadius.circular(18),
@@ -497,7 +507,7 @@ class _HadithLibraryPageState extends State<HadithLibraryPage> {
               Text(b.name, maxLines: 2, overflow: TextOverflow.ellipsis,
                   style: TextStyle(fontSize: 14, height: 1.35, fontWeight: FontWeight.w800, color: p.dark ? const Color(0xFFF2E6CC) : const Color(0xFF2B2213))),
               const SizedBox(height: 4),
-              Text(b.author, maxLines: 3, overflow: TextOverflow.ellipsis,
+              Text(b.author, maxLines: 4, overflow: TextOverflow.ellipsis,
                   style: TextStyle(fontSize: 9.5, height: 1.55, color: p.dark ? const Color(0xFFC9B48A) : const Color(0xFF6B5426))),
               const Spacer(),
               Align(
@@ -515,7 +525,7 @@ class _HadithLibraryPageState extends State<HadithLibraryPage> {
             ]),
           ),
           const SizedBox(width: 6),
-          _coverArt(b, gold, 104, 142),
+          _coverArt(b, gold, coverW, 142),
         ]),
       ),
     );
