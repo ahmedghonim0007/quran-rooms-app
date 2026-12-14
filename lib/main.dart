@@ -19,7 +19,6 @@ import 'adhkar.dart';
 import 'api.dart';
 import 'audio_cache.dart';
 import 'coins_pill.dart';
-import 'gift_mall_page.dart';
 import 'gold_wordmark.dart';
 import 'countries.dart';
 import 'i18n.dart';
@@ -2366,9 +2365,8 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
               // العرض عشان التايلات تفضل على نفس الأعمدة زي باقي الصفوف.
               const SizedBox(width: 8),
               // The store the coins are spent in. Only the tile for now: it
-              // opens nothing until the store is built.
-              _tile(p, icon3d('store', art, p), t('متجر'),
-                  () => Navigator.push(context, MaterialPageRoute(builder: (_) => const GiftMallPage())), height: 138),
+              // opens nothing until the store is built and he approves it.
+              _tile(p, icon3d('store', art, p), t('متجر'), () {}, height: 138),
               const SizedBox(width: 8),
               const Expanded(child: SizedBox()),
             ]),
