@@ -2228,10 +2228,17 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
                 () => Navigator.push(context, MaterialPageRoute(builder: (_) => const QuranAudioPage())),
                 height: 138,
               ),
+              const SizedBox(width: 8),
               // تايل «الأذان» اتشال من الرئيسية (إعداداته مكانها جوه مواقيت
-              // الصلاة). الخانة الرابعة محفوظة فاضية في آخر الصف عشان التايل
-              // البديل يقع فيها من غير ما الصفوف تتزحزح أو يتعمل فراغ في النص.
-              const Expanded(child: SizedBox.shrink()),
+              // الصلاة)، والتسبيح خد خانته فبقى الصف أربعة كاملين.
+              _tile(
+                p,
+                icon3d('misbaha', art, p),
+                t('التسبيح'),
+                () => Navigator.push(context, MaterialPageRoute(builder: (_) => const TasbihPage())),
+                height: 138,
+                lines: 2,
+              ),
             ]),
           ),
           // الأذكار والقصص: صف واحد تحت الأربعة، كل تايل بنفس عرض الواحد منهم،
@@ -2298,21 +2305,16 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
               const SizedBox(width: 8),
               _tile(
                 p,
-                icon3d('misbaha', art, p),
-                t('قائمة التسبيح'),
-                () => Navigator.push(context, MaterialPageRoute(builder: (_) => const TasbihPage())),
-                height: 138,
-                lines: 2,
-              ),
-              const SizedBox(width: 8),
-              _tile(
-                p,
                 icon3d('hadith', art, p),
                 t('الأحاديث'),
                 () => Navigator.push(context, MaterialPageRoute(builder: (_) => const HadithLibraryPage())),
                 height: 138,
                 lines: 2,
               ),
+              // التسبيح طلع للصف الأول، فالخانتين الفاضيتين هنا محفوظين بنفس
+              // العرض عشان التايلات تفضل على نفس الأعمدة زي باقي الصفوف.
+              const SizedBox(width: 8),
+              const Expanded(child: SizedBox()),
               const SizedBox(width: 8),
               const Expanded(child: SizedBox()),
             ]),
