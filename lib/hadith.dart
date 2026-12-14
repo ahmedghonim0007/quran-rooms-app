@@ -291,72 +291,91 @@ class _HadithLibraryPageState extends State<HadithLibraryPage> {
     final gold = p.gold?.first ?? const Color(0xFFD9C08A);
     final d = day ?? _day;
     final busy = loading ?? _loading;
-    const ink = Color(0xFF2B2213);
+    const ink = Color(0xFF33270F);
     const brown = Color(0xFF6B5426);
     return Container(
       decoration: BoxDecoration(
-        gradient: const LinearGradient(
-          begin: Alignment.topRight,
-          end: Alignment.bottomLeft,
-          colors: [Color(0xFFF7EDD7), Color(0xFFE8D6B2)],
-        ),
         borderRadius: BorderRadius.circular(18),
-        border: Border.all(color: gold.withValues(alpha: .8), width: 1.4),
-        boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: p.dark ? .38 : .14), blurRadius: 16, offset: const Offset(0, 7))],
+        boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: p.dark ? .45 : .16), blurRadius: 18, offset: const Offset(0, 8))],
       ),
-      child: Padding(
-        padding: const EdgeInsets.fromLTRB(12, 12, 12, 10),
-        child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-          // The badge: a small square in the card's top-left corner.
-          Align(
-            alignment: Alignment.topLeft,
-            child: Container(
-              width: 62,
-              padding: const EdgeInsets.symmetric(vertical: 9, horizontal: 4),
-              decoration: BoxDecoration(
-                gradient: const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFF12563C), Color(0xFF0A3826)]),
-                borderRadius: BorderRadius.circular(13),
-                border: Border.all(color: gold.withValues(alpha: .65)),
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(18),
+        child: Stack(children: [
+          // parchment, tiled so the grain keeps its size at any card width
+          Positioned.fill(
+            child: DecoratedBox(
+              decoration: const BoxDecoration(
+                color: Color(0xFFF6EBD0),
+                image: DecorationImage(image: AssetImage('assets/hadith/card_paper.png'), repeat: ImageRepeat.repeat, fit: BoxFit.none),
               ),
-              child: Column(mainAxisSize: MainAxisSize.min, children: [
-                Icon(Icons.calendar_month_rounded, size: 15, color: gold),
-                const SizedBox(height: 4),
-                Text(t(index == 0 ? 'حديث اليوم' : 'حديث سابق'),
-                    textAlign: TextAlign.center,
-                    style: TextStyle(fontSize: 9.5, height: 1.3, fontWeight: FontWeight.w800, color: gold)),
-                const SizedBox(height: 1),
-                Text(t(index == 0 ? 'اليوم' : (index == 1 ? 'أمس' : 'قبل أمس')),
-                    style: TextStyle(fontSize: 8.5, color: gold.withValues(alpha: .85))),
-              ]),
             ),
           ),
-          const SizedBox(width: 10),
-          Expanded(
+          // the gold hairline inside the card's edge
+          Positioned.fill(
+            child: Padding(
+              padding: const EdgeInsets.all(7),
+              child: DecoratedBox(
+                decoration: BoxDecoration(
+                  borderRadius: BorderRadius.circular(13),
+                  border: Border.all(color: gold.withValues(alpha: .85), width: 1.1),
+                ),
+              ),
+            ),
+          ),
+          // the four corner ornaments
+          for (final a in <Alignment>[Alignment.topLeft, Alignment.topRight, Alignment.bottomLeft, Alignment.bottomRight])
+            Align(
+              alignment: a,
+              child: Padding(
+                padding: const EdgeInsets.all(11),
+                child: Image.asset('assets/hadith/card_ornament.png', width: 22, height: 22, color: gold.withValues(alpha: .9)),
+              ),
+            ),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(28, 20, 28, 18),
             child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-              const SizedBox(height: 2),
-              Text('${t('قال رسول الله ﷺ')}:',
-                  textAlign: TextAlign.center,
-                  style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700, color: brown)),
-              const SizedBox(height: 6),
+              Row(children: [
+                Container(
+                  padding: const EdgeInsets.fromLTRB(9, 6, 9, 7),
+                  decoration: BoxDecoration(
+                    gradient: const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFF14603F), Color(0xFF0A3A26)]),
+                    borderRadius: BorderRadius.circular(11),
+                    border: Border.all(color: gold.withValues(alpha: .85), width: 1),
+                  ),
+                  child: Row(mainAxisSize: MainAxisSize.min, children: [
+                    Icon(Icons.calendar_month_rounded, size: 14, color: gold),
+                    const SizedBox(width: 5),
+                    Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
+                      Text(t(index == 0 ? 'حديث اليوم' : 'حديث سابق'),
+                          style: TextStyle(fontSize: 10, height: 1.15, fontWeight: FontWeight.w800, color: gold)),
+                      Text(t(index == 0 ? 'اليوم' : (index == 1 ? 'أمس' : 'قبل أمس')),
+                          style: TextStyle(fontSize: 8.5, height: 1.15, color: gold.withValues(alpha: .85))),
+                    ]),
+                  ]),
+                ),
+                const Spacer(),
+                Text('${t('قال رسول الله ﷺ')}:',
+                    style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700, color: brown)),
+              ]),
+              const SizedBox(height: 8),
               if (busy)
-                const SizedBox(height: 62, child: Center(child: SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2))))
+                const SizedBox(height: 70, child: Center(child: SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2))))
               else if (d != null)
-                Text('«${_matn(d.hadith.text)}»',
+                Text(_matn(d.hadith.text),
                     textAlign: TextAlign.center,
-                    maxLines: 3,
+                    maxLines: 6,
                     overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(fontFamily: 'AmiriText', fontSize: 14, height: 1.7, color: ink)),
-              const Spacer(),
+                    style: const TextStyle(fontFamily: 'AmiriText', fontSize: 19, height: 1.85, color: ink)),
+              const SizedBox(height: 6),
               if (!busy && d != null)
                 Text('${t('رواه')} ${d.book.name.replaceFirst('صحيح ', '')}',
                     textAlign: TextAlign.center,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: const TextStyle(fontSize: 10.5, color: brown)),
-              const SizedBox(height: 6),
+              const SizedBox(height: 10),
               if (!busy && d != null)
-                Align(
-                  alignment: AlignmentDirectional.centerStart,
+                Center(
                   child: InkWell(
                     onTap: () => Navigator.push(
                       context,
@@ -364,12 +383,17 @@ class _HadithLibraryPageState extends State<HadithLibraryPage> {
                     ),
                     borderRadius: BorderRadius.circular(14),
                     child: Container(
-                      padding: const EdgeInsets.fromLTRB(9, 5, 9, 5),
-                      decoration: BoxDecoration(color: const Color(0xFF0E4A33), borderRadius: BorderRadius.circular(14)),
+                      padding: const EdgeInsets.fromLTRB(14, 7, 14, 7),
+                      decoration: BoxDecoration(
+                        gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter,
+                            colors: [Color.lerp(gold, Colors.white, .25)!, gold, Color.lerp(gold, const Color(0xFF6B4E14), .35)!]),
+                        borderRadius: BorderRadius.circular(14),
+                        boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: .22), blurRadius: 6, offset: const Offset(0, 3))],
+                      ),
                       child: Row(mainAxisSize: MainAxisSize.min, children: [
-                        Icon(Icons.menu_book_rounded, size: 12, color: gold),
-                        const SizedBox(width: 4),
-                        Text(t('اقرأ الحديث كاملًا'), style: TextStyle(fontSize: 9.5, fontWeight: FontWeight.w700, color: gold)),
+                        const Icon(Icons.menu_book_rounded, size: 12, color: Color(0xFF3A2A08)),
+                        const SizedBox(width: 5),
+                        Text(t('اقرأ الحديث كاملًا'), style: const TextStyle(fontSize: 10.5, fontWeight: FontWeight.w800, color: Color(0xFF3A2A08))),
                       ]),
                     ),
                   ),
@@ -595,8 +619,8 @@ class _HadithLibraryPageState extends State<HadithLibraryPage> {
     if (open >= 0) {
       final close = text.indexOf('»', open + 1);
       if (close > open + 20) {
-        final q = text.substring(open, close + 1);
-        return q.length > 220 ? '${q.substring(0, 220)}…' : q;
+        final q = text.substring(open + 1, close).trim();
+        return q.length > 240 ? '${q.substring(0, 240)}…' : q;
       }
     }
     for (final mark in <String>[
@@ -652,7 +676,7 @@ class _DayPagerState extends State<_DayPager> {
     final n = widget.days.isEmpty ? 1 : widget.days.length;
     return Column(children: [
       SizedBox(
-        height: 202,
+        height: 300,
         child: PageView.builder(
           itemCount: n,
           onPageChanged: (i) => setState(() => at = i),
