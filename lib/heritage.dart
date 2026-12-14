@@ -56,6 +56,8 @@ const List<HeritageBook> kHeritageBooks = <HeritageBook>[
   HeritageBook(id: '6848', title: 'الكبائر', author: 'الذهبي', sections: 116, color: <int>[60, 34, 34]),
   HeritageBook(id: '216', title: 'الوابل الصيب', author: 'ابن القيم', sections: 76, color: <int>[40, 72, 66], note: 'ط دار الحديث'),
   HeritageBook(id: '1969', title: 'التبيان في آداب حملة القرآن', author: 'النووي', sections: 107, color: <int>[30, 60, 50]),
+  HeritageBook(id: '43', title: 'تفسير الطبري', author: 'الطبري', sections: 244, color: <int>[52, 30, 74], note: 'جامع البيان'),
+  HeritageBook(id: '21549', title: 'مختصر تفسير ابن كثير', author: 'ابن كثير', sections: 122, color: <int>[36, 62, 58]),
   HeritageBook(id: '583', title: 'كشف الشبهات', author: 'محمد بن عبد الوهاب', sections: 45, color: <int>[70, 40, 30], note: 'ت القاسم'),
 ];
 
