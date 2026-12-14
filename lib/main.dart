@@ -2635,75 +2635,18 @@ class MiniCover extends StatelessWidget {
   final double size;
   final VoidCallback? onTap;
 
-  /// The adhan rehearsal bar has no track of its own: it shows the picture of
-  /// the mosque the recording comes from, at the same size as every other bar.
+  /// Kept so the two bars that draw this square keep their own signature; the
+  /// picture itself no longer changes with what is playing.
   final bool adhan;
-
-  /// Which recording the adhan bar is on, so its square can name the mosque.
   final String adhanUrl;
-
-  static const List<String> _qiraat = ['assets/icons3d2/qiraat.png'];
-
-  /// Which icon belongs to what is playing, read from the track itself.
-  static String artFor(Track? t) {
-    if (t == null) return 'headphones';
-    final url = t.url;
-    final title = t.title;
-    if (url.startsWith('asset:assets/adhkar/')) return 'adhkar';
-    if (url.contains('audio-ibtihal') || title.contains('ابتهال')) return 'ibtihal';
-    // A surah is the Book, not a pair of headphones.
-    if (kSurahs.contains(title)) return 'mushaf';
-    if (url.contains('adhan') || title.contains('أذان')) return adhanArt(url);
-    return 'headphones';
-  }
-
-  /// The picture of the place the adhan comes from: the Haram at Makkah, the
-  /// Prophet's mosque at Madinah, a Cairene mosque with its minaret for Egypt,
-  /// and the plain adhan mark for a muezzin whose mosque is not named.
-  static String adhanArt(String url) {
-    for (final m in kMuezzinin) {
-      for (final t in m.tracks) {
-        if (t.url == url) return masjidArt(m.sub);
-      }
-    }
-    return 'adhan';
-  }
-
-  static String masjidArt(String sub) {
-    if (sub.contains('المكي') || sub.contains('مكة') || sub.contains('الحرام المكي')) return 'kaaba';
-    if (sub.contains('المدني') || sub.contains('النبوي') || sub.contains('المدينة')) return 'mosque';
-    if (sub.contains('مصر') || sub.contains('الأزهر') || sub.contains('القاهرة')) return 'masjid';
-    return 'adhan';
-  }
-
-  /// A picture the app already holds of the thing itself, when there is one: a
-  /// reader's portrait from the Haram. Null means the section's icon is the
-  /// truth and the modelled icon is drawn instead.
-  static String? photoFor(Track? t) {
-    if (t == null) return null;
-    final sub = t.sub.split('·').first.trim();
-    if (sub.isEmpty) return null;
-    for (final r in haramReciters) {
-      if (r.name == sub && r.portrait != null) return r.portrait;
-    }
-    return null;
-  }
-
-  /// True when the bar should show the qiraat picture instead of an icon.
-  static bool isQiraat(Track? t) => t != null && qiraatOn.value && kSurahs.contains(t.title);
 
   @override
   Widget build(BuildContext context) {
     final p = context.p;
-    final t = track;
-    final photo = adhan ? null : photoFor(t);
-    final art = photo != null
-        ? Image.asset(photo, width: size, height: size, fit: BoxFit.cover, filterQuality: FilterQuality.medium)
-        : adhan
-        ? icon3d(adhanArt(adhanUrl), size, p)
-        : isQiraat(t)
-        ? Image.asset(_qiraat.first, width: size, height: size, filterQuality: FilterQuality.medium)
-        : icon3d(artFor(t), size, p);
+    // One mark for every voice in the app: a headset says «something is playing»
+    // and never asks him to read a picture to know what it is. The list behind
+    // the bar already carries the name.
+    final art = icon3d('headphones', size, p);
     final box = SizedBox(width: size, height: size, child: ClipRRect(borderRadius: BorderRadius.circular(size * .24), child: art));
     if (onTap == null) return box;
     return InkWell(onTap: onTap, borderRadius: BorderRadius.circular(size * .24), child: box);
