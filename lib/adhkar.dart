@@ -708,8 +708,13 @@ class _AdhkarListPageState extends State<AdhkarListPage> {
                       ),
                       const SizedBox(height: 8),
                       Row(children: [
-                        _round(p, Icons.play_arrow_rounded, () => _play(l, false)),
-                        const SizedBox(width: 8),
+                        // Morning and evening carry the counter and the reset
+                        // alone: the voice there is the whole recording, so a
+                        // small play beside the reset is one button too many.
+                        if (l.id != 'morning' && l.id != 'evening') ...[
+                          _round(p, Icons.play_arrow_rounded, () => _play(l, false)),
+                          const SizedBox(width: 8),
+                        ],
                         _round(p, Icons.replay_rounded, () => _resetAll(l)),
                         const SizedBox(width: 10),
                         _count(p, pr.done(l), l.entries.length),
