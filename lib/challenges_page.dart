@@ -278,6 +278,44 @@ class _RoundTile extends StatelessWidget {
                         ),
                       ),
                     ),
+                    // A soft scrim in the middle so the gold keeps its contrast
+                    // whatever picture lands under it.
+                    DecoratedBox(
+                      decoration: BoxDecoration(
+                        gradient: RadialGradient(
+                          center: Alignment.center,
+                          radius: .62,
+                          colors: [Colors.black.withValues(alpha: .22), Colors.transparent],
+                        ),
+                      ),
+                    ),
+                    // The name, written on the picture: real text, so the
+                    // Arabic is shaped by the engine and not baked into an
+                    // image, gold with a soft shadow to stand on any picture.
+                    Center(
+                      child: Padding(
+                        padding: EdgeInsets.symmetric(horizontal: d * .12, vertical: d * .10),
+                        child: FittedBox(
+                          fit: BoxFit.scaleDown,
+                          child: Text(
+                            spec.name,
+                            textAlign: TextAlign.center,
+                            maxLines: 2,
+                            style: TextStyle(
+                              fontFamily: 'Cairo',
+                              fontSize: 17,
+                              height: 1.35,
+                              fontWeight: FontWeight.w800,
+                              color: const Color(0xFFF0CB6C),
+                              shadows: [
+                                Shadow(color: Colors.black.withValues(alpha: .55), blurRadius: 8, offset: const Offset(0, 1)),
+                                Shadow(color: Colors.black.withValues(alpha: .35), blurRadius: 16),
+                              ],
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
                   ]),
                 ),
               ),
@@ -301,12 +339,7 @@ class _RoundTile extends StatelessWidget {
             ]);
           }),
         ),
-        const SizedBox(height: 12),
-        Text(spec.name,
-            textAlign: TextAlign.center,
-            maxLines: 2,
-            overflow: TextOverflow.ellipsis,
-            style: TextStyle(fontSize: 13, fontWeight: FontWeight.w800, height: 1.35, letterSpacing: .1, color: p.text)),
+        const SizedBox(height: 8),
       ]),
     );
   }
