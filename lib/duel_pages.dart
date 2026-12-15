@@ -1041,6 +1041,7 @@ class DuelResultPage extends StatelessWidget {
     required this.theirs,
     this.mineCoins = 0,
     this.theirsCoins = 0,
+    this.timedOut = false,
     this.rivalName = '',
     this.rivalPhoto = '',
   });
@@ -1049,6 +1050,9 @@ class DuelResultPage extends StatelessWidget {
   final int theirs;
   final int mineCoins;
   final int theirsCoins;
+
+  /// The ten seconds ran out on a question: the duel stopped there.
+  final bool timedOut;
   final String rivalName;
   final String rivalPhoto;
 
@@ -1086,6 +1090,17 @@ class DuelResultPage extends StatelessWidget {
                   color: p.text.withValues(alpha: .55),
                 ),
               ),
+              if (timedOut) ...[
+                const SizedBox(height: 6),
+                Text(
+                  t('خلص الوقت'),
+                  style: TextStyle(
+                    fontSize: 12.5,
+                    fontWeight: FontWeight.w800,
+                    color: p.text.withValues(alpha: .6),
+                  ),
+                ),
+              ],
               const Spacer(),
               Row(
                 children: [
@@ -1258,6 +1273,7 @@ class _DuelPlayPageState extends State<DuelPlayPage> {
   int _theirs = 0;
   int _mineCoins = 0;
   int _theirsCoins = 0;
+  bool _timedOut = false;
   bool _isGuest = false;
 
   @override
@@ -1412,6 +1428,7 @@ class _DuelPlayPageState extends State<DuelPlayPage> {
             ? ((g['right'] as num?)?.toInt() ?? gs ~/ 30)
             : gs ~/ 30;
         setState(() {
+          _timedOut = '${m['why']}' == 'timeout';
           _mineCoins = (_isGuest ? gr : hr) * kCoinsPerRight;
           _theirsCoins = (_isGuest ? hr : gr) * kCoinsPerRight;
           _mine = _isGuest ? gs : hs;
@@ -1468,6 +1485,7 @@ class _DuelPlayPageState extends State<DuelPlayPage> {
           theirs: _theirs,
           mineCoins: _mineCoins,
           theirsCoins: _theirsCoins,
+          timedOut: _timedOut,
           rivalName: _rivalName,
           rivalPhoto: _rivalPhoto,
         );
