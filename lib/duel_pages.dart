@@ -991,6 +991,7 @@ class _DuelPlayPageState extends State<DuelPlayPage> {
   StreamSubscription<Map<String, dynamic>>? _sub;
   String _code = '';
   String _cat = '';
+  String _why = '';
   String _phase = 'connecting';
   DateTime? _startAt;
   List<QuizQuestion> _qs = const <QuizQuestion>[];
@@ -1049,7 +1050,10 @@ class _DuelPlayPageState extends State<DuelPlayPage> {
       });
     } catch (e) {
       if (!mounted) return;
-      setState(() => _phase = 'lost');
+      setState(() {
+        _why = '$e';
+        _phase = 'lost';
+      });
     }
   }
 
@@ -1151,7 +1155,7 @@ class _DuelPlayPageState extends State<DuelPlayPage> {
         );
       case 'closed':
       case 'lost':
-        return _Trouble(closed: _phase == 'closed');
+        return _Trouble(closed: _phase == 'closed', why: _why);
       default:
         return Scaffold(
           backgroundColor: p.bg,
@@ -1162,8 +1166,12 @@ class _DuelPlayPageState extends State<DuelPlayPage> {
 }
 
 class _Trouble extends StatelessWidget {
-  const _Trouble({required this.closed});
+  const _Trouble({required this.closed, this.why = ''});
   final bool closed;
+
+  /// What actually went wrong, small, so a screenshot of this screen is enough
+  /// to know why instead of guessing.
+  final String why;
 
   @override
   Widget build(BuildContext context) {
@@ -1191,6 +1199,20 @@ class _Trouble extends StatelessWidget {
                   textAlign: TextAlign.center,
                   style: TextStyle(fontSize: 14, height: 1.6, color: p.text),
                 ),
+                if (why.isNotEmpty) ...[
+                  const SizedBox(height: 10),
+                  Text(
+                    why,
+                    textAlign: TextAlign.center,
+                    maxLines: 4,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      fontSize: 10,
+                      height: 1.4,
+                      color: p.text.withValues(alpha: .4),
+                    ),
+                  ),
+                ],
                 const SizedBox(height: 18),
                 _Btn(
                   icon: Icons.arrow_forward_rounded,
