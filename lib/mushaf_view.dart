@@ -2608,6 +2608,27 @@ class _PageIndexState extends State<_PageIndex> {
   /// The juz he is reading, so the list scrolls to it instead of to the top.
   final GlobalKey _hereKey = GlobalKey();
 
+  /// The surahs list opens on the surah he is in, not on the top of the mushaf.
+  /// The rows are one height, so the list can be placed by arithmetic instead
+  /// of by building every row up to his.
+  static const double _rowH = 62;
+  late final ScrollController _surahScroll = ScrollController(
+    initialScrollOffset: (((_surahAt(widget.current) - 1) * _rowH) - 70).clamp(0.0, 114 * _rowH),
+  );
+
+  int _surahAt(int page) {
+    for (var s = 1; s <= 114; s++) {
+      if (page >= kSurahPage[s - 1] && page <= _surahLast(s)) return s;
+    }
+    return 1;
+  }
+
+  @override
+  void dispose() {
+    _surahScroll.dispose();
+    super.dispose();
+  }
+
   @override
   void initState() {
     super.initState();
@@ -2769,11 +2790,23 @@ class _PageIndexState extends State<_PageIndex> {
         child: Column(
           children: [
             Padding(
-              padding: const EdgeInsets.fromLTRB(16, 14, 16, 6),
+              padding: const EdgeInsets.fromLTRB(12, 10, 14, 2),
               child: Row(
                 children: [
+                  InkWell(
+                    onTap: () => Navigator.of(context).maybePop(),
+                    borderRadius: BorderRadius.circular(20),
+                    child: Padding(
+                      padding: const EdgeInsets.fromLTRB(2, 4, 6, 4),
+                      child: Icon(Icons.chevron_right_rounded, size: 23, color: p.icon),
+                    ),
+                  ),
                   Text(isArabic ? 'الفهرس' : 'Index',
-                      style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: p.icon)),
+                      style: TextStyle(
+                          fontFamily: 'AmiriText',
+                          fontSize: 21,
+                          fontWeight: FontWeight.w700,
+                          color: p.icon)),
                   const Spacer(),
                   Text(isArabic ? 'صفحة ${arDigits(widget.current)}' : 'Page ${widget.current}',
                       style: TextStyle(fontSize: 11.5, color: p.dim)),
@@ -2783,13 +2816,15 @@ class _PageIndexState extends State<_PageIndex> {
             Padding(
               padding: const EdgeInsets.fromLTRB(12, 2, 12, 8),
               child: Row(children: [
-                _tabChip(p, 0, isArabic ? 'الأجزاء' : 'Juz'),
+                _tabChip(p, 0, isArabic ? 'السور' : 'Surahs'),
                 const SizedBox(width: 8),
                 _tabChip(p, 1, isArabic ? 'الأرباع' : 'Quarters'),
               ]),
             ),
             Expanded(
-              child: ListView.builder(
+              child: tab == 0
+                  ? _surahList(p, isArabic)
+                  : ListView.builder(
                 padding: const EdgeInsets.fromLTRB(10, 2, 10, 18),
                 itemCount: 30,
                 itemBuilder: (_, i) {
@@ -2886,6 +2921,166 @@ class _PageIndexState extends State<_PageIndex> {
       ),
     );
   }
+
+  /// «سبع آيات», «مئة آية»: the count takes the plural from three to ten and
+  /// the singular from eleven up, the way the printed index writes it.
+  static String _ayahWord(int n) => n >= 3 && n <= 10 ? 'آيات' : 'آية';
+
+  /// The surahs, in the mushaf's order, on the page itself.
+  Widget _surahList(Pal p, bool isArabic) {
+    return ListView.builder(
+      controller: _surahScroll,
+      padding: const EdgeInsets.only(top: 2, bottom: 20),
+      itemCount: 114,
+      itemExtent: _rowH,
+      itemBuilder: (_, i) {
+        final s = i + 1;
+        final pg = kSurahPage[s - 1];
+        final last = _surahLast(s);
+        final here = widget.current >= pg && widget.current <= last;
+        return _SurahIndexRow(
+          number: s,
+          name: kSurahs[s - 1],
+          under: isArabic
+              ? '${kSurahMakki[s - 1] ? 'مكية' : 'مدنية'} · ${arDigits(kSurahAyahCount[s - 1])} ${_ayahWord(kSurahAyahCount[s - 1])}'
+              : '${kSurahMakki[s - 1] ? 'Meccan' : 'Medinan'} · ${kSurahAyahCount[s - 1]} ayahs',
+          page: isArabic ? 'صفحة ${arDigits(pg)}' : 'p. $pg',
+          here: here,
+          onTap: () => _pickAt(pg, s),
+        );
+      },
+    );
+  }
+}
+
+
+/// One surah in the index, drawn on the page itself rather than on a card: the
+/// number inside an eight-pointed star at the start of the row, the name in the
+/// mushaf's own face, and under it where it was revealed and how many ayahs it
+/// holds. A hairline divides one row from the next.
+class _SurahIndexRow extends StatelessWidget {
+  const _SurahIndexRow({
+    super.key,
+    required this.number,
+    required this.name,
+    required this.under,
+    required this.page,
+    required this.here,
+    required this.onTap,
+  });
+
+  final int number;
+  final String name;
+  final String under;
+  final String page;
+  final bool here;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = context.p;
+    final gold = p.gold?.first ?? p.accent;
+    return InkWell(
+      onTap: onTap,
+      child: Container(
+        height: 62,
+        padding: const EdgeInsets.fromLTRB(10, 0, 8, 0),
+        decoration: BoxDecoration(
+          border: Border(bottom: BorderSide(color: p.line(here ? .34 : .16))),
+        ),
+        child: Row(
+          children: [
+            SizedBox(
+              width: 42,
+              height: 42,
+              child: CustomPaint(painter: _StarNumberPainter(p, number, here)),
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(name,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                          fontFamily: 'AmiriText',
+                          fontSize: 21,
+                          height: 1.2,
+                          fontWeight: here ? FontWeight.w700 : FontWeight.w400,
+                          color: here ? gold : p.text)),
+                  const SizedBox(height: 2),
+                  Text(under,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(fontSize: 10.5, height: 1.2, color: p.dim)),
+                ],
+              ),
+            ),
+            const SizedBox(width: 8),
+            Text(page, style: TextStyle(fontSize: 10.5, color: p.dim)),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// The eight-pointed star of the mushaf's index, its number in the middle. Two
+/// squares one over the other, so the points are straight-edged like the
+/// printed one and not a spiked star.
+class _StarNumberPainter extends CustomPainter {
+  _StarNumberPainter(this.p, this.number, this.here);
+
+  final Pal p;
+  final int number;
+  final bool here;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final c = size.center(Offset.zero);
+    final r = size.shortestSide / 2;
+    final inner = r * .737;
+    final path = Path();
+    for (var i = 0; i < 16; i++) {
+      final a = (i * 22.5 - 90) * 3.141592653589793 / 180;
+      final rad = i.isEven ? r - .6 : inner;
+      final pt = Offset(c.dx + rad * _cos(a), c.dy + rad * _sin(a));
+      if (i == 0) {
+        path.moveTo(pt.dx, pt.dy);
+      } else {
+        path.lineTo(pt.dx, pt.dy);
+      }
+    }
+    path.close();
+    final ink = here ? (p.gold?.first ?? p.accent) : p.icon;
+    canvas.drawPath(
+      path,
+      Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 1.2
+        ..color = ink.withValues(alpha: here ? .95 : .45),
+    );
+    final tp = TextPainter(
+      text: TextSpan(
+        text: arDigits(number),
+        style: TextStyle(
+            fontFamily: 'Cairo',
+            fontSize: 12.5,
+            height: 1,
+            fontWeight: here ? FontWeight.w800 : FontWeight.w600,
+            color: here ? ink : p.text2),
+      ),
+      textDirection: TextDirection.rtl,
+    )..layout();
+    tp.paint(canvas, c - Offset(tp.width / 2, tp.height / 2));
+  }
+
+  static double _cos(double a) => math.cos(a);
+  static double _sin(double a) => math.sin(a);
+
+  @override
+  bool shouldRepaint(_StarNumberPainter old) => old.number != number || old.here != here || old.p != p;
 }
 
 class MushafTab extends StatefulWidget {

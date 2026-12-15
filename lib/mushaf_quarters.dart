@@ -95,6 +95,21 @@ const List<int> kSurahAyahCount = <int>[
   6, 3, 5, 4, 5, 6,
 ];
 
+/// Whether each surah was revealed in Makkah, in order, beside the ayah
+/// count it is shown with.
+const List<bool> kSurahMakki = <bool>[
+  true, false, false, false, false, true, true, false, false, true, true, true,
+  false, true, true, true, true, true, true, true, true, false, true, false,
+  true, true, true, true, true, true, true, true, false, true, true, true,
+  true, true, true, true, true, true, true, true, true, true, false, false,
+  false, true, true, true, true, true, false, true, false, false, false, false,
+  false, false, false, false, false, false, true, true, true, true, true, true,
+  true, true, true, false, true, true, true, true, true, true, true, true,
+  true, true, true, true, true, true, true, true, true, true, true, true,
+  true, false, false, true, true, true, true, true, true, true, true, true,
+  true, false, true, true, true, true,
+];
+
 /// The page each of the 240 quarters ends on: the page of the ayah just
 /// before the next quarter opens. Derived from the printed line data, not
 /// from the next quarter's first page: when a quarter opens at the top of a

@@ -27,9 +27,8 @@ void main() {
     for (var i = 0; i < 12; i++) {
       await tester.pump(const Duration(milliseconds: 40));
     }
-    expect(find.text('الشعراء'), findsNothing, reason: 'the juz opens closed, so no surahs yet');
-    await _openJuzOf(tester, 370);
-    expect(find.text('الشعراء'), findsOneWidget, reason: 'the surahs of his juz are listed');
+    expect(find.text('الشعراء'), findsOneWidget,
+        reason: 'the surahs are one list, and it opens on the surah he is in');
 
     await tester.tap(find.text('الشعراء'));
     for (var i = 0; i < 30; i++) {
@@ -47,7 +46,6 @@ void main() {
     for (var i = 0; i < 12; i++) {
       await tester.pump(const Duration(milliseconds: 40));
     }
-    await _openJuzOf(tester, 370);
     await tester.tap(find.text('النمل'));
     for (var i = 0; i < 30; i++) {
       await tester.pump(const Duration(milliseconds: 50));
