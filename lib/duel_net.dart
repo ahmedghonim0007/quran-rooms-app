@@ -1,0 +1,108 @@
+import 'dart:async';
+import 'dart:convert';
+import 'dart:io';
+
+import 'quiz_data.dart';
+
+/// The room as the phone sees it: one socket, one shared start time, and the
+/// answers going out as they are picked.
+///
+/// The room lives in a Durable Object on the same worker that serves the
+/// profiles. It holds the questions, seats both players, grades every answer
+/// itself, and decides when the round starts and ends; the phone never decides
+/// a score.
+class DuelNet {
+  DuelNet._(this.code, this._socket);
+
+  final String code;
+  final WebSocket _socket;
+
+  static const String base =
+      'https://quran-rooms-profile.ahmedghonim0007.workers.dev';
+
+  /// Everything the room told us, in order. The page listens to this.
+  final StreamController<Map<String, dynamic>> events =
+      StreamController<Map<String, dynamic>>.broadcast();
+
+  /// Makes a room and hands it the questions, so both phones play the same ten
+  /// in the same order.
+  static Future<String> create({
+    required String category,
+    required List<QuizQuestion> questions,
+    required String name,
+    String photo = '',
+  }) async {
+    final client = HttpClient();
+    try {
+      final req = await client.postUrl(Uri.parse('$base/api/duel/new'));
+      req.headers.contentType = ContentType.json;
+      req.write(
+        jsonEncode({
+          'cat': category,
+          'name': name,
+          'photo': photo,
+          'qs': [
+            for (final q in questions)
+              {'q': q.q, 'answers': q.answers, 'right': q.right},
+          ],
+        }),
+      );
+      final res = await req.close();
+      final body = await res.transform(utf8.decoder).join();
+      if (res.statusCode != 200) {
+        throw HttpException('room ${res.statusCode}: $body');
+      }
+      final code = (jsonDecode(body) as Map)['code'] as String;
+      return code;
+    } finally {
+      client.close();
+    }
+  }
+
+  /// Sits down in a room. [role] is host or guest; the same call reconnects.
+  static Future<DuelNet> join({
+    required String code,
+    required String role,
+    required String name,
+    String photo = '',
+  }) async {
+    final uri = Uri.parse(
+      '$base/api/duel/$code/ws?role=$role'
+      '&name=${Uri.encodeComponent(name)}'
+      '&photo=${Uri.encodeComponent(photo)}',
+    );
+    final ws = await WebSocket.connect(uri.toString());
+    final net = DuelNet._(code, ws);
+    ws.listen(
+      (raw) {
+        try {
+          final m = jsonDecode(raw as String) as Map<String, dynamic>;
+          net.events.add(m);
+        } catch (_) {}
+      },
+      onDone: () {
+        net.events.add({'t': 'gone'});
+        net.events.close();
+      },
+      onError: (_) {
+        net.events.add({'t': 'gone'});
+        net.events.close();
+      },
+      cancelOnError: true,
+    );
+    return net;
+  }
+
+  /// One answer. The room grades it; nothing here decides a score.
+  void answer(int index, int choice) {
+    try {
+      _socket.add(jsonEncode({'t': 'ans', 'i': index, 'c': choice}));
+    } catch (_) {}
+  }
+
+  Future<void> close() async {
+    try {
+      await _socket.close();
+    } catch (_) {}
+  }
+}
