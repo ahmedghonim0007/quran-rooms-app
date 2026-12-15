@@ -3750,6 +3750,12 @@ class _MushafTabState extends State<MushafTab> {
                   ),
                 ),
                 IconButton(
+                  onPressed: () => _scaf.currentState?.openDrawer(),
+                  icon: Icon(Icons.menu_rounded, color: p.icon),
+                  tooltip: t('فهرس الأجزاء'),
+                  visualDensity: VisualDensity.compact,
+                ),
+                IconButton(
                   onPressed: () {
                     setState(() => _night = !_night);
                     mushafNight.value = _night;
@@ -3757,12 +3763,6 @@ class _MushafTabState extends State<MushafTab> {
                   },
                   icon: Icon(_night ? Icons.light_mode_rounded : Icons.dark_mode_rounded, color: p.icon),
                   tooltip: t('المظهر'),
-                  visualDensity: VisualDensity.compact,
-                ),
-                IconButton(
-                  onPressed: () => _scaf.currentState?.openDrawer(),
-                  icon: Icon(Icons.menu_rounded, color: p.icon),
-                  tooltip: t('فهرس الأجزاء'),
                   visualDensity: VisualDensity.compact,
                 ),
                 IconButton(
