@@ -3171,13 +3171,16 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
                   // التسبيح طلع للصف الأول، فالخانتين الفاضيتين هنا محفوظين بنفس
                   // العرض عشان التايلات تفضل على نفس الأعمدة زي باقي الصفوف.
                   const SizedBox(width: 8),
-                  // The store the coins are spent in. Only the tile for now: it
-                  // opens nothing until the store is built and he approves it.
+                  // The store the coins are spent in: the same page the coin
+                  // pill opens, with the call cards and the tickets.
                   _tile(
                     p,
                     icon3d('store', art, p),
                     t('متجر'),
-                    () {},
+                    () => Navigator.push(
+                      context,
+                      MaterialPageRoute(builder: (_) => const MainStorePage()),
+                    ),
                     height: 138,
                   ),
                   const SizedBox(width: 8),
@@ -6259,6 +6262,35 @@ class SettingsPage extends StatefulWidget {
 }
 
 class _SettingsPageState extends State<SettingsPage> {
+  bool _hideLastSeen = prefs?.getBool('hide_last_seen') ?? false;
+
+  @override
+  void initState() {
+    super.initState();
+    // The switch follows the server, because the server is the copy everyone
+    // else is answered from.
+    fetchHideLastSeen().then((v) {
+      if (!mounted) return;
+      prefs?.setBool('hide_last_seen', v);
+      setState(() => _hideLastSeen = v);
+    });
+  }
+
+  Future<void> _setHideLastSeen(bool v) async {
+    final messenger = ScaffoldMessenger.of(context);
+    setState(() => _hideLastSeen = v);
+    final ok = await setHideLastSeen(v);
+    if (!mounted) return;
+    if (!ok) {
+      setState(() => _hideLastSeen = !v);
+      messenger.showSnackBar(
+        SnackBar(content: Text(t('مش قادرين نحفظ الاختيار دلوقتي'))),
+      );
+      return;
+    }
+    await prefs?.setBool('hide_last_seen', v);
+  }
+
   static const Color _exit = Color(0xFFE2726A);
 
   /// The version the phone actually installed, read from the APK itself.
@@ -6702,6 +6734,25 @@ class _SettingsPageState extends State<SettingsPage> {
                             onTap: () => Navigator.pushNamed(context, '/langs'),
                           ),
                           Divider(height: 1, color: p.line(.08)),
+                          SwitchListTile(
+                            value: _hideLastSeen,
+                            onChanged: _setHideLastSeen,
+                            secondary: Icon(
+                              Icons.visibility_off_outlined,
+                              color: p.icon,
+                            ),
+                            title: Text(
+                              t('إخفاء آخر ظهور'),
+                              style: TextStyle(
+                                color: p.text,
+                                fontWeight: FontWeight.w700,
+                              ),
+                            ),
+                            subtitle: Text(
+                              t('محدش يعرف آخر ظهورك ولا يبان متصل'),
+                              style: TextStyle(color: p.text2, fontSize: 11.5),
+                            ),
+                          ),
                           Divider(height: 1, color: p.line(.08)),
                           ListTile(
                             leading: Icon(Icons.flag_outlined, color: p.icon),

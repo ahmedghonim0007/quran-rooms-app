@@ -90,6 +90,7 @@ void main() {
     photo: false,
     updated: 5,
     age: 24,
+    online: true,
   );
 
   const talk = <ChatMessage>[

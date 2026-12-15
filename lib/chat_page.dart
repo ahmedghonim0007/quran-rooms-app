@@ -178,6 +178,7 @@ class ChatPersonCard extends StatelessWidget {
     final male = gender != 'female';
     final nation = countryLabel(person.country);
     final flag = flagEmoji(person.cc);
+    final presence = presenceLine(person);
     return GestureDetector(
       onTap: onTap,
       behavior: HitTestBehavior.opaque,
@@ -231,11 +232,31 @@ class ChatPersonCard extends StatelessWidget {
                   const SizedBox(height: 3),
                   Row(
                     children: [
+                      if (presence.isNotEmpty) ...[
+                        _PresenceDot(online: person.online, p: p),
+                        const SizedBox(width: 5),
+                        Flexible(
+                          flex: 3,
+                          child: Text(
+                            presence,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(
+                              fontSize: 11,
+                              color: person.online
+                                  ? const Color(0xFF34D399)
+                                  : p.dim,
+                            ),
+                          ),
+                        ),
+                        const SizedBox(width: 8),
+                      ],
                       if (flag.isNotEmpty) ...[
                         _Flag(cc: person.cc, emoji: flag),
                         const SizedBox(width: 5),
                       ],
                       Flexible(
+                        flex: 2,
                         child: Text(
                           nation,
                           maxLines: 1,
@@ -343,4 +364,26 @@ class _Flag extends StatelessWidget {
       ),
     );
   }
+}
+
+/// The little light beside «متصل»: green while he is here, a hollow grey ring
+/// when he is not. Nothing at all when he hides his last seen.
+class _PresenceDot extends StatelessWidget {
+  const _PresenceDot({required this.online, required this.p});
+
+  final bool online;
+  final Pal p;
+
+  @override
+  Widget build(BuildContext context) => Container(
+    width: 7,
+    height: 7,
+    decoration: BoxDecoration(
+      shape: BoxShape.circle,
+      color: online ? const Color(0xFF34D399) : Colors.transparent,
+      border: online
+          ? null
+          : Border.all(color: p.dim.withValues(alpha: .55), width: 1),
+    ),
+  );
 }

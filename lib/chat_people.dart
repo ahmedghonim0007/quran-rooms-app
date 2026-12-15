@@ -3,7 +3,9 @@ import 'dart:convert';
 import 'package:google_sign_in/google_sign_in.dart';
 import 'package:http/http.dart' as http;
 
+import 'i18n.dart';
 import 'main.dart' show prefs, kWebClientId;
+import 'quran_text.dart' show arDigits;
 import 'profile_link.dart' show kProfileBase;
 
 /// الدردشات: the people in the chat, and the identity the server checks before
@@ -15,6 +17,8 @@ import 'profile_link.dart' show kProfileBase;
 /// only. Nothing on the phone can widen that.
 const String kChatPeople = '$kProfileBase/api/chat/people';
 const String kAccountGender = '$kProfileBase/api/account/gender';
+const String kAccountMe = '$kProfileBase/api/account/me';
+const String kAccountLastSeen = '$kProfileBase/api/account/lastseen';
 
 const String _kToken = 'g_idt';
 const String _kTokenAt = 'g_idt_at';
@@ -73,6 +77,9 @@ class ChatPerson {
     required this.photo,
     required this.updated,
     this.age = 0,
+    this.online = false,
+    this.lastSeen = 0,
+    this.hidden = false,
   });
 
   final String id;
@@ -85,6 +92,15 @@ class ChatPerson {
 
   /// The age from his own profile. Zero when he never published one.
   final int age;
+
+  /// Whether he is in the app right now, as the server counted it.
+  final bool online;
+
+  /// When he was last here, in milliseconds. Zero when there is nothing to say.
+  final int lastSeen;
+
+  /// He hides his last seen, so neither the dot nor the time reaches anyone.
+  final bool hidden;
 
   String get photoUrl => '$kProfileBase/a/$id';
 
@@ -102,6 +118,9 @@ class ChatPerson {
       photo: raw['photo'] == true,
       updated: raw['updated'] is int ? raw['updated'] as int : 0,
       age: raw['age'] is int ? raw['age'] as int : 0,
+      online: raw['online'] == true,
+      lastSeen: raw['lastSeen'] is int ? raw['lastSeen'] as int : 0,
+      hidden: raw['hidden'] == true,
     );
   }
 }
@@ -195,4 +214,63 @@ String flagEmoji(String cc) {
   final b = c.codeUnitAt(1);
   if (a < 65 || a > 90 || b < 65 || b > 90) return '';
   return String.fromCharCodes(<int>[0x1F1E6 + (a - 65), 0x1F1E6 + (b - 65)]);
+}
+
+/// Turns a last-seen stamp into the words the card shows: «متصل» while he is
+/// here, then how long ago he left. Empty when he hides it, so nothing at all
+/// is drawn for him.
+String presenceLine(ChatPerson p) {
+  if (p.hidden) return '';
+  if (p.online) return t('متصل');
+  if (p.lastSeen <= 0) return '';
+  final d = DateTime.fromMillisecondsSinceEpoch(p.lastSeen);
+  final mins = DateTime.now().difference(d).inMinutes;
+  if (mins < 1) return t('آخر ظهور دلوقتي');
+  if (mins < 60) return tp('آخر ظهور قبل {n} دقيقة', {'n': arDigits(mins)});
+  final hours = mins ~/ 60;
+  if (hours < 24) return tp('آخر ظهور قبل {n} ساعة', {'n': arDigits(hours)});
+  final days = hours ~/ 24;
+  if (days < 30) return tp('آخر ظهور قبل {n} يوم', {'n': arDigits(days)});
+  return t('آخر ظهور من فترة');
+}
+
+/// The last-seen switch in his own settings, as the server has it.
+Future<bool> fetchHideLastSeen() async {
+  final token = await googleIdToken();
+  if (token == null || token.isEmpty) return false;
+  try {
+    final r = await http
+        .get(
+          Uri.parse(kAccountMe),
+          headers: <String, String>{'authorization': 'Bearer $token'},
+        )
+        .timeout(const Duration(seconds: 15));
+    if (r.statusCode != 200) return false;
+    final body = jsonDecode(r.body);
+    return body is Map && body['hide'] == true;
+  } catch (_) {
+    return false;
+  }
+}
+
+/// Sets the switch. Returns true when the server took it, because that is the
+/// copy everyone else is answered from.
+Future<bool> setHideLastSeen(bool hide) async {
+  final token = await googleIdToken();
+  if (token == null || token.isEmpty) return false;
+  try {
+    final r = await http
+        .post(
+          Uri.parse(kAccountLastSeen),
+          headers: <String, String>{
+            'content-type': 'application/json',
+            'authorization': 'Bearer $token',
+          },
+          body: jsonEncode(<String, dynamic>{'token': token, 'hide': hide}),
+        )
+        .timeout(const Duration(seconds: 15));
+    return r.statusCode == 200;
+  } catch (_) {
+    return false;
+  }
 }
