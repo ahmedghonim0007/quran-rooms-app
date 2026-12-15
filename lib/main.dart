@@ -6749,7 +6749,7 @@ class _SettingsPageState extends State<SettingsPage> {
                               ),
                             ),
                             subtitle: Text(
-                              t('محدش يعرف آخر ظهورك ولا يبان متصل'),
+                              t('محدش يعرف آخر ظهورك'),
                               style: TextStyle(color: p.text2, fontSize: 11.5),
                             ),
                           ),
