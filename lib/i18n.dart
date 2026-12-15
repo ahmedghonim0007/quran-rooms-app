@@ -853,7 +853,30 @@ const Map<String, String> kEn = <String, String>{
   'المنشور بيتفحص قبل ما يظهر، وأي حاجة مخالفة بترجع لك': 'A post is checked before it appears; anything not allowed comes back to you',
   'اضغط وسجّل': 'Tap and record',
   'اختار من التليفون': 'Pick from the phone',
+  'مش قادرين نجيب المنشورات دلوقتي، جرب تاني':
+      "We couldn't get the posts right now, try again",
+  'الفيديو كبير أوي، خليه أقل من ٤ ميجا':
+      'That video is too big, keep it under 4 MB',
+  'التسجيل طويل أوي، خليه أقل من دقيقتين':
+      'That recording is too long, keep it under two minutes',
+  'التسجيل مافيش معانا، جرب تاني': "We couldn't get the recording, try again",
+  'محتاجين إذن المايك عشان تسجل فويس':
+      'We need the microphone permission to record a voice note',
+  'اكتب حاجة أو ضيف صورة الأول': 'Write something or add a picture first',
+  'المنشور فيه كلام ممنوع، شيله وجرب تاني':
+      'The post has words that are not allowed, take them out and try again',
+  'المرفق كبير أوي': 'That attachment is too big',
+  'النص طويل أوي، خليه أقل من ١٠٠٠ حرف':
+      'The text is too long, keep it under 1000 characters',
+  'المنشور ماطلعش، جرب تاني': "The post didn't go up, try again",
+  'بنسجل… دوس تاني عشان تخلص': 'Recording… tap again to finish',
   'ذكر': 'Male',
+  'طلبات الصداقة': 'Friend requests',
+  'قبول': 'Accept',
+  'رفض': 'Refuse',
+  'صديق': 'Friend',
+  'إضافة': 'Add',
+  'طلب مرسل': 'Request sent',
   'أنثى': 'Female',
   'تذاكر': 'Tickets',
   'مفيش كروت عندك': 'You have no cards',

@@ -158,10 +158,7 @@ class PostCard extends StatelessWidget {
             if (post.text.isNotEmpty)
               Padding(
                 padding: const EdgeInsets.fromLTRB(14, 0, 14, 12),
-                child: Text(
-                  post.text,
-                  style: TextStyle(fontSize: 13.5, height: 1.7, color: p.text),
-                ),
+                child: _words(p),
               ),
             if (post.kind != PostKind.text) _media(p),
             _foot(p),
@@ -169,6 +166,28 @@ class PostCard extends StatelessWidget {
         ),
       ),
     );
+  }
+
+  /// The words, with the people named in them lit the way the rest of the app
+  /// lights what matters.
+  Widget _words(Pal p) {
+    final gold = p.gold?.first ?? p.accent;
+    final base = TextStyle(fontSize: 13.5, height: 1.7, color: p.text);
+    final named = base.copyWith(color: gold, fontWeight: FontWeight.w700);
+    final text = post.text;
+    final spans = <TextSpan>[];
+    var i = 0;
+    for (final m in RegExp(r'@[^\s@]+').allMatches(text)) {
+      if (m.start > i) {
+        spans.add(TextSpan(text: text.substring(i, m.start), style: base));
+      }
+      spans.add(TextSpan(text: m.group(0), style: named));
+      i = m.end;
+    }
+    if (i < text.length) {
+      spans.add(TextSpan(text: text.substring(i), style: base));
+    }
+    return Text.rich(TextSpan(children: spans));
   }
 
   Widget _head(Pal p, bool male, String flag) {

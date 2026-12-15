@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import 'chat_people.dart';
+import 'friends_net.dart';
 import 'chat_thread_page.dart';
 import 'i18n.dart';
 import 'main.dart' show countryLabel, publishPublicCopy, userGender;
@@ -53,6 +54,8 @@ class _ChatPeoplePageState extends State<ChatPeoplePage> {
     // The record carries the gender too, so other people's pages can find this
     // person. A launch publish that ran without a usable token is repaired here.
     if (bound == 'ok') publishPublicCopy();
+    final friends = await fetchFriends();
+    if (friends.ok) applyFriends(friends);
     final feed = await fetchChatPeople();
     if (!mounted) return;
     setState(() {
@@ -87,6 +90,23 @@ class _ChatPeoplePageState extends State<ChatPeoplePage> {
               ],
             ),
           ),
+        // Who asked him, waiting on an answer. A refusal is only ever said to
+        // him: the one who asked is never told.
+        ValueListenableBuilder<Map<String, String>>(
+          valueListenable: friendState,
+          builder: (c, states, _) {
+            final asked = states.entries
+                .where((e) => e.value == 'asked-me')
+                .map((e) => e.key)
+                .toSet();
+            if (asked.isEmpty || feed == null) return const SizedBox.shrink();
+            final people = feed.people
+                .where((p) => asked.contains(p.id))
+                .toList();
+            if (people.isEmpty) return const SizedBox.shrink();
+            return _requests(people, p);
+          },
+        ),
         Expanded(
           child: feed == null
               ? const Center(
@@ -121,6 +141,90 @@ class _ChatPeoplePageState extends State<ChatPeoplePage> {
               gender: feed.gender,
               live: true,
             ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  /// The people who asked him and are waiting: one row, accept or refuse.
+  Widget _requests(List<ChatPerson> people, Pal p) {
+    final gold = p.gold?.first ?? p.accent;
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 2, 16, 8),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Text(
+            t('طلبات الصداقة'),
+            style: TextStyle(
+              fontSize: 11.5,
+              fontWeight: FontWeight.w800,
+              color: p.dim,
+            ),
+          ),
+          const SizedBox(height: 6),
+          for (final person in people) ...[
+            Container(
+              margin: const EdgeInsets.only(bottom: 6),
+              padding: const EdgeInsets.fromLTRB(10, 8, 10, 8),
+              decoration: BoxDecoration(
+                color: p.surface,
+                borderRadius: BorderRadius.circular(16),
+                border: Border.all(color: gold.withValues(alpha: .28)),
+              ),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      person.name,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        fontSize: 12.5,
+                        fontWeight: FontWeight.w700,
+                        color: p.text,
+                      ),
+                    ),
+                  ),
+                  _answerButton(p, person, true),
+                  const SizedBox(width: 6),
+                  _answerButton(p, person, false),
+                ],
+              ),
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+
+  Widget _answerButton(Pal p, ChatPerson person, bool accept) {
+    final gold = p.gold?.first ?? p.accent;
+    return GestureDetector(
+      onTap: () async {
+        final state = await answerFriend(person.id, accept: accept);
+        if (!mounted) return;
+        if (state.isEmpty) return;
+        friendState.value = <String, String>{
+          ...friendState.value,
+          person.id: accept ? 'friends' : '',
+        };
+      },
+      behavior: HitTestBehavior.opaque,
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 5),
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(20),
+          color: accept ? gold : Colors.transparent,
+          border: Border.all(color: accept ? gold : p.line(.20)),
+        ),
+        child: Text(
+          accept ? t('قبول') : t('رفض'),
+          style: TextStyle(
+            fontSize: 11,
+            fontWeight: FontWeight.w800,
+            color: accept ? const Color(0xFF2A1B00) : p.dim,
           ),
         ),
       ),
@@ -290,9 +394,98 @@ class ChatPersonCard extends StatelessWidget {
                 ],
               ),
             ),
+            const SizedBox(width: 8),
+            _FriendButton(person: person, p: p),
           ],
         ),
       ),
+    );
+  }
+}
+
+/// Where this person stands with him, as one small button: add, asked, or
+/// friends. A request that is refused leaves no trace on the other side,
+/// because the server never tells the one who asked.
+class _FriendButton extends StatelessWidget {
+  const _FriendButton({required this.person, required this.p});
+
+  final ChatPerson person;
+  final Pal p;
+
+  @override
+  Widget build(BuildContext context) {
+    final gold = p.gold?.first ?? p.accent;
+    return ValueListenableBuilder<Map<String, String>>(
+      valueListenable: friendState,
+      builder: (c, states, _) {
+        final state = states[person.id] ?? '';
+        if (state == 'friends') {
+          return Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Icon(Icons.how_to_reg_rounded, size: 14, color: gold),
+              const SizedBox(width: 4),
+              Text(t('صديق'), style: TextStyle(fontSize: 10.5, color: gold)),
+            ],
+          );
+        }
+        if (state == 'asked') {
+          return Text(
+            t('طلب مرسل'),
+            style: TextStyle(fontSize: 10.5, color: p.dim),
+          );
+        }
+        final accept = state == 'asked-me';
+        return GestureDetector(
+          onTap: () async {
+            if (accept) {
+              final r = await answerFriend(person.id, accept: true);
+              if (r.isEmpty) return;
+              friendState.value = <String, String>{
+                ...friendState.value,
+                person.id: 'friends',
+              };
+              return;
+            }
+            final r = await askFriend(person.id);
+            if (r.isEmpty) return;
+            friendState.value = <String, String>{
+              ...friendState.value,
+              person.id: r == 'friends' ? 'friends' : 'asked',
+            };
+          },
+          behavior: HitTestBehavior.opaque,
+          child: Container(
+            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(20),
+              color: accept ? gold : Colors.transparent,
+              border: Border.all(
+                color: accept ? gold : gold.withValues(alpha: .55),
+              ),
+            ),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Icon(
+                  accept ? Icons.check_rounded : Icons.person_add_alt_1_rounded,
+                  size: 13,
+                  color: accept ? const Color(0xFF2A1B00) : gold,
+                ),
+                const SizedBox(width: 4),
+                Text(
+                  accept ? t('قبول') : t('إضافة'),
+                  style: TextStyle(
+                    fontSize: 10.5,
+                    fontWeight: FontWeight.w800,
+                    color: accept ? const Color(0xFF2A1B00) : gold,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        );
+      },
     );
   }
 }

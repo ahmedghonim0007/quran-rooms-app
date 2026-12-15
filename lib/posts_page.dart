@@ -9,7 +9,8 @@ import 'package:path_provider/path_provider.dart';
 import 'package:record/record.dart';
 import 'package:video_player/video_player.dart';
 
-import 'chat_people.dart' show ChatPerson;
+import 'chat_people.dart' show ChatPerson, fetchChatPeople;
+import 'friends_net.dart';
 import 'i18n.dart';
 import 'main.dart'
     show countryCodeOf, prefs, userBio, userCountry, userName, userPhoto;
@@ -359,6 +360,57 @@ class _PostComposerPageState extends State<PostComposerPage> {
   bool _busy = false;
   String _why = '';
 
+  /// Who the post names, and who can be named: friends first, then everyone
+  /// else in the chat, own gender only.
+  final List<ChatPerson> _mentions = <ChatPerson>[];
+  List<ChatPerson> _people = const <ChatPerson>[];
+  String _asking = '';
+
+  @override
+  void initState() {
+    super.initState();
+    _field.addListener(_onType);
+    _loadPeople();
+  }
+
+  Future<void> _loadPeople() async {
+    final feed = await fetchFriends();
+    final all = await fetchChatPeople();
+    if (!mounted) return;
+    // Friends first, as he asked, and each person once.
+    final seen = <String>{};
+    final out = <ChatPerson>[];
+    for (final p in <ChatPerson>[...feed.friends, ...all.people]) {
+      if (seen.add(p.id)) out.add(p);
+    }
+    setState(() => _people = out);
+  }
+
+  /// The word being typed after an @, which is what the list filters on.
+  void _onType() {
+    final text = _field.text;
+    final at = text.lastIndexOf('@');
+    var asking = '';
+    if (at >= 0) {
+      final rest = text.substring(at + 1);
+      if (!rest.contains(' ') && !rest.contains('\n')) asking = rest;
+    }
+    if (asking != _asking) setState(() => _asking = asking);
+  }
+
+  void _mention(ChatPerson person) {
+    final text = _field.text;
+    final at = text.lastIndexOf('@');
+    final head = at >= 0 ? text.substring(0, at) : text;
+    final next = '$head@${person.name} ';
+    _field.value = TextEditingValue(
+      text: next,
+      selection: TextSelection.collapsed(offset: next.length),
+    );
+    if (!_mentions.any((m) => m.id == person.id)) _mentions.add(person);
+    setState(() => _asking = '');
+  }
+
   // The recorder, kept while a voice note is being taken.
   AudioRecorder? _rec;
   Timer? _tick;
@@ -489,6 +541,7 @@ class _PostComposerPageState extends State<PostComposerPage> {
       kind: _kind,
       media: _media,
       seconds: _seconds,
+      mentions: _mentions.map((m) => m.id).toList(),
     );
     if (!mounted) return;
     if (res.ok) {
@@ -614,6 +667,7 @@ class _PostComposerPageState extends State<PostComposerPage> {
                       ),
                     ),
                   ),
+                  if (_asking.isNotEmpty) _mentionList(p),
                   const SizedBox(height: 10),
                   Text(
                     t('مرفق واحد مع المنشور'),
@@ -690,6 +744,56 @@ class _PostComposerPageState extends State<PostComposerPage> {
             ),
           ],
         ),
+      ),
+    );
+  }
+
+  /// The people he can name, friends first, narrowed by what he typed after @.
+  Widget _mentionList(Pal p) {
+    final gold = p.gold?.first ?? p.accent;
+    final q = _asking.trim();
+    final hits = <ChatPerson>[
+      for (final person in _people)
+        if (q.isEmpty || person.name.contains(q)) person,
+    ].take(6).toList();
+    if (hits.isEmpty) return const SizedBox.shrink();
+    return Container(
+      margin: const EdgeInsets.only(top: 8),
+      decoration: BoxDecoration(
+        color: p.surface,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: gold.withValues(alpha: .35)),
+      ),
+      child: Column(
+        children: [
+          for (final person in hits)
+            GestureDetector(
+              onTap: () => _mention(person),
+              behavior: HitTestBehavior.opaque,
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(12, 9, 12, 9),
+                child: Row(
+                  children: [
+                    PostFace(person: person, p: p, size: 26),
+                    const SizedBox(width: 9),
+                    Expanded(
+                      child: Text(
+                        person.name,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(fontSize: 12.5, color: p.text),
+                      ),
+                    ),
+                    if ((friendState.value[person.id] ?? '') == 'friends')
+                      Text(
+                        t('صديق'),
+                        style: TextStyle(fontSize: 10.5, color: gold),
+                      ),
+                  ],
+                ),
+              ),
+            ),
+        ],
       ),
     );
   }

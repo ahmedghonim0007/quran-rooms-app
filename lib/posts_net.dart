@@ -158,6 +158,7 @@ Future<PostResult> sendPost({
   PostKind kind = PostKind.text,
   String media = '',
   int seconds = 0,
+  List<String> mentions = const <String>[],
 }) async {
   final token = await googleIdToken();
   if (token == null || token.isEmpty)
@@ -174,6 +175,7 @@ Future<PostResult> sendPost({
         'kind': kind.name,
         'media': media,
         'seconds': seconds,
+        'mentions': mentions,
       }),
     ).timeout(const Duration(seconds: 60));
     if (r.statusCode == 200) {
