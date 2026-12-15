@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import 'chat_people.dart';
+import 'chat_thread_page.dart';
 import 'i18n.dart';
 import 'main.dart' show countryLabel, publishPublicCopy, userGender;
 import 'quran_text.dart' show arDigits;
@@ -105,8 +106,16 @@ class _ChatPeoplePageState extends State<ChatPeoplePage> {
       padding: const EdgeInsets.fromLTRB(16, 6, 16, 24),
       itemCount: feed.people.length,
       separatorBuilder: (_, __) => const SizedBox(height: 10),
-      itemBuilder: (_, i) =>
-          ChatPersonCard(person: feed.people[i], gender: feed.gender),
+      itemBuilder: (_, i) => ChatPersonCard(
+        person: feed.people[i],
+        gender: feed.gender,
+        onTap: () => Navigator.of(context).push(
+          MaterialPageRoute(
+            builder: (_) =>
+                ChatThreadPage(person: feed.people[i], gender: feed.gender),
+          ),
+        ),
+      ),
     );
   }
 
@@ -147,9 +156,17 @@ class _ChatPeoplePageState extends State<ChatPeoplePage> {
 /// One person: a rounded card with his picture on the right, his name, his
 /// gender mark, his flag and nationality, and the bio from his profile.
 class ChatPersonCard extends StatelessWidget {
-  const ChatPersonCard({super.key, required this.person, required this.gender});
+  const ChatPersonCard({
+    super.key,
+    required this.person,
+    required this.gender,
+    this.onTap,
+  });
 
   final ChatPerson person;
+
+  /// Opens the conversation with this person.
+  final VoidCallback? onTap;
 
   /// The reader's own gender, which is also this person's: the server sends no
   /// one of the other gender.
@@ -161,87 +178,91 @@ class ChatPersonCard extends StatelessWidget {
     final male = gender != 'female';
     final nation = countryLabel(person.country);
     final flag = flagEmoji(person.cc);
-    return Container(
-      padding: const EdgeInsets.fromLTRB(12, 11, 12, 11),
-      decoration: BoxDecoration(
-        color: p.surface,
-        borderRadius: BorderRadius.circular(18),
-        border: Border.all(color: p.line(.10)),
-      ),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          _Face(person: person, p: p),
-          const SizedBox(width: 11),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(
-                  children: [
-                    Flexible(
-                      child: Text(
-                        person.name,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: TextStyle(
-                          fontSize: 15,
-                          fontWeight: FontWeight.w800,
-                          color: p.text,
+    return GestureDetector(
+      onTap: onTap,
+      behavior: HitTestBehavior.opaque,
+      child: Container(
+        padding: const EdgeInsets.fromLTRB(12, 11, 12, 11),
+        decoration: BoxDecoration(
+          color: p.surface,
+          borderRadius: BorderRadius.circular(18),
+          border: Border.all(color: p.line(.10)),
+        ),
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            _Face(person: person, p: p),
+            const SizedBox(width: 11),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    children: [
+                      Flexible(
+                        child: Text(
+                          person.name,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                            fontSize: 15,
+                            fontWeight: FontWeight.w800,
+                            color: p.text,
+                          ),
                         ),
                       ),
-                    ),
-                    const SizedBox(width: 5),
-                    Icon(
-                      male ? Icons.male_rounded : Icons.female_rounded,
-                      size: 15,
-                      color: male
-                          ? const Color(0xFF3B82F6)
-                          : const Color(0xFFEC4899),
-                    ),
-                    if (person.age > 0) ...[
-                      const SizedBox(width: 4),
-                      Text(
-                        tp('{n} سنة', {'n': arDigits(person.age)}),
-                        style: TextStyle(fontSize: 11.5, color: p.dim),
-                      ),
-                    ],
-                  ],
-                ),
-                const SizedBox(height: 3),
-                Row(
-                  children: [
-                    if (flag.isNotEmpty) ...[
-                      _Flag(cc: person.cc, emoji: flag),
                       const SizedBox(width: 5),
+                      Icon(
+                        male ? Icons.male_rounded : Icons.female_rounded,
+                        size: 15,
+                        color: male
+                            ? const Color(0xFF3B82F6)
+                            : const Color(0xFFEC4899),
+                      ),
+                      if (person.age > 0) ...[
+                        const SizedBox(width: 4),
+                        Text(
+                          tp('{n} سنة', {'n': arDigits(person.age)}),
+                          style: TextStyle(fontSize: 11.5, color: p.dim),
+                        ),
+                      ],
                     ],
-                    Flexible(
-                      child: Text(
-                        nation,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: TextStyle(fontSize: 11.5, color: p.dim),
+                  ),
+                  const SizedBox(height: 3),
+                  Row(
+                    children: [
+                      if (flag.isNotEmpty) ...[
+                        _Flag(cc: person.cc, emoji: flag),
+                        const SizedBox(width: 5),
+                      ],
+                      Flexible(
+                        child: Text(
+                          nation,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(fontSize: 11.5, color: p.dim),
+                        ),
+                      ),
+                    ],
+                  ),
+                  if (person.bio.isNotEmpty) ...[
+                    const SizedBox(height: 5),
+                    Text(
+                      person.bio,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        fontSize: 11.5,
+                        height: 1.6,
+                        color: p.text2,
                       ),
                     ),
                   ],
-                ),
-                if (person.bio.isNotEmpty) ...[
-                  const SizedBox(height: 5),
-                  Text(
-                    person.bio,
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
-                    style: TextStyle(
-                      fontSize: 11.5,
-                      height: 1.6,
-                      color: p.text2,
-                    ),
-                  ),
                 ],
-              ],
+              ),
             ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }
