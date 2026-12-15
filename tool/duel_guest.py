@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """A headless second player for a سكون duel room.
 
-Usage: python3 tool/duel_guest.py <ROOM-CODE> [--name سلمى] [--delay 1.5] [--wrong 0]
+Usage: python3 tool/duel_guest.py <ROOM-CODE> [--name سلمى] [--delay 6] [--wrong 0]
 
 It joins through the same door the app uses — wss://ghonim-dml.pages.dev/api/duel/<code>/ws
 with role=guest — answers the ten questions as they come, and prints every step
@@ -106,8 +106,9 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument('code')
     ap.add_argument('--name', default='سلمى')
-    ap.add_argument('--delay', type=float, default=1.5,
-                    help='seconds to wait before answering each question')
+    ap.add_argument('--delay', type=float, default=6.0,
+                    help='seconds to wait before answering each question; six '
+                         'looks like a person, one and a half looks like a robot')
     ap.add_argument('--wrong', type=int, default=0,
                     help='answer this many questions wrong (they are the last ones)')
     ap.add_argument('--seconds', type=int, default=240, help='give up after this long')
@@ -145,14 +146,16 @@ def main():
                     say('the room closes at %s (in %d seconds)' % (
                         time.strftime('%H:%M:%S', time.localtime(exp / 1000)),
                         max(0, int(exp / 1000 - time.time()))))
-                if m.get('state') == 'playing' and start_at:
-                    say('already playing: round started at %s' % (
-                        time.strftime('%H:%M:%S', time.localtime(start_at / 1000))))
-                    plan_from(start_at, qs, a, plan)
+                if m.get('state') == 'playing':
+                    say('already playing')
             elif t == 'start':
-                start_at = m.get('at') or 0
-                say('round starts now, ten questions of ten seconds each')
-                plan_from(start_at, qs, a, plan)
+                say('the room says the round is starting')
+            elif t == 'q':
+                i = int(m.get('i', -1))
+                if i < 0:
+                    continue
+                say('the room opened question %d' % (i + 1))
+                plan[i] = time.time() * 1000 + int(a.delay * 1000)
             elif t == 'score':
                 say('score: host %s / guest %s (%s answered %d %s)' % (
                     m.get('host'), m.get('guest'), m.get('who'), m.get('i'),
@@ -169,6 +172,11 @@ def main():
                 else:
                     say('a draw')
                 ended = True
+            elif t == 'done':
+                say('that is my ten questions done')
+            elif t == 'late':
+                say('the room refused an answer for question %s: it is on %s now' % (
+                    m.get('i'), m.get('cur')))
             elif t in ('closed', 'gone'):
                 say('the room is closed (%s)' % t)
                 ended = True
@@ -180,9 +188,9 @@ def main():
             if i in answered or now < due:
                 continue
             answered.add(i)
-            q = qs[i]
+            q = qs[i] if i < len(qs) else {}
             answers = q.get('answers') or []
-            right = q.get('right')
+            right = q.get('right', 0)
             wrong = i >= len(qs) - a.wrong and len(answers) > 1
             pick = (right + 1) % len(answers) if wrong else right
             ws.send({'t': 'ans', 'i': i, 'c': pick})

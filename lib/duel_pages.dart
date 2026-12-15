@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:share_plus/share_plus.dart';
 
+import 'coins_pill.dart';
 import 'duel.dart';
 import 'duel_net.dart';
 import 'helps.dart';
@@ -11,7 +12,7 @@ import 'i18n.dart';
 import 'main.dart' show userPhotoWidget, userName;
 import 'profile_link.dart' show kProfileBase, publicProfileId;
 import 'quiz_page.dart' show kQuizCream;
-import 'quiz_data.dart' show QuizCategory, QuizQuestion;
+import 'quiz_data.dart' show QuizCategory, QuizQuestion, kCoinsPerRight;
 import 'ui_sound.dart';
 import 'quran_text.dart' show arDigits;
 import 'theme.dart';
@@ -532,7 +533,10 @@ class DuelRoundPage extends StatefulWidget {
     super.key,
     required this.categoryName,
     required this.questions,
-    required this.startAt,
+    required this.index,
+    required this.slotAt,
+    this.lateTick = 0,
+    this.sendFailTick = 0,
     this.myName = '',
     this.myScore = 0,
     this.rivalName = '',
@@ -545,7 +549,19 @@ class DuelRoundPage extends StatefulWidget {
 
   final String categoryName;
   final List<QuizQuestion> questions;
-  final DateTime startAt;
+
+  /// Which question the room says this player is on. Not computed here: the
+  /// room owns the round, and the phone shows what it last heard from it.
+  final int index;
+
+  /// This phone's own clock reading of when that question opened, so the bar
+  /// draws the room's ten seconds and not the phone's guess at them.
+  final DateTime slotAt;
+
+  /// Bumped by the room when it refuses an answer for a question that has
+  /// already gone, and when an answer could not be sent at all.
+  final int lateTick;
+  final int sendFailTick;
   final String myName;
   final int myScore;
   final String rivalName;
@@ -570,10 +586,12 @@ class DuelRoundPage extends StatefulWidget {
 
 class _DuelRoundPageState extends State<DuelRoundPage> {
   Timer? _tick;
-  int _index = -1;
   int _slotLeft = kDuelSeconds;
   int _picked = -1;
   bool _done = false;
+  bool _late = false;
+  bool _failed = false;
+  late DateTime _slotStart = widget.slotAt;
 
   /// Answers a help has taken off this question. Cleared when the clock moves
   /// to the next one.
@@ -587,35 +605,43 @@ class _DuelRoundPageState extends State<DuelRoundPage> {
   }
 
   @override
+  void didUpdateWidget(DuelRoundPage old) {
+    super.didUpdateWidget(old);
+    if (widget.index != old.index) {
+      // A new question from the room: fresh answers, fresh ten seconds.
+      _slotStart = widget.slotAt;
+      _slotLeft = kDuelSeconds;
+      _picked = -1;
+      _gone.clear();
+      _late = false;
+      _failed = false;
+      _done = false;
+      if (_tick == null || !_tick!.isActive) {
+        _tick = Timer.periodic(
+          const Duration(milliseconds: 200),
+          (_) => _step(),
+        );
+      }
+    }
+    if (widget.lateTick != old.lateTick) _late = true;
+    if (widget.sendFailTick != old.sendFailTick) _failed = true;
+  }
+
+  @override
   void dispose() {
     _tick?.cancel();
     super.dispose();
   }
 
+  /// Only the seconds are drawn here. The question, and when it ends, belong
+  /// to the room: nothing on this screen can move the round on.
   void _step() {
     if (!mounted || _done) return;
-    final ms = widget.clock().difference(widget.startAt).inMilliseconds;
-    final i = ms < 0 ? 0 : ms ~/ (kDuelSeconds * 1000);
-    if (i >= widget.questions.length) {
-      // The clock is the only thing that ends it. The room sends the result;
-      // this screen stops asking and says so, so nobody waits on a message
-      // that may never come.
-      _done = true;
-      _tick?.cancel();
-      widget.onRoundOver?.call();
-      return;
-    }
-    final left = kDuelSeconds - ((ms % (kDuelSeconds * 1000)) ~/ 1000);
-    if (i != _index) {
-      // The clock moved the round on. Nothing else can: an answer, or an
-      // answer that never reached the room, has no say in this.
-      setState(() {
-        _index = i;
-        _slotLeft = left;
-        _picked = -1;
-        _gone.clear();
-      });
-    } else if (left != _slotLeft) {
+    final ms = widget.clock().difference(_slotStart).inMilliseconds;
+    final left = ms < 0
+        ? kDuelSeconds
+        : (kDuelSeconds - (ms ~/ 1000)).clamp(0, kDuelSeconds);
+    if (left != _slotLeft) {
       setState(() => _slotLeft = left);
       if (left <= 5 && left > 0) UiSound.i.tick();
     }
@@ -624,13 +650,13 @@ class _DuelRoundPageState extends State<DuelRoundPage> {
   /// 50:50 in a duel: the two wrong answers go, here on this phone. The room
   /// still grades, and the other player still sees his own four.
   void _fifty() {
-    if (_picked != -1 || _index < 0) return;
+    if (_picked != -1 || widget.index < 0) return;
     if (!spendHelp('fifty')) {
       ScaffoldMessenger.of(context)
           .showSnackBar(SnackBar(content: Text(t('مش معاك من ده'))));
       return;
     }
-    final q = widget.questions[_index];
+    final q = widget.questions[widget.index];
     final wrong = <int>[
       for (var i = 0; i < q.answers.length; i++)
         if (i != q.right) i,
@@ -641,16 +667,17 @@ class _DuelRoundPageState extends State<DuelRoundPage> {
   void _answer(int choice) {
     if (_picked != -1) return;
     setState(() => _picked = choice);
-    widget.onAnswer?.call(_index, choice);
+    widget.onAnswer?.call(widget.index, choice);
   }
 
   @override
   Widget build(BuildContext context) {
     final p = context.p;
     final gold = p.gold?.first ?? const Color(0xFFD9C08A);
-    if (_index < 0)
+    if (widget.index < 0 || widget.index >= widget.questions.length) {
       return Scaffold(backgroundColor: p.bg, body: const SizedBox());
-    final q = widget.questions[_index];
+    }
+    final q = widget.questions[widget.index];
     return Scaffold(
       backgroundColor: p.bg,
       body: SafeArea(
@@ -679,11 +706,13 @@ class _DuelRoundPageState extends State<DuelRoundPage> {
                       ),
                     ),
                   ),
+                  // The other player's points are not shown while the round
+                  // runs: only on the result card at the end.
                   _Score(
                     name: widget.rivalName.isEmpty
                         ? t('صاحبك')
                         : widget.rivalName,
-                    score: widget.rivalScore,
+                    score: null,
                     photo: widget.rivalPhoto,
                     mine: false,
                   ),
@@ -782,6 +811,32 @@ class _DuelRoundPageState extends State<DuelRoundPage> {
                         ),
                       const SizedBox(height: 10),
                     ],
+                    if (_failed)
+                      Padding(
+                        padding: const EdgeInsets.only(top: 4),
+                        child: Text(
+                          t('الإجابة ما وصلتش — اتأكد من النت'),
+                          textAlign: TextAlign.center,
+                          style: TextStyle(
+                            fontSize: 12.5,
+                            fontWeight: FontWeight.w700,
+                            color: const Color(0xFFE86A5F),
+                          ),
+                        ),
+                      ),
+                    if (_late && !_failed)
+                      Padding(
+                        padding: const EdgeInsets.only(top: 4),
+                        child: Text(
+                          t('فات الوقت — السؤال ده عدّى'),
+                          textAlign: TextAlign.center,
+                          style: TextStyle(
+                            fontSize: 12.5,
+                            fontWeight: FontWeight.w700,
+                            color: const Color(0xFFE86A5F),
+                          ),
+                        ),
+                      ),
                   ],
                 ),
               ),
@@ -801,7 +856,10 @@ class _Score extends StatelessWidget {
     this.photo = '',
   });
   final String name;
-  final int score;
+
+  /// Null while the round is running for the other player: his points are
+  /// shown on the result card, not on the header.
+  final int? score;
   final bool mine;
   final String photo;
 
@@ -829,25 +887,36 @@ class _Score extends StatelessWidget {
             // and on its own it reads as a broken glyph, not as zero.
             Row(
               mainAxisSize: MainAxisSize.min,
-              children: [
-                Text(
-                  arDigits(score),
-                  style: TextStyle(
-                    fontSize: 13.5,
-                    fontWeight: FontWeight.w900,
-                    color: gold,
-                  ),
-                ),
-                const SizedBox(width: 3),
-                Text(
-                  t('نقطة'),
-                  style: TextStyle(
-                    fontSize: 9.5,
-                    fontWeight: FontWeight.w700,
-                    color: p.text.withValues(alpha: .5),
-                  ),
-                ),
-              ],
+              children: score == null
+                  ? [
+                      Text(
+                        t('بيلعب'),
+                        style: TextStyle(
+                          fontSize: 10.5,
+                          fontWeight: FontWeight.w700,
+                          color: p.text.withValues(alpha: .45),
+                        ),
+                      ),
+                    ]
+                  : [
+                      Text(
+                        arDigits(score!),
+                        style: TextStyle(
+                          fontSize: 13.5,
+                          fontWeight: FontWeight.w900,
+                          color: gold,
+                        ),
+                      ),
+                      const SizedBox(width: 3),
+                      Text(
+                        t('نقطة'),
+                        style: TextStyle(
+                          fontSize: 9.5,
+                          fontWeight: FontWeight.w700,
+                          color: p.text.withValues(alpha: .5),
+                        ),
+                      ),
+                    ],
             ),
           ],
         ),
@@ -970,12 +1039,16 @@ class DuelResultPage extends StatelessWidget {
     required this.categoryName,
     required this.mine,
     required this.theirs,
+    this.mineCoins = 0,
+    this.theirsCoins = 0,
     this.rivalName = '',
     this.rivalPhoto = '',
   });
   final String categoryName;
   final int mine;
   final int theirs;
+  final int mineCoins;
+  final int theirsCoins;
   final String rivalName;
   final String rivalPhoto;
 
@@ -1020,6 +1093,7 @@ class DuelResultPage extends StatelessWidget {
                     child: _Card(
                       name: userName.isEmpty ? t('انت') : userName,
                       score: mine,
+                      coins: mineCoins,
                       mine: true,
                       winner: won,
                     ),
@@ -1039,6 +1113,7 @@ class DuelResultPage extends StatelessWidget {
                     child: _Card(
                       name: rivalName.isEmpty ? t('صاحبك') : rivalName,
                       score: theirs,
+                      coins: theirsCoins,
                       photo: rivalPhoto,
                       mine: false,
                       winner: !won && !tie,
@@ -1088,10 +1163,12 @@ class _Card extends StatelessWidget {
     required this.score,
     required this.mine,
     required this.winner,
+    this.coins = 0,
     this.photo = '',
   });
   final String name;
   final int score;
+  final int coins;
   final bool mine;
   final bool winner;
   final String photo;
@@ -1130,6 +1207,9 @@ class _Card extends StatelessWidget {
               color: gold,
             ),
           ),
+          const SizedBox(height: 8),
+          // What he takes away from the round, next to the score.
+          CoinPrice(coins: coins, height: 22),
         ],
       ),
     );
@@ -1167,12 +1247,17 @@ class _DuelPlayPageState extends State<DuelPlayPage> {
   String _cat = '';
   String _why = '';
   String _phase = 'connecting';
-  DateTime? _startAt;
+  int _qIndex = -1;
+  DateTime _slotAt = DateTime.now();
+  int _lateTick = 0;
+  int _sendFailTick = 0;
   List<QuizQuestion> _qs = const <QuizQuestion>[];
   String _rivalName = '';
   String _rivalPhoto = '';
   int _mine = 0;
   int _theirs = 0;
+  int _mineCoins = 0;
+  int _theirsCoins = 0;
   bool _isGuest = false;
 
   @override
@@ -1188,6 +1273,19 @@ class _DuelPlayPageState extends State<DuelPlayPage> {
     super.dispose();
   }
 
+  /// The host's own ten, and the friend's ten, split from the category the
+  /// player picked. Both come from the same bank; they never see each other's.
+  List<QuizQuestion> get _mineQs => (widget.questions ?? const <QuizQuestion>[])
+      .take(kDuelQuestions)
+      .toList();
+
+  List<QuizQuestion> get _theirQs {
+    final all = widget.questions ?? const <QuizQuestion>[];
+    if (all.length <= kDuelQuestions) return all.toList();
+    final rest = all.skip(kDuelQuestions).take(kDuelQuestions).toList();
+    return rest.isEmpty ? all.take(kDuelQuestions).toList() : rest;
+  }
+
   Future<void> _connect() async {
     try {
       final name = userName.isEmpty ? 'لاعب' : userName;
@@ -1200,7 +1298,9 @@ class _DuelPlayPageState extends State<DuelPlayPage> {
           ? widget.joinCode!
           : await DuelNet.create(
               category: _cat,
-              questions: widget.questions ?? const <QuizQuestion>[],
+              // Ten for him, ten for the friend: each plays his own set.
+              questions: _mineQs,
+              questionsGuest: _theirQs,
               name: name,
               photo: photo,
             );
@@ -1231,15 +1331,6 @@ class _DuelPlayPageState extends State<DuelPlayPage> {
     }
   }
 
-  /// The room's start, turned into this phone's own clock the moment the
-  /// message arrives. A phone whose clock is minutes off still gets the same
-  /// schedule as the other one, because only the gap between the room's two
-  /// numbers is used, never the phone's wall clock against the server's.
-  DateTime _localStart(int at, Object? now) {
-    final n = (now as num?)?.toInt() ?? (at - 3000);
-    return DateTime.now().add(Duration(milliseconds: at - n));
-  }
-
   void _onEvent(Map<String, dynamic> m) {
     if (!mounted) return;
     switch (m['t']) {
@@ -1257,12 +1348,16 @@ class _DuelPlayPageState extends State<DuelPlayPage> {
                 ], (q['right'] as num).toInt()),
             ];
           }
-          final at = (m['startAt'] as num?)?.toInt() ?? 0;
-          if (at > 0 && '${m['state']}' == 'playing') {
-            // Dropped and came back in the middle of a round: pick the clock
-            // up from the room, not from this phone's own idea of the time.
-            _startAt = _localStart(at, m['now']);
-            _phase = 'playing';
+          final cur = m['cur'];
+          if ('${m['state']}' == 'playing' && cur is Map) {
+            // Dropped and came back in the middle of a round: the room says
+            // which question this player is on.
+            final i = (cur[_isGuest ? 'guest' : 'host'] as num?)?.toInt() ?? -1;
+            if (i >= 0) {
+              _qIndex = i;
+              _slotAt = DateTime.now();
+              _phase = 'playing';
+            }
           }
           final h = m['host'];
           final g = m['guest'];
@@ -1276,10 +1371,26 @@ class _DuelPlayPageState extends State<DuelPlayPage> {
       case 'start':
         final at = (m['at'] as num?)?.toInt() ?? 0;
         if (at <= 0) return;
+        setState(() => _phase = 'playing');
+        break;
+      case 'q':
+        final i = (m['i'] as num?)?.toInt() ?? -1;
+        if (i < 0) return;
+        final at = (m['at'] as num?)?.toInt() ?? 0;
+        final nw = (m['now'] as num?)?.toInt() ?? 0;
         setState(() {
-          _startAt = _localStart(at, m['now']);
-          _phase = 'playing';
+          _qIndex = i;
+          _slotAt = DateTime.now().add(
+            Duration(milliseconds: at > 0 && nw > 0 ? at - nw : 0),
+          );
+          if (_phase != 'playing') _phase = 'playing';
         });
+        break;
+      case 'late':
+        setState(() => _lateTick++);
+        break;
+      case 'done':
+        if (mounted && _phase == 'playing') setState(() => _phase = 'over');
         break;
       case 'score':
         setState(() {
@@ -1294,7 +1405,15 @@ class _DuelPlayPageState extends State<DuelPlayPage> {
         final g = m['guest'];
         final hs = h is Map ? ((h['score'] as num?)?.toInt() ?? 0) : 0;
         final gs = g is Map ? ((g['score'] as num?)?.toInt() ?? 0) : 0;
+        final hr = h is Map
+            ? ((h['right'] as num?)?.toInt() ?? hs ~/ 30)
+            : hs ~/ 30;
+        final gr = g is Map
+            ? ((g['right'] as num?)?.toInt() ?? gs ~/ 30)
+            : gs ~/ 30;
         setState(() {
+          _mineCoins = (_isGuest ? gr : hr) * kCoinsPerRight;
+          _theirsCoins = (_isGuest ? hr : gr) * kCoinsPerRight;
           _mine = _isGuest ? gs : hs;
           _theirs = _isGuest ? hs : gs;
           final other = _isGuest ? h : g;
@@ -1322,7 +1441,10 @@ class _DuelPlayPageState extends State<DuelPlayPage> {
         return DuelRoundPage(
           categoryName: _cat,
           questions: _qs,
-          startAt: _startAt!,
+          index: _qIndex,
+          slotAt: _slotAt,
+          lateTick: _lateTick,
+          sendFailTick: _sendFailTick,
           myScore: _mine,
           rivalName: _rivalName,
           rivalPhoto: _rivalPhoto,
@@ -1335,7 +1457,8 @@ class _DuelPlayPageState extends State<DuelPlayPage> {
             // moment later if the answer was wrong or never arrived.
             final q = i >= 0 && i < _qs.length ? _qs[i] : null;
             if (q != null && c == q.right) setState(() => _mine += 30);
-            _net?.answer(i, c);
+            final sent = _net?.answer(i, c) ?? false;
+            if (!sent) setState(() => _sendFailTick++);
           },
         );
       case 'ended':
@@ -1343,6 +1466,8 @@ class _DuelPlayPageState extends State<DuelPlayPage> {
           categoryName: _cat,
           mine: _mine,
           theirs: _theirs,
+          mineCoins: _mineCoins,
+          theirsCoins: _theirsCoins,
           rivalName: _rivalName,
           rivalPhoto: _rivalPhoto,
         );

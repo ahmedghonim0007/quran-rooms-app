@@ -117,7 +117,8 @@ void main() {
           DuelRoundPage(
             categoryName: kQuizCategories.first.name,
             questions: qs,
-            startAt: DateTime.now().subtract(const Duration(seconds: 2)),
+            index: 0,
+            slotAt: DateTime.now().subtract(const Duration(seconds: 2)),
             rivalName: 'يوسف',
             rivalScore: 90,
           ),
@@ -174,42 +175,33 @@ void main() {
     await tester.pump(const Duration(seconds: 1));
   });
 
-  // The bug he hit: the round sat on one question because nothing moved it.
-  // The clock alone must carry it to the next question.
-  testWidgets('the round moves on with no answer and no word from the room', (
-    tester,
-  ) async {
+  // The round moves on when the room says so, and only then: a new question
+  // from the room shows at once, with fresh answers and a fresh ten seconds.
+  testWidgets('a question from the room shows at once', (tester) async {
     final qs = <QuizQuestion>[
       for (var i = 0; i < 10; i++)
         QuizQuestion('سؤال رقم ${i + 1}', ['أ', 'ب', 'ج', 'د'], 0),
     ];
-    var now = DateTime.now();
-    await tester.pumpWidget(
-      _app(
-        DuelRoundPage(
-          categoryName: 'القرآن الكريم',
-          questions: qs,
-          startAt: now,
-          myName: 'أحمد',
-          rivalName: 'سلمى',
-          clock: () => now,
-        ),
-        pal,
+    Widget page(int index) => _app(
+      DuelRoundPage(
+        categoryName: 'القرآن الكريم',
+        questions: qs,
+        index: index,
+        slotAt: DateTime.now(),
+        myName: 'أحمد',
+        rivalName: 'سلمى',
       ),
+      pal,
     );
+    await tester.pumpWidget(page(0));
     await tester.pump(const Duration(milliseconds: 300));
     expect(find.text('سؤال رقم 1'), findsOneWidget);
-    for (var i = 0; i < 12; i++) {
-      now = now.add(const Duration(seconds: 1));
-      await tester.pump(const Duration(seconds: 1));
-    }
+    await tester.tap(find.text('أ').first);
+    await tester.pump(const Duration(milliseconds: 200));
+    await tester.pumpWidget(page(1));
+    await tester.pump(const Duration(milliseconds: 300));
     expect(find.text('سؤال رقم 2'), findsOneWidget);
     expect(find.text('سؤال رقم 1'), findsNothing);
-    for (var i = 0; i < 10; i++) {
-      now = now.add(const Duration(seconds: 1));
-      await tester.pump(const Duration(seconds: 1));
-    }
-    expect(find.text('سؤال رقم 3'), findsOneWidget);
     await tester.pumpWidget(const SizedBox());
     await tester.pump(const Duration(seconds: 1));
   });

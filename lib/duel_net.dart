@@ -38,6 +38,7 @@ class DuelNet {
   static Future<String> create({
     required String category,
     required List<QuizQuestion> questions,
+    List<QuizQuestion>? questionsGuest,
     required String name,
     String photo = '',
   }) async {
@@ -52,6 +53,11 @@ class DuelNet {
           'photo': photo,
           'qs': [
             for (final q in questions)
+              {'q': q.q, 'answers': q.answers, 'right': q.right},
+          ],
+          // The other player's own ten: each of them gets a different set.
+          'qsGuest': [
+            for (final q in (questionsGuest ?? questions))
               {'q': q.q, 'answers': q.answers, 'right': q.right},
           ],
         }),
@@ -122,10 +128,16 @@ class DuelNet {
   }
 
   /// One answer. The room grades it; nothing here decides a score.
-  void answer(int index, int choice) {
+  /// Sends the answer, and says whether it actually went out: a closed socket
+  /// used to swallow it in silence, and the screen looked as if the tap never
+  /// happened.
+  bool answer(int index, int choice) {
     try {
       _socket.add(jsonEncode({'t': 'ans', 'i': index, 'c': choice}));
-    } catch (_) {}
+      return true;
+    } catch (_) {
+      return false;
+    }
   }
 
   Future<void> close() async {
