@@ -15,6 +15,7 @@ import 'profile_link.dart' show kProfileBase;
 const String kPostsWall = '$kProfileBase/api/posts/wall';
 const String kPostsNew = '$kProfileBase/api/posts/new';
 const String kPostsReact = '$kProfileBase/api/posts/react';
+const String kPostsComment = '$kProfileBase/api/posts/comment';
 
 /// The two calls, as fields so a test can answer them without the network.
 Future<http.Response> Function(Uri url, Map<String, String> headers)?
@@ -104,6 +105,7 @@ Post? _postFromJson(Object? raw, [String token = '']) {
     mine: raw['mine'] == true,
     reactions: reactions,
     myReaction: (raw['myReaction'] ?? '').toString(),
+    commentCount: raw['commentCount'] is int ? raw['commentCount'] as int : 0,
   );
 }
 
@@ -224,5 +226,51 @@ Future<({String mine, Map<String, int> counts})?> reactToPost(
     return (mine: (body['myReaction'] ?? '').toString(), counts: counts);
   } catch (_) {
     return null;
+  }
+}
+
+/// Writes a comment under a post. Null when it did not reach the server.
+Future<PostComment?> sendComment(String post, String text) async {
+  final token = await googleIdToken();
+  if (token == null || token.isEmpty) return null;
+  try {
+    final r = await _post(
+      Uri.parse(kPostsComment),
+      <String, String>{
+        'content-type': 'application/json',
+        'authorization': 'Bearer $token',
+      },
+      jsonEncode(<String, dynamic>{'post': post, 'text': text}),
+    ).timeout(const Duration(seconds: 20));
+    if (r.statusCode != 200) return null;
+    final body = jsonDecode(r.body);
+    return body is Map ? PostComment.fromJson(body['comment']) : null;
+  } catch (_) {
+    return null;
+  }
+}
+
+/// The comments under one post, oldest first, read when the post is opened.
+Future<List<PostComment>> fetchComments(String post) async {
+  final token = await googleIdToken();
+  if (token == null || token.isEmpty) return const <PostComment>[];
+  try {
+    final r = await _get(
+      Uri.parse('$kPostsComment?post=$post'),
+      <String, String>{'authorization': 'Bearer $token'},
+    ).timeout(const Duration(seconds: 20));
+    if (r.statusCode != 200) return const <PostComment>[];
+    final body = jsonDecode(r.body);
+    final raw = body is Map
+        ? (body['comments'] as List?) ?? const []
+        : const [];
+    final out = <PostComment>[];
+    for (final one in raw) {
+      final c = PostComment.fromJson(one);
+      if (c != null) out.add(c);
+    }
+    return out;
+  } catch (_) {
+    return const <PostComment>[];
   }
 }

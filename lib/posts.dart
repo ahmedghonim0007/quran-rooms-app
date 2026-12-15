@@ -8,11 +8,41 @@ import 'theme.dart';
 
 /// المنشورات: what people put on the wall.
 ///
-/// One post carries words, or words and one picture, video or voice note. The
-/// four reactions are the long press: لايك، أضحكني، أحزنني، أغضبني. Nothing here
-/// decides what may be published: the server checks a post before it is stored,
-/// so a phone cannot get round it.
+/// The shape is the one everyone already knows: a composer box at the top, then
+/// one card per post with the face and the name and the words, the picture or
+/// the video edge to edge, a line of counts, and three actions under it:
+/// reaction, comment, share. Only the colours are the app's own.
 enum PostKind { text, image, video, voice }
+
+/// One comment under a post.
+class PostComment {
+  const PostComment({
+    required this.id,
+    required this.name,
+    required this.text,
+    required this.at,
+    this.mine = false,
+  });
+
+  final String id;
+  final String name;
+  final String text;
+  final int at;
+  final bool mine;
+
+  static PostComment? fromJson(Object? raw) {
+    if (raw is! Map) return null;
+    final text = (raw['text'] ?? '').toString().trim();
+    if (text.isEmpty) return null;
+    return PostComment(
+      id: (raw['id'] ?? '').toString(),
+      name: (raw['name'] ?? '').toString(),
+      text: text,
+      at: raw['at'] is int ? raw['at'] as int : 0,
+      mine: raw['mine'] == true,
+    );
+  }
+}
 
 class Post {
   const Post({
@@ -27,6 +57,8 @@ class Post {
     this.mine = false,
     this.reactions = const <String, int>{},
     this.myReaction = '',
+    this.comments = const <PostComment>[],
+    this.commentCount = 0,
   });
 
   final String id;
@@ -55,7 +87,18 @@ class Post {
   /// The one this reader chose, or ''.
   final String myReaction;
 
-  Post copyWith({Map<String, int>? reactions, String? myReaction}) => Post(
+  /// The newest few comments, as the wall sends them.
+  final List<PostComment> comments;
+
+  /// How many there are, which can be more than were sent.
+  final int commentCount;
+
+  Post copyWith({
+    Map<String, int>? reactions,
+    String? myReaction,
+    List<PostComment>? comments,
+    int? commentCount,
+  }) => Post(
     id: id,
     person: person,
     text: text,
@@ -67,6 +110,8 @@ class Post {
     mine: mine,
     reactions: reactions ?? this.reactions,
     myReaction: myReaction ?? this.myReaction,
+    comments: comments ?? this.comments,
+    commentCount: commentCount ?? this.commentCount,
   );
 }
 
@@ -119,13 +164,123 @@ String postLength(int seconds) {
   return _arDigits('$m:${s.toString().padLeft(2, '0')}');
 }
 
-/// One post on the wall.
+/// The composer box at the top of the feed: his face, the question, and the
+/// three ways to add something to it.
+class FeedComposer extends StatelessWidget {
+  const FeedComposer({
+    super.key,
+    required this.person,
+    required this.onWrite,
+    required this.onPick,
+  });
+
+  final ChatPerson person;
+
+  /// Opens the composer with nothing attached.
+  final VoidCallback onWrite;
+
+  /// Opens the composer with the picture, video or voice already chosen.
+  final ValueChanged<PostKind> onPick;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = context.p;
+    final gold = p.gold?.first ?? p.accent;
+    final name = person.name.split(RegExp(r'\s+')).first;
+    return Container(
+      margin: const EdgeInsets.only(bottom: 8),
+      decoration: BoxDecoration(
+        color: p.surface,
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: p.line(.10)),
+      ),
+      child: Column(
+        children: [
+          Padding(
+            padding: const EdgeInsets.fromLTRB(12, 11, 12, 11),
+            child: Row(
+              children: [
+                PostFace(person: person, p: p, size: 38),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: GestureDetector(
+                    onTap: onWrite,
+                    behavior: HitTestBehavior.opaque,
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 14,
+                        vertical: 11,
+                      ),
+                      decoration: BoxDecoration(
+                        borderRadius: BorderRadius.circular(24),
+                        border: Border.all(color: p.line(.14)),
+                      ),
+                      child: Text(
+                        tp('فكر في إيه يا {name}؟', {'name': name}),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(fontSize: 13, color: p.dim),
+                      ),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+          Container(height: 1, color: p.line(.08)),
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 3),
+            child: Row(
+              children: [
+                _way(p, gold, Icons.image_outlined, 'صورة', PostKind.image),
+                _way(p, gold, Icons.videocam_outlined, 'فيديو', PostKind.video),
+                _way(p, gold, Icons.mic_none_rounded, 'فويس', PostKind.voice),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _way(Pal p, Color gold, IconData icon, String label, PostKind kind) =>
+      Expanded(
+        child: GestureDetector(
+          onTap: () => onPick(kind),
+          behavior: HitTestBehavior.opaque,
+          child: Padding(
+            padding: const EdgeInsets.symmetric(vertical: 8),
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                Icon(icon, size: 17, color: gold),
+                const SizedBox(width: 6),
+                Text(
+                  t(label),
+                  style: TextStyle(
+                    fontSize: 12,
+                    fontWeight: FontWeight.w700,
+                    color: p.text.withValues(alpha: .8),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      );
+}
+
+/// One post on the wall, in the shape everyone already knows.
 class PostCard extends StatelessWidget {
   const PostCard({
     super.key,
     required this.post,
     this.onLongPress,
     this.onReact,
+    this.onComment,
+    this.commentsOpen = false,
+    this.onToggleComments,
+    this.onShare,
   });
 
   final Post post;
@@ -133,35 +288,47 @@ class PostCard extends StatelessWidget {
   /// Opens the reaction bar. A long press anywhere on the card.
   final VoidCallback? onLongPress;
 
-  /// Chosen from the bar.
+  /// Chosen from the bar, or from the لايك button.
   final ValueChanged<String>? onReact;
+
+  /// Writes a comment.
+  final ValueChanged<String>? onComment;
+
+  final bool commentsOpen;
+  final VoidCallback? onToggleComments;
+  final VoidCallback? onShare;
 
   @override
   Widget build(BuildContext context) {
     final p = context.p;
-    final male = post.gender != 'female';
-    final flag = flagEmoji(post.person.cc);
     return GestureDetector(
       onLongPress: onLongPress,
       behavior: HitTestBehavior.opaque,
       child: Container(
-        margin: const EdgeInsets.only(bottom: 12),
+        margin: const EdgeInsets.only(bottom: 8),
         decoration: BoxDecoration(
           color: p.surface,
-          borderRadius: BorderRadius.circular(20),
+          borderRadius: BorderRadius.circular(14),
           border: Border.all(color: p.line(.10)),
         ),
+        clipBehavior: Clip.antiAlias,
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            _head(p, male, flag),
+            _head(p),
             if (post.text.isNotEmpty)
               Padding(
-                padding: const EdgeInsets.fromLTRB(14, 0, 14, 12),
+                padding: const EdgeInsets.fromLTRB(12, 0, 12, 11),
                 child: _words(p),
               ),
             if (post.kind != PostKind.text) _media(p),
-            _foot(p),
+            _counts(p),
+            Container(height: 1, color: p.line(.08)),
+            _actions(p),
+            if (commentsOpen) ...[
+              Container(height: 1, color: p.line(.08)),
+              _comments(p),
+            ],
           ],
         ),
       ),
@@ -190,14 +357,16 @@ class PostCard extends StatelessWidget {
     return Text.rich(TextSpan(children: spans));
   }
 
-  Widget _head(Pal p, bool male, String flag) {
+  Widget _head(Pal p) {
+    final male = post.gender != 'female';
+    final flag = flagEmoji(post.person.cc);
     final nation = countryLabel(post.person.country);
     return Padding(
-      padding: const EdgeInsets.fromLTRB(12, 12, 12, 10),
+      padding: const EdgeInsets.fromLTRB(12, 11, 6, 9),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          PostFace(person: post.person, p: p, size: 38),
+          PostFace(person: post.person, p: p, size: 40),
           const SizedBox(width: 10),
           Expanded(
             child: Column(
@@ -211,75 +380,52 @@ class PostCard extends StatelessWidget {
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: TextStyle(
-                          fontSize: 14.5,
+                          fontSize: 14,
                           fontWeight: FontWeight.w800,
                           color: p.text,
                         ),
                       ),
                     ),
-                    const SizedBox(width: 5),
+                    const SizedBox(width: 4),
                     Icon(
                       male ? Icons.male_rounded : Icons.female_rounded,
-                      size: 14,
+                      size: 13,
                       color: male
                           ? const Color(0xFF3B82F6)
                           : const Color(0xFFEC4899),
                     ),
-                    if (post.person.age > 0) ...[
-                      const SizedBox(width: 4),
-                      Text(
-                        tp('{n} سنة', {'n': arDigits(post.person.age)}),
-                        style: TextStyle(fontSize: 11, color: p.dim),
-                      ),
-                    ],
                   ],
                 ),
-                const SizedBox(height: 3),
+                const SizedBox(height: 2),
                 Row(
                   children: [
                     Text(
                       postAgo(post.at),
                       style: TextStyle(fontSize: 11, color: p.dim),
                     ),
-                    if (flag.isNotEmpty && nation.isNotEmpty) ...[
+                    if (flag.isNotEmpty) ...[
                       Text(' · ', style: TextStyle(fontSize: 11, color: p.dim)),
                       Text(flag, style: const TextStyle(fontSize: 11)),
-                      const SizedBox(width: 4),
-                      Flexible(
-                        child: Text(
-                          nation,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: TextStyle(fontSize: 11, color: p.dim),
+                      if (nation.isNotEmpty) ...[
+                        const SizedBox(width: 4),
+                        Flexible(
+                          child: Text(
+                            nation,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(fontSize: 11, color: p.dim),
+                          ),
                         ),
-                      ),
+                      ],
                     ],
                   ],
                 ),
               ],
             ),
           ),
+          Icon(Icons.more_horiz_rounded, size: 18, color: p.dim),
+          const SizedBox(width: 6),
         ],
-      ),
-    );
-  }
-
-  /// The picture, the video or the voice note. All three sit in the same frame
-  /// so a wall of mixed posts still reads as one column.
-  Widget _media(Pal p) {
-    final gold = p.gold?.first ?? p.accent;
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(10, 0, 10, 12),
-      child: ClipRRect(
-        borderRadius: BorderRadius.circular(16),
-        child: AspectRatio(
-          aspectRatio: post.kind == PostKind.voice ? 3.1 : 4 / 3,
-          child: post.kind == PostKind.voice
-              ? _voice(p, gold)
-              : post.kind == PostKind.image
-              ? _picture(p)
-              : _video(p, gold),
-        ),
       ),
     );
   }
@@ -292,6 +438,25 @@ class PostCard extends StatelessWidget {
     filterQuality: FilterQuality.high,
     errorBuilder: (_, _, _) => const SizedBox.shrink(),
   );
+
+  /// The picture, the video or the voice note: edge to edge, the way a feed
+  /// shows it, with no padding of its own.
+  Widget _media(Pal p) {
+    final gold = p.gold?.first ?? p.accent;
+    if (post.kind == PostKind.voice) {
+      return Padding(
+        padding: const EdgeInsets.fromLTRB(12, 0, 12, 11),
+        child: ClipRRect(
+          borderRadius: BorderRadius.circular(10),
+          child: SizedBox(height: 68, child: _voice(p, gold)),
+        ),
+      );
+    }
+    return AspectRatio(
+      aspectRatio: 1.25,
+      child: post.kind == PostKind.image ? _picture(p) : _video(p, gold),
+    );
+  }
 
   Widget _picture(Pal p) {
     if (post.mediaUrl.startsWith('asset:')) {
@@ -332,8 +497,8 @@ class PostCard extends StatelessWidget {
         ),
       Center(
         child: Container(
-          width: 52,
-          height: 52,
+          width: 54,
+          height: 54,
           decoration: BoxDecoration(
             shape: BoxShape.circle,
             color: Colors.black.withValues(alpha: .45),
@@ -341,12 +506,12 @@ class PostCard extends StatelessWidget {
           ),
           child: const Icon(
             Icons.play_arrow_rounded,
-            size: 30,
+            size: 32,
             color: Colors.white,
           ),
         ),
       ),
-      Positioned(bottom: 8, left: 8, child: _chip(p, postLength(post.seconds))),
+      Positioned(bottom: 10, left: 10, child: _chip(postLength(post.seconds))),
     ],
   );
 
@@ -356,8 +521,8 @@ class PostCard extends StatelessWidget {
     child: Row(
       children: [
         Container(
-          width: 38,
-          height: 38,
+          width: 40,
+          height: 40,
           decoration: BoxDecoration(
             shape: BoxShape.circle,
             gradient: LinearGradient(
@@ -368,7 +533,7 @@ class PostCard extends StatelessWidget {
           ),
           child: const Icon(
             Icons.play_arrow_rounded,
-            size: 22,
+            size: 23,
             color: Color(0xFF2A1B00),
           ),
         ),
@@ -401,7 +566,7 @@ class PostCard extends StatelessWidget {
     ),
   );
 
-  Widget _chip(Pal p, String text) => Container(
+  Widget _chip(String text) => Container(
     padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
     decoration: BoxDecoration(
       borderRadius: BorderRadius.circular(20),
@@ -413,88 +578,217 @@ class PostCard extends StatelessWidget {
     ),
   );
 
-  /// The reactions, as they stand. A tap on one adds it; a long press on the
-  /// card opens all four.
-  Widget _foot(Pal p) {
-    final mine = post.myReaction;
+  /// The line of counts: the reactions on one side, the comments on the other.
+  Widget _counts(Pal p) {
+    final gold = p.gold?.first ?? p.accent;
     final total = post.reactions.values.fold<int>(0, (a, b) => a + b);
-    return Container(
-      padding: const EdgeInsets.fromLTRB(12, 9, 12, 9),
-      decoration: BoxDecoration(
-        border: Border(top: BorderSide(color: p.line(.07))),
-      ),
+    final shown = <String>[
+      for (final r in kReactions)
+        if ((post.reactions[r.id] ?? 0) > 0) r.id,
+    ];
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(12, 9, 12, 8),
       child: Row(
         children: [
-          // The chips scroll sideways rather than squeeze: a post with all four
-          // reactions on it still fits a small phone.
-          Expanded(
-            child: SingleChildScrollView(
-              scrollDirection: Axis.horizontal,
-              child: Row(
-                children: [
-                  if (mine.isNotEmpty) ...[
-                    _reactionChip(p, mine, post.reactions[mine] ?? 1, on: true),
-                    const SizedBox(width: 8),
-                  ],
-                  for (final r in kReactions)
-                    if (r.id != mine && (post.reactions[r.id] ?? 0) > 0) ...[
-                      _reactionChip(
-                        p,
-                        r.id,
-                        post.reactions[r.id] ?? 0,
-                        on: false,
-                      ),
-                      const SizedBox(width: 8),
-                    ],
-                ],
+          if (total > 0) ...[
+            for (final id in shown.take(3))
+              Padding(
+                padding: const EdgeInsets.only(left: 3),
+                child: Container(
+                  width: 20,
+                  height: 20,
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    color: gold.withValues(alpha: .18),
+                    border: Border.all(color: gold.withValues(alpha: .5)),
+                  ),
+                  child: Icon(reactionIcon(id), size: 11, color: gold),
+                ),
               ),
+            const SizedBox(width: 6),
+            Text(
+              arDigits(total),
+              style: TextStyle(fontSize: 11.5, color: p.dim),
             ),
-          ),
-          const SizedBox(width: 8),
-          if (total > 0)
-            Text(
-              tp('{n} تفاعل', {'n': arDigits(total)}),
-              style: TextStyle(fontSize: 11, color: p.dim),
-            )
-          else
-            Text(
-              t('اضغط مطوّل للتفاعل'),
-              style: TextStyle(fontSize: 11, color: p.dim),
+          ],
+          const Spacer(),
+          if (post.commentCount > 0)
+            GestureDetector(
+              onTap: onToggleComments,
+              behavior: HitTestBehavior.opaque,
+              child: Text(
+                tp('{n} تعليق', {'n': arDigits(post.commentCount)}),
+                style: TextStyle(fontSize: 11.5, color: p.dim),
+              ),
             ),
         ],
       ),
     );
   }
 
-  Widget _reactionChip(Pal p, String id, int count, {required bool on}) {
+  /// The three actions under every post.
+  Widget _actions(Pal p) {
     final gold = p.gold?.first ?? p.accent;
-    return GestureDetector(
-      onTap: onReact == null ? null : () => onReact!(id),
-      behavior: HitTestBehavior.opaque,
-      child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
-        decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(20),
-          color: on ? gold.withValues(alpha: .16) : p.line(.05),
-          border: Border.all(
-            color: on ? gold.withValues(alpha: .55) : p.line(.12),
+    final mine = post.myReaction;
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 3),
+      child: Row(
+        children: [
+          _action(
+            p,
+            mine.isEmpty ? Icons.thumb_up_outlined : reactionIcon(mine),
+            'لايك',
+            on: mine.isNotEmpty,
+            colour: mine.isEmpty ? null : gold,
+            onTap: () => onReact?.call(mine.isEmpty ? 'like' : mine),
           ),
-        ),
+          _action(
+            p,
+            Icons.mode_comment_outlined,
+            'تعليق',
+            on: commentsOpen,
+            colour: commentsOpen ? gold : null,
+            onTap: onToggleComments,
+          ),
+          _action(p, Icons.share_outlined, 'مشاركة', onTap: onShare),
+        ],
+      ),
+    );
+  }
+
+  Widget _action(
+    Pal p,
+    IconData icon,
+    String label, {
+    bool on = false,
+    Color? colour,
+    VoidCallback? onTap,
+  }) => Expanded(
+    child: GestureDetector(
+      onTap: onTap,
+      behavior: HitTestBehavior.opaque,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(vertical: 8),
         child: Row(
-          mainAxisSize: MainAxisSize.min,
+          mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            Icon(reactionIcon(id), size: 13, color: on ? gold : p.dim),
-            const SizedBox(width: 5),
+            Icon(icon, size: 17, color: colour ?? p.dim),
+            const SizedBox(width: 6),
             Text(
-              arDigits(count),
+              t(label),
               style: TextStyle(
-                fontSize: 11,
-                fontWeight: FontWeight.w700,
-                color: on ? p.text : p.dim,
+                fontSize: 12,
+                fontWeight: on ? FontWeight.w800 : FontWeight.w700,
+                color: colour ?? p.dim,
               ),
             ),
           ],
         ),
+      ),
+    ),
+  );
+
+  /// The comments, and the field that writes one.
+  Widget _comments(Pal p) {
+    final gold = p.gold?.first ?? p.accent;
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(12, 9, 12, 11),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          for (final c in post.comments) ...[
+            Padding(
+              padding: const EdgeInsets.only(bottom: 8),
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Container(
+                    width: 26,
+                    height: 26,
+                    alignment: Alignment.center,
+                    decoration: BoxDecoration(
+                      shape: BoxShape.circle,
+                      color: p.accent.withValues(alpha: .16),
+                      border: Border.all(
+                        color: p.accent.withValues(alpha: .35),
+                      ),
+                    ),
+                    child: Text(
+                      c.name.isEmpty ? '؟' : c.name.characters.first,
+                      style: TextStyle(
+                        fontSize: 11,
+                        fontWeight: FontWeight.w800,
+                        color: p.accent,
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: Container(
+                      padding: const EdgeInsets.fromLTRB(11, 7, 11, 8),
+                      decoration: BoxDecoration(
+                        borderRadius: BorderRadius.circular(14),
+                        color: p.raised,
+                      ),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            c.name,
+                            style: TextStyle(
+                              fontSize: 11.5,
+                              fontWeight: FontWeight.w800,
+                              color: p.text,
+                            ),
+                          ),
+                          const SizedBox(height: 2),
+                          Text(
+                            c.text,
+                            style: TextStyle(
+                              fontSize: 12.5,
+                              height: 1.5,
+                              color: p.text.withValues(alpha: .9),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
+          Row(
+            children: [
+              Expanded(
+                child: Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 14),
+                  decoration: BoxDecoration(
+                    borderRadius: BorderRadius.circular(20),
+                    border: Border.all(color: p.line(.12)),
+                  ),
+                  child: TextField(
+                    style: TextStyle(fontSize: 12.5, color: p.text),
+                    textInputAction: TextInputAction.send,
+                    onSubmitted: (v) {
+                      final text = v.trim();
+                      if (text.isNotEmpty) onComment?.call(text);
+                    },
+                    decoration: InputDecoration(
+                      isDense: true,
+                      border: InputBorder.none,
+                      hintText: t('اكتب تعليق…'),
+                      hintStyle: TextStyle(fontSize: 12.5, color: p.dim),
+                      contentPadding: const EdgeInsets.symmetric(vertical: 10),
+                    ),
+                  ),
+                ),
+              ),
+              const SizedBox(width: 8),
+              Icon(Icons.send_rounded, size: 18, color: gold),
+            ],
+          ),
+        ],
       ),
     );
   }

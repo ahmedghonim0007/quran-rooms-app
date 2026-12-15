@@ -4,10 +4,8 @@ import 'dart:io';
 
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
-import 'package:just_audio/just_audio.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:record/record.dart';
-import 'package:video_player/video_player.dart';
 
 import 'chat_people.dart' show ChatPerson, fetchChatPeople;
 import 'friends_net.dart';
@@ -61,6 +59,9 @@ class _PostsPageState extends State<PostsPage> {
 
   /// Which post has its reaction bar open, by id. One at a time.
   String _open = '';
+
+  /// Which posts have their comments showing.
+  final Set<String> _comments = <String>{};
 
   @override
   void initState() {
@@ -166,19 +167,60 @@ class _PostsPageState extends State<PostsPage> {
     });
   }
 
-  Future<void> _compose() async {
+  Future<void> _compose({PostKind? kind}) async {
     final made = await Navigator.of(context).push<bool>(
       MaterialPageRoute(
-        builder: (_) => PostComposerPage(person: myPostPerson()),
+        builder: (_) =>
+            PostComposerPage(person: myPostPerson(), startWith: kind),
       ),
     );
     if (made == true && widget.live) await _load();
   }
 
+  /// Opening the comments reads them; closing them forgets the open state and
+  /// keeps what was read.
+  Future<void> _toggleComments(Post post) async {
+    final opening = !_comments.contains(post.id);
+    setState(() {
+      if (opening) {
+        _comments.add(post.id);
+      } else {
+        _comments.remove(post.id);
+      }
+    });
+    if (!opening || !widget.live || post.comments.isNotEmpty) return;
+    final read = await fetchComments(post.id);
+    if (!mounted || read.isEmpty) return;
+    setState(() {
+      _posts = [
+        for (final p in _posts)
+          p.id == post.id
+              ? p.copyWith(comments: read, commentCount: read.length)
+              : p,
+      ];
+    });
+  }
+
+  /// A comment is written to the server and then shown under the post.
+  Future<void> _comment(Post post, String text) async {
+    final added = await sendComment(post.id, text);
+    if (!mounted || added == null) return;
+    setState(() {
+      _posts = [
+        for (final p in _posts)
+          p.id == post.id
+              ? p.copyWith(
+                  comments: [...p.comments, added],
+                  commentCount: p.commentCount + 1,
+                )
+              : p,
+      ];
+    });
+  }
+
   @override
   Widget build(BuildContext context) {
     final p = context.p;
-    final compose = widget.onCompose ?? (widget.live ? _compose : null);
     return Column(
       children: [
         Padding(
@@ -197,136 +239,94 @@ class _PostsPageState extends State<PostsPage> {
                   ),
                 ),
               ),
-              if (compose != null) ...[
-                const SizedBox(width: 8),
-                _composeButton(p, compose),
-              ],
+
+              // No button here: the box at the top of the feed is the way to
+              // write, the way a feed works.
             ],
           ),
         ),
         Expanded(
-          child: _posts.isEmpty
-              ? _empty(p)
-              : RefreshIndicator(
-                  color: p.accent,
-                  onRefresh: () => _load(),
-                  child: ListView.builder(
-                    padding: const EdgeInsets.fromLTRB(14, 2, 14, 24),
-                    itemCount: _posts.length,
-                    itemBuilder: (_, i) {
-                      final post = _posts[i];
-                      final open = _open == post.id;
-                      return Column(
-                        crossAxisAlignment: CrossAxisAlignment.stretch,
-                        children: [
-                          if (open)
-                            Padding(
-                              padding: const EdgeInsets.only(bottom: 6),
-                              child: Center(
-                                child: ReactionBar(
-                                  current: post.myReaction,
-                                  onPick: (id) => _react(post, id),
-                                ),
-                              ),
-                            ),
-                          PostCard(
-                            post: post,
-                            onLongPress: () =>
-                                setState(() => _open = open ? '' : post.id),
-                            onReact: (id) => _react(post, id),
+          child: RefreshIndicator(
+            color: p.accent,
+            onRefresh: () => _load(),
+            child: ListView.builder(
+              padding: const EdgeInsets.fromLTRB(10, 6, 10, 24),
+              // One extra row at the top: the composer box, the way a feed
+              // opens.
+              itemCount: _posts.length + 1,
+              itemBuilder: (_, i) {
+                if (i == 0) {
+                  return FeedComposer(
+                    person: myPostPerson(),
+                    onWrite: () => _compose(),
+                    onPick: (kind) => _compose(kind: kind),
+                  );
+                }
+                final post = _posts[i - 1];
+                final open = _open == post.id;
+                return Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    if (open)
+                      Padding(
+                        padding: const EdgeInsets.only(bottom: 6),
+                        child: Center(
+                          child: ReactionBar(
+                            current: post.myReaction,
+                            onPick: (id) => _react(post, id),
                           ),
-                        ],
-                      );
-                    },
-                  ),
-                ),
+                        ),
+                      ),
+                    PostCard(
+                      post: post,
+                      commentsOpen: _comments.contains(post.id),
+                      onLongPress: () =>
+                          setState(() => _open = open ? '' : post.id),
+                      onReact: (id) => _react(post, id),
+                      onToggleComments: () => _toggleComments(post),
+                      onComment: (text) => _comment(post, text),
+                    ),
+                  ],
+                );
+              },
+            ),
+          ),
         ),
+        if (_posts.isEmpty && !_loading) _emptyBelow(p),
       ],
     );
   }
 
-  Widget _composeButton(Pal p, VoidCallback onTap) {
-    final gold = p.gold?.first ?? p.accent;
-    return GestureDetector(
-      onTap: onTap,
-      behavior: HitTestBehavior.opaque,
-      child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 8),
-        decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(30),
-          gradient: LinearGradient(
-            begin: Alignment.topCenter,
-            end: Alignment.bottomCenter,
-            colors: [const Color(0xFFF3DCA4), gold],
-          ),
-        ),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            const Icon(Icons.add_rounded, size: 16, color: Color(0xFF2A1B00)),
-            const SizedBox(width: 5),
-            Text(
-              t('اكتب منشور'),
-              style: const TextStyle(
-                fontSize: 12,
-                fontWeight: FontWeight.w900,
-                color: Color(0xFF2A1B00),
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-
-  Widget _empty(Pal p) {
+  /// Nothing on the wall yet: the composer box still sits at the top, and the
+  /// line under it says so.
+  Widget _emptyBelow(Pal p) {
     final line = switch (_err) {
       'no_token' => t('مش قادرين نتأكد من حساب جوجل، سجّل دخول تاني'),
       'no_gender' => t('جنسك مش متسجل عندنا، كمّل بروفايلك الأول'),
       'offline' => t('مش قادرين نجيب المنشورات دلوقتي، جرب تاني'),
       _ => '',
     };
-    return Center(
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 34),
-        child: _loading
-            ? SizedBox(
-                width: 22,
-                height: 22,
-                child: CircularProgressIndicator(
-                  strokeWidth: 2,
-                  color: p.accent.withValues(alpha: .7),
-                ),
-              )
-            : Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Icon(Icons.article_outlined, size: 28, color: p.dim),
-                  const SizedBox(height: 10),
-                  Text(
-                    line.isNotEmpty ? line : t('مفيش منشورات لسه'),
-                    textAlign: TextAlign.center,
-                    style: TextStyle(
-                      fontSize: 13,
-                      height: 1.6,
-                      fontWeight: FontWeight.w700,
-                      color: line.isNotEmpty ? p.dim : p.text,
-                    ),
-                  ),
-                  if (line.isEmpty) ...[
-                    const SizedBox(height: 4),
-                    Text(
-                      t('أول منشور في الصفحة يبان لكل اللي في الدردشات'),
-                      textAlign: TextAlign.center,
-                      style: TextStyle(
-                        fontSize: 11.5,
-                        height: 1.6,
-                        color: p.dim,
-                      ),
-                    ),
-                  ],
-                ],
-              ),
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(20, 22, 20, 0),
+      child: Column(
+        children: [
+          Icon(Icons.article_outlined, size: 26, color: p.dim),
+          const SizedBox(height: 8),
+          Text(
+            line.isNotEmpty ? line : t('مفيش منشورات لسه'),
+            style: TextStyle(
+              fontSize: 13,
+              fontWeight: FontWeight.w700,
+              color: p.text,
+            ),
+          ),
+          const SizedBox(height: 4),
+          Text(
+            t('أول منشور في الصفحة يبان لكل اللي في الدردشات'),
+            textAlign: TextAlign.center,
+            style: TextStyle(fontSize: 11.5, height: 1.6, color: p.dim),
+          ),
+        ],
       ),
     );
   }
@@ -340,12 +340,17 @@ class PostComposerPage extends StatefulWidget {
     super.key,
     required this.person,
     this.preview = false,
+    this.startWith,
   });
 
   final ChatPerson person;
 
   /// In a shot test: nothing is picked and nothing is sent.
   final bool preview;
+
+  /// The way the box at the top of the feed was tapped: صورة, فيديو or فويس
+  /// opens the picker at once.
+  final PostKind? startWith;
 
   @override
   State<PostComposerPage> createState() => _PostComposerPageState();
@@ -371,6 +376,22 @@ class _PostComposerPageState extends State<PostComposerPage> {
     super.initState();
     _field.addListener(_onType);
     _loadPeople();
+    final start = widget.startWith;
+    if (start != null && !widget.preview) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!mounted) return;
+        switch (start) {
+          case PostKind.image:
+            _pickImage();
+          case PostKind.video:
+            _pickVideo();
+          case PostKind.voice:
+            _toggleRecord();
+          case PostKind.text:
+            break;
+        }
+      });
+    }
   }
 
   Future<void> _loadPeople() async {
@@ -579,15 +600,16 @@ class _PostComposerPageState extends State<PostComposerPage> {
                     icon: Icon(Icons.close_rounded, size: 21, color: p.icon),
                   ),
                   const SizedBox(width: 2),
-                  Text(
-                    t('منشور جديد'),
-                    style: TextStyle(
-                      fontSize: 18,
-                      fontWeight: FontWeight.w800,
-                      color: p.text,
+                  Expanded(
+                    child: Text(
+                      t('إنشاء منشور'),
+                      style: TextStyle(
+                        fontSize: 17,
+                        fontWeight: FontWeight.w800,
+                        color: p.text,
+                      ),
                     ),
                   ),
-                  const Spacer(),
                   GestureDetector(
                     onTap: widget.preview || _busy ? null : _publish,
                     behavior: HitTestBehavior.opaque,
@@ -641,12 +663,7 @@ class _PostComposerPageState extends State<PostComposerPage> {
                   ),
                   const SizedBox(height: 12),
                   Container(
-                    padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
-                    decoration: BoxDecoration(
-                      color: p.surface,
-                      borderRadius: BorderRadius.circular(18),
-                      border: Border.all(color: p.line(.10)),
-                    ),
+                    padding: const EdgeInsets.fromLTRB(4, 2, 4, 2),
                     child: TextField(
                       controller: _field,
                       readOnly: widget.preview,
@@ -654,16 +671,23 @@ class _PostComposerPageState extends State<PostComposerPage> {
                       minLines: 4,
                       maxLength: 1000,
                       style: TextStyle(
-                        fontSize: 14,
-                        height: 1.7,
+                        fontSize: 16,
+                        height: 1.6,
                         color: p.text,
                       ),
                       decoration: InputDecoration(
                         isDense: true,
                         border: InputBorder.none,
+                        // No counter on the screen: the limit is the server's
+                        // business, and the field says so only when it bites.
+                        counterText: '',
                         counterStyle: TextStyle(fontSize: 10, color: p.dim),
-                        hintText: t('اكتب حاجة…'),
-                        hintStyle: TextStyle(fontSize: 14, color: p.dim),
+                        hintText: tp('فكر في إيه يا {name}؟', {
+                          'name': widget.person.name
+                              .split(RegExp(r'\s+'))
+                              .first,
+                        }),
+                        hintStyle: TextStyle(fontSize: 16, color: p.dim),
                       ),
                     ),
                   ),

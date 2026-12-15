@@ -121,6 +121,21 @@ List<Post> _wall() {
       at: now - 3 * 3600 * 1000,
       reactions: <String, int>{'like': 9, 'sad': 2},
       myReaction: 'like',
+      commentCount: 2,
+      comments: const <PostComment>[
+        PostComment(
+          id: 'c1',
+          name: 'خالد محمود',
+          text: 'ما شاء الله، ربنا يبارك',
+          at: 0,
+        ),
+        PostComment(
+          id: 'c2',
+          name: 'يوسف عبد الله',
+          text: 'اللهم بارك، صورة جميلة',
+          at: 0,
+        ),
+      ],
     ),
     Post(
       id: 'p3',
@@ -149,7 +164,11 @@ void main() {
 
   setUp(() async {
     await _fonts();
-    SharedPreferences.setMockInitialValues(<String, Object>{});
+    SharedPreferences.setMockInitialValues(<String, Object>{
+      'name': 'أحمد غنيم',
+      'country': 'مصر',
+      'age': 19,
+    });
     app.prefs = await SharedPreferences.getInstance();
     i18n.gLang = 'ar';
   });
@@ -187,6 +206,26 @@ void main() {
     await tester.longPress(find.byType(PostCard).at(1));
     await tester.pump(const Duration(milliseconds: 200));
     await _shot(tester, key, 'posts_reactions');
+    await tester.pumpWidget(const SizedBox());
+    await tester.pump(const Duration(seconds: 1));
+  });
+
+  testWidgets('the comments under a post', (tester) async {
+    final key = GlobalKey();
+    await _open(
+      tester,
+      Scaffold(
+        backgroundColor: pal.bg,
+        body: PostsPage(preview: _wall(), onCompose: () {}),
+      ),
+      pal,
+      const Size(360, 900),
+      key,
+    );
+    // تعليق on the second post opens its comments.
+    await tester.tap(find.text('تعليق').at(1));
+    await tester.pump(const Duration(milliseconds: 200));
+    await _shot(tester, key, 'posts_comments');
     await tester.pumpWidget(const SizedBox());
     await tester.pump(const Duration(seconds: 1));
   });
