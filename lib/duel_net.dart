@@ -17,8 +17,13 @@ class DuelNet {
   final String code;
   final WebSocket _socket;
 
-  static const String base =
-      'https://quran-rooms-profile.ahmedghonim0007.workers.dev';
+  /// The app's own domain, and nothing else: the room sits behind a Pages
+  /// function on this host, the same one the app already depends on.
+  static const String base = 'https://ghonim-dml.pages.dev';
+
+  /// dart:io refuses an https URL for a socket; the socket needs its own
+  /// scheme, and this is the one place it is written.
+  static const String socketBase = 'wss://ghonim-dml.pages.dev';
 
   /// Everything the room told us, in order. The page listens to this.
   final StreamController<Map<String, dynamic>> events =
@@ -67,7 +72,7 @@ class DuelNet {
     String photo = '',
   }) async {
     final uri = Uri.parse(
-      '$base/api/duel/$code/ws?role=$role'
+      '$socketBase/api/duel/$code/ws?role=$role'
       '&name=${Uri.encodeComponent(name)}'
       '&photo=${Uri.encodeComponent(photo)}',
     );
