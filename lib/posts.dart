@@ -1232,11 +1232,6 @@ class _CommentFieldState extends State<CommentField> {
                     children: [
                       Icon(Icons.mic_rounded, size: 15, color: gold),
                       const SizedBox(width: 8),
-                      Text(
-                        postLength(_seconds),
-                        style: TextStyle(fontSize: 12.5, color: p.text),
-                      ),
-                      const SizedBox(width: 8),
                       Expanded(
                         child: Text(
                           t('بنسجل… دوس تاني عشان تخلص'),

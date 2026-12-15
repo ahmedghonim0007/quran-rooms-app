@@ -582,7 +582,12 @@ class _PostComposerPageState extends State<PostComposerPage> {
     });
   }
 
-  Future<void> _toggleRecord() async {
+  /// The note reached the ceiling: stop it and send the post with it.
+  Future<void> _finishRecording() async {
+    await _toggleRecord(autoPublish: true);
+  }
+
+  Future<void> _toggleRecord({bool autoPublish = false}) async {
     if (_rec != null) {
       // Stopping: the file is on the phone, read it and let go of the mic.
       final rec = _rec!;
@@ -596,10 +601,10 @@ class _PostComposerPageState extends State<PostComposerPage> {
         final f = File(path ?? _path);
         final bytes = await f.readAsBytes();
         if (!mounted) return;
-        if (bytes.length > 1300000) {
+        if (bytes.isEmpty) {
           setState(() {
             _busy = false;
-            _why = t('التسجيل طويل أوي، خليه أقل من خمس دقايق');
+            _why = t('التسجيل مافيش معانا، جرب تاني');
           });
           return;
         }
@@ -610,6 +615,7 @@ class _PostComposerPageState extends State<PostComposerPage> {
           _picked = '';
           _why = '';
         });
+        if (autoPublish && mounted) await _publish();
       } catch (_) {
         if (!mounted) return;
         setState(() {
@@ -651,9 +657,9 @@ class _PostComposerPageState extends State<PostComposerPage> {
     _tick = Timer.periodic(const Duration(seconds: 1), (_) {
       if (!mounted) return;
       setState(() => _seconds++);
-      // Five minutes is the ceiling the server accepts; stop there rather than
-      // let him record something that will be refused.
-      if (_seconds >= 300) _toggleRecord();
+      // The ceiling is the server's, and it is never shown: at five minutes the
+      // note stops and goes out on its own, as if that were the end of it.
+      if (_seconds >= 300) _finishRecording();
     });
   }
 
@@ -964,7 +970,7 @@ class _PostComposerPageState extends State<PostComposerPage> {
               ),
               const SizedBox(height: 5),
               Text(
-                recording ? postLength(_seconds) : t(label),
+                t(label),
                 style: TextStyle(
                   fontSize: 11.5,
                   fontWeight: on || recording
@@ -1018,7 +1024,7 @@ class _PostComposerPageState extends State<PostComposerPage> {
               _rec != null
                   ? t('بنسجل… دوس تاني عشان تخلص')
                   : _kind == PostKind.voice
-                  ? postLength(_seconds)
+                  ? t('التسجيل جاهز')
                   : _picked,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,

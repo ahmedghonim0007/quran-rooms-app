@@ -867,6 +867,7 @@ const Map<String, String> kEn = <String, String>{
   'التسجيل طويل أوي، خليه أقل من دقيقتين':
       'That recording is too long, keep it under two minutes',
   'التسجيل مافيش معانا، جرب تاني': "We couldn't get the recording, try again",
+  'التسجيل جاهز': 'Recording ready',
   'محتاجين إذن المايك عشان تسجل فويس':
       'We need the microphone permission to record a voice note',
   'اكتب حاجة أو ضيف صورة الأول': 'Write something or add a picture first',
