@@ -827,6 +827,13 @@ const Map<String, String> kEn = <String, String>{
       'The gender on your account is not the one in your profile',
   'مش قادرين نجيب الناس دلوقتي، جرب تاني':
       "We couldn't reach people right now, try again",
+  'مش قادرين نجيب الرسائل دلوقتي، جرب تاني':
+      "We couldn't get the messages right now, try again",
+  'مفيش رسائل لسه — اكتب أول رسالة': 'No messages yet — write the first one',
+  'الرسالة مابعتتش، جرب تاني': "The message didn't send, try again",
+  'الرسالة طويلة أوي': 'That message is too long',
+  'استنى شوية قبل ما تبعت تاني': 'Wait a moment before sending again',
+  'الحساب ده مش موجود': 'That account is not here',
   'ذكر': 'Male',
   'أنثى': 'Female',
   'تذاكر': 'Tickets',
