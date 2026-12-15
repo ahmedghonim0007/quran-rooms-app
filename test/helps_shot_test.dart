@@ -115,10 +115,10 @@ void main() {
     ];
     await _open(
       tester,
-      HelpsStorePage(
+      MainStorePage(
         poolOverride: CardPoolState(
-          left: 120,
-          total: 300,
+          left: 4000,
+          total: 5000,
           renewsAt: DateTime(2027, 1, 1),
         ),
       ),
@@ -138,10 +138,10 @@ void main() {
     callCards.value = <OwnedCard>[];
     await _open(
       tester,
-      HelpsStorePage(
+      MainStorePage(
         poolOverride: CardPoolState(
           left: 0,
-          total: 300,
+          total: 5000,
           renewsAt: DateTime(2027, 1, 1),
         ),
       ),

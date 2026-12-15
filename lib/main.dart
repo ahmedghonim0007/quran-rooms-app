@@ -49,6 +49,7 @@ import 'haram_recitations.dart';
 import 'reels.dart';
 import 'hadith.dart';
 import 'helps.dart';
+import 'helps_store_page.dart' show MainStorePage, MyCardsPage;
 import 'tasbih.dart';
 import 'theme.dart';
 import 'tajweed_view.dart';
@@ -2302,7 +2303,13 @@ class HomeTopBar extends StatelessWidget {
           const Spacer(),
           ValueListenableBuilder<int>(
             valueListenable: coinBalance,
-            builder: (c, coins, _) => CoinCounterPill(coins: coins, height: 29),
+            builder: (c, coins, _) => CoinCounterPill(
+              coins: coins,
+              height: 29,
+              onAdd: () => Navigator.of(
+                context,
+              ).push(MaterialPageRoute(builder: (_) => const MainStorePage())),
+            ),
           ),
         ],
       ),
@@ -5666,6 +5673,18 @@ class _ProfilePageState extends State<ProfilePage> {
                     right: 16,
                     child: Row(
                       children: [
+                        // His call cards, beside the gear and the saved clips:
+                        // the same list the store keeps under كروتك.
+                        IconBox(
+                          icon: Icons.credit_card_rounded,
+                          onTap: () => Navigator.push(
+                            context,
+                            MaterialPageRoute(
+                              builder: (_) => const MyCardsPage(),
+                            ),
+                          ),
+                        ),
+                        const SizedBox(width: 8),
                         IconBox(
                           icon: Icons.settings_rounded,
                           onTap: () =>
