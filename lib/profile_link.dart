@@ -81,6 +81,7 @@ Future<bool> publishPublicProfile({
   String photoB64 = '',
   String gender = '',
   String token = '',
+  int age = 0,
 }) async {
   final clean = name.trim();
   if (clean.isEmpty) return false;
@@ -101,6 +102,7 @@ Future<bool> publishPublicProfile({
     // disagrees with the binding. The public page still shows name, country
     // and picture only.
     if (gender.isNotEmpty) 'gender': gender,
+    if (age > 0) 'age': age,
     if (token.isNotEmpty) 'token': token,
   });
   final p = await _prefs();

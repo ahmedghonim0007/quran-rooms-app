@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'chat_people.dart';
 import 'i18n.dart';
 import 'main.dart' show countryLabel, publishPublicCopy, userGender;
+import 'quran_text.dart' show arDigits;
 import 'theme.dart';
 
 /// الدردشات: the people registered in the chat.
@@ -198,6 +199,13 @@ class ChatPersonCard extends StatelessWidget {
                           ? const Color(0xFF3B82F6)
                           : const Color(0xFFEC4899),
                     ),
+                    if (person.age > 0) ...[
+                      const SizedBox(width: 4),
+                      Text(
+                        tp('{n} سنة', {'n': arDigits(person.age)}),
+                        style: TextStyle(fontSize: 11.5, color: p.dim),
+                      ),
+                    ],
                   ],
                 ),
                 const SizedBox(height: 3),

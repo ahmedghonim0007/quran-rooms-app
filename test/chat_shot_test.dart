@@ -97,6 +97,7 @@ void main() {
         ChatPerson(
           id: 'khaledq7',
           name: 'خالد محمود',
+          age: 24,
           country: 'السعودية',
           cc: 'SA',
           bio: 'طالب في كلية الشريعة، بحب التلاوة والقراءات',
@@ -106,6 +107,7 @@ void main() {
         ChatPerson(
           id: 'mustafam3',
           name: 'مصطفى عبد الرحمن',
+          age: 31,
           country: 'الأردن',
           cc: 'JO',
           bio: 'حافظ للقرآن، بسمّع في المسجد القريب مننا كل جمعة',
@@ -115,6 +117,7 @@ void main() {
         ChatPerson(
           id: 'youssef9x',
           name: 'يوسف',
+          age: 19,
           country: 'مصر',
           cc: 'EG',
           bio: '',
@@ -124,6 +127,7 @@ void main() {
         ChatPerson(
           id: 'omarb22',
           name: 'عمر بن سالم',
+          age: 27,
           country: 'المغرب',
           cc: 'MA',
           bio: 'مهندس، بقرأ في التفسير كل يوم صفحة',

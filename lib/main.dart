@@ -409,6 +409,7 @@ void publishPublicCopy() {
       photoB64: userPhotoB64,
       gender: canonicalGender(userGender),
       token: token ?? '',
+      age: prefs?.getInt('age') ?? 0,
     );
   }());
 }
@@ -1121,6 +1122,49 @@ class Card extends StatelessWidget {
       onTap: onTap,
       borderRadius: BorderRadius.circular(24),
       child: body,
+    );
+  }
+}
+
+/// His own id, the one another person types to find him in الدردشات. It is a
+/// thing people read and type, so it is shown as it is, in Latin letters.
+class ProfileIdLine extends StatefulWidget {
+  const ProfileIdLine({super.key});
+  @override
+  State<ProfileIdLine> createState() => _ProfileIdLineState();
+}
+
+class _ProfileIdLineState extends State<ProfileIdLine> {
+  String id = '';
+
+  @override
+  void initState() {
+    super.initState();
+    publicProfileId().then((v) {
+      if (mounted) setState(() => id = v);
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final p = context.p;
+    return Row(
+      children: [
+        Icon(Icons.badge_outlined, size: 13, color: p.dim),
+        const SizedBox(width: 5),
+        Text(t('معرّفك'), style: TextStyle(fontSize: 11, color: p.dim)),
+        const SizedBox(width: 5),
+        Text(
+          id.isEmpty ? '...' : id,
+          textDirection: TextDirection.ltr,
+          style: TextStyle(
+            fontSize: 12,
+            letterSpacing: .8,
+            fontWeight: FontWeight.w700,
+            color: p.text2,
+          ),
+        ),
+      ],
     );
   }
 }
@@ -5789,7 +5833,9 @@ class _ProfilePageState extends State<ProfilePage> {
                         Pill(tp('بلاغات: {n}', {'n': '$reports'})),
                       ],
                     ),
-                    const SizedBox(height: 10),
+                    const SizedBox(height: 8),
+                    const ProfileIdLine(),
+                    const SizedBox(height: 8),
                     Text(
                       tp('تلاوات اتسمعت: {n}', {'n': '$plays'}),
                       style: TextStyle(fontSize: 11, color: p.dim),

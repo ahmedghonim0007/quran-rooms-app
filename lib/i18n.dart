@@ -674,6 +674,7 @@ const Map<String, String> kEn = <String, String>{
   'مش قادرين نوصل للكروت دلوقتي': 'Cannot reach the cards right now',
   'استنى شوية': 'Wait a bit',
   'مقفول': 'Closed',
+  'معرّفك': 'Your ID',
   'دردشات': 'Chats',
   'الشات': 'Chat',
   'مش قادرين نتأكد من حساب جوجل، سجّل دخول تاني':

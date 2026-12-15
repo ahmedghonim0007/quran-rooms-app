@@ -72,6 +72,7 @@ class ChatPerson {
     required this.bio,
     required this.photo,
     required this.updated,
+    this.age = 0,
   });
 
   final String id;
@@ -81,6 +82,9 @@ class ChatPerson {
   final String bio;
   final bool photo;
   final int updated;
+
+  /// The age from his own profile. Zero when he never published one.
+  final int age;
 
   String get photoUrl => '$kProfileBase/a/$id';
 
@@ -97,6 +101,7 @@ class ChatPerson {
       bio: (raw['bio'] ?? '').toString(),
       photo: raw['photo'] == true,
       updated: raw['updated'] is int ? raw['updated'] as int : 0,
+      age: raw['age'] is int ? raw['age'] as int : 0,
     );
   }
 }
