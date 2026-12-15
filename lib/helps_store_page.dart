@@ -279,7 +279,6 @@ class _CallTile extends StatelessWidget {
         behavior: HitTestBehavior.opaque,
         child: Container(
           height: 92,
-          padding: const EdgeInsets.fromLTRB(10, 9, 10, 9),
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(16),
             gradient: LinearGradient(
@@ -299,77 +298,128 @@ class _CallTile extends StatelessWidget {
           child: Stack(
             children: [
               // The printed edge, like the line printed on a real card.
+              // Everything the card shows sits inside this line.
               Positioned.fill(
                 child: Container(
-                  margin: const EdgeInsets.all(2.5),
+                  margin: const EdgeInsets.all(4),
                   decoration: BoxDecoration(
                     borderRadius: BorderRadius.circular(12),
                     border: Border.all(color: tier.ink.withValues(alpha: .20)),
                   ),
                 ),
               ),
-              Row(
-                children: [
-                  Container(
-                    width: 34,
-                    height: 34,
-                    decoration: BoxDecoration(
-                      shape: BoxShape.circle,
-                      color: tier.ink.withValues(alpha: .14),
-                      border: Border.all(
-                        color: tier.ink.withValues(alpha: .45),
+              Padding(
+                padding: const EdgeInsets.fromLTRB(13, 11, 13, 11),
+                child: Row(
+                  children: [
+                    Container(
+                      width: 34,
+                      height: 34,
+                      decoration: BoxDecoration(
+                        shape: BoxShape.circle,
+                        color: tier.ink.withValues(alpha: .14),
+                        border: Border.all(
+                          color: tier.ink.withValues(alpha: .45),
+                        ),
+                      ),
+                      child: Icon(
+                        Icons.call_rounded,
+                        size: 17,
+                        color: tier.ink,
                       ),
                     ),
-                    child: Icon(Icons.call_rounded, size: 17, color: tier.ink),
-                  ),
-                  const SizedBox(width: 8),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          FittedBox(
+                            fit: BoxFit.scaleDown,
+                            alignment: AlignmentDirectional.centerStart,
+                            child: Text(
+                              'سكون',
+                              maxLines: 1,
+                              softWrap: false,
+                              style: TextStyle(
+                                fontSize: 11.5,
+                                height: 1,
+                                fontWeight: FontWeight.w900,
+                                letterSpacing: .5,
+                                color: tier.ink.withValues(alpha: .85),
+                              ),
+                            ),
+                          ),
+                          const SizedBox(height: 4),
+                          FittedBox(
+                            fit: BoxFit.scaleDown,
+                            child: Row(
+                              crossAxisAlignment: CrossAxisAlignment.baseline,
+                              textBaseline: TextBaseline.alphabetic,
+                              children: [
+                                Text(
+                                  arDigits(tier.minutes),
+                                  style: TextStyle(
+                                    fontSize: 22,
+                                    height: 1,
+                                    fontWeight: FontWeight.w900,
+                                    color: tier.ink,
+                                  ),
+                                ),
+                                const SizedBox(width: 3),
+                                Text(
+                                  t('دقيقة'),
+                                  maxLines: 1,
+                                  softWrap: false,
+                                  style: TextStyle(
+                                    fontSize: 10,
+                                    height: 1,
+                                    fontWeight: FontWeight.w700,
+                                    color: tier.ink.withValues(alpha: .78),
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(width: 6),
+                    Column(
                       mainAxisAlignment: MainAxisAlignment.center,
+                      crossAxisAlignment: CrossAxisAlignment.end,
                       children: [
                         FittedBox(
                           fit: BoxFit.scaleDown,
-                          alignment: AlignmentDirectional.centerStart,
-                          child: Text(
-                            'سكون',
-                            maxLines: 1,
-                            softWrap: false,
-                            style: TextStyle(
-                              fontSize: 11.5,
-                              height: 1,
-                              fontWeight: FontWeight.w900,
-                              letterSpacing: .5,
-                              color: tier.ink.withValues(alpha: .85),
-                            ),
-                          ),
+                          child: CoinPrice(coins: tier.price, height: 16),
                         ),
-                        const SizedBox(height: 4),
-                        FittedBox(
-                          fit: BoxFit.scaleDown,
+                        const SizedBox(height: 6),
+                        Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 7,
+                            vertical: 3,
+                          ),
+                          decoration: BoxDecoration(
+                            borderRadius: BorderRadius.circular(20),
+                            color: tier.ink.withValues(alpha: .92),
+                          ),
                           child: Row(
-                            crossAxisAlignment: CrossAxisAlignment.baseline,
-                            textBaseline: TextBaseline.alphabetic,
+                            mainAxisSize: MainAxisSize.min,
                             children: [
-                              Text(
-                                arDigits(tier.minutes),
-                                style: TextStyle(
-                                  fontSize: 22,
-                                  height: 1,
-                                  fontWeight: FontWeight.w900,
-                                  color: tier.ink,
+                              if (!open) ...[
+                                Icon(
+                                  Icons.lock_outline_rounded,
+                                  size: 10,
+                                  color: tier.bottom,
                                 ),
-                              ),
-                              const SizedBox(width: 3),
+                                const SizedBox(width: 3),
+                              ],
                               Text(
-                                t('دقيقة'),
-                                maxLines: 1,
-                                softWrap: false,
+                                open ? t('شراء') : t('مقفول'),
                                 style: TextStyle(
-                                  fontSize: 10,
-                                  height: 1,
-                                  fontWeight: FontWeight.w700,
-                                  color: tier.ink.withValues(alpha: .78),
+                                  fontSize: 9.5,
+                                  fontWeight: FontWeight.w900,
+                                  color: tier.bottom,
                                 ),
                               ),
                             ],
@@ -377,51 +427,8 @@ class _CallTile extends StatelessWidget {
                         ),
                       ],
                     ),
-                  ),
-                  const SizedBox(width: 6),
-                  Column(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    crossAxisAlignment: CrossAxisAlignment.end,
-                    children: [
-                      FittedBox(
-                        fit: BoxFit.scaleDown,
-                        child: CoinPrice(coins: tier.price, height: 16),
-                      ),
-                      const SizedBox(height: 6),
-                      Container(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 7,
-                          vertical: 3,
-                        ),
-                        decoration: BoxDecoration(
-                          borderRadius: BorderRadius.circular(20),
-                          color: tier.ink.withValues(alpha: .92),
-                        ),
-                        child: Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            if (!open) ...[
-                              Icon(
-                                Icons.lock_outline_rounded,
-                                size: 10,
-                                color: tier.bottom,
-                              ),
-                              const SizedBox(width: 3),
-                            ],
-                            Text(
-                              open ? t('شراء') : t('مقفول'),
-                              style: TextStyle(
-                                fontSize: 9.5,
-                                fontWeight: FontWeight.w900,
-                                color: tier.bottom,
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                    ],
-                  ),
-                ],
+                  ],
+                ),
               ),
             ],
           ),
