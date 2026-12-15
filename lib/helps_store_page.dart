@@ -200,8 +200,8 @@ class _CardGrid extends StatelessWidget {
   Widget build(BuildContext context) {
     final tiers = kCallCards.reversed.toList();
     final rows = <Widget>[];
-    for (var i = 0; i < tiers.length; i += 4) {
-      final row = tiers.skip(i).take(4).toList();
+    for (var i = 0; i < tiers.length; i += 2) {
+      final row = tiers.skip(i).take(2).toList();
       rows.add(
         Padding(
           padding: const EdgeInsets.only(bottom: 10),
@@ -211,11 +211,11 @@ class _CardGrid extends StatelessWidget {
                 Expanded(
                   child: _CallTile(tier: tier, pool: pool, onBought: onBought),
                 ),
-                if (tier != row.last) const SizedBox(width: 8),
+                if (tier != row.last) const SizedBox(width: 10),
               ],
               // Keep the last row's tiles the same width as the ones above.
-              for (var k = row.length; k < 4; k++) ...[
-                const SizedBox(width: 8),
+              for (var k = row.length; k < 2; k++) ...[
+                const SizedBox(width: 10),
                 const Expanded(child: SizedBox.shrink()),
               ],
             ],
@@ -278,8 +278,8 @@ class _CallTile extends StatelessWidget {
         onTap: () => _buy(context),
         behavior: HitTestBehavior.opaque,
         child: Container(
-          height: 138,
-          padding: const EdgeInsets.fromLTRB(8, 9, 8, 9),
+          height: 92,
+          padding: const EdgeInsets.fromLTRB(10, 9, 10, 9),
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(16),
             gradient: LinearGradient(
@@ -290,95 +290,133 @@ class _CallTile extends StatelessWidget {
             border: Border.all(color: tier.ink.withValues(alpha: .45)),
             boxShadow: [
               BoxShadow(
-                color: Colors.black.withValues(alpha: .35),
-                blurRadius: 10,
-                offset: const Offset(0, 4),
+                color: Colors.black.withValues(alpha: .32),
+                blurRadius: 8,
+                offset: const Offset(0, 3),
               ),
             ],
           ),
           child: Stack(
             children: [
-              // The printed card face: a thin line inside the edge, like the
-              // border printed on a real charge card.
+              // The printed edge, like the line printed on a real card.
               Positioned.fill(
                 child: Container(
-                  margin: const EdgeInsets.all(3),
+                  margin: const EdgeInsets.all(2.5),
                   decoration: BoxDecoration(
                     borderRadius: BorderRadius.circular(12),
-                    border: Border.all(color: tier.ink.withValues(alpha: .22)),
+                    border: Border.all(color: tier.ink.withValues(alpha: .20)),
                   ),
                 ),
               ),
-              Column(
+              Row(
                 children: [
-                  // The brand, printed on the card.
-                  FittedBox(
-                    fit: BoxFit.scaleDown,
-                    child: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Text(
-                          'سكون',
-                          style: TextStyle(
-                            fontSize: 12,
-                            height: 1,
-                            fontWeight: FontWeight.w900,
-                            letterSpacing: .5,
-                            color: tier.ink,
-                          ),
-                        ),
-                        const SizedBox(width: 3),
-                        Icon(Icons.call_rounded, size: 10, color: tier.ink),
-                      ],
-                    ),
-                  ),
-                  const Spacer(),
-                  // The duration, the way it is printed on a card: the number
-                  // big, the unit small under it.
-                  FittedBox(
-                    fit: BoxFit.scaleDown,
-                    child: Text(
-                      arDigits(tier.minutes),
-                      style: TextStyle(
-                        fontSize: 21,
-                        height: 1.05,
-                        fontWeight: FontWeight.w900,
-                        color: tier.ink,
+                  Container(
+                    width: 34,
+                    height: 34,
+                    decoration: BoxDecoration(
+                      shape: BoxShape.circle,
+                      color: tier.ink.withValues(alpha: .14),
+                      border: Border.all(
+                        color: tier.ink.withValues(alpha: .45),
                       ),
                     ),
+                    child: Icon(Icons.call_rounded, size: 17, color: tier.ink),
                   ),
-                  Text(
-                    t('دقيقة'),
-                    style: TextStyle(
-                      fontSize: 9.5,
-                      height: 1.1,
-                      fontWeight: FontWeight.w700,
-                      color: tier.ink.withValues(alpha: .78),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        FittedBox(
+                          fit: BoxFit.scaleDown,
+                          alignment: AlignmentDirectional.centerStart,
+                          child: Text(
+                            'سكون',
+                            maxLines: 1,
+                            softWrap: false,
+                            style: TextStyle(
+                              fontSize: 11.5,
+                              height: 1,
+                              fontWeight: FontWeight.w900,
+                              letterSpacing: .5,
+                              color: tier.ink.withValues(alpha: .85),
+                            ),
+                          ),
+                        ),
+                        const SizedBox(height: 4),
+                        FittedBox(
+                          fit: BoxFit.scaleDown,
+                          child: Row(
+                            crossAxisAlignment: CrossAxisAlignment.baseline,
+                            textBaseline: TextBaseline.alphabetic,
+                            children: [
+                              Text(
+                                arDigits(tier.minutes),
+                                style: TextStyle(
+                                  fontSize: 22,
+                                  height: 1,
+                                  fontWeight: FontWeight.w900,
+                                  color: tier.ink,
+                                ),
+                              ),
+                              const SizedBox(width: 3),
+                              Text(
+                                t('دقيقة'),
+                                maxLines: 1,
+                                softWrap: false,
+                                style: TextStyle(
+                                  fontSize: 10,
+                                  height: 1,
+                                  fontWeight: FontWeight.w700,
+                                  color: tier.ink.withValues(alpha: .78),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ],
                     ),
                   ),
-                  const Spacer(),
-                  FittedBox(
-                    fit: BoxFit.scaleDown,
-                    child: CoinPrice(coins: tier.price, height: 17),
-                  ),
-                  const SizedBox(height: 5),
-                  Row(
+                  const SizedBox(width: 6),
+                  Column(
                     mainAxisAlignment: MainAxisAlignment.center,
+                    crossAxisAlignment: CrossAxisAlignment.end,
                     children: [
-                      if (!open) ...[
-                        Icon(
-                          Icons.lock_outline_rounded,
-                          size: 10,
-                          color: tier.ink,
+                      FittedBox(
+                        fit: BoxFit.scaleDown,
+                        child: CoinPrice(coins: tier.price, height: 16),
+                      ),
+                      const SizedBox(height: 6),
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 7,
+                          vertical: 3,
                         ),
-                        const SizedBox(width: 3),
-                      ],
-                      Text(
-                        open ? t('شراء') : t('مقفول'),
-                        style: TextStyle(
-                          fontSize: 10,
-                          fontWeight: FontWeight.w900,
-                          color: tier.ink,
+                        decoration: BoxDecoration(
+                          borderRadius: BorderRadius.circular(20),
+                          color: tier.ink.withValues(alpha: .92),
+                        ),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            if (!open) ...[
+                              Icon(
+                                Icons.lock_outline_rounded,
+                                size: 10,
+                                color: tier.bottom,
+                              ),
+                              const SizedBox(width: 3),
+                            ],
+                            Text(
+                              open ? t('شراء') : t('مقفول'),
+                              style: TextStyle(
+                                fontSize: 9.5,
+                                fontWeight: FontWeight.w900,
+                                color: tier.bottom,
+                              ),
+                            ),
+                          ],
                         ),
                       ),
                     ],
