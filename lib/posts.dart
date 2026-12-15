@@ -528,12 +528,7 @@ class PostCard extends StatelessWidget {
                         ),
                       ),
                     ),
-                    // Every account here is a verified Google account, which is
-                    // the only way in, so the tick is the truth about the sign
-                    // in rather than a badge someone granted.
-                    const SizedBox(width: 4),
-                    Icon(Icons.verified_rounded, size: 13, color: gold),
-                    const SizedBox(width: 3),
+                    const SizedBox(width: 5),
                     Icon(
                       male ? Icons.male_rounded : Icons.female_rounded,
                       size: 12,
