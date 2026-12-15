@@ -688,4 +688,10 @@ const Map<String, String> kEn = <String, String>{
   'الغرفة اتقفلت': 'The room is closed',
   'الغرفة هتقفل بعد': 'The room closes in',
   'تحدي في سكون': 'A challenge on Sakoun',
+  'انت': 'You',
+  'صاحبك': 'Your friend',
+  'تعادل': 'A tie',
+  'كسبت': 'You won',
+  'خسرت': 'You lost',
+  'ضد': 'vs',
 };

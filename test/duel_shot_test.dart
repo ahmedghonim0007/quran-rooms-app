@@ -95,6 +95,63 @@ void main() {
     await tester.pump(const Duration(seconds: 1));
   });
 
+  testWidgets('the duel itself', (tester) async {
+    final key = GlobalKey();
+    tester.view.physicalSize = const Size(360 * 3, 800 * 3);
+    tester.view.devicePixelRatio = 3;
+    const qs = <QuizQuestion>[
+      QuizQuestion(
+        'ما عدد آيات سورة الفرقان؟',
+        ['٧٧', '٦٠', '١١٣', '٩٩'],
+        0,
+        source: 'سورة الفرقان',
+      ),
+    ];
+    await tester.pumpWidget(
+      RepaintBoundary(
+        key: key,
+        child: _app(
+          DuelRoundPage(
+            category: kQuizCategories.first,
+            questions: qs,
+            startAt: DateTime.now().subtract(const Duration(seconds: 2)),
+            rivalName: 'يوسف',
+            rivalScore: 90,
+          ),
+          pal,
+        ),
+      ),
+    );
+    await tester.pump(const Duration(milliseconds: 300));
+    await _shot(tester, key, 'duel_round');
+    await tester.pumpWidget(const SizedBox());
+    await tester.pump(const Duration(seconds: 1));
+  });
+
+  testWidgets('who won', (tester) async {
+    final key = GlobalKey();
+    tester.view.physicalSize = const Size(360 * 3, 800 * 3);
+    tester.view.devicePixelRatio = 3;
+    await tester.pumpWidget(
+      RepaintBoundary(
+        key: key,
+        child: _app(
+          const DuelResultPage(
+            category: 'القرآن الكريم',
+            mine: 180,
+            theirs: 120,
+            rivalName: 'يوسف',
+          ),
+          pal,
+        ),
+      ),
+    );
+    await tester.pump(const Duration(milliseconds: 300));
+    await _shot(tester, key, 'duel_result');
+    await tester.pumpWidget(const SizedBox());
+    await tester.pump(const Duration(seconds: 1));
+  });
+
   testWidgets('the room while it waits', (tester) async {
     final key = GlobalKey();
     tester.view.physicalSize = const Size(360 * 3, 800 * 3);
