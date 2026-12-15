@@ -18,6 +18,7 @@ class ChatThreadPage extends StatefulWidget {
     this.messages = const <ChatMessage>[],
     this.typing = false,
     this.preview = false,
+    this.previewFocused = false,
   });
 
   final ChatPerson person;
@@ -32,6 +33,9 @@ class ChatThreadPage extends StatefulWidget {
 
   /// True in the shot tests: the field does not take focus and nothing sends.
   final bool preview;
+
+  /// In the shot tests, shows the field as it looks with the keyboard up.
+  final bool previewFocused;
 
   @override
   State<ChatThreadPage> createState() => _ChatThreadPageState();
@@ -49,10 +53,22 @@ class ChatMessage {
 
 class _ChatThreadPageState extends State<ChatThreadPage> {
   final _field = TextEditingController();
+  final _focus = FocusNode();
+  bool _focused = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _focus.addListener(() {
+      if (!mounted) return;
+      setState(() => _focused = _focus.hasFocus);
+    });
+  }
 
   @override
   void dispose() {
     _field.dispose();
+    _focus.dispose();
     super.dispose();
   }
 
@@ -62,33 +78,68 @@ class _ChatThreadPageState extends State<ChatThreadPage> {
     final person = widget.person;
     return Scaffold(
       backgroundColor: p.bg,
-      body: Column(
-        children: [
-          _header(p, person),
-          Expanded(
-            // Anchored to the bottom the way a conversation is: the newest line
-            // sits just above the field, and a short thread does not float at the
-            // top of an empty page.
-            child: ListView(
-              reverse: true,
-              padding: const EdgeInsets.fromLTRB(14, 10, 14, 8),
-              children: [
-                if (widget.typing) _typing(p),
-                for (final m in widget.messages.reversed) _bubble(p, m),
-                _dayLine(p),
-              ],
-            ),
+      body: DecoratedBox(
+        // A soft wash from the top of the page down to the app's own ground, so
+        // the bubbles sit on something instead of on flat black.
+        decoration: BoxDecoration(
+          gradient: LinearGradient(
+            begin: Alignment.topCenter,
+            end: Alignment.bottomCenter,
+            colors: <Color>[
+              Color.lerp(p.bg, p.accent, .055)!,
+              Color.lerp(p.bg, p.accent, .015)!,
+              p.bg,
+            ],
+            stops: const <double>[0, .42, 1],
           ),
-          _composer(p),
-        ],
+        ),
+        child: Column(
+          children: [
+            _header(p, person),
+            Expanded(
+              // Anchored to the bottom the way a conversation is: the newest
+              // line sits just above the field, and a short thread does not
+              // float at the top of an empty page.
+              child: ListView(
+                reverse: true,
+                padding: const EdgeInsets.fromLTRB(14, 14, 14, 10),
+                children: [
+                  if (widget.typing) _typing(p),
+                  ..._thread(p),
+                  _dayLine(p),
+                ],
+              ),
+            ),
+            _composer(p),
+          ],
+        ),
       ),
     );
+  }
+
+  /// The messages, newest first (the list is reversed), with his picture at the
+  /// start of each run of his own lines.
+  List<Widget> _thread(Pal p) {
+    final ms = widget.messages;
+    final out = <Widget>[];
+    for (var i = ms.length - 1; i >= 0; i--) {
+      final m = ms[i];
+      final newer = i + 1 < ms.length ? ms[i + 1] : null;
+      final older = i > 0 ? ms[i - 1] : null;
+      // The picture belongs to the oldest line of a run: in the reversed list
+      // that is the last one drawn.
+      final startsRun = older == null || older.mine != m.mine;
+      final endsRun = newer == null || newer.mine != m.mine;
+      out.add(_bubble(p, m, startsRun: startsRun, endsRun: endsRun));
+    }
+    return out;
   }
 
   Widget _header(Pal p, ChatPerson person) => Container(
     padding: const EdgeInsets.fromLTRB(8, 6, 14, 10),
     decoration: BoxDecoration(
-      border: Border(bottom: BorderSide(color: p.line(.10))),
+      color: p.bg.withValues(alpha: .55),
+      border: Border(bottom: BorderSide(color: p.line(.08))),
     ),
     child: Row(
       children: [
@@ -128,39 +179,66 @@ class _ChatThreadPageState extends State<ChatThreadPage> {
     ),
   );
 
+  /// The date, as a thin pill drawn with a hairline instead of a grey blob.
   Widget _dayLine(Pal p) => Center(
     child: Container(
-      margin: const EdgeInsets.only(top: 2, bottom: 12),
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
+      margin: const EdgeInsets.only(top: 2, bottom: 16),
+      padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 5),
       decoration: BoxDecoration(
-        color: p.surface,
         borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: p.line(.08)),
+        border: Border.all(color: p.accent.withValues(alpha: .22)),
       ),
-      child: Text(t('اليوم'), style: TextStyle(fontSize: 10.5, color: p.dim)),
+      child: Text(
+        t('اليوم'),
+        style: TextStyle(fontSize: 10.5, color: p.dim, letterSpacing: .3),
+      ),
     ),
   );
 
-  /// One message. Mine sits on the right in the app's gold, theirs on the left
-  /// on the app's own surface, and the corner nearest its sender is tighter so
-  /// the bubble points at the person who said it.
-  Widget _bubble(Pal p, ChatMessage m) => Align(
-    alignment: m.mine
-        ? AlignmentDirectional.centerEnd
-        : AlignmentDirectional.centerStart,
-    child: Container(
-      constraints: const BoxConstraints(maxWidth: 268),
-      margin: const EdgeInsets.only(bottom: 8),
-      padding: const EdgeInsets.fromLTRB(13, 9, 13, 7),
+  /// One message. Mine sits on the left in the app's gold, a soft gradient
+  /// rather than a flat fill; his sits on the right on the app's surface with a
+  /// raised edge and his picture beside the start of each run.
+  Widget _bubble(
+    Pal p,
+    ChatMessage m, {
+    required bool startsRun,
+    required bool endsRun,
+  }) {
+    const big = Radius.circular(22);
+    final gapBottom = endsRun ? 16.0 : 4.0;
+    final bubble = Container(
+      constraints: const BoxConstraints(maxWidth: 262),
+      margin: EdgeInsets.only(top: startsRun ? 0 : 4, bottom: gapBottom),
+      padding: const EdgeInsets.fromLTRB(15, 11, 15, 8),
       decoration: BoxDecoration(
-        color: m.mine ? p.accent : p.surface,
+        color: m.mine ? null : p.surface,
+        gradient: m.mine
+            ? LinearGradient(
+                begin: AlignmentDirectional.topStart,
+                end: AlignmentDirectional.bottomEnd,
+                colors: <Color>[p.accent, Color.lerp(p.accent, p.bg, .16)!],
+              )
+            : null,
         borderRadius: BorderRadiusDirectional.only(
-          topStart: const Radius.circular(17),
-          topEnd: const Radius.circular(17),
-          bottomStart: Radius.circular(m.mine ? 17 : 5),
-          bottomEnd: Radius.circular(m.mine ? 5 : 17),
+          topStart: big,
+          topEnd: big,
+          // The tail sits on the outer edge: the left for my own line, the
+          // right for his, and only on the last line of a run.
+          bottomStart: Radius.circular(m.mine ? 22 : (endsRun ? 7 : 22)),
+          bottomEnd: Radius.circular(m.mine ? (endsRun ? 7 : 22) : 22),
         ),
-        border: m.mine ? null : Border.all(color: p.line(.10)),
+        border: m.mine
+            ? Border.all(color: p.accent.withValues(alpha: .35))
+            : Border.all(color: p.line(.14)),
+        boxShadow: m.mine
+            ? null
+            : [
+                BoxShadow(
+                  color: Colors.black.withValues(alpha: .28),
+                  blurRadius: 10,
+                  offset: const Offset(0, 3),
+                ),
+              ],
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.end,
@@ -170,86 +248,148 @@ class _ChatThreadPageState extends State<ChatThreadPage> {
             m.text,
             style: TextStyle(
               fontSize: 13.5,
-              height: 1.6,
+              height: 1.65,
               color: m.mine ? p.onAccent : p.text,
             ),
           ),
-          const SizedBox(height: 2),
+          const SizedBox(height: 3),
           Text(
             m.at,
             style: TextStyle(
-              fontSize: 9.5,
-              color: (m.mine ? p.onAccent : p.dim).withValues(alpha: .75),
+              fontSize: 9,
+              letterSpacing: .2,
+              color: (m.mine ? p.onAccent : p.dim).withValues(alpha: .55),
             ),
           ),
         ],
       ),
-    ),
-  );
+    );
+
+    if (m.mine) {
+      return Align(alignment: AlignmentDirectional.centerEnd, child: bubble);
+    }
+    return Align(
+      alignment: AlignmentDirectional.centerStart,
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.end,
+        children: [
+          // Only the oldest line of a run carries the picture, so a run of
+          // three reads as one person talking. It sits on the bubble's own
+          // bottom line, not the space under it.
+          Padding(
+            padding: EdgeInsets.only(bottom: gapBottom),
+            child: SizedBox(
+              width: 28,
+              height: 28,
+              child: startsRun
+                  ? _ThreadFace(person: widget.person, p: p, size: 28)
+                  : const SizedBox.shrink(),
+            ),
+          ),
+          const SizedBox(width: 7),
+          bubble,
+        ],
+      ),
+    );
+  }
 
   Widget _typing(Pal p) => Align(
     alignment: AlignmentDirectional.centerStart,
     child: Container(
-      margin: const EdgeInsets.only(bottom: 8),
-      padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 8),
+      margin: const EdgeInsets.only(bottom: 14),
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 9),
       decoration: BoxDecoration(
         color: p.surface,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: p.line(.10)),
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(color: p.line(.14)),
       ),
       child: Text(t('بيكتب…'), style: TextStyle(fontSize: 11.5, color: p.dim)),
     ),
   );
 
-  Widget _composer(Pal p) => Container(
-    padding: const EdgeInsets.fromLTRB(12, 8, 12, 10),
-    decoration: BoxDecoration(
-      border: Border(top: BorderSide(color: p.line(.10))),
-    ),
-    child: SafeArea(
-      top: false,
-      child: Row(
-        children: [
-          Expanded(
-            child: Container(
-              padding: const EdgeInsets.symmetric(horizontal: 16),
-              decoration: BoxDecoration(
-                color: p.surface,
-                borderRadius: BorderRadius.circular(24),
-                border: Border.all(color: p.line(.10)),
-              ),
-              child: TextField(
-                controller: _field,
-                readOnly: widget.preview,
-                style: TextStyle(fontSize: 13.5, color: p.text),
-                decoration: InputDecoration(
-                  isDense: true,
-                  border: InputBorder.none,
-                  hintText: t('اكتب رسالة…'),
-                  hintStyle: TextStyle(fontSize: 13, color: p.dim),
-                  contentPadding: const EdgeInsets.symmetric(vertical: 13),
+  Widget _composer(Pal p) {
+    final on = _focused || widget.previewFocused;
+    return Container(
+      padding: const EdgeInsets.fromLTRB(12, 10, 12, 10),
+      decoration: BoxDecoration(
+        color: p.bg.withValues(alpha: .72),
+        border: Border(top: BorderSide(color: p.line(.08))),
+      ),
+      child: SafeArea(
+        top: false,
+        child: Row(
+          children: [
+            Expanded(
+              child: AnimatedContainer(
+                duration: const Duration(milliseconds: 160),
+                padding: const EdgeInsets.symmetric(horizontal: 16),
+                decoration: BoxDecoration(
+                  color: p.surface,
+                  borderRadius: BorderRadius.circular(24),
+                  border: Border.all(
+                    color: on ? p.accent.withValues(alpha: .85) : p.line(.10),
+                    width: on ? 1.2 : 1,
+                  ),
+                  boxShadow: on
+                      ? [
+                          BoxShadow(
+                            color: p.accent.withValues(alpha: .16),
+                            blurRadius: 12,
+                            offset: const Offset(0, 2),
+                          ),
+                        ]
+                      : null,
+                ),
+                child: TextField(
+                  controller: _field,
+                  focusNode: _focus,
+                  readOnly: widget.preview,
+                  style: TextStyle(fontSize: 13.5, color: p.text),
+                  decoration: InputDecoration(
+                    isDense: true,
+                    border: InputBorder.none,
+                    hintText: t('اكتب رسالة…'),
+                    hintStyle: TextStyle(fontSize: 13, color: p.dim),
+                    contentPadding: const EdgeInsets.symmetric(vertical: 13),
+                  ),
                 ),
               ),
             ),
-          ),
-          const SizedBox(width: 8),
-          Container(
-            width: 44,
-            height: 44,
-            decoration: BoxDecoration(color: p.accent, shape: BoxShape.circle),
-            child: Icon(Icons.send_rounded, size: 21, color: p.onAccent),
-          ),
-        ],
+            const SizedBox(width: 9),
+            Container(
+              width: 46,
+              height: 46,
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                gradient: LinearGradient(
+                  begin: AlignmentDirectional.topStart,
+                  end: AlignmentDirectional.bottomEnd,
+                  colors: <Color>[p.accent, Color.lerp(p.accent, p.bg, .18)!],
+                ),
+                boxShadow: [
+                  BoxShadow(
+                    color: p.accent.withValues(alpha: .22),
+                    blurRadius: 12,
+                    offset: const Offset(0, 3),
+                  ),
+                ],
+              ),
+              child: Icon(Icons.near_me_rounded, size: 20, color: p.onAccent),
+            ),
+          ],
+        ),
       ),
-    ),
-  );
+    );
+  }
 }
 
 class _ThreadFace extends StatelessWidget {
-  const _ThreadFace({required this.person, required this.p});
+  const _ThreadFace({required this.person, required this.p, this.size = 38});
 
   final ChatPerson person;
   final Pal p;
+  final double size;
 
   @override
   Widget build(BuildContext context) {
@@ -260,8 +400,8 @@ class _ThreadFace extends StatelessWidget {
         .map((w) => w.isEmpty ? '' : w[0])
         .join();
     final fallback = Container(
-      width: 38,
-      height: 38,
+      width: size,
+      height: size,
       alignment: Alignment.center,
       decoration: BoxDecoration(
         shape: BoxShape.circle,
@@ -271,7 +411,7 @@ class _ThreadFace extends StatelessWidget {
       child: Text(
         initials.isEmpty ? '؟' : initials,
         style: TextStyle(
-          fontSize: 13,
+          fontSize: size * .34,
           fontWeight: FontWeight.w800,
           color: p.accent,
         ),
@@ -281,8 +421,8 @@ class _ThreadFace extends StatelessWidget {
     return ClipOval(
       child: Image.network(
         person.photoUrl,
-        width: 38,
-        height: 38,
+        width: size,
+        height: size,
         fit: BoxFit.cover,
         gaplessPlayback: true,
         errorBuilder: (_, __, ___) => fallback,

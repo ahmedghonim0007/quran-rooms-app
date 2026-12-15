@@ -92,45 +92,31 @@ void main() {
     age: 24,
   );
 
+  const talk = <ChatMessage>[
+    ChatMessage(text: 'السلام عليكم، إزيك يا أحمد', mine: false, at: '٩:١٢ م'),
+    ChatMessage(text: 'وعليكم السلام، الحمد لله', mine: true, at: '٩:١٣ م'),
+    ChatMessage(
+      text: 'كنت بسمع تلاوة الصبح وحبيت أسألك عن القرّاء اللي في التطبيق',
+      mine: false,
+      at: '٩:١٣ م',
+    ),
+    ChatMessage(
+      text: 'في المشاري والحصري والمنشاوي، وكل واحد مقسّم بالسور',
+      mine: true,
+      at: '٩:١٤ م',
+    ),
+    ChatMessage(
+      text: 'جزاك الله خير، هجربهم دلوقتي',
+      mine: false,
+      at: '٩:١٤ م',
+    ),
+  ];
+
   testWidgets('the conversation inside', (tester) async {
     final key = GlobalKey();
     await _open(
       tester,
-      Material(
-        color: pal.bg,
-        child: const ChatThreadPage(
-          person: khaled,
-          preview: true,
-          messages: <ChatMessage>[
-            ChatMessage(
-              text: 'السلام عليكم، إزيك يا أحمد',
-              mine: false,
-              at: '٩:١٢ م',
-            ),
-            ChatMessage(
-              text: 'وعليكم السلام، الحمد لله',
-              mine: true,
-              at: '٩:١٣ م',
-            ),
-            ChatMessage(
-              text:
-                  'كنت بسمع تلاوة الصبح وحبيت أسألك عن القرّاء اللي في التطبيق',
-              mine: false,
-              at: '٩:١٣ م',
-            ),
-            ChatMessage(
-              text: 'في المشاري والحصري والمنشاوي، وكل واحد مقسّم بالسور',
-              mine: true,
-              at: '٩:١٤ م',
-            ),
-            ChatMessage(
-              text: 'جزاك الله خير، هجربهم دلوقتي',
-              mine: false,
-              at: '٩:١٤ م',
-            ),
-          ],
-        ),
-      ),
+      const ChatThreadPage(person: khaled, preview: true, messages: talk),
       pal,
       const Size(360, 760),
       key,
@@ -140,36 +126,93 @@ void main() {
     await tester.pump(const Duration(seconds: 1));
   });
 
-  testWidgets('the conversation with him typing', (tester) async {
+  // The field focused, with the room the keyboard takes.
+  testWidgets('the conversation with the field focused', (tester) async {
     final key = GlobalKey();
     await _open(
       tester,
-      Material(
-        color: pal.bg,
-        child: const ChatThreadPage(
-          person: khaled,
-          preview: true,
-          typing: true,
-          messages: <ChatMessage>[
-            ChatMessage(
-              text: 'السلام عليكم، إزيك يا أحمد',
-              mine: false,
-              at: '٩:١٢ م',
+      Stack(
+        children: [
+          Positioned.fill(
+            child: MediaQuery(
+              data: const MediaQueryData(
+                viewInsets: EdgeInsets.only(bottom: 286),
+              ),
+              child: const ChatThreadPage(
+                person: khaled,
+                preview: true,
+                previewFocused: true,
+                messages: talk,
+              ),
             ),
-            ChatMessage(
-              text: 'وعليكم السلام، الحمد لله',
-              mine: true,
-              at: '٩:١٣ م',
-            ),
-          ],
-        ),
+          ),
+          Positioned(
+            left: 0,
+            right: 0,
+            bottom: 0,
+            height: 286,
+            child: _Keyboard(p: pal),
+          ),
+        ],
       ),
       pal,
-      const Size(360, 560),
+      const Size(360, 760),
       key,
     );
-    await _shot(tester, key, 'chat_thread_typing');
+    await _shot(tester, key, 'chat_thread_focus');
     await tester.pumpWidget(const SizedBox());
     await tester.pump(const Duration(seconds: 1));
   });
+}
+
+/// The space the phone's keyboard takes, drawn so the render shows the screen
+/// as it is with the keyboard open. The keys themselves belong to the phone.
+class _Keyboard extends StatelessWidget {
+  const _Keyboard({required this.p});
+  final Pal p;
+
+  @override
+  Widget build(BuildContext context) {
+    Widget row(List<double> widths) => Padding(
+      padding: const EdgeInsets.only(bottom: 9),
+      child: Row(
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          for (final w in widths)
+            Container(
+              width: w,
+              height: 34,
+              margin: const EdgeInsets.symmetric(horizontal: 2.5),
+              decoration: BoxDecoration(
+                color: Color.lerp(p.bg, p.text, .10),
+                borderRadius: BorderRadius.circular(5),
+              ),
+            ),
+        ],
+      ),
+    );
+    return Container(
+      padding: const EdgeInsets.fromLTRB(6, 12, 6, 6),
+      decoration: BoxDecoration(
+        color: Color.lerp(p.bg, p.text, .03),
+        border: Border(top: BorderSide(color: p.line(.12))),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withValues(alpha: .35),
+            blurRadius: 16,
+            offset: const Offset(0, -4),
+          ),
+        ],
+      ),
+      child: Column(
+        mainAxisAlignment: MainAxisAlignment.end,
+        children: [
+          row(<double>[28, 28, 28, 28, 28, 28, 28, 28, 28, 28]),
+          row(<double>[28, 28, 28, 28, 28, 28, 28, 28, 28]),
+          row(<double>[42, 28, 28, 28, 28, 28, 28, 42]),
+          row(<double>[60, 150, 60]),
+        ],
+      ),
+    );
+  }
 }
