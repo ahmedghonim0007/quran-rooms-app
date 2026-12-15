@@ -124,6 +124,7 @@ const Map<String, String> kEn = <String, String>{
   'كوينز': 'coins',
   'شراء': 'Buy',
   'شرح مختصر': 'Brief explanation',
+  'شرح {s}': 'Explanation: {s}',
   'الهدايا': 'Gifts',
   'إهداء': 'Gift',
   'الشراء لسه مش مفعّل. الهدية هتتشرى بالكوينز، والإرسال هيبقى من المحادثة وتفضل على بروفايل صاحبك.':
