@@ -107,6 +107,12 @@ Post? _postFromJson(Object? raw, [String token = '']) {
     reactions: reactions,
     myReaction: (raw['myReaction'] ?? '').toString(),
     commentCount: raw['commentCount'] is int ? raw['commentCount'] as int : 0,
+    shares: raw['shares'] is int ? raw['shares'] as int : 0,
+    reactors: <String>[
+      for (final r
+          in (raw['reactors'] is List ? raw['reactors'] as List : const []))
+        if (r is Map) (r['name'] ?? '').toString(),
+    ],
     shared: raw['shared'] == null
         ? null
         : () {

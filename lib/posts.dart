@@ -6,7 +6,8 @@ import 'package:flutter/material.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:record/record.dart';
 
-import 'chat_people.dart' show ChatPerson, flagEmoji;
+import 'chat_people.dart' show ChatPerson;
+import 'friends_net.dart' show answerFriend, askFriend, friendState;
 import 'i18n.dart';
 import 'main.dart' show countryLabel, userPhotoWidget;
 import 'quran_text.dart' show arDigits;
@@ -127,6 +128,8 @@ class Post {
     this.myReaction = '',
     this.comments = const <PostComment>[],
     this.commentCount = 0,
+    this.reactors = const <String>[],
+    this.shares = 0,
     this.shared,
   });
 
@@ -162,6 +165,12 @@ class Post {
   /// How many there are, which can be more than were sent.
   final int commentCount;
 
+  /// The names of the last few who reacted, for the line that says so.
+  final List<String> reactors;
+
+  /// How many times it was shared.
+  final int shares;
+
   /// The post he shared, when this one is a share.
   final SharedPost? shared;
 
@@ -184,6 +193,8 @@ class Post {
     myReaction: myReaction ?? this.myReaction,
     comments: comments ?? this.comments,
     commentCount: commentCount ?? this.commentCount,
+    reactors: reactors,
+    shares: shares,
     shared: shared,
   );
 }
@@ -490,15 +501,14 @@ class PostCard extends StatelessWidget {
   }
 
   Widget _head(Pal p) {
+    final gold = p.gold?.first ?? p.accent;
     final male = post.gender != 'female';
-    final flag = flagEmoji(post.person.cc);
-    final nation = countryLabel(post.person.country);
     return Padding(
-      padding: const EdgeInsets.fromLTRB(12, 11, 6, 9),
+      padding: const EdgeInsets.fromLTRB(12, 11, 8, 8),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          PostFace(person: post.person, p: p, size: 40),
+          PostFace(person: post.person, p: p, size: 42),
           const SizedBox(width: 10),
           Expanded(
             child: Column(
@@ -518,47 +528,95 @@ class PostCard extends StatelessWidget {
                         ),
                       ),
                     ),
+                    // Every account here is a verified Google account, which is
+                    // the only way in, so the tick is the truth about the sign
+                    // in rather than a badge someone granted.
                     const SizedBox(width: 4),
+                    Icon(Icons.verified_rounded, size: 13, color: gold),
+                    const SizedBox(width: 3),
                     Icon(
                       male ? Icons.male_rounded : Icons.female_rounded,
-                      size: 13,
+                      size: 12,
                       color: male
                           ? const Color(0xFF3B82F6)
                           : const Color(0xFFEC4899),
                     ),
+                    const SizedBox(width: 8),
+                    _follow(p, gold),
                   ],
                 ),
-                const SizedBox(height: 2),
+                const SizedBox(height: 3),
                 Row(
                   children: [
                     Text(
                       postAgo(post.at),
                       style: TextStyle(fontSize: 11, color: p.dim),
                     ),
-                    if (flag.isNotEmpty) ...[
-                      Text(' · ', style: TextStyle(fontSize: 11, color: p.dim)),
-                      Text(flag, style: const TextStyle(fontSize: 11)),
-                      if (nation.isNotEmpty) ...[
-                        const SizedBox(width: 4),
-                        Flexible(
-                          child: Text(
-                            nation,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: TextStyle(fontSize: 11, color: p.dim),
-                          ),
-                        ),
-                      ],
-                    ],
+                    Text(' · ', style: TextStyle(fontSize: 11, color: p.dim)),
+                    Icon(Icons.public_rounded, size: 11, color: p.dim),
+                    const SizedBox(width: 4),
+                    Text(
+                      t('للجميع'),
+                      style: TextStyle(fontSize: 11, color: p.dim),
+                    ),
                   ],
                 ),
               ],
             ),
           ),
           Icon(Icons.more_horiz_rounded, size: 18, color: p.dim),
-          const SizedBox(width: 6),
         ],
       ),
+    );
+  }
+
+  /// The place the feed puts «متابعة». Here it is the friendship: adding,
+  /// waiting, or already a friend, which is what this app has instead.
+  Widget _follow(Pal p, Color gold) {
+    if (post.mine) return const SizedBox.shrink();
+    return ValueListenableBuilder<Map<String, String>>(
+      valueListenable: friendState,
+      builder: (c, states, _) {
+        final state = states[post.person.id] ?? '';
+        if (state == 'friends') {
+          return Text(t('صديق'), style: TextStyle(fontSize: 11, color: gold));
+        }
+        if (state == 'asked') {
+          return Text(
+            t('طلب مرسل'),
+            style: TextStyle(fontSize: 11, color: p.dim),
+          );
+        }
+        final accept = state == 'asked-me';
+        return GestureDetector(
+          onTap: () async {
+            if (accept) {
+              final r = await answerFriend(post.person.id, accept: true);
+              if (r.isEmpty) return;
+              friendState.value = <String, String>{
+                ...friendState.value,
+                post.person.id: 'friends',
+              };
+              return;
+            }
+            final r = await askFriend(post.person.id);
+            if (r.isEmpty) return;
+            friendState.value = <String, String>{
+              ...friendState.value,
+              post.person.id: r == 'friends' ? 'friends' : 'asked',
+            };
+          },
+          behavior: HitTestBehavior.opaque,
+          child: Text(
+            accept ? t('قبول') : t('إضافة'),
+            style: TextStyle(
+              fontSize: 11,
+              fontWeight: FontWeight.w800,
+              color: gold,
+            ),
+          ),
+        );
+      },
     );
   }
 
@@ -794,44 +852,116 @@ class PostCard extends StatelessWidget {
       for (final r in kReactions)
         if ((post.reactions[r.id] ?? 0) > 0) r.id,
     ];
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(12, 9, 12, 8),
-      child: Row(
-        children: [
-          if (total > 0) ...[
-            for (final id in shown.take(3))
-              Padding(
-                padding: const EdgeInsets.only(left: 3),
-                child: Container(
-                  width: 20,
-                  height: 20,
-                  decoration: BoxDecoration(
-                    shape: BoxShape.circle,
-                    color: gold.withValues(alpha: .18),
-                    border: Border.all(color: gold.withValues(alpha: .5)),
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Padding(
+          padding: const EdgeInsets.fromLTRB(12, 8, 10, 6),
+          child: Row(
+            children: [
+              if (total > 0) ...[
+                for (final id in shown.take(3))
+                  Padding(
+                    padding: const EdgeInsets.only(left: 2),
+                    child: Container(
+                      width: 19,
+                      height: 19,
+                      decoration: BoxDecoration(
+                        shape: BoxShape.circle,
+                        color: gold.withValues(alpha: .18),
+                        border: Border.all(color: gold.withValues(alpha: .5)),
+                      ),
+                      child: Icon(reactionIcon(id), size: 10, color: gold),
+                    ),
                   ),
-                  child: Icon(reactionIcon(id), size: 11, color: gold),
+                const SizedBox(width: 6),
+                Text(
+                  _tidy(total),
+                  style: TextStyle(fontSize: 11.5, color: p.dim),
                 ),
-              ),
-            const SizedBox(width: 6),
-            Text(
-              arDigits(total),
-              style: TextStyle(fontSize: 11.5, color: p.dim),
+              ],
+              const Spacer(),
+              if (post.commentCount > 0) ...[
+                GestureDetector(
+                  onTap: onToggleComments,
+                  behavior: HitTestBehavior.opaque,
+                  child: Text(
+                    _tidy(post.commentCount),
+                    style: TextStyle(fontSize: 11.5, color: p.dim),
+                  ),
+                ),
+                const SizedBox(width: 4),
+                Icon(Icons.mode_comment_outlined, size: 13, color: p.dim),
+                const SizedBox(width: 12),
+              ],
+              if (post.shares > 0) ...[
+                Text(
+                  _tidy(post.shares),
+                  style: TextStyle(fontSize: 11.5, color: p.dim),
+                ),
+                const SizedBox(width: 4),
+                Icon(Icons.repeat_rounded, size: 14, color: p.dim),
+                const SizedBox(width: 12),
+              ],
+              Icon(Icons.bookmark_border_rounded, size: 16, color: p.dim),
+            ],
+          ),
+        ),
+        if (post.reactors.isNotEmpty && total > 0)
+          Padding(
+            padding: const EdgeInsets.fromLTRB(12, 0, 12, 8),
+            child: Row(
+              children: [
+                for (var i = 0; i < post.reactors.length && i < 3; i++)
+                  Padding(
+                    padding: const EdgeInsets.only(left: 2),
+                    child: Container(
+                      width: 16,
+                      height: 16,
+                      alignment: Alignment.center,
+                      decoration: BoxDecoration(
+                        shape: BoxShape.circle,
+                        color: p.accent.withValues(alpha: .18),
+                        border: Border.all(
+                          color: p.accent.withValues(alpha: .45),
+                        ),
+                      ),
+                      child: Text(
+                        post.reactors[i].isEmpty
+                            ? '؟'
+                            : post.reactors[i].characters.first,
+                        style: TextStyle(fontSize: 8, color: p.accent),
+                      ),
+                    ),
+                  ),
+                const SizedBox(width: 6),
+                Expanded(
+                  child: Text(
+                    post.reactors.length > 1
+                        ? tp('تم التفاعل بواسطة {name} وآخرين', {
+                            'name': post.reactors.first,
+                          })
+                        : tp('تم التفاعل بواسطة {name}', {
+                            'name': post.reactors.first,
+                          }),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(fontSize: 11, color: p.dim),
+                  ),
+                ),
+              ],
             ),
-          ],
-          const Spacer(),
-          if (post.commentCount > 0)
-            GestureDetector(
-              onTap: onToggleComments,
-              behavior: HitTestBehavior.opaque,
-              child: Text(
-                tp('{n} تعليق', {'n': arDigits(post.commentCount)}),
-                style: TextStyle(fontSize: 11.5, color: p.dim),
-              ),
-            ),
-        ],
-      ),
+          ),
+      ],
     );
+  }
+
+  /// A count as a feed writes it: ١١.٤ ألف rather than a long number.
+  String _tidy(int n) {
+    if (n < 1000) return arDigits(n);
+    final k = n / 1000;
+    final s = k >= 10 ? k.round().toString() : k.toStringAsFixed(1);
+    return '${_arDigits(s)} ألف';
   }
 
   /// The three actions under every post.
@@ -934,13 +1064,26 @@ class PostCard extends StatelessWidget {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Text(
-                            c.name,
-                            style: TextStyle(
-                              fontSize: 11.5,
-                              fontWeight: FontWeight.w800,
-                              color: p.text,
-                            ),
+                          Row(
+                            children: [
+                              Flexible(
+                                child: Text(
+                                  c.name,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: TextStyle(
+                                    fontSize: 11.5,
+                                    fontWeight: FontWeight.w800,
+                                    color: p.text,
+                                  ),
+                                ),
+                              ),
+                              const SizedBox(width: 6),
+                              Text(
+                                postAgo(c.at),
+                                style: TextStyle(fontSize: 9.5, color: p.dim),
+                              ),
+                            ],
                           ),
                           const SizedBox(height: 2),
                           if (c.kind == PostKind.voice)
@@ -958,15 +1101,30 @@ class PostCard extends StatelessWidget {
                                 ),
                               ],
                             )
-                          else
+                          else ...[
                             Text(
                               c.text,
+                              maxLines: 3,
+                              overflow: TextOverflow.ellipsis,
                               style: TextStyle(
                                 fontSize: 12.5,
                                 height: 1.5,
                                 color: p.text.withValues(alpha: .9),
                               ),
                             ),
+                            if (c.text.length > 90)
+                              Padding(
+                                padding: const EdgeInsets.only(top: 3),
+                                child: Text(
+                                  t('المزيد'),
+                                  style: TextStyle(
+                                    fontSize: 11,
+                                    fontWeight: FontWeight.w700,
+                                    color: p.dim,
+                                  ),
+                                ),
+                              ),
+                          ],
                         ],
                       ),
                     ),

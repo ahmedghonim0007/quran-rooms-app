@@ -121,6 +121,8 @@ List<Post> _wall() {
       at: now - 3 * 3600 * 1000,
       reactions: <String, int>{'like': 9, 'sad': 2},
       myReaction: 'like',
+      reactors: const <String>['خالد محمود', 'يوسف عبد الله', 'أحمد غنيم'],
+      shares: 1500,
       commentCount: 2,
       comments: const <PostComment>[
         PostComment(
