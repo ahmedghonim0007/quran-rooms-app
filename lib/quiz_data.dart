@@ -104,6 +104,9 @@ const int kCoinsPerRight = 10;
 
 /// How long a question gets, and how many a round holds.
 const int kQuestionSeconds = 10;
+
+/// How long مضاعف النقاط keeps doubling what he earns, across questions.
+const int kDoubleSeconds = 60;
 const int kRoundQuestions = 10;
 
 /// Reads the score off the device. Called once, before the first round.

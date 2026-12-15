@@ -7,6 +7,7 @@ import 'coins_pill.dart';
 import 'helps.dart';
 import 'i18n.dart';
 import 'main.dart' show IconBox;
+import 'quran_text.dart' show arDigits;
 import 'quiz_data.dart';
 import 'theme.dart';
 import 'ui_sound.dart';
@@ -121,11 +122,12 @@ class _QuizRoundPageState extends State<QuizRoundPage> {
   int _wrong = 0;
   int _missed = 0;
 
-  /// The helps at work in this round: doubled points, and the answers 50:50
-  /// took off the board.
-  bool _double = false;
+  /// The helps at work in this round: the seconds left of the doubled-points
+  /// window, and the answers 50:50 took off the board.
+  int _doubleLeft = 0;
   final Set<int> _gone = <int>{};
   Timer? _clock;
+  Timer? _doubleClock;
 
   @override
   void initState() {
@@ -137,6 +139,7 @@ class _QuizRoundPageState extends State<QuizRoundPage> {
   @override
   void dispose() {
     _clock?.cancel();
+    _doubleClock?.cancel();
     super.dispose();
   }
 
@@ -205,7 +208,7 @@ class _QuizRoundPageState extends State<QuizRoundPage> {
     });
     if (ok) {
       UiSound.i.complete();
-      addQuizScore(_double ? kPointsPerRight * 2 : kPointsPerRight);
+      addQuizScore(_doubleLeft > 0 ? kPointsPerRight * 2 : kPointsPerRight);
       coinBalance.value += kCoinsPerRight;
     } else {
       UiSound.i.tick();
@@ -226,7 +229,15 @@ class _QuizRoundPageState extends State<QuizRoundPage> {
     }
     switch (id) {
       case 'double':
-        setState(() => _double = true);
+        // Sixty seconds of doubled points, running across questions: the
+        // window belongs to the round, not to the question on screen.
+        _doubleClock?.cancel();
+        setState(() => _doubleLeft = kDoubleSeconds);
+        _doubleClock = Timer.periodic(const Duration(seconds: 1), (t) {
+          if (!mounted) return;
+          setState(() => _doubleLeft--);
+          if (_doubleLeft <= 0) t.cancel();
+        });
         break;
       case 'time':
         setState(() => _left += 10);
@@ -247,6 +258,7 @@ class _QuizRoundPageState extends State<QuizRoundPage> {
   void _finish() {
     if (!mounted) return;
     _clock?.cancel();
+    _doubleClock?.cancel();
     Navigator.pushReplacement(
       context,
       MaterialPageRoute(
@@ -265,7 +277,6 @@ class _QuizRoundPageState extends State<QuizRoundPage> {
 
   @override
   Widget build(BuildContext context) {
-    final p = context.p;
     final q = _q;
     return Scaffold(
       backgroundColor: kQuizFoot,
@@ -294,7 +305,7 @@ class _QuizRoundPageState extends State<QuizRoundPage> {
                               ),
                             ),
                           ),
-                          if (_double) ...[
+                          if (_doubleLeft > 0) ...[
                             const SizedBox(width: 8),
                             Container(
                               padding: const EdgeInsets.symmetric(
@@ -308,9 +319,9 @@ class _QuizRoundPageState extends State<QuizRoundPage> {
                                   color: kQuizGold.withValues(alpha: .55),
                                 ),
                               ),
-                              child: const Text(
-                                '×٢',
-                                style: TextStyle(
+                              child: Text(
+                                '×٢ ${arDigits(_doubleLeft)}',
+                                style: const TextStyle(
                                   fontSize: 11.5,
                                   fontWeight: FontWeight.w800,
                                   color: kQuizGold,

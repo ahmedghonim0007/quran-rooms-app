@@ -122,6 +122,8 @@ void main() {
     // and the doubled points help is on
     await tester.tap(find.byType(HelpChip).at(0));
     await tester.pump(const Duration(milliseconds: 300));
+    // five seconds into the sixty, so the badge shows the countdown
+    await tester.pump(const Duration(seconds: 5));
     await _shot(tester, key, 'helps_round_double');
     // the same round on a narrow phone, to check the clock is not clipped
     final narrow = GlobalKey();
