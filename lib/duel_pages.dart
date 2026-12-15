@@ -1289,18 +1289,14 @@ class _DuelPlayPageState extends State<DuelPlayPage> {
     super.dispose();
   }
 
-  /// The host's own ten, and the friend's ten, split from the category the
-  /// player picked. Both come from the same bank; they never see each other's.
-  List<QuizQuestion> get _mineQs => (widget.questions ?? const <QuizQuestion>[])
-      .take(kDuelQuestions)
-      .toList();
-
-  List<QuizQuestion> get _theirQs {
-    final all = widget.questions ?? const <QuizQuestion>[];
-    if (all.length <= kDuelQuestions) return all.toList();
-    final rest = all.skip(kDuelQuestions).take(kDuelQuestions).toList();
-    return rest.isEmpty ? all.take(kDuelQuestions).toList() : rest;
-  }
+  /// The host's own ten and the friend's ten, drawn for this room from the
+  /// whole bank: at random, and never the same question for both.
+  late final (List<QuizQuestion>, List<QuizQuestion>) _pair = drawDuelPair(
+    widget.questions ?? const <QuizQuestion>[],
+    kDuelQuestions,
+  );
+  List<QuizQuestion> get _mineQs => _pair.$1;
+  List<QuizQuestion> get _theirQs => _pair.$2;
 
   Future<void> _connect() async {
     try {

@@ -6,7 +6,6 @@ import 'coins_pill.dart';
 import 'helps.dart';
 import 'i18n.dart';
 import 'icon3d.dart' show tileGround;
-import 'duel.dart';
 import 'duel_pages.dart';
 import 'helps_store_page.dart';
 import 'leaderboard_page.dart';
@@ -68,7 +67,9 @@ class _ChallengesPageState extends State<ChallengesPage> {
         MaterialPageRoute(
           builder: (_) => DuelPlayPage(
             categoryName: c.name,
-            questions: list.take(kDuelQuestions).toList(),
+            // The whole bank goes in; each room draws its own ten for each
+            // player at random from it.
+            questions: list,
           ),
         ),
       );

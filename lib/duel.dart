@@ -7,6 +7,8 @@ library;
 
 import 'dart:math' as math;
 
+import 'quiz_data.dart';
+
 /// How long each question stays up. Same as a solo round.
 const int kDuelSeconds = 10;
 
@@ -22,6 +24,24 @@ const int kDuelWaitSeconds = 5 * 60;
 
 /// How long a seat is held when a player drops in the middle of the round.
 const int kDuelGraceSeconds = 60;
+
+/// One room's questions: [count] for each player, drawn at random from the
+/// whole bank, with no question in both lists. A fresh random every room, so
+/// two rooms never line up the same way; the two players never share a
+/// question.
+(List<QuizQuestion>, List<QuizQuestion>) drawDuelPair(
+  List<QuizQuestion> bank,
+  int count, {
+  math.Random? rng,
+}) {
+  final pool = [...bank]..shuffle(rng ?? math.Random.secure());
+  final mine = pool.take(count).toList();
+  var theirs = pool.skip(count).take(count).toList();
+  // A bank smaller than two rounds: both play the same ten rather than
+  // opening a room with nothing in it.
+  if (theirs.isEmpty) theirs = [...mine];
+  return (mine, theirs);
+}
 
 /// No 0/O/1/I: the code gets typed by hand and read off a screen.
 const String _kCodeLetters = '23456789ABCDEFGHJKLMNPQRSTUVWXYZ';
