@@ -637,13 +637,29 @@ class _Score extends StatelessWidget {
                 color: p.text,
               ),
             ),
-            Text(
-              arDigits(score),
-              style: TextStyle(
-                fontSize: 11.5,
-                fontWeight: FontWeight.w900,
-                color: gold,
-              ),
+            // The number and the word together: a bare ٠ in Cairo is a dot,
+            // and on its own it reads as a broken glyph, not as zero.
+            Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text(
+                  arDigits(score),
+                  style: TextStyle(
+                    fontSize: 13.5,
+                    fontWeight: FontWeight.w900,
+                    color: gold,
+                  ),
+                ),
+                const SizedBox(width: 3),
+                Text(
+                  t('نقطة'),
+                  style: TextStyle(
+                    fontSize: 9.5,
+                    fontWeight: FontWeight.w700,
+                    color: p.text.withValues(alpha: .5),
+                  ),
+                ),
+              ],
             ),
           ],
         ),
