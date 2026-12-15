@@ -877,6 +877,13 @@ const Map<String, String> kEn = <String, String>{
   'النص طويل أوي، خليه أقل من ١٠٠٠ حرف':
       'The text is too long, keep it under 1000 characters',
   'المنشور ماطلعش، جرب تاني': "The post didn't go up, try again",
+  'بننشر…': 'Publishing…',
+  'بنرفع الصورة…': 'Uploading the picture…',
+  'بنرفع الفيديو…': 'Uploading the video…',
+  'بنرفع الفويس…': 'Uploading the voice note…',
+  'السيرفر مش راضي يستجيب دلوقتي، جرب بعد شوية':
+      'The server is not answering right now, try again in a moment',
+  'مفيش نت، جرب تاني': 'No connection, try again',
   'بنسجل… دوس تاني عشان تخلص': 'Recording… tap again to finish',
   'ذكر': 'Male',
   'طلبات الصداقة': 'Friend requests',
@@ -886,6 +893,7 @@ const Map<String, String> kEn = <String, String>{
   'إضافة': 'Add',
   'طلب مرسل': 'Request sent',
   'إنشاء منشور': 'Create post',
+  'بتفكر في إيه يا {name}؟': 'What are you thinking about, {name}?',
   'فكر في إيه يا {name}؟': 'What is on your mind, {name}?',
   'اكتب تعليق…': 'Write a comment…',
   '{n} تعليق': '{n} comments',

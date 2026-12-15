@@ -4,7 +4,7 @@ import 'package:http/http.dart' as http;
 
 import 'chat_people.dart' show ChatPerson, googleIdToken;
 import 'posts.dart';
-import 'profile_link.dart' show kProfileBase;
+import 'profile_link.dart' show kProfileBase, publicProfileId;
 
 /// المنشورات on the server: the wall, one new post, a reaction, and the picture
 /// or voice note itself.
@@ -128,6 +128,17 @@ Post? _postFromJson(Object? raw, [String token = '']) {
 /// The wall, newest first. [since] asks only for what was written after that
 /// stamp.
 Future<WallFeed> fetchWall({int since = 0}) async {
+  final first = await _fetchWallOnce(since: since);
+  if (first.ok || first.error == 'no_token' || first.error == 'no_gender') {
+    return first;
+  }
+  // One more try before telling him it failed: a cold start or a blip on the
+  // way is not the wall being down.
+  await Future<void>.delayed(const Duration(milliseconds: 700));
+  return _fetchWallOnce(since: since);
+}
+
+Future<WallFeed> _fetchWallOnce({int since = 0}) async {
   final token = await googleIdToken();
   if (token == null || token.isEmpty) return const WallFeed(error: 'no_token');
   final q = since > 0 ? '?since=$since' : '';
@@ -148,6 +159,7 @@ Future<WallFeed> fetchWall({int since = 0}) async {
     }
     if (r.statusCode == 401) return const WallFeed(error: 'no_token');
     if (r.statusCode == 403) return const WallFeed(error: 'no_gender');
+    if (r.statusCode >= 500) return const WallFeed(error: 'server');
     return const WallFeed(error: 'offline');
   } catch (_) {
     return const WallFeed(error: 'offline');
@@ -194,6 +206,7 @@ Future<PostResult> sendPost({
         'media': media,
         'seconds': seconds,
         'mentions': mentions,
+        'id': await publicProfileId(),
       }),
     ).timeout(const Duration(seconds: 60));
     if (r.statusCode == 200) {
@@ -266,6 +279,7 @@ Future<PostComment?> sendComment(
         'text': text,
         'media': media,
         'seconds': seconds,
+        'id': await publicProfileId(),
       }),
     ).timeout(const Duration(seconds: 20));
     if (r.statusCode != 200) return null;
@@ -282,6 +296,7 @@ Future<PostComment?> sendComment(
       kind: one.kind,
       seconds: one.seconds,
       mediaUrl: postMediaUrl(one.mediaUrl, token),
+      author: one.author,
     );
   } catch (_) {
     return null;
@@ -299,7 +314,11 @@ Future<Post?> sendShare(String post, String text) async {
         'content-type': 'application/json',
         'authorization': 'Bearer $token',
       },
-      jsonEncode(<String, dynamic>{'post': post, 'text': text}),
+      jsonEncode(<String, dynamic>{
+        'post': post,
+        'text': text,
+        'id': await publicProfileId(),
+      }),
     ).timeout(const Duration(seconds: 30));
     if (r.statusCode != 200) return null;
     final body = jsonDecode(r.body);

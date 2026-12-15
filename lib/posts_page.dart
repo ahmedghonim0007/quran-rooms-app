@@ -403,11 +403,12 @@ class _PostsPageState extends State<PostsPage> {
     final line = switch (_err) {
       'no_token' => t('مش قادرين نتأكد من حساب جوجل، سجّل دخول تاني'),
       'no_gender' => t('جنسك مش متسجل عندنا، كمّل بروفايلك الأول'),
-      'offline' => t('مش قادرين نجيب المنشورات دلوقتي، جرب تاني'),
+      'server' => t('السيرفر مش راضي يستجيب دلوقتي، جرب بعد شوية'),
+      'offline' => t('مفيش نت، جرب تاني'),
       _ => '',
     };
     return Padding(
-      padding: const EdgeInsets.fromLTRB(20, 22, 20, 0),
+      padding: const EdgeInsets.fromLTRB(20, 8, 20, 0),
       child: Column(
         children: [
           Icon(Icons.article_outlined, size: 26, color: p.dim),
@@ -535,6 +536,8 @@ class _PostComposerPageState extends State<PostComposerPage> {
   // The recorder, kept while a voice note is being taken.
   AudioRecorder? _rec;
   Timer? _tick;
+  StreamSubscription<Amplitude>? _amp;
+  final List<double> _levels = <double>[];
   String _path = '';
 
   @override
@@ -592,6 +595,8 @@ class _PostComposerPageState extends State<PostComposerPage> {
       // Stopping: the file is on the phone, read it and let go of the mic.
       final rec = _rec!;
       _tick?.cancel();
+      await _amp?.cancel();
+      _amp = null;
       _rec = null;
       final path = await rec.stop();
       await rec.dispose();
@@ -652,7 +657,21 @@ class _PostComposerPageState extends State<PostComposerPage> {
       _rec = rec;
       _path = path;
       _seconds = 0;
+      _levels.clear();
       _why = '';
+    });
+    // The sound itself, so he can see that it is being heard.
+    _amp = rec.onAmplitudeChanged(const Duration(milliseconds: 110)).listen((
+      a,
+    ) {
+      if (!mounted) return;
+      final db = a.current.isFinite ? a.current : -60.0;
+      // -50 dB is silence, 0 dB is as loud as it gets.
+      final v = ((db + 50) / 50).clamp(0.0, 1.0);
+      setState(() {
+        _levels.add(v);
+        if (_levels.length > 34) _levels.removeAt(0);
+      });
     });
     _tick = Timer.periodic(const Duration(seconds: 1), (_) {
       if (!mounted) return;
@@ -664,6 +683,8 @@ class _PostComposerPageState extends State<PostComposerPage> {
   }
 
   Future<void> _publish() async {
+    final p = context.p;
+    final gold = p.gold?.first ?? p.accent;
     final text = _field.text.trim();
     if (text.isEmpty && _media.isEmpty) {
       setState(() => _why = t('اكتب حاجة أو ضيف صورة الأول'));
@@ -673,6 +694,51 @@ class _PostComposerPageState extends State<PostComposerPage> {
       _busy = true;
       _why = '';
     });
+    // What is going up, and that it is going: a text post is instant, a video
+    // is not, and he should see which one he is waiting on.
+    showDialog<void>(
+      context: context,
+      barrierDismissible: false,
+      builder: (c) => PopScope(
+        canPop: false,
+        child: AlertDialog(
+          backgroundColor: p.raised,
+          content: Row(
+            children: [
+              SizedBox(
+                width: 22,
+                height: 22,
+                child: CircularProgressIndicator(strokeWidth: 2, color: gold),
+              ),
+              const SizedBox(width: 14),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text(
+                      t('بننشر…'),
+                      style: TextStyle(fontSize: 13.5, color: p.text),
+                    ),
+                    if (_media.isNotEmpty) ...[
+                      const SizedBox(height: 3),
+                      Text(
+                        _kind == PostKind.image
+                            ? t('بنرفع الصورة…')
+                            : _kind == PostKind.video
+                            ? t('بنرفع الفيديو…')
+                            : t('بنرفع الفويس…'),
+                        style: TextStyle(fontSize: 11.5, color: p.dim),
+                      ),
+                    ],
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
     final res = await sendPost(
       text: text,
       kind: _kind,
@@ -681,8 +747,11 @@ class _PostComposerPageState extends State<PostComposerPage> {
       mentions: _mentions.map((m) => m.id).toList(),
     );
     if (!mounted) return;
+    // The indicator goes before anything else.
+    Navigator.of(context, rootNavigator: true).pop();
+    if (!mounted) return;
     if (res.ok) {
-      Navigator.of(context).pop(true);
+      Navigator.of(context).pop(res.post);
       return;
     }
     setState(() {
@@ -798,7 +867,7 @@ class _PostComposerPageState extends State<PostComposerPage> {
                         // business, and the field says so only when it bites.
                         counterText: '',
                         counterStyle: TextStyle(fontSize: 10, color: p.dim),
-                        hintText: tp('فكر في إيه يا {name}؟', {
+                        hintText: tp('بتفكر في إيه يا {name}؟', {
                           'name': widget.person.name
                               .split(RegExp(r'\s+'))
                               .first,
@@ -845,7 +914,23 @@ class _PostComposerPageState extends State<PostComposerPage> {
                       ),
                     ],
                   ),
-                  if (_media.isNotEmpty || _rec != null) ...[
+                  if (_rec != null) ...[
+                    const SizedBox(height: 12),
+                    Container(
+                      padding: const EdgeInsets.fromLTRB(12, 10, 12, 10),
+                      decoration: BoxDecoration(
+                        borderRadius: BorderRadius.circular(14),
+                        color: p.surface,
+                        border: Border.all(color: gold.withValues(alpha: .45)),
+                      ),
+                      child: RecordingWave(
+                        p: p,
+                        levels: List<double>.from(_levels),
+                        seconds: _seconds,
+                      ),
+                    ),
+                  ],
+                  if (_media.isNotEmpty) ...[
                     const SizedBox(height: 12),
                     _pickedView(p, gold),
                   ],

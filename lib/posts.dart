@@ -8,7 +8,7 @@ import 'package:record/record.dart';
 
 import 'chat_people.dart' show ChatPerson, flagEmoji;
 import 'i18n.dart';
-import 'main.dart' show countryLabel;
+import 'main.dart' show countryLabel, userPhotoWidget;
 import 'quran_text.dart' show arDigits;
 import 'theme.dart';
 
@@ -31,6 +31,7 @@ class PostComment {
     this.kind = PostKind.text,
     this.seconds = 0,
     this.mediaUrl = '',
+    this.author = '',
   });
 
   final String id;
@@ -43,6 +44,9 @@ class PostComment {
   final PostKind kind;
   final int seconds;
   final String mediaUrl;
+
+  /// The writer's id, so his picture can be drawn beside his words.
+  final String author;
 
   static PostComment? fromJson(Object? raw) {
     if (raw is! Map) return null;
@@ -60,6 +64,7 @@ class PostComment {
       kind: kind,
       seconds: raw['seconds'] is int ? raw['seconds'] as int : 0,
       mediaUrl: (raw['media'] ?? '').toString(),
+      author: (raw['author'] ?? '').toString(),
     );
   }
 }
@@ -284,7 +289,7 @@ class FeedComposer extends StatelessWidget {
                         border: Border.all(color: p.line(.14)),
                       ),
                       child: Text(
-                        tp('فكر في إيه يا {name}؟', {'name': name}),
+                        tp('بتفكر في إيه يا {name}؟', {'name': name}),
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: TextStyle(fontSize: 13, color: p.dim),
@@ -905,25 +910,18 @@ class PostCard extends StatelessWidget {
               child: Row(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Container(
-                    width: 26,
-                    height: 26,
-                    alignment: Alignment.center,
-                    decoration: BoxDecoration(
-                      shape: BoxShape.circle,
-                      color: p.accent.withValues(alpha: .16),
-                      border: Border.all(
-                        color: p.accent.withValues(alpha: .35),
-                      ),
+                  PostFace(
+                    person: ChatPerson(
+                      id: c.author,
+                      name: c.name,
+                      country: '',
+                      cc: '',
+                      bio: '',
+                      photo: c.author.isNotEmpty,
+                      updated: 0,
                     ),
-                    child: Text(
-                      c.name.isEmpty ? '؟' : c.name.characters.first,
-                      style: TextStyle(
-                        fontSize: 11,
-                        fontWeight: FontWeight.w800,
-                        color: p.accent,
-                      ),
-                    ),
+                    p: p,
+                    size: 26,
                   ),
                   const SizedBox(width: 8),
                   Expanded(
@@ -1113,6 +1111,17 @@ class PostFace extends StatelessWidget {
         ),
       ),
     );
+    // His own face: the picture on this phone, the same one the profile shows,
+    // so changing it there changes it here too.
+    if (person.id.isEmpty) {
+      final mine = userPhotoWidget(size);
+      if (mine != null) {
+        return ClipOval(
+          child: SizedBox(width: size, height: size, child: mine),
+        );
+      }
+      return fallback;
+    }
     if (!person.photo) return fallback;
     return ClipOval(
       child: Image.network(
@@ -1148,6 +1157,8 @@ class _CommentFieldState extends State<CommentField> {
   final _field = TextEditingController();
   AudioRecorder? _rec;
   Timer? _tick;
+  StreamSubscription<Amplitude>? _amp;
+  final List<double> _levels = <double>[];
   int _seconds = 0;
   bool _busy = false;
 
@@ -1164,6 +1175,8 @@ class _CommentFieldState extends State<CommentField> {
     if (_rec != null) {
       final rec = _rec!;
       _tick?.cancel();
+      await _amp?.cancel();
+      _amp = null;
       _rec = null;
       final path = await rec.stop();
       await rec.dispose();
@@ -1202,6 +1215,18 @@ class _CommentFieldState extends State<CommentField> {
     setState(() {
       _rec = rec;
       _seconds = 0;
+      _levels.clear();
+    });
+    _amp = rec.onAmplitudeChanged(const Duration(milliseconds: 110)).listen((
+      a,
+    ) {
+      if (!mounted) return;
+      final db = a.current.isFinite ? a.current : -60.0;
+      final v = ((db + 50) / 50).clamp(0.0, 1.0);
+      setState(() {
+        _levels.add(v);
+        if (_levels.length > 22) _levels.removeAt(0);
+      });
     });
     _tick = Timer.periodic(const Duration(seconds: 1), (_) {
       if (!mounted) return;
@@ -1228,19 +1253,14 @@ class _CommentFieldState extends State<CommentField> {
               ),
             ),
             child: recording
-                ? Row(
-                    children: [
-                      Icon(Icons.mic_rounded, size: 15, color: gold),
-                      const SizedBox(width: 8),
-                      Expanded(
-                        child: Text(
-                          t('بنسجل… دوس تاني عشان تخلص'),
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: TextStyle(fontSize: 11, color: p.dim),
-                        ),
-                      ),
-                    ],
+                ? Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 8),
+                    child: RecordingWave(
+                      p: p,
+                      levels: List<double>.from(_levels),
+                      seconds: _seconds,
+                      height: 20,
+                    ),
                   )
                 : TextField(
                     controller: _field,
@@ -1288,6 +1308,122 @@ class _CommentFieldState extends State<CommentField> {
             child: Icon(Icons.send_rounded, size: 19, color: gold),
           ),
         ),
+      ],
+    );
+  }
+}
+
+/// The wall kept on the phone: what a post needs to be drawn again without the
+/// server. Only the newest few are kept.
+Map<String, Object?> postToCache(Post p) => <String, Object?>{
+  'id': p.id,
+  'author': p.person.id,
+  'name': p.person.name,
+  'country': p.person.country,
+  'cc': p.person.cc,
+  'age': p.person.age,
+  'gender': p.gender,
+  'text': p.text,
+  'kind': p.kind.name,
+  'media': '',
+  'seconds': p.seconds,
+  'at': p.at,
+  'mine': p.mine,
+  'reactions': p.reactions,
+  'myReaction': p.myReaction,
+  'commentCount': p.commentCount,
+};
+
+Post? postFromCache(Object? raw) {
+  if (raw is! Map) return null;
+  final id = (raw['id'] ?? '').toString();
+  if (id.isEmpty) return null;
+  final kind = switch ((raw['kind'] ?? 'text').toString()) {
+    'image' => PostKind.image,
+    'video' => PostKind.video,
+    'voice' => PostKind.voice,
+    _ => PostKind.text,
+  };
+  final reactions = <String, int>{};
+  final rj = raw['reactions'];
+  if (rj is Map) {
+    for (final e in rj.entries) {
+      final n = e.value;
+      if (n is int && n > 0) reactions[e.key.toString()] = n;
+    }
+  }
+  return Post(
+    id: id,
+    person: ChatPerson(
+      id: (raw['author'] ?? '').toString(),
+      name: (raw['name'] ?? '').toString(),
+      country: (raw['country'] ?? '').toString(),
+      cc: (raw['cc'] ?? '').toString(),
+      bio: '',
+      photo: false,
+      updated: 0,
+      age: raw['age'] is int ? raw['age'] as int : 0,
+    ),
+    text: (raw['text'] ?? '').toString(),
+    kind: kind,
+    at: raw['at'] is int ? raw['at'] as int : 0,
+    gender: (raw['gender'] ?? '').toString(),
+    mediaUrl: '',
+    seconds: raw['seconds'] is int ? raw['seconds'] as int : 0,
+    mine: raw['mine'] == true,
+    reactions: reactions,
+    myReaction: (raw['myReaction'] ?? '').toString(),
+    commentCount: raw['commentCount'] is int ? raw['commentCount'] as int : 0,
+  );
+}
+
+/// The sound as it is being recorded: the last few levels drawn as bars that
+/// move with his voice, with the time it has been running beside them.
+class RecordingWave extends StatelessWidget {
+  const RecordingWave({
+    super.key,
+    required this.p,
+    required this.levels,
+    required this.seconds,
+    this.height = 26,
+  });
+
+  final Pal p;
+
+  /// Zero to one, oldest first.
+  final List<double> levels;
+  final int seconds;
+  final double height;
+
+  @override
+  Widget build(BuildContext context) {
+    final gold = p.gold?.first ?? p.accent;
+    final shown = levels.isEmpty ? const <double>[0.05] : levels;
+    return Row(
+      children: [
+        Expanded(
+          child: SizedBox(
+            height: height,
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.center,
+              children: [
+                for (final v in shown)
+                  Expanded(
+                    child: Container(
+                      height: (height * (0.12 + v * 0.88)).clamp(2.0, height),
+                      margin: const EdgeInsets.symmetric(horizontal: 0.8),
+                      decoration: BoxDecoration(
+                        borderRadius: BorderRadius.circular(2),
+                        color: gold.withValues(alpha: .35 + v * .6),
+                      ),
+                    ),
+                  ),
+              ],
+            ),
+          ),
+        ),
+        const SizedBox(width: 8),
+        Text(postLength(seconds), style: TextStyle(fontSize: 11, color: p.dim)),
       ],
     );
   }

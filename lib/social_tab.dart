@@ -18,26 +18,17 @@ class SocialTab extends StatefulWidget {
 }
 
 class _SocialTabState extends State<SocialTab> {
-  int _half = 0;
+  int _half_ = 0;
 
   @override
   Widget build(BuildContext context) {
     final p = context.p;
     return Column(
       children: [
-        Padding(
-          padding: const EdgeInsets.fromLTRB(16, 10, 16, 4),
-          child: Row(
-            children: [
-              _seg(p, 0, 'الناس', Icons.people_alt_outlined),
-              const SizedBox(width: 8),
-              _seg(p, 1, 'المنشورات', Icons.article_outlined),
-            ],
-          ),
-        ),
+        _switch(p),
         Expanded(
           child: IndexedStack(
-            index: _half,
+            index: _half_,
             children: const [
               ChatPeoplePage(chrome: false),
               PostsPage(live: true),
@@ -48,35 +39,52 @@ class _SocialTabState extends State<SocialTab> {
     );
   }
 
-  Widget _seg(Pal p, int i, String label, IconData icon) {
+  /// The two halves, stuck together as one control that fills the width: a
+  /// single box with a divider down the middle, the chosen half lit.
+  Widget _switch(Pal p) {
     final gold = p.gold?.first ?? p.accent;
-    final on = _half == i;
-    return GestureDetector(
-      onTap: () => setState(() => _half = i),
-      behavior: HitTestBehavior.opaque,
-      child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
-        decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(30),
-          color: on ? gold.withValues(alpha: .16) : Colors.transparent,
-          border: Border.all(
-            color: on ? gold.withValues(alpha: .55) : p.line(.10),
-          ),
-        ),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Icon(icon, size: 15, color: on ? gold : p.dim),
-            const SizedBox(width: 6),
-            Text(
-              t(label),
-              style: TextStyle(
-                fontSize: 12.5,
-                fontWeight: on ? FontWeight.w900 : FontWeight.w700,
-                color: on ? p.text : p.dim,
+    return Container(
+      margin: const EdgeInsets.fromLTRB(14, 10, 14, 6),
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(12),
+        color: p.surface,
+        border: Border.all(color: p.line(.14)),
+      ),
+      clipBehavior: Clip.antiAlias,
+      child: Row(
+        children: [
+          _half(p, gold, 0, 'الناس', Icons.people_alt_outlined),
+          Container(width: 1, height: 34, color: p.line(.14)),
+          _half(p, gold, 1, 'المنشورات', Icons.article_outlined),
+        ],
+      ),
+    );
+  }
+
+  Widget _half(Pal p, Color gold, int i, String label, IconData icon) {
+    final on = _half_ == i;
+    return Expanded(
+      child: GestureDetector(
+        onTap: () => setState(() => _half_ = i),
+        behavior: HitTestBehavior.opaque,
+        child: Container(
+          padding: const EdgeInsets.symmetric(vertical: 9),
+          color: on ? gold.withValues(alpha: .14) : Colors.transparent,
+          child: Row(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Icon(icon, size: 15, color: on ? gold : p.dim),
+              const SizedBox(width: 6),
+              Text(
+                t(label),
+                style: TextStyle(
+                  fontSize: 12.5,
+                  fontWeight: on ? FontWeight.w900 : FontWeight.w700,
+                  color: on ? p.text : p.dim,
+                ),
               ),
-            ),
-          ],
+            ],
+          ),
         ),
       ),
     );

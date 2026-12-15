@@ -46,26 +46,45 @@ class _ChatPeoplePageState extends State<ChatPeoplePage> {
   Future<void> _load() async {
     if (_busy) return;
     setState(() => _busy = true);
-    // The gender is recorded against the verified account the first time the
-    // chat opens, and the server refuses to change it after that.
-    var bound = 'ok';
-    final mine = userGender;
-    if (mine.isNotEmpty) bound = await bindGenderOnServer(mine);
-    // The record carries the gender too, so other people's pages can find this
-    // person. A launch publish that ran without a usable token is repaired here.
-    if (bound == 'ok') publishPublicCopy();
-    final friends = await fetchFriends();
-    if (friends.ok) applyFriends(friends);
-    final feed = await fetchChatPeople();
-    if (!mounted) return;
-    setState(() {
-      _feed = bound == 'locked'
-          ? const ChatFeed(error: 'locked')
-          : feed.error == 'no_gender' && bound == 'off'
-          ? const ChatFeed(error: 'no_gender')
-          : feed;
-      _busy = false;
-    });
+    // Whatever happens below, the spinner ends: a page that spins for ever is
+    // worse than a page that says it could not load.
+    try {
+      // The gender is recorded against the verified account the first time the
+      // chat opens, and the server refuses to change it after that.
+      var bound = 'ok';
+      final mine = userGender;
+      if (mine.isNotEmpty) {
+        bound = await bindGenderOnServer(mine)
+            .timeout(const Duration(seconds: 12), onTimeout: () => 'error');
+      }
+      // The record carries the gender too, so other people's pages can find
+      // this person. A launch publish without a usable token is repaired here.
+      if (bound == 'ok') publishPublicCopy();
+      final friends = await fetchFriends();
+      if (friends.ok) applyFriends(friends);
+      var feed = await fetchChatPeople();
+      // One more try before saying it failed: the first call of a session is
+      // the one most likely to meet a cold start.
+      if (!feed.ok && feed.error == 'offline') {
+        await Future<void>.delayed(const Duration(milliseconds: 600));
+        feed = await fetchChatPeople();
+      }
+      if (!mounted) return;
+      setState(() {
+        _feed = bound == 'locked'
+            ? const ChatFeed(error: 'locked')
+            : feed.error == 'no_gender' && bound == 'off'
+            ? const ChatFeed(error: 'no_gender')
+            : feed;
+        _busy = false;
+      });
+    } catch (_) {
+      if (!mounted) return;
+      setState(() {
+        _feed = const ChatFeed(error: 'offline');
+        _busy = false;
+      });
+    }
   }
 
   @override
