@@ -30,6 +30,7 @@ import 'langs.dart';
 import 'data.dart';
 import 'adhan_bar.dart';
 import 'adhan_plan.dart';
+import 'duel_link.dart';
 import 'downloads.dart';
 import 'mushaf_view.dart';
 import 'player.dart';
@@ -101,7 +102,8 @@ String get userName => (prefs?.getString('name') ?? '').trim();
 const int kBuildCode = 2087;
 // Web application OAuth client of project sakin-app-517017. Android's Google
 // sign-in (google_sign_in 7.x / Credential Manager) requires it as serverClientId.
-const String kWebClientId = '329144194054-n1v52j43ho4mvn19tjdb0u2sef9g44ov.apps.googleusercontent.com';
+const String kWebClientId =
+    '329144194054-n1v52j43ho4mvn19tjdb0u2sef9g44ov.apps.googleusercontent.com';
 String get gEmail => (prefs?.getString('g_email') ?? '').trim();
 int get gBuild => prefs?.getInt('g_build') ?? 0;
 bool get gSignedIn => gEmail.isNotEmpty && gBuild == kBuildCode;
@@ -129,13 +131,24 @@ String _sortKey(String s) {
 
 List<Country> get sortedCountries {
   final l = List<Country>.from(kCountries);
-  l.sort((a, b) => _sortKey(isArabic ? a.name : a.nameEn).compareTo(_sortKey(isArabic ? b.name : b.nameEn)));
+  l.sort(
+    (a, b) =>
+        _sortKey(isArabic ? a.name : a.nameEn)
+            .compareTo(_sortKey(isArabic ? b.name : b.nameEn)),
+  );
   return l;
 }
 
 List<Lang> get sortedLangs {
-  final l = <Lang>[for (final x in kLangs) if (kReadyLangs.contains(x.code)) x];
-  l.sort((a, b) => _sortKey(isArabic ? a.ar : a.en).compareTo(_sortKey(isArabic ? b.ar : b.en)));
+  final l = <Lang>[
+    for (final x in kLangs)
+      if (kReadyLangs.contains(x.code)) x,
+  ];
+  l.sort(
+    (a, b) =>
+        _sortKey(isArabic ? a.ar : a.en)
+            .compareTo(_sortKey(isArabic ? b.ar : b.en)),
+  );
   return l;
 }
 
@@ -167,19 +180,36 @@ Widget flagOf(String code, {double height = 13}) {
 
 /// A country's name with its flag in front of it, for every place the app
 /// names a country.
-Widget countryWithFlag(String name, Pal p, {double fontSize = 13, double height = 13, FontWeight weight = FontWeight.w700, Color? color}) {
+Widget countryWithFlag(
+  String name,
+  Pal p, {
+  double fontSize = 13,
+  double height = 13,
+  FontWeight weight = FontWeight.w700,
+  Color? color,
+}) {
   final code = countryCodeOf(name);
-  return Row(mainAxisSize: MainAxisSize.min, children: [
-    if (code.isNotEmpty) ...[flagOf(code, height: height), const SizedBox(width: 7)],
-    Flexible(
-      child: Text(
-        countryLabel(name),
-        maxLines: 1,
-        overflow: TextOverflow.ellipsis,
-        style: TextStyle(fontSize: fontSize, fontWeight: weight, color: color ?? p.text),
+  return Row(
+    mainAxisSize: MainAxisSize.min,
+    children: [
+      if (code.isNotEmpty) ...[
+        flagOf(code, height: height),
+        const SizedBox(width: 7),
+      ],
+      Flexible(
+        child: Text(
+          countryLabel(name),
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+          style: TextStyle(
+            fontSize: fontSize,
+            fontWeight: weight,
+            color: color ?? p.text,
+          ),
+        ),
       ),
-    ),
-  ]);
+    ],
+  );
 }
 
 String countryLabel(String ar) {
@@ -189,6 +219,7 @@ String countryLabel(String ar) {
   }
   return ar;
 }
+
 String get userBio => (prefs?.getString('bio') ?? '').trim();
 String get userBirth => (prefs?.getString('birth') ?? '').trim();
 
@@ -203,6 +234,7 @@ int get userAge {
   if (now.month < d.month || (now.month == d.month && now.day < d.day)) a--;
   return a;
 }
+
 String get userGender => (prefs?.getString('gender') ?? '').trim();
 String get userPhoto => (prefs?.getString('photo') ?? '').trim();
 String get userPhotoB64 => (prefs?.getString('photo_b64') ?? '').trim();
@@ -232,7 +264,13 @@ Uint8List? userPhotoBytes() {
 Widget? userPhotoWidget(double size, {BoxFit fit = BoxFit.cover}) {
   final bytes = userPhotoBytes();
   if (bytes != null) {
-    return Image.memory(bytes, width: size, height: size, fit: fit, gaplessPlayback: true);
+    return Image.memory(
+      bytes,
+      width: size,
+      height: size,
+      fit: fit,
+      gaplessPlayback: true,
+    );
   }
   final f = userPhoto;
   if (f.isNotEmpty && File(f).existsSync()) {
@@ -263,8 +301,14 @@ Widget userAvatar(Pal p, double size, {double letterSize = 19}) {
       color: Color.alphaBlend(p.tint(.10), p.raised),
       border: Border.all(color: p.tint(.22)),
     ),
-    child: Text(userName.isEmpty ? '؟' : userName.characters.first,
-        style: TextStyle(fontSize: letterSize, fontWeight: FontWeight.w800, color: p.icon)),
+    child: Text(
+      userName.isEmpty ? '؟' : userName.characters.first,
+      style: TextStyle(
+        fontSize: letterSize,
+        fontWeight: FontWeight.w800,
+        color: p.icon,
+      ),
+    ),
   );
 }
 
@@ -273,27 +317,40 @@ Widget userAvatar(Pal p, double size, {double letterSize = 19}) {
 const int kProfileVer = 1;
 int get profileVer => prefs?.getInt('p_ver') ?? 0;
 bool get profileComplete =>
-    userName.isNotEmpty && userAge > 0 && userGender.isNotEmpty && userCountry.isNotEmpty && profileVer == kProfileVer;
+    userName.isNotEmpty &&
+    userAge > 0 &&
+    userGender.isNotEmpty &&
+    userCountry.isNotEmpty &&
+    profileVer == kProfileVer;
 
 /// One profile per Google account, keyed by the email. Signing in with an
 /// account that was used before brings its own data back; a new account starts
 /// empty, with no name, photo or any leftover from the previous one.
-const List<String> _profileKeys = ['name', 'age', 'birth', 'gender', 'country', 'photo', 'photo_b64', 'bio'];
+const List<String> _profileKeys = [
+  'name',
+  'age',
+  'birth',
+  'gender',
+  'country',
+  'photo',
+  'photo_b64',
+  'bio',
+];
 
 /// Keys are the lowercased email, so the same Google account always finds the
 /// same profile however the address is capitalised.
 String _profKey(String email) => 'prof_' + email.trim().toLowerCase();
 
 Map<String, dynamic> _currentProfile() => <String, dynamic>{
-      'name': prefs?.getString('name') ?? '',
-      'age': prefs?.getInt('age') ?? 0,
-      'birth': prefs?.getString('birth') ?? '',
-      'gender': prefs?.getString('gender') ?? '',
-      'country': prefs?.getString('country') ?? '',
-      'photo': prefs?.getString('photo') ?? '',
-      'photo_b64': prefs?.getString('photo_b64') ?? '',
-      'bio': prefs?.getString('bio') ?? '',
-    };
+  'name': prefs?.getString('name') ?? '',
+  'age': prefs?.getInt('age') ?? 0,
+  'birth': prefs?.getString('birth') ?? '',
+  'gender': prefs?.getString('gender') ?? '',
+  'country': prefs?.getString('country') ?? '',
+  'photo': prefs?.getString('photo') ?? '',
+  'photo_b64': prefs?.getString('photo_b64') ?? '',
+  'bio': prefs?.getString('bio') ?? '',
+};
 
 Future<void> _writeProfile(String key) async {
   await prefs?.setString(key, jsonEncode(_currentProfile()));
@@ -337,12 +394,14 @@ Future<void> saveProfileForAccount() async {
 void publishPublicCopy() {
   // Exactly what Ahmed asked the page to show: name, country, picture. The
   // bio and the rest of the profile stay on the phone.
-  unawaited(publishPublicProfile(
-    name: userName,
-    country: userCountry,
-    cc: countryCodeOf(userCountry),
-    photoB64: userPhotoB64,
-  ));
+  unawaited(
+    publishPublicProfile(
+      name: userName,
+      country: userCountry,
+      cc: countryCodeOf(userCountry),
+      photoB64: userPhotoB64,
+    ),
+  );
 }
 
 /// Switches the device to [email]'s profile. Data is only cleared when the
@@ -412,10 +471,15 @@ Future<void> main() async {
     helps.addListener(() => saveHelps(prefs));
     // The balance is saved the moment it changes, so a purchase never has to
     // remember to do it.
-    coinBalance.addListener(() => prefs?.setInt('coins_balance', coinBalance.value));
+    coinBalance.addListener(
+      () => prefs?.setInt('coins_balance', coinBalance.value),
+    );
     // A phone that never picked a look opens in the calm one; a pick stays put.
     final savedTheme = prefs?.getInt('theme');
-    themeIdx.value = (savedTheme ?? kDefaultThemeIdx).clamp(0, kPalettes.length - 1);
+    themeIdx.value = (savedTheme ?? kDefaultThemeIdx).clamp(
+      0,
+      kPalettes.length - 1,
+    );
     final saved = prefs?.getString('lang') ?? 'ar';
     // A language the app no longer offers goes back to Arabic instead of
     // leaving the screens half translated.
@@ -439,12 +503,21 @@ Future<void> main() async {
   // a week still has every prayer covered.
   AdhanAlarms.watchLifecycle();
   runApp(const App());
+  // A duel link that started the app, or one that arrives while it is open.
+  startDuelLinks();
   // Measure the mushaf's standard type size once, after the first frame, so
   // the first open of the mushaf tab does not pay for it.
   WidgetsBinding.instance.addPostFrameCallback((_) {
     MushafLines.warmUp();
   });
 }
+
+/// The app's navigator, so a link that arrives from outside can open a screen
+/// without the person having to find it.
+final GlobalKey<NavigatorState> appNavKey = GlobalKey<NavigatorState>();
+
+/// A duel code that arrived by link, waiting to be opened.
+final ValueNotifier<String?> incomingDuelCode = ValueNotifier<String?>(null);
 
 class App extends StatelessWidget {
   const App({super.key});
@@ -455,7 +528,15 @@ class App extends StatelessWidget {
     final route = h.isNotEmpty ? h : p;
     if (route.startsWith('/') && route.length > 1) {
       final clean = route.replaceAll('#', '');
-      for (final r in ['/login', '/country', '/home', '/profile', '/settings', '/themes', '/library']) {
+      for (final r in [
+        '/login',
+        '/country',
+        '/home',
+        '/profile',
+        '/settings',
+        '/themes',
+        '/library',
+      ]) {
         if (clean == r) return r;
       }
     }
@@ -466,13 +547,14 @@ class App extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => ValueListenableBuilder<int>(
-        valueListenable: langTick,
-        builder: (_, __, ___) => ValueListenableBuilder<int>(
-        valueListenable: themeIdx,
-        builder: (_, i, __) => ValueListenableBuilder<SkyLight>(
-          valueListenable: skyLight,
-          builder: (_, light, __) => MaterialApp(
+    valueListenable: langTick,
+    builder: (_, __, ___) => ValueListenableBuilder<int>(
+      valueListenable: themeIdx,
+      builder: (_, i, __) => ValueListenableBuilder<SkyLight>(
+        valueListenable: skyLight,
+        builder: (_, light, __) => MaterialApp(
           debugShowCheckedModeBanner: false,
+          navigatorKey: appNavKey,
           title: t('سكون'),
           locale: localeOf(gLang),
           supportedLocales: [
@@ -487,7 +569,11 @@ class App extends StatelessWidget {
           builder: (c, w) => Directionality(
             textDirection: isRtl ? TextDirection.rtl : TextDirection.ltr,
             child: DefaultTextStyle(
-              style: TextStyle(color: kPalettes[i].text, fontSize: 14, height: 1.5),
+              style: TextStyle(
+                color: kPalettes[i].text,
+                fontSize: 14,
+                height: 1.5,
+              ),
               child: w!,
             ),
           ),
@@ -506,9 +592,9 @@ class App extends StatelessWidget {
             '/library': (_) => const QuranAudioPage(),
           },
         ),
-        ),
       ),
-      );
+    ),
+  );
 }
 
 // ---------------- shared chrome ----------------
@@ -559,41 +645,55 @@ class Backdrop extends StatelessWidget {
   Widget build(BuildContext context) {
     final p = context.p;
     final l = skyLight.value;
-    return Stack(children: [
-      Positioned.fill(
-        child: DecoratedBox(
-          decoration: BoxDecoration(
-            gradient: LinearGradient(
-              begin: Alignment.topCenter,
-              end: Alignment.bottomCenter,
-              // The wash that gives the page depth is scaled by the look's
-              // own lift, so a look built to stay deep (the navy) stays deep
-              // instead of turning grey in the middle of the screen.
-              colors: [p.bg, Color.alphaBlend(p.tint(.10 * p.lift), p.bg), p.bg],
-            ),
-          ),
-        ),
-      ),
-      if (glow)
+    return Stack(
+      children: [
         Positioned.fill(
           child: DecoratedBox(
             decoration: BoxDecoration(
-              gradient: RadialGradient(
-                center: const Alignment(0.7, -1.0),
-                radius: 1.1,
-                // The halo over the screen is the daylight: wide and warm by
-                // day, a thin cool edge at night.
+              gradient: LinearGradient(
+                begin: Alignment.topCenter,
+                end: Alignment.bottomCenter,
+                // The wash that gives the page depth is scaled by the look's
+                // own lift, so a look built to stay deep (the navy) stays deep
+                // instead of turning grey in the middle of the screen.
                 colors: [
-                  (l.warm > .05 ? Color.lerp(p.accent, const Color(0xFFFFB27A), .6 * l.warm)! : p.accent)
-                      .withValues(alpha: (.10 + .07 * l.day) * p.lift),
-                  p.tint(0),
+                  p.bg,
+                  Color.alphaBlend(p.tint(.10 * p.lift), p.bg),
+                  p.bg,
                 ],
               ),
             ),
           ),
         ),
-      Positioned.fill(child: Material(type: MaterialType.transparency, child: child)),
-    ]);
+        if (glow)
+          Positioned.fill(
+            child: DecoratedBox(
+              decoration: BoxDecoration(
+                gradient: RadialGradient(
+                  center: const Alignment(0.7, -1.0),
+                  radius: 1.1,
+                  // The halo over the screen is the daylight: wide and warm by
+                  // day, a thin cool edge at night.
+                  colors: [
+                    (l.warm > .05
+                            ? Color.lerp(
+                                p.accent,
+                                const Color(0xFFFFB27A),
+                                .6 * l.warm,
+                              )!
+                            : p.accent)
+                        .withValues(alpha: (.10 + .07 * l.day) * p.lift),
+                    p.tint(0),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        Positioned.fill(
+          child: Material(type: MaterialType.transparency, child: child),
+        ),
+      ],
+    );
   }
 }
 
@@ -615,7 +715,10 @@ class Mark extends StatelessWidget {
       ),
       child: ClipRRect(
         borderRadius: BorderRadius.circular(radius),
-        child: Image.asset(p.dark ? 'assets/mark_dark.png' : 'assets/mark_light.png', fit: BoxFit.cover),
+        child: Image.asset(
+          p.dark ? 'assets/mark_dark.png' : 'assets/mark_light.png',
+          fit: BoxFit.cover,
+        ),
       ),
     );
   }
@@ -632,12 +735,24 @@ class ThemeIcon extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final p = context.p;
-    return Image.asset('assets/icons/${p.key}/$name.png', width: size, height: size, filterQuality: FilterQuality.medium, gaplessPlayback: true);
+    return Image.asset(
+      'assets/icons/${p.key}/$name.png',
+      width: size,
+      height: size,
+      filterQuality: FilterQuality.medium,
+      gaplessPlayback: true,
+    );
   }
 }
 
 class GoldButton extends StatelessWidget {
-  const GoldButton({super.key, required this.label, this.onTap, this.icon, this.height = 54});
+  const GoldButton({
+    super.key,
+    required this.label,
+    this.onTap,
+    this.icon,
+    this.height = 54,
+  });
   final String label;
   final VoidCallback? onTap;
   final IconData? icon;
@@ -654,25 +769,54 @@ class GoldButton extends StatelessWidget {
         alignment: Alignment.center,
         decoration: BoxDecoration(
           borderRadius: BorderRadius.circular(17),
-          gradient: LinearGradient(colors: [
-            Color.lerp(p.accent, Colors.white, .38)!,
-            p.accent,
-            Color.lerp(p.accent, Colors.black, .18)!,
-          ]),
+          gradient: LinearGradient(
+            colors: [
+              Color.lerp(p.accent, Colors.white, .38)!,
+              p.accent,
+              Color.lerp(p.accent, Colors.black, .18)!,
+            ],
+          ),
           // Pale grounds stay flat: no shadow under the button.
-          boxShadow: p.dark ? [BoxShadow(color: p.tint(.45), blurRadius: 26, offset: const Offset(0, 12))] : null,
+          boxShadow: p.dark
+              ? [
+                  BoxShadow(
+                    color: p.tint(.45),
+                    blurRadius: 26,
+                    offset: const Offset(0, 12),
+                  ),
+                ]
+              : null,
         ),
-        child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
-          if (icon != null) ...[Icon(icon, size: 20, color: p.onAccent), const SizedBox(width: 10)],
-          Text(label, style: TextStyle(fontSize: 15, fontWeight: FontWeight.w800, color: p.onAccent)),
-        ]),
+        child: Row(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            if (icon != null) ...[
+              Icon(icon, size: 20, color: p.onAccent),
+              const SizedBox(width: 10),
+            ],
+            Text(
+              label,
+              style: TextStyle(
+                fontSize: 15,
+                fontWeight: FontWeight.w800,
+                color: p.onAccent,
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }
 }
 
 class GhostButton extends StatelessWidget {
-  const GhostButton({super.key, required this.label, this.onTap, this.icon, this.height = 54});
+  const GhostButton({
+    super.key,
+    required this.label,
+    this.onTap,
+    this.icon,
+    this.height = 54,
+  });
   final String label;
   final VoidCallback? onTap;
   final IconData? icon;
@@ -692,10 +836,23 @@ class GhostButton extends StatelessWidget {
           color: p.line(.05),
           border: Border.all(color: p.line(.13)),
         ),
-        child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
-          if (icon != null) ...[Icon(icon, size: 19, color: p.text), const SizedBox(width: 9)],
-          Text(label, style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: p.text)),
-        ]),
+        child: Row(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            if (icon != null) ...[
+              Icon(icon, size: 19, color: p.text),
+              const SizedBox(width: 9),
+            ],
+            Text(
+              label,
+              style: TextStyle(
+                fontSize: 15,
+                fontWeight: FontWeight.w700,
+                color: p.text,
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }
@@ -724,43 +881,64 @@ class TopBar extends StatelessWidget {
     final p = context.p;
     return Padding(
       padding: const EdgeInsets.fromLTRB(16, 20, 16, 12),
-      child: Row(children: [
-        if (back) ...[
-          InkWell(
-            onTap: () => Navigator.maybePop(context),
-            borderRadius: BorderRadius.circular(14),
-            child: Container(
-              width: 42,
-              height: 42,
-              decoration: BoxDecoration(
-                borderRadius: BorderRadius.circular(14),
-                color: p.line(.05),
-                border: Border.all(color: p.line(.1)),
+      child: Row(
+        children: [
+          if (back) ...[
+            InkWell(
+              onTap: () => Navigator.maybePop(context),
+              borderRadius: BorderRadius.circular(14),
+              child: Container(
+                width: 42,
+                height: 42,
+                decoration: BoxDecoration(
+                  borderRadius: BorderRadius.circular(14),
+                  color: p.line(.05),
+                  border: Border.all(color: p.line(.1)),
+                ),
+                child: Icon(
+                  Icons.arrow_forward_rounded,
+                  size: 19,
+                  color: p.text,
+                ),
               ),
-              child: Icon(Icons.arrow_forward_rounded, size: 19, color: p.text),
+            ),
+            const SizedBox(width: 12),
+          ],
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                GestureDetector(
+                  onLongPress: onTitleLongPress,
+                  behavior: HitTestBehavior.opaque,
+                  child: Text(
+                    title,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      fontSize: 18,
+                      fontWeight: FontWeight.w800,
+                      color: p.text,
+                    ),
+                  ),
+                ),
+                if (sub != null)
+                  Padding(
+                    padding: const EdgeInsets.only(top: 3),
+                    child: Text(
+                      sub!,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(fontSize: 11.5, color: p.text2),
+                    ),
+                  ),
+              ],
             ),
           ),
-          const SizedBox(width: 12),
+          if (action != null) action!,
         ],
-        Expanded(
-          child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
-            GestureDetector(
-              onLongPress: onTitleLongPress,
-              behavior: HitTestBehavior.opaque,
-              child: Text(title,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800, color: p.text)),
-            ),
-            if (sub != null)
-              Padding(
-                padding: const EdgeInsets.only(top: 3),
-                child: Text(sub!, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 11.5, color: p.text2)),
-              ),
-          ]),
-        ),
-        if (action != null) action!,
-      ]),
+      ),
     );
   }
 }
@@ -802,18 +980,44 @@ class Sect extends StatelessWidget {
     final p = context.p;
     return Padding(
       padding: const EdgeInsets.fromLTRB(24, 22, 24, 10),
-      child: Row(children: [
-        Text(title, style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: p.text)),
-        const SizedBox(width: 12),
-        Container(width: 28, height: 1, decoration: BoxDecoration(gradient: LinearGradient(colors: [p.tint(.45), p.tint(0)]))),
-        const Spacer(),
-        if (action != null)
-          TextButton(
-            onPressed: onAction,
-            style: TextButton.styleFrom(padding: const EdgeInsets.symmetric(horizontal: 12), minimumSize: Size.zero, tapTargetSize: MaterialTapTargetSize.shrinkWrap),
-            child: Text(action!, style: TextStyle(fontSize: 11.5, color: p.icon, fontWeight: FontWeight.w700)),
+      child: Row(
+        children: [
+          Text(
+            title,
+            style: TextStyle(
+              fontSize: 15,
+              fontWeight: FontWeight.w700,
+              color: p.text,
+            ),
           ),
-      ]),
+          const SizedBox(width: 12),
+          Container(
+            width: 28,
+            height: 1,
+            decoration: BoxDecoration(
+              gradient: LinearGradient(colors: [p.tint(.45), p.tint(0)]),
+            ),
+          ),
+          const Spacer(),
+          if (action != null)
+            TextButton(
+              onPressed: onAction,
+              style: TextButton.styleFrom(
+                padding: const EdgeInsets.symmetric(horizontal: 12),
+                minimumSize: Size.zero,
+                tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+              ),
+              child: Text(
+                action!,
+                style: TextStyle(
+                  fontSize: 11.5,
+                  color: p.icon,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+            ),
+        ],
+      ),
     );
   }
 }
@@ -834,16 +1038,35 @@ class Pill extends StatelessWidget {
         color: gold ? p.tint(.15) : p.line(.06),
         border: Border.all(color: gold ? p.tint(.34) : p.line(.1)),
       ),
-      child: Row(mainAxisSize: MainAxisSize.min, children: [
-        if (icon != null) ...[Icon(icon, size: 12, color: gold ? p.icon : p.text2), const SizedBox(width: 4)],
-        Text(text, style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.w700, color: gold ? p.icon : p.text2)),
-      ]),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          if (icon != null) ...[
+            Icon(icon, size: 12, color: gold ? p.icon : p.text2),
+            const SizedBox(width: 4),
+          ],
+          Text(
+            text,
+            style: TextStyle(
+              fontSize: 10.5,
+              fontWeight: FontWeight.w700,
+              color: gold ? p.icon : p.text2,
+            ),
+          ),
+        ],
+      ),
     );
   }
 }
 
 class Card extends StatelessWidget {
-  const Card({super.key, required this.child, this.pad = 16, this.emerald = false, this.onTap});
+  const Card({
+    super.key,
+    required this.child,
+    this.pad = 16,
+    this.emerald = false,
+    this.onTap,
+  });
   final Widget child;
   final double pad;
   final bool emerald;
@@ -866,7 +1089,9 @@ class Card extends StatelessWidget {
               ? const [Color(0xFF1B5A47), Color(0xFF08201A)]
               : sectionGround(p),
         ),
-        border: Border.all(color: emerald ? const Color(0x52D8B26A) : p.line(light ? .10 : .09)),
+        border: Border.all(
+          color: emerald ? const Color(0x52D8B26A) : p.line(light ? .10 : .09),
+        ),
         boxShadow: p.dark
             ? [
                 BoxShadow(
@@ -880,7 +1105,11 @@ class Card extends StatelessWidget {
       child: child,
     );
     if (onTap == null) return body;
-    return InkWell(onTap: onTap, borderRadius: BorderRadius.circular(24), child: body);
+    return InkWell(
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(24),
+      child: body,
+    );
   }
 }
 
@@ -892,15 +1121,18 @@ class EmptyNote extends StatelessWidget {
     final p = context.p;
     return Padding(
       padding: const EdgeInsets.fromLTRB(24, 8, 24, 8),
-      child: Row(children: [
-        Icon(Icons.circle_outlined, size: 15, color: p.dim),
-        const SizedBox(width: 8),
-        Expanded(child: Text(text, style: TextStyle(fontSize: 12.5, color: p.dim))),
-      ]),
+      child: Row(
+        children: [
+          Icon(Icons.circle_outlined, size: 15, color: p.dim),
+          const SizedBox(width: 8),
+          Expanded(
+            child: Text(text, style: TextStyle(fontSize: 12.5, color: p.dim)),
+          ),
+        ],
+      ),
     );
   }
 }
-
 
 // ---------------- 0. بوابة تسجيل الدخول بجوجل ----------------
 /// No page of the app is reachable without a Google account. The session is
@@ -931,7 +1163,15 @@ class _GoogleGatePageState extends State<GoogleGatePage> {
       if (delAt > 0) {
         const month = 30 * 24 * 60 * 60 * 1000;
         if (DateTime.now().millisecondsSinceEpoch - delAt >= month) {
-          for (final k in ['name', 'age', 'gender', 'country', 'photo', 'bio', 'del_at']) {
+          for (final k in [
+            'name',
+            'age',
+            'gender',
+            'country',
+            'photo',
+            'bio',
+            'del_at',
+          ]) {
             await prefs?.remove(k);
           }
           await prefs?.setInt('p_ver', 0);
@@ -943,7 +1183,9 @@ class _GoogleGatePageState extends State<GoogleGatePage> {
             builder: (c) => AlertDialog(
               title: Text(t('حسابك مجدول للحذف')),
               content: Text(
-                tp('هيتحذف نهائياً يوم {d}.\n\nتحب تستعيده؟', {'d': '${until.year}/${until.month}/${until.day}'}),
+                tp('هيتحذف نهائياً يوم {d}.\n\nتحب تستعيده؟', {
+                  'd': '${until.year}/${until.month}/${until.day}',
+                }),
                 style: const TextStyle(height: 1.9),
               ),
               actions: [
@@ -953,7 +1195,10 @@ class _GoogleGatePageState extends State<GoogleGatePage> {
                 ),
                 TextButton(
                   onPressed: () => Navigator.pop(c, true),
-                  child: Text(t('استعادة الحساب'), style: TextStyle(fontWeight: FontWeight.w700)),
+                  child: Text(
+                    t('استعادة الحساب'),
+                    style: TextStyle(fontWeight: FontWeight.w700),
+                  ),
                 ),
               ],
             ),
@@ -962,7 +1207,9 @@ class _GoogleGatePageState extends State<GoogleGatePage> {
             if (!mounted) return;
             setState(() {
               _busy = false;
-              _err = t('حسابك مجدول للحذف. لو غيرت رأيك، اضغط دخول تاني واختار «استعادة الحساب».');
+              _err = t(
+                'حسابك مجدول للحذف. لو غيرت رأيك، اضغط دخول تاني واختار «استعادة الحساب».',
+              );
             });
             return;
           }
@@ -983,7 +1230,8 @@ class _GoogleGatePageState extends State<GoogleGatePage> {
       var code = '';
       if (e is GoogleSignInException) {
         code = '${e.code.name}';
-        if (e.description != null && e.description!.isNotEmpty) code += ': ${e.description}';
+        if (e.description != null && e.description!.isNotEmpty)
+          code += ': ${e.description}';
       } else {
         code = e.toString();
       }
@@ -1017,16 +1265,34 @@ class _GoogleGatePageState extends State<GoogleGatePage> {
                     ),
                     child: ClipRRect(
                       borderRadius: BorderRadius.circular(20),
-                      child: Image.asset('assets/app_icon.png', width: 84, height: 84, filterQuality: FilterQuality.high),
+                      child: Image.asset(
+                        'assets/app_icon.png',
+                        width: 84,
+                        height: 84,
+                        filterQuality: FilterQuality.high,
+                      ),
                     ),
                   ),
                   const SizedBox(height: 18),
-                  Text(t('سكون'), style: TextStyle(fontSize: 26, fontWeight: FontWeight.w800, color: p.text)),
+                  Text(
+                    t('سكون'),
+                    style: TextStyle(
+                      fontSize: 26,
+                      fontWeight: FontWeight.w800,
+                      color: p.text,
+                    ),
+                  ),
                   const SizedBox(height: 4),
-                  Text(t('كل ما يحتاجه المسلم'), style: TextStyle(fontSize: 13, color: p.text2)),
+                  Text(
+                    t('كل ما يحتاجه المسلم'),
+                    style: TextStyle(fontSize: 13, color: p.text2),
+                  ),
                   const SizedBox(height: 6),
-                  Text(t('ادخل بحساب جوجل عشان تكمّل'),
-                      style: TextStyle(fontSize: 13.5, color: p.text2), textAlign: TextAlign.center),
+                  Text(
+                    t('ادخل بحساب جوجل عشان تكمّل'),
+                    style: TextStyle(fontSize: 13.5, color: p.text2),
+                    textAlign: TextAlign.center,
+                  ),
                   const SizedBox(height: 26),
                   Center(
                     child: ConstrainedBox(
@@ -1037,15 +1303,30 @@ class _GoogleGatePageState extends State<GoogleGatePage> {
                         child: FilledButton(
                           onPressed: _busy ? null : _signIn,
                           child: _busy
-                              ? const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2))
+                              ? const SizedBox(
+                                  width: 20,
+                                  height: 20,
+                                  child: CircularProgressIndicator(
+                                    strokeWidth: 2,
+                                  ),
+                                )
                               : Row(
                                   mainAxisAlignment: MainAxisAlignment.center,
                                   mainAxisSize: MainAxisSize.min,
                                   children: [
-                                    Image.asset('assets/g_logo.png', width: 20, height: 20),
+                                    Image.asset(
+                                      'assets/g_logo.png',
+                                      width: 20,
+                                      height: 20,
+                                    ),
                                     const SizedBox(width: 10),
-                                    Text(t('الدخول بحساب جوجل'),
-                                        style: TextStyle(fontSize: 15, fontWeight: FontWeight.w800)),
+                                    Text(
+                                      t('الدخول بحساب جوجل'),
+                                      style: TextStyle(
+                                        fontSize: 15,
+                                        fontWeight: FontWeight.w800,
+                                      ),
+                                    ),
                                   ],
                                 ),
                         ),
@@ -1054,7 +1335,11 @@ class _GoogleGatePageState extends State<GoogleGatePage> {
                   ),
                   if (_err.isNotEmpty) ...[
                     const SizedBox(height: 12),
-                    Text(_err, style: TextStyle(fontSize: 12.5, color: p.dim), textAlign: TextAlign.center),
+                    Text(
+                      _err,
+                      style: TextStyle(fontSize: 12.5, color: p.dim),
+                      textAlign: TextAlign.center,
+                    ),
                   ],
                 ],
               ),
@@ -1066,8 +1351,6 @@ class _GoogleGatePageState extends State<GoogleGatePage> {
   }
 }
 
-
-
 // ---------------- 0.a قص الصورة ----------------
 /// The dimming outside the avatar's circle, and the circle's own edge.
 class _CropCircle extends CustomPainter {
@@ -1077,9 +1360,21 @@ class _CropCircle extends CustomPainter {
   void paint(Canvas c, Size s) {
     final r = s.width / 2;
     final all = Path()..addRect(Offset.zero & s);
-    final hole = Path()..addOval(Rect.fromCircle(center: Offset(r, s.height / 2), radius: r - 0.5));
-    c.drawPath(Path.combine(PathOperation.difference, all, hole), Paint()..color = Colors.black.withValues(alpha: .55));
-    c.drawPath(hole, Paint()..style = PaintingStyle.stroke..strokeWidth = 1.5..color = color);
+    final hole = Path()
+      ..addOval(
+        Rect.fromCircle(center: Offset(r, s.height / 2), radius: r - 0.5),
+      );
+    c.drawPath(
+      Path.combine(PathOperation.difference, all, hole),
+      Paint()..color = Colors.black.withValues(alpha: .55),
+    );
+    c.drawPath(
+      hole,
+      Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 1.5
+        ..color = color,
+    );
   }
 
   @override
@@ -1162,7 +1457,10 @@ class _PhotoCropPageState extends State<PhotoCropPage> {
       final img = await b.toImage(pixelRatio: 3);
       final data = await img.toByteData(format: ui.ImageByteFormat.png);
       if (data == null) throw Exception('no bytes');
-      await prefs?.setString('photo_b64', base64Encode(data.buffer.asUint8List()));
+      await prefs?.setString(
+        'photo_b64',
+        base64Encode(data.buffer.asUint8List()),
+      );
       await prefs?.setString('photo', widget.path);
       await saveProfileForAccount();
       if (!mounted) return;
@@ -1190,59 +1488,81 @@ class _PhotoCropPageState extends State<PhotoCropPage> {
       backgroundColor: p.bg,
       appBar: AppBar(
         backgroundColor: p.bg,
-        title: Text(t('تحديد الصورة'), style: TextStyle(fontSize: 15, color: p.text)),
+        title: Text(
+          t('تحديد الصورة'),
+          style: TextStyle(fontSize: 15, color: p.text),
+        ),
         actions: [
           TextButton(
             onPressed: _busy ? null : _save,
-            child: Text(t('حفظ'), style: TextStyle(fontSize: 14, fontWeight: FontWeight.w800, color: p.accent)),
+            child: Text(
+              t('حفظ'),
+              style: TextStyle(
+                fontSize: 14,
+                fontWeight: FontWeight.w800,
+                color: p.accent,
+              ),
+            ),
           ),
         ],
       ),
       body: Center(
-        child: Column(mainAxisSize: MainAxisSize.min, children: [
-          SizedBox(
-            width: _box,
-            height: _box,
-            child: Stack(children: [
-          RepaintBoundary(
-            key: _k,
-            child: ClipRect(
-              child: SizedBox(
-                width: _box,
-                height: _box,
-                // The picture is bigger than the box in one direction, so one
-                // finger moves it straight away; pinching is there if he wants
-                // it. The clamp keeps the box covered, never empty.
-                child: InteractiveViewer(
-                  transformationController: _t,
-                  constrained: false,
-                  minScale: 1,
-                  maxScale: 4,
-                  boundaryMargin: EdgeInsets.zero,
-                  clipBehavior: Clip.hardEdge,
-                  child: SizedBox(
-                    width: size.width,
-                    height: size.height,
-                    child: Image.file(File(widget.path), fit: BoxFit.fill),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            SizedBox(
+              width: _box,
+              height: _box,
+              child: Stack(
+                children: [
+                  RepaintBoundary(
+                    key: _k,
+                    child: ClipRect(
+                      child: SizedBox(
+                        width: _box,
+                        height: _box,
+                        // The picture is bigger than the box in one direction, so one
+                        // finger moves it straight away; pinching is there if he wants
+                        // it. The clamp keeps the box covered, never empty.
+                        child: InteractiveViewer(
+                          transformationController: _t,
+                          constrained: false,
+                          minScale: 1,
+                          maxScale: 4,
+                          boundaryMargin: EdgeInsets.zero,
+                          clipBehavior: Clip.hardEdge,
+                          child: SizedBox(
+                            width: size.width,
+                            height: size.height,
+                            child: Image.file(
+                              File(widget.path),
+                              fit: BoxFit.fill,
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
                   ),
-                ),
+                  // The avatar is round, and the hint says round, so the page shows the
+                  // same circle: outside it is dimmed, and the saved picture keeps its
+                  // square so the corners are not thrown away.
+                  Positioned.fill(
+                    child: IgnorePointer(
+                      child: CustomPaint(
+                        painter: _CropCircle(color: p.tint(.75)),
+                      ),
+                    ),
+                  ),
+                ],
               ),
             ),
-          ),
-          // The avatar is round, and the hint says round, so the page shows the
-          // same circle: outside it is dimmed, and the saved picture keeps its
-          // square so the corners are not thrown away.
-          Positioned.fill(
-            child: IgnorePointer(
-              child: CustomPaint(painter: _CropCircle(color: p.tint(.75))),
+            const SizedBox(height: 14),
+            Text(
+              t('اسحب وقرّب لحد ما الجزء اللي عايزه يبان في الدايرة'),
+              style: TextStyle(fontSize: 12.5, color: p.text2),
             ),
-          ),
-            ]),
-          ),
-          const SizedBox(height: 14),
-          Text(t('اسحب وقرّب لحد ما الجزء اللي عايزه يبان في الدايرة'),
-              style: TextStyle(fontSize: 12.5, color: p.text2)),
-        ]),
+          ],
+        ),
       ),
     );
   }
@@ -1301,9 +1621,11 @@ class _ProfileSetupPageState extends State<ProfileSetupPage> {
         return;
       }
       setState(() => checking = false);
-      final ok = await Navigator.of(context)
-          .push<bool>(MaterialPageRoute(builder: (_) => PhotoCropPage(path: f.path)));
-      if (ok == true) setState(() => photo = prefs?.getString('photo') ?? f.path);
+      final ok = await Navigator.of(context).push<bool>(
+        MaterialPageRoute(builder: (_) => PhotoCropPage(path: f.path)),
+      );
+      if (ok == true)
+        setState(() => photo = prefs?.getString('photo') ?? f.path);
     } catch (_) {
       if (mounted) setState(() => checking = false);
     }
@@ -1379,10 +1701,19 @@ class _ProfileSetupPageState extends State<ProfileSetupPage> {
           child: ListView(
             padding: const EdgeInsets.fromLTRB(24, 20, 24, 28),
             children: [
-              Text(t('بياناتك'), style: TextStyle(fontSize: 24, fontWeight: FontWeight.w800, color: p.text)),
+              Text(
+                t('بياناتك'),
+                style: TextStyle(
+                  fontSize: 24,
+                  fontWeight: FontWeight.w800,
+                  color: p.text,
+                ),
+              ),
               const SizedBox(height: 6),
-              Text(t('اكتب بياناتك عشان نكمل. مش هتقدر تعدي من غيرها.'),
-                  style: TextStyle(fontSize: 13, color: p.text2)),
+              Text(
+                t('اكتب بياناتك عشان نكمل. مش هتقدر تعدي من غيرها.'),
+                style: TextStyle(fontSize: 13, color: p.text2),
+              ),
               const SizedBox(height: 22),
               Center(
                 child: GestureDetector(
@@ -1396,8 +1727,13 @@ class _ProfileSetupPageState extends State<ProfileSetupPage> {
                       border: Border.all(color: p.raised),
                     ),
                     clipBehavior: Clip.antiAlias,
-                    child: userPhotoWidget(96) ??
-                        Icon(Icons.add_a_photo_outlined, color: p.dim, size: 28),
+                    child:
+                        userPhotoWidget(96) ??
+                        Icon(
+                          Icons.add_a_photo_outlined,
+                          color: p.dim,
+                          size: 28,
+                        ),
                   ),
                 ),
               ),
@@ -1406,16 +1742,19 @@ class _ProfileSetupPageState extends State<ProfileSetupPage> {
                 child: TextButton(
                   onPressed: checking ? null : pickPhoto,
                   child: Text(
-                      checking
-                          ? t('بنفحص الصورة…')
-                          : (photo.isEmpty ? t('أضف صورة') : t('غيّر الصورة')),
-                      style: TextStyle(fontSize: 12.5, color: p.text2)),
+                    checking
+                        ? t('بنفحص الصورة…')
+                        : (photo.isEmpty ? t('أضف صورة') : t('غيّر الصورة')),
+                    style: TextStyle(fontSize: 12.5, color: p.text2),
+                  ),
                 ),
               ),
               Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 18),
                 child: Text(
-                  t('ممنوع تحط صورة فيها حاجة غير لائقة. الصورة بتتفحص قبل ما التسجيل يكمل، ولو مش مناسبة هنطلب منك صورة عادية تانية.'),
+                  t(
+                    'ممنوع تحط صورة فيها حاجة غير لائقة. الصورة بتتفحص قبل ما التسجيل يكمل، ولو مش مناسبة هنطلب منك صورة عادية تانية.',
+                  ),
                   textAlign: TextAlign.center,
                   style: TextStyle(fontSize: 11.5, height: 1.7, color: p.dim),
                 ),
@@ -1426,7 +1765,11 @@ class _ProfileSetupPageState extends State<ProfileSetupPage> {
                   child: Text(
                     photoError,
                     textAlign: TextAlign.center,
-                    style: const TextStyle(fontSize: 12.5, height: 1.7, color: Color(0xFFE0564B)),
+                    style: const TextStyle(
+                      fontSize: 12.5,
+                      height: 1.7,
+                      color: Color(0xFFE0564B),
+                    ),
                   ),
                 ),
               const SizedBox(height: 10),
@@ -1436,74 +1779,117 @@ class _ProfileSetupPageState extends State<ProfileSetupPage> {
                 onTap: pickBirth,
                 borderRadius: BorderRadius.circular(14),
                 child: Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 16),
-                  decoration: BoxDecoration(color: p.surface, borderRadius: BorderRadius.circular(14)),
-                  child: Row(children: [
-                    Icon(Icons.cake_outlined, size: 18, color: p.dim),
-                    const SizedBox(width: 10),
-                    Expanded(
-                      child: Text(
-                        birth.isEmpty ? t('تاريخ الميلاد') : '$birth  (${ageValue > 0 ? tp('{n} سنة', {'n': '$ageValue'}) : ''})',
-                        style: TextStyle(fontSize: 13.5, color: birth.isEmpty ? p.dim : p.text),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 14,
+                    vertical: 16,
+                  ),
+                  decoration: BoxDecoration(
+                    color: p.surface,
+                    borderRadius: BorderRadius.circular(14),
+                  ),
+                  child: Row(
+                    children: [
+                      Icon(Icons.cake_outlined, size: 18, color: p.dim),
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: Text(
+                          birth.isEmpty
+                              ? t('تاريخ الميلاد')
+                              : '$birth  (${ageValue > 0 ? tp('{n} سنة', {'n': '$ageValue'}) : ''})',
+                          style: TextStyle(
+                            fontSize: 13.5,
+                            color: birth.isEmpty ? p.dim : p.text,
+                          ),
+                        ),
                       ),
-                    ),
-                  ]),
+                    ],
+                  ),
                 ),
               ),
               const SizedBox(height: 18),
               Text(t('النوع'), style: TextStyle(fontSize: 13, color: p.text2)),
               SizedBox(height: 8),
-              Row(children: [
-                for (final g in [t('ذكر'), t('أنثى')])
-                  Padding(
-                    padding: const EdgeInsets.only(left: 8),
-                    child: ChoiceChip(
-                      avatar: Icon(
-                        g == t('ذكر') ? Icons.male_rounded : Icons.female_rounded,
-                        size: 18,
-                        color: g == t('ذكر') ? const Color(0xFF3B82F6) : const Color(0xFFEC4899),
+              Row(
+                children: [
+                  for (final g in [t('ذكر'), t('أنثى')])
+                    Padding(
+                      padding: const EdgeInsets.only(left: 8),
+                      child: ChoiceChip(
+                        avatar: Icon(
+                          g == t('ذكر')
+                              ? Icons.male_rounded
+                              : Icons.female_rounded,
+                          size: 18,
+                          color: g == t('ذكر')
+                              ? const Color(0xFF3B82F6)
+                              : const Color(0xFFEC4899),
+                        ),
+                        label: Text(
+                          g,
+                          style: TextStyle(
+                            fontSize: 13.5,
+                            color: gender == g ? p.onAccent : p.text,
+                          ),
+                        ),
+                        selected: gender == g,
+                        selectedColor: p.accent,
+                        backgroundColor: p.surface,
+                        onSelected: (_) => setState(() => gender = g),
                       ),
-                      label: Text(g, style: TextStyle(fontSize: 13.5, color: gender == g ? p.onAccent : p.text)),
-                      selected: gender == g,
-                      selectedColor: p.accent,
-                      backgroundColor: p.surface,
-                      onSelected: (_) => setState(() => gender = g),
+                    ),
+                ],
+              ),
+              const SizedBox(height: 8),
+              Row(
+                children: [
+                  Icon(Icons.lock_outline_rounded, size: 13, color: p.dim),
+                  const SizedBox(width: 6),
+                  Expanded(
+                    child: Text(
+                      t('السن والجنس مش هيتغيروا بعد التسجيل.'),
+                      style: TextStyle(fontSize: 11.5, color: p.dim),
                     ),
                   ),
-              ]),
-              const SizedBox(height: 8),
-              Row(children: [
-                Icon(Icons.lock_outline_rounded, size: 13, color: p.dim),
-                const SizedBox(width: 6),
-                Expanded(
-                  child: Text(t('السن والجنس مش هيتغيروا بعد التسجيل.'),
-                      style: TextStyle(fontSize: 11.5, color: p.dim)),
-                ),
-              ]),
+                ],
+              ),
               const SizedBox(height: 18),
               Text(t('الدولة'), style: TextStyle(fontSize: 13, color: p.text2)),
               const SizedBox(height: 8),
               InkWell(
                 onTap: () async {
                   final chosen = await Navigator.of(context).push<String>(
-                    MaterialPageRoute(builder: (_) => const CountryPage(pick: true)),
+                    MaterialPageRoute(
+                      builder: (_) => const CountryPage(pick: true),
+                    ),
                   );
-                  if (chosen != null && chosen.isNotEmpty) setState(() => country = chosen);
+                  if (chosen != null && chosen.isNotEmpty)
+                    setState(() => country = chosen);
                 },
                 borderRadius: BorderRadius.circular(14),
                 child: Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 16),
-                  decoration: BoxDecoration(color: p.surface, borderRadius: BorderRadius.circular(14)),
-                  child: Row(children: [
-                    Icon(Icons.public_rounded, size: 18, color: p.dim),
-                    const SizedBox(width: 10),
-                    Expanded(
-                      child: country.isEmpty
-                          ? Text(t('اختر الدولة'), style: TextStyle(fontSize: 13.5, color: p.dim))
-                          : countryWithFlag(country, p, fontSize: 13.5),
-                    ),
-                    Icon(Icons.search_rounded, size: 16, color: p.dim),
-                  ]),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 14,
+                    vertical: 16,
+                  ),
+                  decoration: BoxDecoration(
+                    color: p.surface,
+                    borderRadius: BorderRadius.circular(14),
+                  ),
+                  child: Row(
+                    children: [
+                      Icon(Icons.public_rounded, size: 18, color: p.dim),
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: country.isEmpty
+                            ? Text(
+                                t('اختر الدولة'),
+                                style: TextStyle(fontSize: 13.5, color: p.dim),
+                              )
+                            : countryWithFlag(country, p, fontSize: 13.5),
+                      ),
+                      Icon(Icons.search_rounded, size: 16, color: p.dim),
+                    ],
+                  ),
                 ),
               ),
               const SizedBox(height: 26),
@@ -1512,8 +1898,18 @@ class _ProfileSetupPageState extends State<ProfileSetupPage> {
                 child: FilledButton(
                   onPressed: (!ready || busy) ? null : save,
                   child: busy
-                      ? const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2))
-                      : Text(t('متابعة'), style: TextStyle(fontSize: 15, fontWeight: FontWeight.w800)),
+                      ? const SizedBox(
+                          width: 20,
+                          height: 20,
+                          child: CircularProgressIndicator(strokeWidth: 2),
+                        )
+                      : Text(
+                          t('متابعة'),
+                          style: TextStyle(
+                            fontSize: 15,
+                            fontWeight: FontWeight.w800,
+                          ),
+                        ),
                 ),
               ),
             ],
@@ -1523,8 +1919,13 @@ class _ProfileSetupPageState extends State<ProfileSetupPage> {
     );
   }
 
-  Widget _field(TextEditingController c, String hint, dynamic p,
-      {bool number = false, ValueChanged<String>? onChanged}) {
+  Widget _field(
+    TextEditingController c,
+    String hint,
+    dynamic p, {
+    bool number = false,
+    ValueChanged<String>? onChanged,
+  }) {
     return TextField(
       controller: c,
       keyboardType: number ? TextInputType.number : TextInputType.text,
@@ -1535,7 +1936,10 @@ class _ProfileSetupPageState extends State<ProfileSetupPage> {
         labelStyle: TextStyle(fontSize: 13, color: p.text2),
         filled: true,
         fillColor: p.surface,
-        border: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: BorderSide.none),
+        border: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(14),
+          borderSide: BorderSide.none,
+        ),
       ),
     );
   }
@@ -1554,12 +1958,14 @@ class _LoginPageState extends State<LoginPage> {
   Future<void> next() async {
     final n = ctrl.text.trim();
     if (n.length < 2) {
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(t('اكتب اسمك الأول'))));
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text(t('اكتب اسمك الأول'))));
       return;
     }
     await prefs?.setString('name', n);
     if (!mounted) return;
-    Navigator.of(context).pushReplacementNamed(userCountry.isEmpty ? '/country' : '/home');
+    Navigator.of(context)
+        .pushReplacementNamed(userCountry.isEmpty ? '/country' : '/home');
   }
 
   @override
@@ -1570,39 +1976,89 @@ class _LoginPageState extends State<LoginPage> {
         child: SafeArea(
           child: Padding(
             padding: const EdgeInsets.symmetric(horizontal: 24),
-            child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-              const SizedBox(height: 96),
-              const Center(child: Mark(size: 96)),
-              const SizedBox(height: 30),
-              Text(t('سكون'), textAlign: TextAlign.center, style: TextStyle(fontSize: 27, fontWeight: FontWeight.w800, color: p.text, height: 1.4)),
-              const SizedBox(height: 12),
-              Text(t('القرآن والأذان والابتهالات.\nاستمع، واسمك يفضل على جهازك.'), textAlign: TextAlign.center, style: TextStyle(fontSize: 12.5, height: 1.95, color: p.text2)),
-              const SizedBox(height: 48),
-              Text(t('اسمك'), style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: p.text2)),
-              const SizedBox(height: 8),
-              TextField(
-                controller: ctrl,
-                style: TextStyle(color: p.text, fontSize: 14),
-                decoration: InputDecoration(
-                  hintText: t('اكتب اسمك'),
-                  hintStyle: TextStyle(color: p.dim),
-                  prefixIcon: Icon(Icons.person_outline_rounded, color: p.icon, size: 19),
-                  filled: true,
-                  fillColor: p.line(.05),
-                  contentPadding: const EdgeInsets.symmetric(vertical: 17),
-                  border: OutlineInputBorder(borderRadius: BorderRadius.circular(16), borderSide: BorderSide(color: p.line(.11))),
-                  enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(16), borderSide: BorderSide(color: p.line(.11))),
-                  focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(16), borderSide: BorderSide(color: p.tint(.55))),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                const SizedBox(height: 96),
+                const Center(child: Mark(size: 96)),
+                const SizedBox(height: 30),
+                Text(
+                  t('سكون'),
+                  textAlign: TextAlign.center,
+                  style: TextStyle(
+                    fontSize: 27,
+                    fontWeight: FontWeight.w800,
+                    color: p.text,
+                    height: 1.4,
+                  ),
                 ),
-                onSubmitted: (_) => next(),
-              ),
-              const SizedBox(height: 20),
-              GoldButton(label: t('متابعة'), onTap: next, icon: Icons.arrow_back_rounded),
-              const SizedBox(height: 16),
-              const Spacer(),
-              Text(t('مفيش حساب ومفيش بريد. الاسم بيتحفظ على الموبايل بس.'), textAlign: TextAlign.center, style: TextStyle(fontSize: 10.5, height: 1.9, color: p.dim)),
-              const SizedBox(height: 24),
-            ]),
+                const SizedBox(height: 12),
+                Text(
+                  t(
+                    'القرآن والأذان والابتهالات.\nاستمع، واسمك يفضل على جهازك.',
+                  ),
+                  textAlign: TextAlign.center,
+                  style: TextStyle(
+                    fontSize: 12.5,
+                    height: 1.95,
+                    color: p.text2,
+                  ),
+                ),
+                const SizedBox(height: 48),
+                Text(
+                  t('اسمك'),
+                  style: TextStyle(
+                    fontSize: 12,
+                    fontWeight: FontWeight.w700,
+                    color: p.text2,
+                  ),
+                ),
+                const SizedBox(height: 8),
+                TextField(
+                  controller: ctrl,
+                  style: TextStyle(color: p.text, fontSize: 14),
+                  decoration: InputDecoration(
+                    hintText: t('اكتب اسمك'),
+                    hintStyle: TextStyle(color: p.dim),
+                    prefixIcon: Icon(
+                      Icons.person_outline_rounded,
+                      color: p.icon,
+                      size: 19,
+                    ),
+                    filled: true,
+                    fillColor: p.line(.05),
+                    contentPadding: const EdgeInsets.symmetric(vertical: 17),
+                    border: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(16),
+                      borderSide: BorderSide(color: p.line(.11)),
+                    ),
+                    enabledBorder: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(16),
+                      borderSide: BorderSide(color: p.line(.11)),
+                    ),
+                    focusedBorder: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(16),
+                      borderSide: BorderSide(color: p.tint(.55)),
+                    ),
+                  ),
+                  onSubmitted: (_) => next(),
+                ),
+                const SizedBox(height: 20),
+                GoldButton(
+                  label: t('متابعة'),
+                  onTap: next,
+                  icon: Icons.arrow_back_rounded,
+                ),
+                const SizedBox(height: 16),
+                const Spacer(),
+                Text(
+                  t('مفيش حساب ومفيش بريد. الاسم بيتحفظ على الموبايل بس.'),
+                  textAlign: TextAlign.center,
+                  style: TextStyle(fontSize: 10.5, height: 1.9, color: p.dim),
+                ),
+                const SizedBox(height: 24),
+              ],
+            ),
           ),
         ),
       ),
@@ -1613,6 +2069,7 @@ class _LoginPageState extends State<LoginPage> {
 // ---------------- 2. اختيار البلد ----------------
 class CountryPage extends StatefulWidget {
   const CountryPage({super.key, this.pick = false});
+
   /// When true the page only returns the chosen country to whoever opened it.
   final bool pick;
   @override
@@ -1622,7 +2079,13 @@ class CountryPage extends StatefulWidget {
 class _CountryPageState extends State<CountryPage> {
   String q = '';
   late String picked = userCountry.isEmpty ? t('مصر') : userCountry;
-  static final List<String> quick = [t('مصر'), t('السعودية'), t('الإمارات'), t('الكويت'), t('قطر')];
+  static final List<String> quick = [
+    t('مصر'),
+    t('السعودية'),
+    t('الإمارات'),
+    t('الكويت'),
+    t('قطر'),
+  ];
 
   @override
   Widget build(BuildContext context) {
@@ -1638,113 +2101,173 @@ class _CountryPageState extends State<CountryPage> {
     return Scaffold(
       body: Backdrop(
         child: SafeArea(
-          child: Column(children: [
-            TopBar(
-              title: t('اختار بلدك'),
-              sub: widget.pick ? t('دوّر على بلدك...') : t('خطوة 2 من 3 · البلد بيظهر في بروفايلك'),
-              back: true,
-              action: widget.pick ? null : IconBox(icon: Icons.check_rounded, gold: true, onTap: save),
-            ),
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 16),
-              child: TextField(
-                onChanged: (v) => setState(() => q = v.trim()),
-                style: TextStyle(color: p.text, fontSize: 12.5),
-                decoration: InputDecoration(
-                  hintText: t('دوّر على بلدك...'),
-                  hintStyle: TextStyle(color: p.dim),
-                  prefixIcon: Icon(Icons.search_rounded, color: p.icon, size: 18),
-                  filled: true,
-                  fillColor: p.line(.05),
-                  contentPadding: const EdgeInsets.symmetric(vertical: 15),
-                  border: OutlineInputBorder(borderRadius: BorderRadius.circular(16), borderSide: BorderSide(color: p.line(.11))),
-                  enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(16), borderSide: BorderSide(color: p.line(.11))),
-                  focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(16), borderSide: BorderSide(color: p.tint(.55))),
+          child: Column(
+            children: [
+              TopBar(
+                title: t('اختار بلدك'),
+                sub: widget.pick
+                    ? t('دوّر على بلدك...')
+                    : t('خطوة 2 من 3 · البلد بيظهر في بروفايلك'),
+                back: true,
+                action: widget.pick
+                    ? null
+                    : IconBox(
+                        icon: Icons.check_rounded,
+                        gold: true,
+                        onTap: save,
+                      ),
+              ),
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 16),
+                child: TextField(
+                  onChanged: (v) => setState(() => q = v.trim()),
+                  style: TextStyle(color: p.text, fontSize: 12.5),
+                  decoration: InputDecoration(
+                    hintText: t('دوّر على بلدك...'),
+                    hintStyle: TextStyle(color: p.dim),
+                    prefixIcon: Icon(
+                      Icons.search_rounded,
+                      color: p.icon,
+                      size: 18,
+                    ),
+                    filled: true,
+                    fillColor: p.line(.05),
+                    contentPadding: const EdgeInsets.symmetric(vertical: 15),
+                    border: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(16),
+                      borderSide: BorderSide(color: p.line(.11)),
+                    ),
+                    enabledBorder: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(16),
+                      borderSide: BorderSide(color: p.line(.11)),
+                    ),
+                    focusedBorder: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(16),
+                      borderSide: BorderSide(color: p.tint(.55)),
+                    ),
+                  ),
                 ),
               ),
-            ),
-            SizedBox(
-              height: 56,
-              child: ListView(
-                scrollDirection: Axis.horizontal,
-                padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
-                children: [
-                  for (final c in quick)
-                    Padding(
-                      padding: const EdgeInsetsDirectional.only(end: 8),
-                      child: InkWell(
-                        onTap: () => setState(() => picked = c),
-                        borderRadius: BorderRadius.circular(12),
-                        child: Container(
-                          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
-                          decoration: BoxDecoration(
-                            borderRadius: BorderRadius.circular(12),
-                            color: picked == c ? p.tint(.16) : p.line(.06),
-                            border: Border.all(color: picked == c ? p.tint(.55) : p.line(.1)),
-                          ),
-                          child: Text(c, style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700, color: picked == c ? p.icon : p.text2)),
-                        ),
-                      ),
-                    ),
-                ],
-              ),
-            ),
-            const SizedBox(height: 4),
-            Expanded(
-              child: ListView.builder(
-                padding: const EdgeInsets.fromLTRB(16, 4, 16, 12),
-                itemCount: list.length,
-                itemBuilder: (_, i) {
-                  final c = list[i];
-                  final on = picked == c.name;
-                  return Padding(
-                    padding: const EdgeInsets.only(bottom: 5),
-                    child: InkWell(
-                      onTap: () {
-                        if (widget.pick) {
-                          Navigator.pop(context, c.name);
-                          return;
-                        }
-                        setState(() => picked = c.name);
-                      },
-                      borderRadius: BorderRadius.circular(14),
-                      child: Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-                        decoration: BoxDecoration(
-                          borderRadius: BorderRadius.circular(14),
-                          color: on ? p.tint(.13) : p.line(.035),
-                          border: Border.all(color: on ? p.tint(.5) : p.line(.07)),
-                        ),
-                        child: Row(children: [
-                          Container(
-                            width: 18,
-                            height: 18,
-                            decoration: BoxDecoration(
-                              shape: BoxShape.circle,
-                              color: on ? p.accent : Colors.transparent,
-                              border: Border.all(color: on ? p.accent : p.line(.16), width: 2),
+              SizedBox(
+                height: 56,
+                child: ListView(
+                  scrollDirection: Axis.horizontal,
+                  padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
+                  children: [
+                    for (final c in quick)
+                      Padding(
+                        padding: const EdgeInsetsDirectional.only(end: 8),
+                        child: InkWell(
+                          onTap: () => setState(() => picked = c),
+                          borderRadius: BorderRadius.circular(12),
+                          child: Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 12,
+                              vertical: 7,
                             ),
-                            child: on ? Icon(Icons.check_rounded, size: 11, color: p.onAccent) : null,
+                            decoration: BoxDecoration(
+                              borderRadius: BorderRadius.circular(12),
+                              color: picked == c ? p.tint(.16) : p.line(.06),
+                              border: Border.all(
+                                color: picked == c ? p.tint(.55) : p.line(.1),
+                              ),
+                            ),
+                            child: Text(
+                              c,
+                              style: TextStyle(
+                                fontSize: 11.5,
+                                fontWeight: FontWeight.w700,
+                                color: picked == c ? p.icon : p.text2,
+                              ),
+                            ),
                           ),
-                          const SizedBox(width: 10),
-                          // The flag sits right beside the name, where he
-                          // asked for it; the two-letter badge it replaced is
-                          // gone.
-                          flagOf(c.code, height: 15),
-                          const SizedBox(width: 8),
-                          Expanded(child: Text(isArabic ? c.name : c.nameEn, style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: p.text))),
-                        ]),
+                        ),
                       ),
-                    ),
-                  );
-                },
+                  ],
+                ),
               ),
-            ),
-            Padding(
-              padding: const EdgeInsets.fromLTRB(16, 4, 16, 20),
-              child: GoldButton(label: t('متابعة'), onTap: save),
-            ),
-          ]),
+              const SizedBox(height: 4),
+              Expanded(
+                child: ListView.builder(
+                  padding: const EdgeInsets.fromLTRB(16, 4, 16, 12),
+                  itemCount: list.length,
+                  itemBuilder: (_, i) {
+                    final c = list[i];
+                    final on = picked == c.name;
+                    return Padding(
+                      padding: const EdgeInsets.only(bottom: 5),
+                      child: InkWell(
+                        onTap: () {
+                          if (widget.pick) {
+                            Navigator.pop(context, c.name);
+                            return;
+                          }
+                          setState(() => picked = c.name);
+                        },
+                        borderRadius: BorderRadius.circular(14),
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 12,
+                            vertical: 8,
+                          ),
+                          decoration: BoxDecoration(
+                            borderRadius: BorderRadius.circular(14),
+                            color: on ? p.tint(.13) : p.line(.035),
+                            border: Border.all(
+                              color: on ? p.tint(.5) : p.line(.07),
+                            ),
+                          ),
+                          child: Row(
+                            children: [
+                              Container(
+                                width: 18,
+                                height: 18,
+                                decoration: BoxDecoration(
+                                  shape: BoxShape.circle,
+                                  color: on ? p.accent : Colors.transparent,
+                                  border: Border.all(
+                                    color: on ? p.accent : p.line(.16),
+                                    width: 2,
+                                  ),
+                                ),
+                                child: on
+                                    ? Icon(
+                                        Icons.check_rounded,
+                                        size: 11,
+                                        color: p.onAccent,
+                                      )
+                                    : null,
+                              ),
+                              const SizedBox(width: 10),
+                              // The flag sits right beside the name, where he
+                              // asked for it; the two-letter badge it replaced is
+                              // gone.
+                              flagOf(c.code, height: 15),
+                              const SizedBox(width: 8),
+                              Expanded(
+                                child: Text(
+                                  isArabic ? c.name : c.nameEn,
+                                  style: TextStyle(
+                                    fontSize: 13,
+                                    fontWeight: FontWeight.w700,
+                                    color: p.text,
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                    );
+                  },
+                ),
+              ),
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 4, 16, 20),
+                child: GoldButton(label: t('متابعة'), onTap: save),
+              ),
+            ],
+          ),
         ),
       ),
     );
@@ -1754,10 +2277,10 @@ class _CountryPageState extends State<CountryPage> {
     await prefs?.setString('country', picked);
     await saveProfileForAccount();
     if (!mounted) return;
-    Navigator.of(context).pushReplacementNamed(userName.isEmpty ? '/login' : '/home');
+    Navigator.of(context)
+        .pushReplacementNamed(userName.isEmpty ? '/login' : '/home');
   }
 }
-
 
 /// The very top of the home page: the app name on the right, the coin counter
 /// on the left, and nothing else. The greeting row underneath is untouched.
@@ -1768,14 +2291,17 @@ class HomeTopBar extends StatelessWidget {
   Widget build(BuildContext context) {
     return Padding(
       padding: const EdgeInsets.fromLTRB(20, 14, 16, 0),
-      child: Row(crossAxisAlignment: CrossAxisAlignment.center, children: [
-        const GoldWordmark(size: 23, fontFamily: 'AmiriText'),
-        const Spacer(),
-        ValueListenableBuilder<int>(
-          valueListenable: coinBalance,
-          builder: (c, coins, _) => CoinCounterPill(coins: coins, height: 29),
-        ),
-      ]),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.center,
+        children: [
+          const GoldWordmark(size: 23, fontFamily: 'AmiriText'),
+          const Spacer(),
+          ValueListenableBuilder<int>(
+            valueListenable: coinBalance,
+            builder: (c, coins, _) => CoinCounterPill(coins: coins, height: 29),
+          ),
+        ],
+      ),
     );
   }
 }
@@ -1794,27 +2320,48 @@ class HomeHeaderRow extends StatelessWidget {
     final name = nameOverride ?? userName;
     return Padding(
       padding: const EdgeInsets.fromLTRB(20, 18, 16, 4),
-      child: LayoutBuilder(builder: (c, box) {
-        // The name is never cut: it gets whatever it needs, up to a third of
-        // the row, and the date shrinks itself into what is left.
-        final maxName = box.maxWidth * .34;
-        return Row(crossAxisAlignment: CrossAxisAlignment.center, children: [
-          userAvatar(p, 46),
-          const SizedBox(width: 12),
-          ConstrainedBox(
-            constraints: BoxConstraints(maxWidth: maxName),
-            child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
-              Text(t('أهلاً بيك'), style: TextStyle(fontSize: 11, color: p.text2), maxLines: 1),
-              Text(name.isEmpty ? t('سكون') : name, maxLines: 1, overflow: TextOverflow.ellipsis,
-                  style: TextStyle(fontSize: 17, fontWeight: FontWeight.w800, color: p.text)),
-            ]),
-          ),
-          // The date takes the whole gap between the name and the mark and
-          // centres itself in it: it is the widest thing in this row.
-          const Expanded(child: Center(child: HomeDate())),
-          const Mark(size: 42, radius: 14),
-        ]);
-      }),
+      child: LayoutBuilder(
+        builder: (c, box) {
+          // The name is never cut: it gets whatever it needs, up to a third of
+          // the row, and the date shrinks itself into what is left.
+          final maxName = box.maxWidth * .34;
+          return Row(
+            crossAxisAlignment: CrossAxisAlignment.center,
+            children: [
+              userAvatar(p, 46),
+              const SizedBox(width: 12),
+              ConstrainedBox(
+                constraints: BoxConstraints(maxWidth: maxName),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text(
+                      t('أهلاً بيك'),
+                      style: TextStyle(fontSize: 11, color: p.text2),
+                      maxLines: 1,
+                    ),
+                    Text(
+                      name.isEmpty ? t('سكون') : name,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        fontSize: 17,
+                        fontWeight: FontWeight.w800,
+                        color: p.text,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              // The date takes the whole gap between the name and the mark and
+              // centres itself in it: it is the widest thing in this row.
+              const Expanded(child: Center(child: HomeDate())),
+              const Mark(size: 42, radius: 14),
+            ],
+          );
+        },
+      ),
     );
   }
 }
@@ -1846,7 +2393,10 @@ class _ShellState extends State<Shell> {
       HomePage(go: (i) => _select(i)),
       // The mushaf keeps the printed sheet it has today: the app's own light
       // never touches the paper the ayahs are set on.
-      Theme(data: buildTheme(kPalettes[themeIdx.value]), child: MushafTab(onExit: () => _select(0))),
+      Theme(
+        data: buildTheme(kPalettes[themeIdx.value]),
+        child: MushafTab(onExit: () => _select(0)),
+      ),
       ReelsPage(active: tab == 2, refreshSignal: _reelsBump),
       const ProfilePage(),
     ];
@@ -1858,42 +2408,60 @@ class _ShellState extends State<Shell> {
         if (!didPop && tab != 0) _select(0);
       },
       child: Scaffold(
-      body: Material(color: Colors.transparent, child: SafeArea(bottom: false, child: IndexedStack(index: tab, children: pages))),
-      // The mushaf page runs to the bottom edge of the screen and the bar sits
-      // Nothing floats over the mushaf page: the bars below it take their room
-      // in the layout, so no ayah ever sits behind them.
-      extendBody: false,
-      bottomNavigationBar: AnimatedBuilder(
-        animation: Listenable.merge([reelsImmersive, mushafImmersive, mushafNight]),
-        builder: (_, __) {
-          if (reelsImmersive.value) return const SizedBox.shrink();
-          // Reading mode: the bars leave the screen and the page takes their
-          // room back, so no ayah is ever covered.
-          if (tab == 1 && mushafImmersive.value) return const SizedBox.shrink();
-          // The bars are laid out under the page, never over it, so no ayah
-          // line reads behind the mini player or the icons.
-          final pagePal = mushafNight.value ? nightPaperPal(p) : paperPal(p);
-          return ColoredBox(
-                // Over a night page the bar follows the page down to black.
-                color: tab == 1 ? (mushafNight.value ? kNightPaper : kPaper) : Colors.transparent,
-                // The mini player sits on the same bar, so it wears the page's
-                // look too instead of staying dark under a cream page.
-                child: Theme(
-                  data: buildTheme(tab == 1 ? pagePal : p),
-                  child: Column(mainAxisSize: MainAxisSize.min, children: [
-                  const MiniPlayer(),
-                  AppNavBar(
-                    // The bar under the mushaf wears the page it sits under,
-                    // so it is cream on the day page and black at night.
-                    p: tab == 1 ? (mushafNight.value ? nightPaperPal(p) : paperPal(p)) : p,
-                    tab: tab,
-                    onTap: _select,
-                  ),
-                  ]),
+        body: Material(
+          color: Colors.transparent,
+          child: SafeArea(
+            bottom: false,
+            child: IndexedStack(index: tab, children: pages),
+          ),
+        ),
+        // The mushaf page runs to the bottom edge of the screen and the bar sits
+        // Nothing floats over the mushaf page: the bars below it take their room
+        // in the layout, so no ayah ever sits behind them.
+        extendBody: false,
+        bottomNavigationBar: AnimatedBuilder(
+          animation: Listenable.merge([
+            reelsImmersive,
+            mushafImmersive,
+            mushafNight,
+          ]),
+          builder: (_, __) {
+            if (reelsImmersive.value) return const SizedBox.shrink();
+            // Reading mode: the bars leave the screen and the page takes their
+            // room back, so no ayah is ever covered.
+            if (tab == 1 && mushafImmersive.value)
+              return const SizedBox.shrink();
+            // The bars are laid out under the page, never over it, so no ayah
+            // line reads behind the mini player or the icons.
+            final pagePal = mushafNight.value ? nightPaperPal(p) : paperPal(p);
+            return ColoredBox(
+              // Over a night page the bar follows the page down to black.
+              color: tab == 1
+                  ? (mushafNight.value ? kNightPaper : kPaper)
+                  : Colors.transparent,
+              // The mini player sits on the same bar, so it wears the page's
+              // look too instead of staying dark under a cream page.
+              child: Theme(
+                data: buildTheme(tab == 1 ? pagePal : p),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    const MiniPlayer(),
+                    AppNavBar(
+                      // The bar under the mushaf wears the page it sits under,
+                      // so it is cream on the day page and black at night.
+                      p: tab == 1
+                          ? (mushafNight.value ? nightPaperPal(p) : paperPal(p))
+                          : p,
+                      tab: tab,
+                      onTap: _select,
+                    ),
+                  ],
                 ),
-              );
-        },
-      ),
+              ),
+            );
+          },
+        ),
       ),
     );
   }
@@ -1915,7 +2483,6 @@ class _ShellState extends State<Shell> {
     if (i == 1) mushafImmersive.value = true;
     setState(() => tab = i);
   }
-
 }
 
 // ---------------- 3. الرئيسية ----------------
@@ -1961,21 +2528,34 @@ class _HomeDateState extends State<HomeDate> {
     }
     var asked = true;
     try {
-      asked = (await SharedPreferences.getInstance()).getBool(AutoPlace.askedKey) ?? false;
+      asked =
+          (await SharedPreferences.getInstance()).getBool(AutoPlace.askedKey) ??
+          false;
     } catch (_) {}
     if (asked || !mounted) return;
     final yes = await showDialog<bool>(
       context: context,
       builder: (c) => AlertDialog(
         backgroundColor: context.p.surface,
-        title: Text(t('التاريخ على حسب مكانك'), style: TextStyle(fontSize: 15, color: context.p.text)),
+        title: Text(
+          t('التاريخ على حسب مكانك'),
+          style: TextStyle(fontSize: 15, color: context.p.text),
+        ),
         content: Text(
-          t('عشان التاريخ الهجري يبقى صح لمكانك، سكون محتاج يعرف بلدك من موقعك. ولو مش مسموح، بنستخدم بلدك اللي في بروفايلك.'),
+          t(
+            'عشان التاريخ الهجري يبقى صح لمكانك، سكون محتاج يعرف بلدك من موقعك. ولو مش مسموح، بنستخدم بلدك اللي في بروفايلك.',
+          ),
           style: TextStyle(fontSize: 12.5, height: 1.5, color: context.p.text2),
         ),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(c, false), child: Text(t('مش دلوقتي'))),
-          TextButton(onPressed: () => Navigator.pop(c, true), child: Text(t('اسمح'))),
+          TextButton(
+            onPressed: () => Navigator.pop(c, false),
+            child: Text(t('مش دلوقتي')),
+          ),
+          TextButton(
+            onPressed: () => Navigator.pop(c, true),
+            child: Text(t('اسمح')),
+          ),
         ],
       ),
     );
@@ -1983,7 +2563,10 @@ class _HomeDateState extends State<HomeDate> {
       await AutoPlace.i.askForLocation();
     } else {
       try {
-        (await SharedPreferences.getInstance()).setBool(AutoPlace.askedKey, true);
+        (await SharedPreferences.getInstance()).setBool(
+          AutoPlace.askedKey,
+          true,
+        );
       } catch (_) {}
     }
   }
@@ -2004,7 +2587,13 @@ class _HomeDateState extends State<HomeDate> {
         // No frame and no ornament: the two dates themselves, centred in the
         // gap between the name and the mark.
         const gold = Color(0xFFC9A66B);
-        final g = TextStyle(fontSize: 17, fontWeight: FontWeight.w700, color: p.text, height: 1.2, letterSpacing: .1);
+        final g = TextStyle(
+          fontSize: 17,
+          fontWeight: FontWeight.w700,
+          color: p.text,
+          height: 1.2,
+          letterSpacing: .1,
+        );
         // His choice: two lines, the Gregorian above the Hijri, large enough to
         // read at a glance and still clear of the name and the mark. A fit only
         // for phones narrower than the design.
@@ -2012,19 +2601,36 @@ class _HomeDateState extends State<HomeDate> {
           padding: const EdgeInsets.symmetric(horizontal: 6),
           child: FittedBox(
             fit: BoxFit.scaleDown,
-            child: Column(mainAxisSize: MainAxisSize.min, children: [
-              Row(mainAxisSize: MainAxisSize.min, children: [
-                Icon(Icons.calendar_month_rounded, size: 17.5, color: p.text.withValues(alpha: .85)),
-                const SizedBox(width: 6),
-                Text('${d.gregorian} م', style: g),
-              ]),
-              const SizedBox(height: 3),
-              Row(mainAxisSize: MainAxisSize.min, children: [
-                const Icon(Icons.nightlight_round, size: 17, color: gold),
-                const SizedBox(width: 5),
-                Text(d.hijri, textDirection: TextDirection.rtl, style: g.copyWith(color: gold)),
-              ]),
-            ]),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Icon(
+                      Icons.calendar_month_rounded,
+                      size: 17.5,
+                      color: p.text.withValues(alpha: .85),
+                    ),
+                    const SizedBox(width: 6),
+                    Text('${d.gregorian} م', style: g),
+                  ],
+                ),
+                const SizedBox(height: 3),
+                Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    const Icon(Icons.nightlight_round, size: 17, color: gold),
+                    const SizedBox(width: 5),
+                    Text(
+                      d.hijri,
+                      textDirection: TextDirection.rtl,
+                      style: g.copyWith(color: gold),
+                    ),
+                  ],
+                ),
+              ],
+            ),
           ),
         );
       },
@@ -2071,7 +2677,8 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
   /// already past: the days are worked out again the moment the app is seen.
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
-    if (state == AppLifecycleState.resumed && _prayer?.place != null) _computePrayerDays();
+    if (state == AppLifecycleState.resumed && _prayer?.place != null)
+      _computePrayerDays();
   }
 
   @override
@@ -2102,7 +2709,9 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
     // what made the first visit sit on a spinner.
     _warmHadithArt();
     final story = StoryPlaces.storyOf(l?.url);
-    final at = story == null ? Duration.zero : await StoryPlaces.savedAt(story.id);
+    final at = story == null
+        ? Duration.zero
+        : await StoryPlaces.savedAt(story.id);
     if (!mounted) return;
     setState(() {
       last = l;
@@ -2125,7 +2734,9 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
     }
     Navigator.push(
       context,
-      MaterialPageRoute(builder: (_) => StoryPlayerPage(story: s, autoPlay: true)),
+      MaterialPageRoute(
+        builder: (_) => StoryPlayerPage(story: s, autoPlay: true),
+      ),
     ).then((_) {
       if (mounted) _boot();
     });
@@ -2136,7 +2747,10 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
     final m = d.inMinutes;
     final sec = d.inSeconds % 60;
     return '${m.toString().padLeft(2, '0')}:${sec.toString().padLeft(2, '0')}'
-        .replaceAllMapped(RegExp(r'[0-9]'), (x) => '٠١٢٣٤٥٦٧٨٩'[int.parse(x[0]!)]);
+        .replaceAllMapped(
+          RegExp(r'[0-9]'),
+          (x) => '٠١٢٣٤٥٦٧٨٩'[int.parse(x[0]!)],
+        );
   }
 
   void _computePrayerDays() {
@@ -2146,7 +2760,12 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
     final method = _prayer!.effectiveMethod();
     setState(() {
       _today = computeDay(place, now, method, hanafi: _prayer!.hanafi);
-      _tomorrow = computeDay(place, now.add(const Duration(days: 1)), method, hanafi: _prayer!.hanafi);
+      _tomorrow = computeDay(
+        place,
+        now.add(const Duration(days: 1)),
+        method,
+        hanafi: _prayer!.hanafi,
+      );
     });
   }
 
@@ -2163,30 +2782,58 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
   /// One home tile: the modelled picture in its own square frame, the name under
   /// it. No capsule around it: the frame is the shape, and every tile is the
   /// same square so the row reads as one line.
-  Widget _tile(Pal p, Widget art, String label, VoidCallback onTap,
-          {double height = 152, String? sub, int lines = 2}) =>
-      Expanded(
-        child: Column(children: [
-          InkWell(
-            onTap: onTap,
-            borderRadius: BorderRadius.circular(22),
-            // The picture is the tile: it sits straight on the ground with the
-            // name right under it, so every tile in the row lines up.
-            child: Padding(padding: const EdgeInsets.symmetric(vertical: 2), child: art),
+  Widget _tile(
+    Pal p,
+    Widget art,
+    String label,
+    VoidCallback onTap, {
+    double height = 152,
+    String? sub,
+    int lines = 2,
+  }) => Expanded(
+    child: Column(
+      children: [
+        InkWell(
+          onTap: onTap,
+          borderRadius: BorderRadius.circular(22),
+          // The picture is the tile: it sits straight on the ground with the
+          // name right under it, so every tile in the row lines up.
+          child: Padding(
+            padding: const EdgeInsets.symmetric(vertical: 2),
+            child: art,
           ),
-          const SizedBox(height: 8),
-          Text(label, textAlign: TextAlign.center, maxLines: lines, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w800, height: 1.5, color: p.text)),
-          if (sub != null) ...[
-            const SizedBox(height: 2),
-            Text(sub, textAlign: TextAlign.center, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 12, color: p.text2)),
-          ],
-        ]),
-      );
+        ),
+        const SizedBox(height: 8),
+        Text(
+          label,
+          textAlign: TextAlign.center,
+          maxLines: lines,
+          overflow: TextOverflow.ellipsis,
+          style: TextStyle(
+            fontSize: 12.5,
+            fontWeight: FontWeight.w800,
+            height: 1.5,
+            color: p.text,
+          ),
+        ),
+        if (sub != null) ...[
+          const SizedBox(height: 2),
+          Text(
+            sub,
+            textAlign: TextAlign.center,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: TextStyle(fontSize: 12, color: p.text2),
+          ),
+        ],
+      ],
+    ),
+  );
 
   /// The four home tiles share the row evenly, so the art shrinks with the
   /// screen instead of overflowing on a narrow phone.
-  double _art(BuildContext c) => ((MediaQuery.sizeOf(c).width - 56) / 4 - 6).clamp(58.0, 104.0);
-
+  double _art(BuildContext c) =>
+      ((MediaQuery.sizeOf(c).width - 56) / 4 - 6).clamp(58.0, 104.0);
 
   @override
   Widget build(BuildContext context) {
@@ -2198,193 +2845,292 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
       child: RefreshIndicator(
         onRefresh: _boot,
         color: p.accent,
-        child: ListView(padding: const EdgeInsets.only(bottom: 20), children: [
-          const HomeTopBar(),
-          // The home page carries the Egyptian Quran Radio in the same round
-          // shape as the readers' circles: the broadcast itself, live.
-          Padding(
-            padding: const EdgeInsets.fromLTRB(16, 22, 16, 0),
-            child: const QuranRadioCard(),
-          ),
-          // The next prayer, a little below the picture: its name, its clock
-          // time and how long is left, ticking. One calm row, not three chips.
-          if (next != null)
+        child: ListView(
+          padding: const EdgeInsets.only(bottom: 20),
+          children: [
+            const HomeTopBar(),
+            // The home page carries the Egyptian Quran Radio in the same round
+            // shape as the readers' circles: the broadcast itself, live.
             Padding(
-              padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
-              child: NextPrayerChip(
-                next,
-                align: Alignment.center,
-                onArt: false,
-                countdown: true,
-                onRollover: _computePrayerDays,
-              ),
+              padding: const EdgeInsets.fromLTRB(16, 22, 16, 0),
+              child: const QuranRadioCard(),
             ),
-          const HomeHeaderRow(),
-          if (last != null) ...[
-            // The last episode he heard comes back as itself, at the second it
-            // stopped; anything else that was playing comes back as a track.
-            Sect(title: t(lastStory != null ? 'آخر حاجة سمعتها' : 'تابع الاستماع')),
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 16),
-              child: Card(
-                pad: 14,
-                child: Row(children: [
-                  Container(
-                    width: 46,
-                    height: 46,
-                    decoration: BoxDecoration(borderRadius: BorderRadius.circular(16), color: p.tint(.14), border: Border.all(color: p.tint(.3))),
-                    child: Icon(lastStory != null ? Icons.menu_book_rounded : Icons.play_circle_outline_rounded, color: p.icon, size: 22),
-                  ),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                      Text(lastStory?.title ?? last!.title, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w700, color: p.text)),
-                      const SizedBox(height: 4),
-                      Text(
-                        lastStory == null ? last!.sub : '${t('قصص الأنبياء')} · ${_atClock(lastAt)}',
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: TextStyle(fontSize: 11, color: p.text2),
+            // The next prayer, a little below the picture: its name, its clock
+            // time and how long is left, ticking. One calm row, not three chips.
+            if (next != null)
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
+                child: NextPrayerChip(
+                  next,
+                  align: Alignment.center,
+                  onArt: false,
+                  countdown: true,
+                  onRollover: _computePrayerDays,
+                ),
+              ),
+            const HomeHeaderRow(),
+            if (last != null) ...[
+              // The last episode he heard comes back as itself, at the second it
+              // stopped; anything else that was playing comes back as a track.
+              Sect(
+                title: t(
+                  lastStory != null ? 'آخر حاجة سمعتها' : 'تابع الاستماع',
+                ),
+              ),
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 16),
+                child: Card(
+                  pad: 14,
+                  child: Row(
+                    children: [
+                      Container(
+                        width: 46,
+                        height: 46,
+                        decoration: BoxDecoration(
+                          borderRadius: BorderRadius.circular(16),
+                          color: p.tint(.14),
+                          border: Border.all(color: p.tint(.3)),
+                        ),
+                        child: Icon(
+                          lastStory != null
+                              ? Icons.menu_book_rounded
+                              : Icons.play_circle_outline_rounded,
+                          color: p.icon,
+                          size: 22,
+                        ),
                       ),
-                    ]),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              lastStory?.title ?? last!.title,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: TextStyle(
+                                fontSize: 13.5,
+                                fontWeight: FontWeight.w700,
+                                color: p.text,
+                              ),
+                            ),
+                            const SizedBox(height: 4),
+                            Text(
+                              lastStory == null
+                                  ? last!.sub
+                                  : '${t('قصص الأنبياء')} · ${_atClock(lastAt)}',
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: TextStyle(fontSize: 11, color: p.text2),
+                            ),
+                          ],
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      InkWell(
+                        onTap: _resume,
+                        customBorder: const CircleBorder(),
+                        child: Container(
+                          width: 42,
+                          height: 42,
+                          decoration: BoxDecoration(
+                            shape: BoxShape.circle,
+                            color: p.accent,
+                          ),
+                          child: Icon(
+                            Icons.play_arrow_rounded,
+                            color: p.onAccent,
+                            size: 26,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ],
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 16, 16, 0),
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  _tile(
+                    p,
+                    icon3d('clock', art, p),
+                    t('مواقيت الصلاة'),
+                    () => Navigator.push(
+                      context,
+                      MaterialPageRoute(
+                        builder: (_) => const PrayerTimesPage(),
+                      ),
+                    ),
+                    height: 138,
                   ),
                   const SizedBox(width: 8),
-                  InkWell(
-                    onTap: _resume,
-                    customBorder: const CircleBorder(),
-                    child: Container(
-                      width: 42,
-                      height: 42,
-                      decoration: BoxDecoration(shape: BoxShape.circle, color: p.accent),
-                      child: Icon(Icons.play_arrow_rounded, color: p.onAccent, size: 26),
+                  _tile(
+                    p,
+                    icon3d('ibtihal', art, p),
+                    t('الابتهالات'),
+                    () => Navigator.push(
+                      context,
+                      MaterialPageRoute(builder: (_) => const IbtihalPage()),
                     ),
+                    height: 138,
                   ),
-                ]),
+                  const SizedBox(width: 8),
+                  _tile(
+                    p,
+                    icon3d('headphones', art, p),
+                    t('القرآن الصوتي'),
+                    () => Navigator.push(
+                      context,
+                      MaterialPageRoute(builder: (_) => const QuranAudioPage()),
+                    ),
+                    height: 138,
+                  ),
+                  const SizedBox(width: 8),
+                  // تايل «الأذان» اتشال من الرئيسية (إعداداته مكانها جوه مواقيت
+                  // الصلاة)، والتسبيح خد خانته فبقى الصف أربعة كاملين.
+                  _tile(
+                    p,
+                    icon3d('misbaha', art, p),
+                    t('التسبيح'),
+                    () => Navigator.push(
+                      context,
+                      MaterialPageRoute(builder: (_) => const TasbihPage()),
+                    ),
+                    height: 138,
+                    lines: 2,
+                  ),
+                ],
+              ),
+            ),
+            // الأذكار والقصص: صف واحد تحت الأربعة، كل تايل بنفس عرض الواحد منهم،
+            // والقصص جنب الأذكار مباشرة زي ما طلب.
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  _tile(
+                    p,
+                    icon3d('crescent', art, p),
+                    t('قائمة الأذكار'),
+                    () => Navigator.push(
+                      context,
+                      MaterialPageRoute(builder: (_) => const AdhkarPage()),
+                    ),
+                    height: 138,
+                  ),
+                  if (kStoriesLive) ...[
+                    const SizedBox(width: 8),
+                    _tile(
+                      p,
+                      icon3d('adhkar', art, p),
+                      t('قصص الأنبياء'),
+                      () => Navigator.push(
+                        context,
+                        MaterialPageRoute(builder: (_) => const ProphetsPage()),
+                      ),
+                      height: 138,
+                      sub: t('كأنك معهم'),
+                    ),
+                  ],
+                  const SizedBox(width: 8),
+                  _tile(
+                    p,
+                    icon3d('kaaba', art, p),
+                    t('تلاوات الحرم'),
+                    () => Navigator.push(
+                      context,
+                      MaterialPageRoute(
+                        builder: (_) => const HaramRecitationsPage(),
+                      ),
+                    ),
+                    height: 138,
+                  ),
+                  const SizedBox(width: 8),
+                  _tile(
+                    p,
+                    icon3d('tajweed', art, p),
+                    t('تعليم التجويد ومخارج الحروف'),
+                    () => Navigator.push(
+                      context,
+                      MaterialPageRoute(builder: (_) => const TajweedPage()),
+                    ),
+                    height: 138,
+                    lines: 3,
+                  ),
+                  // The row is full on the live build; without the stories it keeps
+                  // one empty slot so the tiles stay the same width.
+                  if (!kStoriesLive) ...[
+                    const SizedBox(width: 8),
+                    const Expanded(child: SizedBox()),
+                  ],
+                ],
+              ),
+            ),
+            // القراءات العشر: تايل في صفّه لحد ما يتقال مكانه بالظبط، بنفس عرض
+            // التايلات اللي فوقه عشان الشكل يفضل واحد.
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  _tile(
+                    p,
+                    icon3d('qiraat', art, p),
+                    t('القراءات العشر'),
+                    () => Navigator.push(
+                      context,
+                      MaterialPageRoute(builder: (_) => const QiraatPage()),
+                    ),
+                    height: 138,
+                    lines: 2,
+                  ),
+                  const SizedBox(width: 8),
+                  _tile(
+                    p,
+                    icon3d('hadith', art, p),
+                    t('الأحاديث'),
+                    () => Navigator.push(
+                      context,
+                      MaterialPageRoute(
+                        builder: (_) => const HadithLibraryPage(),
+                      ),
+                    ),
+                    height: 138,
+                    lines: 2,
+                  ),
+                  // التسبيح طلع للصف الأول، فالخانتين الفاضيتين هنا محفوظين بنفس
+                  // العرض عشان التايلات تفضل على نفس الأعمدة زي باقي الصفوف.
+                  const SizedBox(width: 8),
+                  // The store the coins are spent in. Only the tile for now: it
+                  // opens nothing until the store is built and he approves it.
+                  _tile(
+                    p,
+                    icon3d('store', art, p),
+                    t('متجر'),
+                    () {},
+                    height: 138,
+                  ),
+                  const SizedBox(width: 8),
+                  _tile(
+                    p,
+                    challengesTileArt(p, art),
+                    t('التحديات'),
+                    () => Navigator.push(
+                      context,
+                      MaterialPageRoute(builder: (_) => const ChallengesPage()),
+                    ),
+                    height: 138,
+                    lines: 2,
+                  ),
+                ],
               ),
             ),
           ],
-          Padding(
-            padding: const EdgeInsets.fromLTRB(16, 16, 16, 0),
-            child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              _tile(
-                p,
-                icon3d('clock', art, p),
-                t('مواقيت الصلاة'),
-                () => Navigator.push(context, MaterialPageRoute(builder: (_) => const PrayerTimesPage())),
-                height: 138,
-              ),
-              const SizedBox(width: 8),
-              _tile(p, icon3d('ibtihal', art, p), t('الابتهالات'),
-                  () => Navigator.push(context, MaterialPageRoute(builder: (_) => const IbtihalPage())), height: 138),
-              const SizedBox(width: 8),
-              _tile(
-                p,
-                icon3d('headphones', art, p),
-                t('القرآن الصوتي'),
-                () => Navigator.push(context, MaterialPageRoute(builder: (_) => const QuranAudioPage())),
-                height: 138,
-              ),
-              const SizedBox(width: 8),
-              // تايل «الأذان» اتشال من الرئيسية (إعداداته مكانها جوه مواقيت
-              // الصلاة)، والتسبيح خد خانته فبقى الصف أربعة كاملين.
-              _tile(
-                p,
-                icon3d('misbaha', art, p),
-                t('التسبيح'),
-                () => Navigator.push(context, MaterialPageRoute(builder: (_) => const TasbihPage())),
-                height: 138,
-                lines: 2,
-              ),
-            ]),
-          ),
-          // الأذكار والقصص: صف واحد تحت الأربعة، كل تايل بنفس عرض الواحد منهم،
-          // والقصص جنب الأذكار مباشرة زي ما طلب.
-          Padding(
-            padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
-            child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              _tile(
-                p,
-                icon3d('crescent', art, p),
-                t('قائمة الأذكار'),
-                () => Navigator.push(context, MaterialPageRoute(builder: (_) => const AdhkarPage())),
-                height: 138,
-              ),
-              if (kStoriesLive) ...[
-                const SizedBox(width: 8),
-                _tile(
-                  p,
-                  icon3d('adhkar', art, p),
-                  t('قصص الأنبياء'),
-                  () => Navigator.push(context, MaterialPageRoute(builder: (_) => const ProphetsPage())),
-                  height: 138,
-                  sub: t('كأنك معهم'),
-                ),
-              ],
-              const SizedBox(width: 8),
-              _tile(
-                p,
-                icon3d('kaaba', art, p),
-                t('تلاوات الحرم'),
-                () => Navigator.push(context, MaterialPageRoute(builder: (_) => const HaramRecitationsPage())),
-                height: 138,
-              ),
-              const SizedBox(width: 8),
-              _tile(
-                p,
-                icon3d('tajweed', art, p),
-                t('تعليم التجويد ومخارج الحروف'),
-                () => Navigator.push(context, MaterialPageRoute(builder: (_) => const TajweedPage())),
-                height: 138,
-                lines: 3,
-              ),
-              // The row is full on the live build; without the stories it keeps
-              // one empty slot so the tiles stay the same width.
-              if (!kStoriesLive) ...[
-                const SizedBox(width: 8),
-                const Expanded(child: SizedBox()),
-              ],
-            ]),
-          ),
-          // القراءات العشر: تايل في صفّه لحد ما يتقال مكانه بالظبط، بنفس عرض
-          // التايلات اللي فوقه عشان الشكل يفضل واحد.
-          Padding(
-            padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
-            child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              _tile(
-                p,
-                icon3d('qiraat', art, p),
-                t('القراءات العشر'),
-                () => Navigator.push(context, MaterialPageRoute(builder: (_) => const QiraatPage())),
-                height: 138,
-                lines: 2,
-              ),
-              const SizedBox(width: 8),
-              _tile(
-                p,
-                icon3d('hadith', art, p),
-                t('الأحاديث'),
-                () => Navigator.push(context, MaterialPageRoute(builder: (_) => const HadithLibraryPage())),
-                height: 138,
-                lines: 2,
-              ),
-              // التسبيح طلع للصف الأول، فالخانتين الفاضيتين هنا محفوظين بنفس
-              // العرض عشان التايلات تفضل على نفس الأعمدة زي باقي الصفوف.
-              const SizedBox(width: 8),
-              // The store the coins are spent in. Only the tile for now: it
-              // opens nothing until the store is built and he approves it.
-              _tile(p, icon3d('store', art, p), t('متجر'), () {}, height: 138),
-              const SizedBox(width: 8),
-              _tile(
-                p,
-                challengesTileArt(p, art),
-                t('التحديات'),
-                () => Navigator.push(context, MaterialPageRoute(builder: (_) => const ChallengesPage())),
-                height: 138,
-                lines: 2,
-              ),
-            ]),
-          ),
-        ]),
+        ),
       ),
     );
   }
@@ -2402,15 +3148,32 @@ class ReportPage extends StatefulWidget {
 class _ReportPageState extends State<ReportPage> {
   String reason = t('موسيقى');
   final detail = TextEditingController();
-  static final List<String> reasons = [t('موسيقى'), t('محتوى غير لائق'), t('سب أو إزعاج'), t('محتوى غير دقيق')];
-  static final List<String> clipReasons = [t('موسيقى'), t('محتوى غير لائق'), t('سب أو إزعاج'), t('مش قرآن')];
+  static final List<String> reasons = [
+    t('موسيقى'),
+    t('محتوى غير لائق'),
+    t('سب أو إزعاج'),
+    t('محتوى غير دقيق'),
+  ];
+  static final List<String> clipReasons = [
+    t('موسيقى'),
+    t('محتوى غير لائق'),
+    t('سب أو إزعاج'),
+    t('مش قرآن'),
+  ];
 
   Future<void> send() async {
-    final list = (jsonDecode(prefs?.getString('reports') ?? '[]') as List).toList();
-    list.insert(0, {'room': widget.room, 'reason': reason, 'detail': detail.text.trim(), 'ts': DateTime.now().millisecondsSinceEpoch});
+    final list = (jsonDecode(prefs?.getString('reports') ?? '[]') as List)
+        .toList();
+    list.insert(0, {
+      'room': widget.room,
+      'reason': reason,
+      'detail': detail.text.trim(),
+      'ts': DateTime.now().millisecondsSinceEpoch,
+    });
     await prefs?.setString('reports', jsonEncode(list));
     if (!mounted) return;
-    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(t('تم حفظ البلاغ'))));
+    ScaffoldMessenger.of(context)
+        .showSnackBar(SnackBar(content: Text(t('تم حفظ البلاغ'))));
     Navigator.pop(context);
   }
 
@@ -2421,60 +3184,115 @@ class _ReportPageState extends State<ReportPage> {
     return Scaffold(
       body: Backdrop(
         child: SafeArea(
-          child: ListView(padding: const EdgeInsets.fromLTRB(20, 20, 20, 24), children: [
-            Row(children: [
-              IconBox(icon: Icons.close_rounded, onTap: () => Navigator.pop(context)),
-              const SizedBox(width: 12),
-              Expanded(child: Text(t('بلّغ عن المقطع'), style: TextStyle(fontSize: 19, fontWeight: FontWeight.w800, color: p.text))),
-            ]),
-            const SizedBox(height: 14),
-            Text(t('اكتب سبب البلاغ في هذا المقطع. البلاغ بيتحفظ على جهازك وبيظهر في حسابك.'), style: TextStyle(fontSize: 12, height: 1.95, color: p.text2)),
-            const SizedBox(height: 18),
-            for (int i = 0; i < rs.length; i += 2)
-              Padding(
-                padding: EdgeInsets.only(bottom: i + 2 < rs.length ? 8 : 0),
-                child: Row(children: [
-                  for (int j = i; j < i + 2 && j < rs.length; j++) ...[
-                    if (j > i) const SizedBox(width: 8),
-                    Expanded(
-                      child: InkWell(
-                        onTap: () => setState(() => reason = rs[j]),
-                        borderRadius: BorderRadius.circular(12),
-                        child: Container(
-                          height: 40,
-                          alignment: Alignment.center,
-                          decoration: BoxDecoration(
-                            borderRadius: BorderRadius.circular(12),
-                            color: reason == rs[j] ? p.tint(.18) : p.line(.06),
-                            border: Border.all(color: reason == rs[j] ? p.tint(.5) : p.line(.1)),
-                          ),
-                          child: Text(rs[j], maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700, color: reason == rs[j] ? p.icon : p.text2)),
-                        ),
+          child: ListView(
+            padding: const EdgeInsets.fromLTRB(20, 20, 20, 24),
+            children: [
+              Row(
+                children: [
+                  IconBox(
+                    icon: Icons.close_rounded,
+                    onTap: () => Navigator.pop(context),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Text(
+                      t('بلّغ عن المقطع'),
+                      style: TextStyle(
+                        fontSize: 19,
+                        fontWeight: FontWeight.w800,
+                        color: p.text,
                       ),
                     ),
-                  ],
-                ]),
+                  ),
+                ],
               ),
-            const SizedBox(height: 16),
-            TextField(
-              controller: detail,
-              maxLines: 5,
-              style: TextStyle(color: p.text, fontSize: 13),
-              decoration: InputDecoration(
-                hintText: t('اكتب السبب بالتفصيل...'),
-                hintStyle: TextStyle(color: p.dim),
-                filled: true,
-                fillColor: p.line(.05),
-                border: OutlineInputBorder(borderRadius: BorderRadius.circular(16), borderSide: BorderSide(color: p.line(.11))),
-                enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(16), borderSide: BorderSide(color: p.line(.11))),
-                focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(16), borderSide: BorderSide(color: p.tint(.55))),
+              const SizedBox(height: 14),
+              Text(
+                t(
+                  'اكتب سبب البلاغ في هذا المقطع. البلاغ بيتحفظ على جهازك وبيظهر في حسابك.',
+                ),
+                style: TextStyle(fontSize: 12, height: 1.95, color: p.text2),
               ),
-            ),
-            const SizedBox(height: 20),
-            GoldButton(label: t('إرسال البلاغ'), onTap: send, icon: Icons.flag_rounded),
-            const SizedBox(height: 10),
-            GhostButton(label: t('إلغاء'), onTap: () => Navigator.pop(context)),
-          ]),
+              const SizedBox(height: 18),
+              for (int i = 0; i < rs.length; i += 2)
+                Padding(
+                  padding: EdgeInsets.only(bottom: i + 2 < rs.length ? 8 : 0),
+                  child: Row(
+                    children: [
+                      for (int j = i; j < i + 2 && j < rs.length; j++) ...[
+                        if (j > i) const SizedBox(width: 8),
+                        Expanded(
+                          child: InkWell(
+                            onTap: () => setState(() => reason = rs[j]),
+                            borderRadius: BorderRadius.circular(12),
+                            child: Container(
+                              height: 40,
+                              alignment: Alignment.center,
+                              decoration: BoxDecoration(
+                                borderRadius: BorderRadius.circular(12),
+                                color: reason == rs[j]
+                                    ? p.tint(.18)
+                                    : p.line(.06),
+                                border: Border.all(
+                                  color: reason == rs[j]
+                                      ? p.tint(.5)
+                                      : p.line(.1),
+                                ),
+                              ),
+                              child: Text(
+                                rs[j],
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: TextStyle(
+                                  fontSize: 11.5,
+                                  fontWeight: FontWeight.w700,
+                                  color: reason == rs[j] ? p.icon : p.text2,
+                                ),
+                              ),
+                            ),
+                          ),
+                        ),
+                      ],
+                    ],
+                  ),
+                ),
+              const SizedBox(height: 16),
+              TextField(
+                controller: detail,
+                maxLines: 5,
+                style: TextStyle(color: p.text, fontSize: 13),
+                decoration: InputDecoration(
+                  hintText: t('اكتب السبب بالتفصيل...'),
+                  hintStyle: TextStyle(color: p.dim),
+                  filled: true,
+                  fillColor: p.line(.05),
+                  border: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(16),
+                    borderSide: BorderSide(color: p.line(.11)),
+                  ),
+                  enabledBorder: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(16),
+                    borderSide: BorderSide(color: p.line(.11)),
+                  ),
+                  focusedBorder: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(16),
+                    borderSide: BorderSide(color: p.tint(.55)),
+                  ),
+                ),
+              ),
+              const SizedBox(height: 20),
+              GoldButton(
+                label: t('إرسال البلاغ'),
+                onTap: send,
+                icon: Icons.flag_rounded,
+              ),
+              const SizedBox(height: 10),
+              GhostButton(
+                label: t('إلغاء'),
+                onTap: () => Navigator.pop(context),
+              ),
+            ],
+          ),
         ),
       ),
     );
@@ -2486,7 +3304,12 @@ class _ReportPageState extends State<ReportPage> {
 /// space it has, so a long Arabic title can still be read in full. Text that
 /// fits is drawn as it is, with no movement.
 class MarqueeText extends StatefulWidget {
-  const MarqueeText(this.text, {super.key, required this.style, this.speed = 26});
+  const MarqueeText(
+    this.text, {
+    super.key,
+    required this.style,
+    this.speed = 26,
+  });
   final String text;
   final TextStyle style;
 
@@ -2497,8 +3320,12 @@ class MarqueeText extends StatefulWidget {
   State<MarqueeText> createState() => _MarqueeTextState();
 }
 
-class _MarqueeTextState extends State<MarqueeText> with SingleTickerProviderStateMixin {
-  late final AnimationController _c = AnimationController(vsync: this, duration: const Duration(seconds: 6));
+class _MarqueeTextState extends State<MarqueeText>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _c = AnimationController(
+    vsync: this,
+    duration: const Duration(seconds: 6),
+  );
 
   @override
   void dispose() {
@@ -2509,42 +3336,62 @@ class _MarqueeTextState extends State<MarqueeText> with SingleTickerProviderStat
   @override
   Widget build(BuildContext context) {
     final rtl = Directionality.of(context) == TextDirection.rtl;
-    return LayoutBuilder(builder: (context, box) {
-      final painter = TextPainter(
-        text: TextSpan(text: widget.text, style: widget.style),
-        maxLines: 1,
-        textDirection: Directionality.of(context),
-      )..layout();
-      final overflow = painter.width - box.maxWidth;
-      if (overflow <= 1) {
-        if (_c.isAnimating) _c.stop();
-        return Text(widget.text, maxLines: 1, softWrap: false, overflow: TextOverflow.clip, style: widget.style);
-      }
-      final ms = (overflow / widget.speed * 1000).clamp(2500.0, 24000.0).round();
-      if (_c.duration?.inMilliseconds != ms) _c.duration = Duration(milliseconds: ms);
-      if (!_c.isAnimating) _c.repeat(reverse: true);
-      return SizedBox(
-        height: painter.height,
-        child: ClipRect(
-          child: AnimatedBuilder(
-            animation: _c,
-            builder: (_, __) {
-              final t = Curves.easeInOut.transform(_c.value);
-              final left = rtl ? -overflow * (1 - t) : -overflow * t;
-              return Stack(clipBehavior: Clip.hardEdge, children: [
-                Positioned(
-                  left: left,
-                  top: 0,
-                  width: painter.width,
-                  height: painter.height,
-                  child: Text(widget.text, maxLines: 1, softWrap: false, overflow: TextOverflow.clip, style: widget.style),
-                ),
-              ]);
-            },
+    return LayoutBuilder(
+      builder: (context, box) {
+        final painter = TextPainter(
+          text: TextSpan(text: widget.text, style: widget.style),
+          maxLines: 1,
+          textDirection: Directionality.of(context),
+        )..layout();
+        final overflow = painter.width - box.maxWidth;
+        if (overflow <= 1) {
+          if (_c.isAnimating) _c.stop();
+          return Text(
+            widget.text,
+            maxLines: 1,
+            softWrap: false,
+            overflow: TextOverflow.clip,
+            style: widget.style,
+          );
+        }
+        final ms = (overflow / widget.speed * 1000)
+            .clamp(2500.0, 24000.0)
+            .round();
+        if (_c.duration?.inMilliseconds != ms)
+          _c.duration = Duration(milliseconds: ms);
+        if (!_c.isAnimating) _c.repeat(reverse: true);
+        return SizedBox(
+          height: painter.height,
+          child: ClipRect(
+            child: AnimatedBuilder(
+              animation: _c,
+              builder: (_, __) {
+                final t = Curves.easeInOut.transform(_c.value);
+                final left = rtl ? -overflow * (1 - t) : -overflow * t;
+                return Stack(
+                  clipBehavior: Clip.hardEdge,
+                  children: [
+                    Positioned(
+                      left: left,
+                      top: 0,
+                      width: painter.width,
+                      height: painter.height,
+                      child: Text(
+                        widget.text,
+                        maxLines: 1,
+                        softWrap: false,
+                        overflow: TextOverflow.clip,
+                        style: widget.style,
+                      ),
+                    ),
+                  ],
+                );
+              },
+            ),
           ),
-        ),
-      );
-    });
+        );
+      },
+    );
   }
 }
 
@@ -2552,7 +3399,15 @@ class _MarqueeTextState extends State<MarqueeText> with SingleTickerProviderStat
 /// The disc and its label rotate, the sheen stays put, so it reads as a real
 /// record under a fixed light. It freezes mid-turn when playback pauses.
 class SpinDisc extends StatefulWidget {
-  const SpinDisc({super.key, required this.spinning, required this.disc, required this.label, required this.groove, required this.hole, this.size = 44});
+  const SpinDisc({
+    super.key,
+    required this.spinning,
+    required this.disc,
+    required this.label,
+    required this.groove,
+    required this.hole,
+    this.size = 44,
+  });
   final bool spinning;
   final Color disc, label, groove, hole;
   final double size;
@@ -2560,8 +3415,12 @@ class SpinDisc extends StatefulWidget {
   State<SpinDisc> createState() => _SpinDiscState();
 }
 
-class _SpinDiscState extends State<SpinDisc> with SingleTickerProviderStateMixin {
-  late final AnimationController _c = AnimationController(vsync: this, duration: const Duration(milliseconds: 3200));
+class _SpinDiscState extends State<SpinDisc>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _c = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 3200),
+  );
 
   @override
   void initState() {
@@ -2587,25 +3446,43 @@ class _SpinDiscState extends State<SpinDisc> with SingleTickerProviderStateMixin
 
   @override
   Widget build(BuildContext context) => SizedBox(
-        width: widget.size,
-        height: widget.size,
-        child: Stack(alignment: Alignment.center, children: [
-          RotationTransition(
-            turns: _c,
-            child: RepaintBoundary(
-              child: CustomPaint(
-                size: Size.square(widget.size),
-                painter: _DiscPainter(disc: widget.disc, label: widget.label, groove: widget.groove, hole: widget.hole),
+    width: widget.size,
+    height: widget.size,
+    child: Stack(
+      alignment: Alignment.center,
+      children: [
+        RotationTransition(
+          turns: _c,
+          child: RepaintBoundary(
+            child: CustomPaint(
+              size: Size.square(widget.size),
+              painter: _DiscPainter(
+                disc: widget.disc,
+                label: widget.label,
+                groove: widget.groove,
+                hole: widget.hole,
               ),
             ),
           ),
-          IgnorePointer(child: CustomPaint(size: Size.square(widget.size), painter: _SheenPainter())),
-        ]),
-      );
+        ),
+        IgnorePointer(
+          child: CustomPaint(
+            size: Size.square(widget.size),
+            painter: _SheenPainter(),
+          ),
+        ),
+      ],
+    ),
+  );
 }
 
 class _DiscPainter extends CustomPainter {
-  _DiscPainter({required this.disc, required this.label, required this.groove, required this.hole});
+  _DiscPainter({
+    required this.disc,
+    required this.label,
+    required this.groove,
+    required this.hole,
+  });
   final Color disc, label, groove, hole;
 
   @override
@@ -2618,7 +3495,10 @@ class _DiscPainter extends CustomPainter {
       r,
       Paint()
         ..shader = RadialGradient(
-          colors: [Color.alphaBlend(Colors.white.withValues(alpha: .05), disc), disc],
+          colors: [
+            Color.alphaBlend(Colors.white.withValues(alpha: .05), disc),
+            disc,
+          ],
           stops: const [.55, 1],
         ).createShader(Rect.fromCircle(center: o, radius: r)),
     );
@@ -2643,23 +3523,65 @@ class _DiscPainter extends CustomPainter {
     }
 
     c.drawCircle(o, lr, Paint()..color = label);
-    c.drawCircle(o, lr, Paint()..style = PaintingStyle.stroke..strokeWidth = 1..color = Colors.black.withValues(alpha: .12));
+    c.drawCircle(
+      o,
+      lr,
+      Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 1
+        ..color = Colors.black.withValues(alpha: .12),
+    );
 
     c.drawLine(
       Offset(r, r - lr * 0.30),
       Offset(r, r - lr * 0.90),
-      Paint()..color = hole.withValues(alpha: .50)..strokeWidth = 1.2..strokeCap = StrokeCap.round,
+      Paint()
+        ..color = hole.withValues(alpha: .50)
+        ..strokeWidth = 1.2
+        ..strokeCap = StrokeCap.round,
     );
 
-    c.drawCircle(o, lr + 2, Paint()..style = PaintingStyle.stroke..strokeWidth = .8..color = label.withValues(alpha: .40));
+    c.drawCircle(
+      o,
+      lr + 2,
+      Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = .8
+        ..color = label.withValues(alpha: .40),
+    );
     c.drawCircle(o, r * 0.075, Paint()..color = hole);
-    c.drawCircle(o, r * 0.075, Paint()..style = PaintingStyle.stroke..strokeWidth = .8..color = Colors.black.withValues(alpha: .25));
-    c.drawCircle(o, r - .6, Paint()..style = PaintingStyle.stroke..strokeWidth = 1.1..color = groove.withValues(alpha: .55));
-    c.drawCircle(o, r - 2.2, Paint()..style = PaintingStyle.stroke..strokeWidth = .6..color = groove.withValues(alpha: .28));
+    c.drawCircle(
+      o,
+      r * 0.075,
+      Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = .8
+        ..color = Colors.black.withValues(alpha: .25),
+    );
+    c.drawCircle(
+      o,
+      r - .6,
+      Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 1.1
+        ..color = groove.withValues(alpha: .55),
+    );
+    c.drawCircle(
+      o,
+      r - 2.2,
+      Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = .6
+        ..color = groove.withValues(alpha: .28),
+    );
   }
 
   @override
-  bool shouldRepaint(_DiscPainter o) => o.disc != disc || o.label != label || o.groove != groove || o.hole != hole;
+  bool shouldRepaint(_DiscPainter o) =>
+      o.disc != disc ||
+      o.label != label ||
+      o.groove != groove ||
+      o.hole != hole;
 }
 
 class _SheenPainter extends CustomPainter {
@@ -2674,7 +3596,11 @@ class _SheenPainter extends CustomPainter {
         ..shader = RadialGradient(
           center: const Alignment(-.45, -.55),
           radius: .92,
-          colors: [Colors.white.withValues(alpha: .10), Colors.white.withValues(alpha: .02), Colors.black.withValues(alpha: .30)],
+          colors: [
+            Colors.white.withValues(alpha: .10),
+            Colors.white.withValues(alpha: .02),
+            Colors.black.withValues(alpha: .30),
+          ],
           stops: const [0, .34, 1],
         ).createShader(Rect.fromCircle(center: o, radius: r)),
     );
@@ -2705,7 +3631,14 @@ class _SheenPainter extends CustomPainter {
 /// does not. One size everywhere, so the bar never changes height or shape
 /// from one section to the next.
 class MiniCover extends StatelessWidget {
-  const MiniCover({super.key, required this.track, this.size = 40, this.onTap, this.adhan = false, this.adhanUrl = ''});
+  const MiniCover({
+    super.key,
+    required this.track,
+    this.size = 40,
+    this.onTap,
+    this.adhan = false,
+    this.adhanUrl = '',
+  });
 
   final Track? track;
   final double size;
@@ -2723,9 +3656,20 @@ class MiniCover extends StatelessWidget {
     // and never asks him to read a picture to know what it is. The list behind
     // the bar already carries the name.
     final art = icon3d('headphones', size, p);
-    final box = SizedBox(width: size, height: size, child: ClipRRect(borderRadius: BorderRadius.circular(size * .24), child: art));
+    final box = SizedBox(
+      width: size,
+      height: size,
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(size * .24),
+        child: art,
+      ),
+    );
     if (onTap == null) return box;
-    return InkWell(onTap: onTap, borderRadius: BorderRadius.circular(size * .24), child: box);
+    return InkWell(
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(size * .24),
+      child: box,
+    );
   }
 }
 
@@ -2740,118 +3684,165 @@ class MiniPlayer extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => ListenableBuilder(
-        // Two players can put a bar here: the recitation player, and the adhan
-        // rehearsal the phone plays. Only one is ever running, and the adhan bar
-        // steps in when there is no recitation to show.
-        listenable: Listenable.merge(<Listenable>[audio, AdhanPreview.i, storiesOpen]),
-        builder: (_, __) {
-          final p = context.p;
-          // The stories section has its own player, and only that one: the
-          // Quran bar stays out of it completely.
-          if (storiesOpen.value > 0) return const SizedBox.shrink();
-          final t = audio.track;
-          if (t == null && qiraatOn.value) {
-            // Nothing is playing any more: the next track is not a surah.
-            WidgetsBinding.instance.addPostFrameCallback((_) => qiraatOn.value = false);
-          }
-          if (t == null) {
-            return AdhanPreview.i.active ? const AdhanBar() : const SizedBox.shrink();
-          }
-          // The live radio has no length and no place to seek: its own card is
-          // the whole control, so the bar with the progress line stays away.
-          if (isRadioStream(t.url)) return const SizedBox.shrink();
-          // A surah of the recitations keeps playing wherever he goes, and the
-          // bar follows him in the shape he approved for it.
-          if (qiraatOn.value && kSurahs.contains(t.title)) {
-            return QiraatBar(
-              title: t.title,
-              sub: t.sub,
-              at: audio.position,
-              total: audio.dur ?? Duration.zero,
-              playing: audio.playing,
-              onImage: () => audio.playing ? audio.pause() : audio.play(),
-              onToggle: () => audio.playing ? audio.pause() : audio.play(),
-              onSeek: audio.seek,
-              shuffle: audio.shuffle,
-              repeat: audio.repeatOne,
-              repeatAll: audio.repeatAll,
-              onShuffle: audio.toggleShuffle,
-              onRepeat: () {
-                // Off → this surah → the whole list → off.
-                if (audio.repeatOne) {
-                  audio.repeatOne = false;
-                  audio.repeatAll = true;
-                } else if (audio.repeatAll) {
-                  audio.repeatAll = false;
-                } else {
-                  audio.repeatOne = true;
-                }
-              },
-            );
-          }
-          final total = audio.dur ?? Duration.zero;
-          final maxMs = total.inMilliseconds.toDouble();
-          return Container(
-            margin: const EdgeInsets.fromLTRB(12, 0, 12, 8),
-            decoration: BoxDecoration(
-              gradient: LinearGradient(
-                begin: Alignment.topCenter,
-                end: Alignment.bottomCenter,
-                colors: [p.raised, Color.alphaBlend(p.bg.withValues(alpha: .35), p.raised)],
-              ),
-              borderRadius: BorderRadius.circular(24),
-              border: Border.all(color: p.line(.13)),
-              boxShadow: p.dark
-                  ? [
-                      BoxShadow(color: Colors.black.withValues(alpha: .26), blurRadius: 26, offset: const Offset(0, 10)),
-                      BoxShadow(color: Colors.black.withValues(alpha: .12), blurRadius: 4, offset: const Offset(0, 1)),
-                    ]
-                  : null,
-            ),
-            child: Padding(
-              padding: const EdgeInsets.fromLTRB(13, 11, 11, 10),
-              child: Column(mainAxisSize: MainAxisSize.min, children: [
-                Row(crossAxisAlignment: CrossAxisAlignment.center, children: [
+    // Two players can put a bar here: the recitation player, and the adhan
+    // rehearsal the phone plays. Only one is ever running, and the adhan bar
+    // steps in when there is no recitation to show.
+    listenable: Listenable.merge(<Listenable>[
+      audio,
+      AdhanPreview.i,
+      storiesOpen,
+    ]),
+    builder: (_, __) {
+      final p = context.p;
+      // The stories section has its own player, and only that one: the
+      // Quran bar stays out of it completely.
+      if (storiesOpen.value > 0) return const SizedBox.shrink();
+      final t = audio.track;
+      if (t == null && qiraatOn.value) {
+        // Nothing is playing any more: the next track is not a surah.
+        WidgetsBinding.instance.addPostFrameCallback(
+          (_) => qiraatOn.value = false,
+        );
+      }
+      if (t == null) {
+        return AdhanPreview.i.active
+            ? const AdhanBar()
+            : const SizedBox.shrink();
+      }
+      // The live radio has no length and no place to seek: its own card is
+      // the whole control, so the bar with the progress line stays away.
+      if (isRadioStream(t.url)) return const SizedBox.shrink();
+      // A surah of the recitations keeps playing wherever he goes, and the
+      // bar follows him in the shape he approved for it.
+      if (qiraatOn.value && kSurahs.contains(t.title)) {
+        return QiraatBar(
+          title: t.title,
+          sub: t.sub,
+          at: audio.position,
+          total: audio.dur ?? Duration.zero,
+          playing: audio.playing,
+          onImage: () => audio.playing ? audio.pause() : audio.play(),
+          onToggle: () => audio.playing ? audio.pause() : audio.play(),
+          onSeek: audio.seek,
+          shuffle: audio.shuffle,
+          repeat: audio.repeatOne,
+          repeatAll: audio.repeatAll,
+          onShuffle: audio.toggleShuffle,
+          onRepeat: () {
+            // Off → this surah → the whole list → off.
+            if (audio.repeatOne) {
+              audio.repeatOne = false;
+              audio.repeatAll = true;
+            } else if (audio.repeatAll) {
+              audio.repeatAll = false;
+            } else {
+              audio.repeatOne = true;
+            }
+          },
+        );
+      }
+      final total = audio.dur ?? Duration.zero;
+      final maxMs = total.inMilliseconds.toDouble();
+      return Container(
+        margin: const EdgeInsets.fromLTRB(12, 0, 12, 8),
+        decoration: BoxDecoration(
+          gradient: LinearGradient(
+            begin: Alignment.topCenter,
+            end: Alignment.bottomCenter,
+            colors: [
+              p.raised,
+              Color.alphaBlend(p.bg.withValues(alpha: .35), p.raised),
+            ],
+          ),
+          borderRadius: BorderRadius.circular(24),
+          border: Border.all(color: p.line(.13)),
+          boxShadow: p.dark
+              ? [
+                  BoxShadow(
+                    color: Colors.black.withValues(alpha: .26),
+                    blurRadius: 26,
+                    offset: const Offset(0, 10),
+                  ),
+                  BoxShadow(
+                    color: Colors.black.withValues(alpha: .12),
+                    blurRadius: 4,
+                    offset: const Offset(0, 1),
+                  ),
+                ]
+              : null,
+        ),
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(13, 11, 11, 10),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.center,
+                children: [
                   MiniCover(track: t, size: 40, onTap: audio.toggle),
                   const SizedBox(width: 10),
                   Expanded(
-                    child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
-                      MarqueeText(
-                        t.title,
-                        style: TextStyle(fontWeight: FontWeight.w700, fontSize: 14, height: 1.18, color: p.text),
-                      ),
-                      const SizedBox(height: 3),
-                      Text(
-                        audio.error ?? t.sub,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: TextStyle(
-                          fontSize: 11.5,
-                          height: 1.15,
-                          fontWeight: FontWeight.w500,
-                          color: audio.error != null ? p.accent : p.text2.withValues(alpha: .92),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        MarqueeText(
+                          t.title,
+                          style: TextStyle(
+                            fontWeight: FontWeight.w700,
+                            fontSize: 14,
+                            height: 1.18,
+                            color: p.text,
+                          ),
                         ),
-                      ),
-                    ]),
+                        const SizedBox(height: 3),
+                        Text(
+                          audio.error ?? t.sub,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                            fontSize: 11.5,
+                            height: 1.15,
+                            fontWeight: FontWeight.w500,
+                            color: audio.error != null
+                                ? p.accent
+                                : p.text2.withValues(alpha: .92),
+                          ),
+                        ),
+                      ],
+                    ),
                   ),
                   const SizedBox(width: 6),
                   IconButton(
                     onPressed: audio.stop,
                     visualDensity: VisualDensity.compact,
                     padding: EdgeInsets.zero,
-                    constraints: const BoxConstraints(minWidth: 30, minHeight: 30),
+                    constraints: const BoxConstraints(
+                      minWidth: 30,
+                      minHeight: 30,
+                    ),
                     icon: Icon(Icons.close_rounded, color: p.dim, size: 18),
                   ),
-                ]),
-                const SizedBox(height: 5),
-                StreamBuilder<Duration>(
-                  stream: audio.pos,
-                  builder: (_, snap) {
-                    final pos = snap.data ?? Duration.zero;
-                    final max = maxMs <= 0 ? 1.0 : maxMs;
-                    final value = pos.inMilliseconds.toDouble().clamp(0.0, max);
-                    return Row(children: [
-                      Text(_clock(pos), style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.w600, color: p.text2, fontFeatures: const [ui.FontFeature.tabularFigures()])),
+                ],
+              ),
+              const SizedBox(height: 5),
+              StreamBuilder<Duration>(
+                stream: audio.pos,
+                builder: (_, snap) {
+                  final pos = snap.data ?? Duration.zero;
+                  final max = maxMs <= 0 ? 1.0 : maxMs;
+                  final value = pos.inMilliseconds.toDouble().clamp(0.0, max);
+                  return Row(
+                    children: [
+                      Text(
+                        _clock(pos),
+                        style: TextStyle(
+                          fontSize: 10.5,
+                          fontWeight: FontWeight.w600,
+                          color: p.text2,
+                          fontFeatures: const [ui.FontFeature.tabularFigures()],
+                        ),
+                      ),
                       const SizedBox(width: 10),
                       Expanded(
                         child: _SeekBar(
@@ -2859,31 +3850,81 @@ class MiniPlayer extends StatelessWidget {
                           max: max,
                           color: p.accent,
                           track: p.line(.16),
-                          onSeek: maxMs <= 0 ? null : (v) => audio.seek(Duration(milliseconds: v.round())),
+                          onSeek: maxMs <= 0
+                              ? null
+                              : (v) => audio.seek(
+                                  Duration(milliseconds: v.round()),
+                                ),
                         ),
                       ),
                       const SizedBox(width: 10),
-                      Text(_clock(total), style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.w600, color: p.text2, fontFeatures: const [ui.FontFeature.tabularFigures()])),
-                    ]);
-                  },
-                ),
-                const SizedBox(height: 9),
-                Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
-                  _BarIcon(icon: Icons.shuffle_rounded, color: audio.shuffle ? p.accent : p.dim, size: 19, onTap: audio.toggleShuffle),
-                  _BarIcon(icon: Icons.replay_10_rounded, color: p.icon, size: 20, onTap: () => audio.seekBy(const Duration(seconds: -10))),
-                  _BarIcon(icon: Icons.skip_previous_rounded, color: audio.qi > 0 ? p.icon : p.dim, size: 25, onTap: audio.prev),
+                      Text(
+                        _clock(total),
+                        style: TextStyle(
+                          fontSize: 10.5,
+                          fontWeight: FontWeight.w600,
+                          color: p.text2,
+                          fontFeatures: const [ui.FontFeature.tabularFigures()],
+                        ),
+                      ),
+                    ],
+                  );
+                },
+              ),
+              const SizedBox(height: 9),
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  _BarIcon(
+                    icon: Icons.shuffle_rounded,
+                    color: audio.shuffle ? p.accent : p.dim,
+                    size: 19,
+                    onTap: audio.toggleShuffle,
+                  ),
+                  _BarIcon(
+                    icon: Icons.replay_10_rounded,
+                    color: p.icon,
+                    size: 20,
+                    onTap: () => audio.seekBy(const Duration(seconds: -10)),
+                  ),
+                  _BarIcon(
+                    icon: Icons.skip_previous_rounded,
+                    color: audio.qi > 0 ? p.icon : p.dim,
+                    size: 25,
+                    onTap: audio.prev,
+                  ),
                   audio.stalled
                       ? GestureDetector(
                           onTap: audio.retry,
                           child: Container(
                             width: 46,
                             height: 46,
-                            decoration: BoxDecoration(color: p.accent, shape: BoxShape.circle),
-                            child: Icon(Icons.refresh_rounded, color: p.onAccent, size: 25),
+                            decoration: BoxDecoration(
+                              color: p.accent,
+                              shape: BoxShape.circle,
+                            ),
+                            child: Icon(
+                              Icons.refresh_rounded,
+                              color: p.onAccent,
+                              size: 25,
+                            ),
                           ),
                         )
                       : audio.loading
-                      ? SizedBox(width: 46, height: 46, child: Center(child: SizedBox(width: 22, height: 22, child: CircularProgressIndicator(strokeWidth: 2.4, color: p.accent))))
+                      ? SizedBox(
+                          width: 46,
+                          height: 46,
+                          child: Center(
+                            child: SizedBox(
+                              width: 22,
+                              height: 22,
+                              child: CircularProgressIndicator(
+                                strokeWidth: 2.4,
+                                color: p.accent,
+                              ),
+                            ),
+                          ),
+                        )
                       : GestureDetector(
                           onTap: audio.toggle,
                           child: Container(
@@ -2894,23 +3935,58 @@ class MiniPlayer extends StatelessWidget {
                               shape: BoxShape.circle,
                               boxShadow: p.dark
                                   ? [
-                                      BoxShadow(color: p.accent.withValues(alpha: .34), blurRadius: 18, spreadRadius: 1),
-                                      BoxShadow(color: Colors.black.withValues(alpha: .20), blurRadius: 6, offset: const Offset(0, 2)),
+                                      BoxShadow(
+                                        color: p.accent.withValues(alpha: .34),
+                                        blurRadius: 18,
+                                        spreadRadius: 1,
+                                      ),
+                                      BoxShadow(
+                                        color: Colors.black.withValues(
+                                          alpha: .20,
+                                        ),
+                                        blurRadius: 6,
+                                        offset: const Offset(0, 2),
+                                      ),
                                     ]
                                   : null,
                             ),
-                            child: Icon(audio.playing ? Icons.pause_rounded : Icons.play_arrow_rounded, color: p.onAccent, size: 27),
+                            child: Icon(
+                              audio.playing
+                                  ? Icons.pause_rounded
+                                  : Icons.play_arrow_rounded,
+                              color: p.onAccent,
+                              size: 27,
+                            ),
                           ),
                         ),
-                  _BarIcon(icon: Icons.skip_next_rounded, color: audio.qi + 1 < audio.tracks.length ? p.icon : p.dim, size: 25, onTap: audio.next),
-                  _BarIcon(icon: Icons.forward_10_rounded, color: p.icon, size: 20, onTap: () => audio.seekBy(const Duration(seconds: 10))),
-                  _BarIcon(icon: audio.repeatOne ? Icons.repeat_one_rounded : Icons.repeat_rounded, color: audio.repeatOne ? p.accent : p.dim, size: 19, onTap: audio.toggleRepeat),
-                ]),
-              ]),
-            ),
-          );
-        },
+                  _BarIcon(
+                    icon: Icons.skip_next_rounded,
+                    color: audio.qi + 1 < audio.tracks.length ? p.icon : p.dim,
+                    size: 25,
+                    onTap: audio.next,
+                  ),
+                  _BarIcon(
+                    icon: Icons.forward_10_rounded,
+                    color: p.icon,
+                    size: 20,
+                    onTap: () => audio.seekBy(const Duration(seconds: 10)),
+                  ),
+                  _BarIcon(
+                    icon: audio.repeatOne
+                        ? Icons.repeat_one_rounded
+                        : Icons.repeat_rounded,
+                    color: audio.repeatOne ? p.accent : p.dim,
+                    size: 19,
+                    onTap: audio.toggleRepeat,
+                  ),
+                ],
+              ),
+            ],
+          ),
+        ),
       );
+    },
+  );
 }
 
 // ---------------- adhan rehearsal bar ----------------
@@ -2946,8 +4022,16 @@ class AdhanBar extends StatelessWidget {
           shape: BoxShape.circle,
           boxShadow: p.dark
               ? [
-                  BoxShadow(color: p.accent.withValues(alpha: .34), blurRadius: 18, spreadRadius: 1),
-                  BoxShadow(color: Colors.black.withValues(alpha: .20), blurRadius: 6, offset: const Offset(0, 2)),
+                  BoxShadow(
+                    color: p.accent.withValues(alpha: .34),
+                    blurRadius: 18,
+                    spreadRadius: 1,
+                  ),
+                  BoxShadow(
+                    color: Colors.black.withValues(alpha: .20),
+                    blurRadius: 6,
+                    offset: const Offset(0, 2),
+                  ),
                 ]
               : null,
         ),
@@ -2956,9 +4040,16 @@ class AdhanBar extends StatelessWidget {
             : a.loading
             ? Padding(
                 padding: const EdgeInsets.all(13),
-                child: CircularProgressIndicator(strokeWidth: 2.4, color: p.onAccent),
+                child: CircularProgressIndicator(
+                  strokeWidth: 2.4,
+                  color: p.onAccent,
+                ),
               )
-            : Icon(a.playing ? Icons.pause_rounded : Icons.play_arrow_rounded, color: p.onAccent, size: 27),
+            : Icon(
+                a.playing ? Icons.pause_rounded : Icons.play_arrow_rounded,
+                color: p.onAccent,
+                size: 27,
+              ),
       ),
     );
     return Container(
@@ -2967,103 +4058,162 @@ class AdhanBar extends StatelessWidget {
         gradient: LinearGradient(
           begin: Alignment.topCenter,
           end: Alignment.bottomCenter,
-          colors: [p.raised, Color.alphaBlend(p.bg.withValues(alpha: .35), p.raised)],
+          colors: [
+            p.raised,
+            Color.alphaBlend(p.bg.withValues(alpha: .35), p.raised),
+          ],
         ),
         borderRadius: BorderRadius.circular(24),
         border: Border.all(color: p.line(.13)),
         boxShadow: p.dark
             ? [
-                BoxShadow(color: Colors.black.withValues(alpha: .26), blurRadius: 26, offset: const Offset(0, 10)),
-                BoxShadow(color: Colors.black.withValues(alpha: .12), blurRadius: 4, offset: const Offset(0, 1)),
+                BoxShadow(
+                  color: Colors.black.withValues(alpha: .26),
+                  blurRadius: 26,
+                  offset: const Offset(0, 10),
+                ),
+                BoxShadow(
+                  color: Colors.black.withValues(alpha: .12),
+                  blurRadius: 4,
+                  offset: const Offset(0, 1),
+                ),
               ]
             : null,
       ),
       child: Padding(
         padding: const EdgeInsets.fromLTRB(13, 11, 11, 10),
-        child: Column(mainAxisSize: MainAxisSize.min, children: [
-          Row(crossAxisAlignment: CrossAxisAlignment.center, children: [
-            MiniCover(track: null, size: 40, adhan: true, adhanUrl: a.url),
-            const SizedBox(width: 10),
-            Expanded(
-              child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
-                MarqueeText(
-                  a.title,
-                  style: TextStyle(fontWeight: FontWeight.w700, fontSize: 14, height: 1.18, color: p.text),
-                ),
-                const SizedBox(height: 3),
-                Text(
-                  a.failed
-                      ? t('تعذر التشغيل، تأكد من الاتصال')
-                      : a.sub.isEmpty
-                          ? t('الأذان')
-                          : '${a.sub} · ${t('الأذان')}',
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: TextStyle(
-                    fontSize: 11.5,
-                    height: 1.15,
-                    fontWeight: FontWeight.w500,
-                    color: a.failed ? p.accent : p.text2.withValues(alpha: .92),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.center,
+              children: [
+                MiniCover(track: null, size: 40, adhan: true, adhanUrl: a.url),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      MarqueeText(
+                        a.title,
+                        style: TextStyle(
+                          fontWeight: FontWeight.w700,
+                          fontSize: 14,
+                          height: 1.18,
+                          color: p.text,
+                        ),
+                      ),
+                      const SizedBox(height: 3),
+                      Text(
+                        a.failed
+                            ? t('تعذر التشغيل، تأكد من الاتصال')
+                            : a.sub.isEmpty
+                            ? t('الأذان')
+                            : '${a.sub} · ${t('الأذان')}',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          fontSize: 11.5,
+                          height: 1.15,
+                          fontWeight: FontWeight.w500,
+                          color: a.failed
+                              ? p.accent
+                              : p.text2.withValues(alpha: .92),
+                        ),
+                      ),
+                    ],
                   ),
                 ),
-              ]),
-            ),
-            const SizedBox(width: 6),
-            IconButton(
-              onPressed: a.stop,
-              visualDensity: VisualDensity.compact,
-              padding: EdgeInsets.zero,
-              constraints: const BoxConstraints(minWidth: 30, minHeight: 30),
-              icon: Icon(Icons.close_rounded, color: p.dim, size: 18),
-            ),
-          ]),
-          if (canSeek) ...[
-            const SizedBox(height: 5),
-            Row(children: [
-              Text(_clock(a.pos),
-                  style: TextStyle(
-                      fontSize: 10.5,
-                      fontWeight: FontWeight.w600,
-                      color: p.text2,
-                      fontFeatures: const [ui.FontFeature.tabularFigures()])),
-              const SizedBox(width: 10),
-              Expanded(
-                child: _SeekBar(
-                  value: a.pos.inMilliseconds.toDouble().clamp(0.0, maxMs),
-                  max: maxMs,
-                  color: p.accent,
-                  track: p.line(.16),
-                  onSeek: (v) => a.seek(Duration(milliseconds: v.round())),
+                const SizedBox(width: 6),
+                IconButton(
+                  onPressed: a.stop,
+                  visualDensity: VisualDensity.compact,
+                  padding: EdgeInsets.zero,
+                  constraints: const BoxConstraints(
+                    minWidth: 30,
+                    minHeight: 30,
+                  ),
+                  icon: Icon(Icons.close_rounded, color: p.dim, size: 18),
                 ),
-              ),
-              const SizedBox(width: 10),
-              Text(_clock(total),
-                  style: TextStyle(
+              ],
+            ),
+            if (canSeek) ...[
+              const SizedBox(height: 5),
+              Row(
+                children: [
+                  Text(
+                    _clock(a.pos),
+                    style: TextStyle(
                       fontSize: 10.5,
                       fontWeight: FontWeight.w600,
                       color: p.text2,
-                      fontFeatures: const [ui.FontFeature.tabularFigures()])),
-            ]),
-          ],
-          const SizedBox(height: 9),
-          // Only controls the recording can honour: a voice the phone cannot
-          // move gets play/pause and close, and nothing that would do nothing.
-          if (canSeek)
-            Row(mainAxisAlignment: MainAxisAlignment.spaceEvenly, children: [
-              _BarIcon(icon: Icons.shuffle_rounded, color: a.shuffle ? p.accent : p.dim, size: 19, onTap: a.toggleShuffle),
-              _BarIcon(icon: Icons.skip_previous_rounded, color: p.icon, size: 24, onTap: a.prev),
-              big,
-              _BarIcon(icon: Icons.skip_next_rounded, color: p.icon, size: 24, onTap: a.next),
-              _BarIcon(
-                icon: a.repeat == 1 ? Icons.repeat_one_rounded : Icons.repeat_rounded,
-                color: a.repeat == 0 ? p.dim : p.accent,
-                size: 19,
-                onTap: a.cycleRepeat,
+                      fontFeatures: const [ui.FontFeature.tabularFigures()],
+                    ),
+                  ),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: _SeekBar(
+                      value: a.pos.inMilliseconds.toDouble().clamp(0.0, maxMs),
+                      max: maxMs,
+                      color: p.accent,
+                      track: p.line(.16),
+                      onSeek: (v) => a.seek(Duration(milliseconds: v.round())),
+                    ),
+                  ),
+                  const SizedBox(width: 10),
+                  Text(
+                    _clock(total),
+                    style: TextStyle(
+                      fontSize: 10.5,
+                      fontWeight: FontWeight.w600,
+                      color: p.text2,
+                      fontFeatures: const [ui.FontFeature.tabularFigures()],
+                    ),
+                  ),
+                ],
               ),
-            ])
-          else
-            big,
-        ]),
+            ],
+            const SizedBox(height: 9),
+            // Only controls the recording can honour: a voice the phone cannot
+            // move gets play/pause and close, and nothing that would do nothing.
+            if (canSeek)
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+                children: [
+                  _BarIcon(
+                    icon: Icons.shuffle_rounded,
+                    color: a.shuffle ? p.accent : p.dim,
+                    size: 19,
+                    onTap: a.toggleShuffle,
+                  ),
+                  _BarIcon(
+                    icon: Icons.skip_previous_rounded,
+                    color: p.icon,
+                    size: 24,
+                    onTap: a.prev,
+                  ),
+                  big,
+                  _BarIcon(
+                    icon: Icons.skip_next_rounded,
+                    color: p.icon,
+                    size: 24,
+                    onTap: a.next,
+                  ),
+                  _BarIcon(
+                    icon: a.repeat == 1
+                        ? Icons.repeat_one_rounded
+                        : Icons.repeat_rounded,
+                    color: a.repeat == 0 ? p.dim : p.accent,
+                    size: 19,
+                    onTap: a.cycleRepeat,
+                  ),
+                ],
+              )
+            else
+              big,
+          ],
+        ),
       ),
     );
   }
@@ -3071,7 +4221,13 @@ class AdhanBar extends StatelessWidget {
 
 /// A slim progress bar with a soft thumb, so the times read at both ends.
 class _SeekBar extends StatelessWidget {
-  const _SeekBar({required this.value, required this.max, required this.color, required this.track, this.onSeek});
+  const _SeekBar({
+    required this.value,
+    required this.max,
+    required this.color,
+    required this.track,
+    this.onSeek,
+  });
   final double value, max;
   final Color color, track;
   final void Function(double)? onSeek;
@@ -3079,32 +4235,41 @@ class _SeekBar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final rtl = Directionality.of(context) == TextDirection.rtl;
-    return LayoutBuilder(builder: (context, box) {
-      final w = box.maxWidth;
-      void go(Offset local) {
-        if (onSeek == null || w <= 0) return;
-        var f = (local.dx / w).clamp(0.0, 1.0);
-        if (rtl) f = 1 - f;
-        onSeek!(f * max);
-      }
+    return LayoutBuilder(
+      builder: (context, box) {
+        final w = box.maxWidth;
+        void go(Offset local) {
+          if (onSeek == null || w <= 0) return;
+          var f = (local.dx / w).clamp(0.0, 1.0);
+          if (rtl) f = 1 - f;
+          onSeek!(f * max);
+        }
 
-      final f = max <= 0 ? 0.0 : (value / max).clamp(0.0, 1.0);
-      return GestureDetector(
-        behavior: HitTestBehavior.opaque,
-        onTapDown: (d) => go(d.localPosition),
-        onHorizontalDragStart: (d) => go(d.localPosition),
-        onHorizontalDragUpdate: (d) => go(d.localPosition),
-        child: SizedBox(
-          height: 22,
-          child: CustomPaint(painter: _SeekPainter(f: f, color: color, track: track, rtl: rtl)),
-        ),
-      );
-    });
+        final f = max <= 0 ? 0.0 : (value / max).clamp(0.0, 1.0);
+        return GestureDetector(
+          behavior: HitTestBehavior.opaque,
+          onTapDown: (d) => go(d.localPosition),
+          onHorizontalDragStart: (d) => go(d.localPosition),
+          onHorizontalDragUpdate: (d) => go(d.localPosition),
+          child: SizedBox(
+            height: 22,
+            child: CustomPaint(
+              painter: _SeekPainter(f: f, color: color, track: track, rtl: rtl),
+            ),
+          ),
+        );
+      },
+    );
   }
 }
 
 class _SeekPainter extends CustomPainter {
-  _SeekPainter({required this.f, required this.color, required this.track, required this.rtl});
+  _SeekPainter({
+    required this.f,
+    required this.color,
+    required this.track,
+    required this.rtl,
+  });
   final double f;
   final Color color, track;
   final bool rtl;
@@ -3113,26 +4278,48 @@ class _SeekPainter extends CustomPainter {
   void paint(Canvas c, Size s) {
     final cy = s.height / 2;
     const h = 4.0;
-    final bar = RRect.fromRectAndRadius(Rect.fromLTWH(0, cy - h / 2, s.width, h), Radius.circular(h / 2));
+    final bar = RRect.fromRectAndRadius(
+      Rect.fromLTWH(0, cy - h / 2, s.width, h),
+      Radius.circular(h / 2),
+    );
     c.drawRRect(bar, Paint()..color = track);
     final fillW = s.width * f;
     if (fillW > 0) {
       final left = rtl ? s.width - fillW : 0.0;
-      final r = RRect.fromRectAndRadius(Rect.fromLTWH(left, cy - h / 2, fillW, h), Radius.circular(h / 2));
-      c.drawRRect(r, Paint()..shader = LinearGradient(colors: [color.withValues(alpha: .75), color]).createShader(Rect.fromLTWH(left, 0, fillW, s.height)));
+      final r = RRect.fromRectAndRadius(
+        Rect.fromLTWH(left, cy - h / 2, fillW, h),
+        Radius.circular(h / 2),
+      );
+      c.drawRRect(
+        r,
+        Paint()
+          ..shader = LinearGradient(
+            colors: [color.withValues(alpha: .75), color],
+          ).createShader(Rect.fromLTWH(left, 0, fillW, s.height)),
+      );
     }
     final tx = rtl ? s.width - fillW : fillW;
-    c.drawCircle(Offset(tx, cy), 7, Paint()..color = color.withValues(alpha: .22));
+    c.drawCircle(
+      Offset(tx, cy),
+      7,
+      Paint()..color = color.withValues(alpha: .22),
+    );
     c.drawCircle(Offset(tx, cy), 4.2, Paint()..color = color);
   }
 
   @override
-  bool shouldRepaint(_SeekPainter o) => o.f != f || o.color != color || o.track != track || o.rtl != rtl;
+  bool shouldRepaint(_SeekPainter o) =>
+      o.f != f || o.color != color || o.track != track || o.rtl != rtl;
 }
 
 /// One transport control, sized so the row reads evenly.
 class _BarIcon extends StatelessWidget {
-  const _BarIcon({required this.icon, required this.color, required this.size, required this.onTap});
+  const _BarIcon({
+    required this.icon,
+    required this.color,
+    required this.size,
+    required this.onTap,
+  });
   final IconData icon;
   final Color color;
   final double size;
@@ -3140,10 +4327,14 @@ class _BarIcon extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => InkResponse(
-        onTap: onTap,
-        radius: 22,
-        child: SizedBox(width: 36, height: 40, child: Icon(icon, color: color, size: size)),
-      );
+    onTap: onTap,
+    radius: 22,
+    child: SizedBox(
+      width: 36,
+      height: 40,
+      child: Icon(icon, color: color, size: size),
+    ),
+  );
 }
 
 // ---------------- library ----------------
@@ -3159,26 +4350,39 @@ enum PeopleKind { quran, ibtihal, adhan }
 class QuranAudioPage extends StatelessWidget {
   const QuranAudioPage({super.key});
   @override
-  Widget build(BuildContext context) =>
-      const _PeoplePage(kind: PeopleKind.quran, titleKey: 'القرآن الصوتي', hintKey: 'ابحث عن قارئ');
+  Widget build(BuildContext context) => const _PeoplePage(
+    kind: PeopleKind.quran,
+    titleKey: 'القرآن الصوتي',
+    hintKey: 'ابحث عن قارئ',
+  );
 }
 
 class IbtihalPage extends StatelessWidget {
   const IbtihalPage({super.key});
   @override
-  Widget build(BuildContext context) =>
-      const _PeoplePage(kind: PeopleKind.ibtihal, titleKey: 'الابتهالات', hintKey: 'ابحث عن منشد');
+  Widget build(BuildContext context) => const _PeoplePage(
+    kind: PeopleKind.ibtihal,
+    titleKey: 'الابتهالات',
+    hintKey: 'ابحث عن منشد',
+  );
 }
 
 class AdhanPage extends StatelessWidget {
   const AdhanPage({super.key});
   @override
-  Widget build(BuildContext context) =>
-      const _PeoplePage(kind: PeopleKind.adhan, titleKey: 'الأذان', hintKey: 'ابحث عن مؤذن');
+  Widget build(BuildContext context) => const _PeoplePage(
+    kind: PeopleKind.adhan,
+    titleKey: 'الأذان',
+    hintKey: 'ابحث عن مؤذن',
+  );
 }
 
 class _PeoplePage extends StatefulWidget {
-  const _PeoplePage({required this.kind, required this.titleKey, required this.hintKey});
+  const _PeoplePage({
+    required this.kind,
+    required this.titleKey,
+    required this.hintKey,
+  });
   final PeopleKind kind;
   final String titleKey, hintKey;
   @override
@@ -3215,104 +4419,161 @@ class _PeoplePageState extends State<_PeoplePage> {
   Widget build(BuildContext context) {
     final p = context.p;
     return Backdrop(
-      child: Column(children: [
-        TopBar(
-          back: true,
-          title: t(widget.titleKey),
-          action: isQuran ? IconBox(icon: Icons.refresh_rounded, onTap: () => setState(() => future = loadQaris(force: true))) : null,
-        ),
-        Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 16),
-          child: TextField(
-            controller: _qCtl,
-            onChanged: (v) => setState(() => q = v.trim()),
-            style: TextStyle(color: p.text, fontSize: 12.5),
-            decoration: InputDecoration(
-              hintText: t(widget.hintKey),
-              hintStyle: TextStyle(color: p.dim),
-              prefixIcon: Icon(Icons.search_rounded, color: p.icon, size: 18),
-              filled: true,
-              fillColor: p.line(.05),
-              contentPadding: const EdgeInsets.symmetric(vertical: 15),
-              border: OutlineInputBorder(borderRadius: BorderRadius.circular(16), borderSide: BorderSide(color: p.line(.11))),
-              enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(16), borderSide: BorderSide(color: p.line(.11))),
-              focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(16), borderSide: BorderSide(color: p.tint(.55))),
+      child: Column(
+        children: [
+          TopBar(
+            back: true,
+            title: t(widget.titleKey),
+            action: isQuran
+                ? IconBox(
+                    icon: Icons.refresh_rounded,
+                    onTap: () =>
+                        setState(() => future = loadQaris(force: true)),
+                  )
+                : null,
+          ),
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 16),
+            child: TextField(
+              controller: _qCtl,
+              onChanged: (v) => setState(() => q = v.trim()),
+              style: TextStyle(color: p.text, fontSize: 12.5),
+              decoration: InputDecoration(
+                hintText: t(widget.hintKey),
+                hintStyle: TextStyle(color: p.dim),
+                prefixIcon: Icon(Icons.search_rounded, color: p.icon, size: 18),
+                filled: true,
+                fillColor: p.line(.05),
+                contentPadding: const EdgeInsets.symmetric(vertical: 15),
+                border: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(16),
+                  borderSide: BorderSide(color: p.line(.11)),
+                ),
+                enabledBorder: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(16),
+                  borderSide: BorderSide(color: p.line(.11)),
+                ),
+                focusedBorder: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(16),
+                  borderSide: BorderSide(color: p.tint(.55)),
+                ),
+              ),
             ),
           ),
-        ),
-        const SizedBox(height: 8),
-        Expanded(
-          child: switch (widget.kind) {
-            PeopleKind.quran => _quranList(p),
-            PeopleKind.ibtihal => _ibtihalList(p),
-            PeopleKind.adhan => _adhanList(p),
-          },
-        ),
-      ]),
+          const SizedBox(height: 8),
+          Expanded(
+            child: switch (widget.kind) {
+              PeopleKind.quran => _quranList(p),
+              PeopleKind.ibtihal => _ibtihalList(p),
+              PeopleKind.adhan => _adhanList(p),
+            },
+          ),
+        ],
+      ),
     );
   }
 
   Widget _quranList(Pal p) => FutureBuilder<List<Qari>>(
-        future: future,
-        builder: (_, snap) {
-          if (snap.connectionState != ConnectionState.done) {
-            return Center(child: CircularProgressIndicator(color: p.accent));
-          }
-          if (snap.hasError || (snap.data?.isEmpty ?? true)) {
-            return Center(
-              child: Padding(
-                padding: const EdgeInsets.all(28),
-                child: Column(mainAxisSize: MainAxisSize.min, children: [
-                  Text(t('تعذر تحميل قائمة القراء'), style: TextStyle(fontSize: 13, color: p.text2)),
-                  const SizedBox(height: 12),
-                  TextButton(
-                    onPressed: () => setState(() => future = loadQaris(force: true)),
-                    child: Text(t('حاول تاني'), style: TextStyle(color: p.icon)),
+    future: future,
+    builder: (_, snap) {
+      if (snap.connectionState != ConnectionState.done) {
+        return Center(child: CircularProgressIndicator(color: p.accent));
+      }
+      if (snap.hasError || (snap.data?.isEmpty ?? true)) {
+        return Center(
+          child: Padding(
+            padding: const EdgeInsets.all(28),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text(
+                  t('تعذر تحميل قائمة القراء'),
+                  style: TextStyle(fontSize: 13, color: p.text2),
+                ),
+                const SizedBox(height: 12),
+                TextButton(
+                  onPressed: () =>
+                      setState(() => future = loadQaris(force: true)),
+                  child: Text(t('حاول تاني'), style: TextStyle(color: p.icon)),
+                ),
+              ],
+            ),
+          ),
+        );
+      }
+      final list = snap.data!
+          .where(
+            (r) => searchHit(q, [r.name, for (final m in r.moshafs) m.name]),
+          )
+          .toList();
+      // The two he asked to see first, kept at the top of the list.
+      list.sort((a, b) {
+        final ia = kPinnedQurra.indexOf(a.id);
+        final ib = kPinnedQurra.indexOf(b.id);
+        if (ia < 0 && ib < 0) return 0;
+        if (ia < 0) return 1;
+        if (ib < 0) return -1;
+        return ia.compareTo(ib);
+      });
+      final loc = kQurraLocal
+          .where((r) => searchHit(q, [r.name, r.sub]))
+          .toList();
+      return ListView.builder(
+        padding: const EdgeInsets.fromLTRB(16, 10, 16, 16),
+        itemCount: loc.length + list.length,
+        itemBuilder: (_, i) {
+          if (i < loc.length) {
+            final it = loc[i];
+            return PersonRow(
+              name: it.name,
+              sub: tp('{sub} · {n} تلاوة', {
+                'sub': it.sub,
+                'n': '${it.tracks.length}',
+              }),
+              onTap: () {
+                Navigator.push(
+                  context,
+                  MaterialPageRoute(
+                    builder: (_) => TrackListPage(
+                      title: it.name,
+                      sub: it.sub,
+                      tracks: it.tracks,
+                      unit: t('تلاوة'),
+                    ),
                   ),
-                ]),
-              ),
+                );
+              },
             );
           }
-          final list = snap.data!.where((r) => searchHit(q, [r.name, for (final m in r.moshafs) m.name])).toList();
-          // The two he asked to see first, kept at the top of the list.
-          list.sort((a, b) {
-            final ia = kPinnedQurra.indexOf(a.id);
-            final ib = kPinnedQurra.indexOf(b.id);
-            if (ia < 0 && ib < 0) return 0;
-            if (ia < 0) return 1;
-            if (ib < 0) return -1;
-            return ia.compareTo(ib);
-          });
-          final loc = kQurraLocal.where((r) => searchHit(q, [r.name, r.sub])).toList();
-          return ListView.builder(
-            padding: const EdgeInsets.fromLTRB(16, 10, 16, 16),
-            itemCount: loc.length + list.length,
-            itemBuilder: (_, i) {
-              if (i < loc.length) {
-                final it = loc[i];
-                return PersonRow(
-                  name: it.name,
-                  sub: tp('{sub} · {n} تلاوة', {'sub': it.sub, 'n': '${it.tracks.length}'}),
-                  onTap: () {
-                    Navigator.push(context, MaterialPageRoute(builder: (_) => TrackListPage(title: it.name, sub: it.sub, tracks: it.tracks, unit: t('تلاوة'))));
-                  },
-                );
-              }
-              final r = list[i - loc.length];
-              return PersonRow(
-                name: r.name,
-                sub: r.moshafs.length > 1 ? tp('{n} مصاحف', {'n': '${r.moshafs.length}'}) : r.moshafs.first.name,
-                onTap: () {
-                  Navigator.push(context, MaterialPageRoute(builder: (_) => QariPage(qari: r)));
-                },
+          final r = list[i - loc.length];
+          return PersonRow(
+            name: r.name,
+            sub: r.moshafs.length > 1
+                ? tp('{n} مصاحف', {'n': '${r.moshafs.length}'})
+                : r.moshafs.first.name,
+            onTap: () {
+              Navigator.push(
+                context,
+                MaterialPageRoute(builder: (_) => QariPage(qari: r)),
               );
             },
           );
         },
       );
+    },
+  );
 
   Widget _ibtihalList(Pal p) {
-    final list = kMubtahilin.where((r) => searchHit(q, [r.name, r.sub, for (final x in r.tracks) x.title, for (final x in r.tracks) x.alias])).toList();
+    final list = kMubtahilin
+        .where(
+          (r) => searchHit(q, [
+            r.name,
+            r.sub,
+            for (final x in r.tracks) x.title,
+            for (final x in r.tracks) x.alias,
+          ]),
+        )
+        .toList();
     return ListView.builder(
       padding: const EdgeInsets.fromLTRB(16, 10, 16, 16),
       itemCount: list.length,
@@ -3320,9 +4581,21 @@ class _PeoplePageState extends State<_PeoplePage> {
         final it = list[i];
         return PersonRow(
           name: it.name,
-          sub: tp('{sub} · {n} ابتهال', {'sub': it.sub, 'n': '${it.tracks.length}'}),
+          sub: tp('{sub} · {n} ابتهال', {
+            'sub': it.sub,
+            'n': '${it.tracks.length}',
+          }),
           onTap: () {
-            Navigator.push(context, MaterialPageRoute(builder: (_) => TrackListPage(title: it.name, sub: it.sub, tracks: it.tracks)));
+            Navigator.push(
+              context,
+              MaterialPageRoute(
+                builder: (_) => TrackListPage(
+                  title: it.name,
+                  sub: it.sub,
+                  tracks: it.tracks,
+                ),
+              ),
+            );
           },
         );
       },
@@ -3330,20 +4603,48 @@ class _PeoplePageState extends State<_PeoplePage> {
   }
 
   Widget _adhanList(Pal p) {
-    final list = List<Muezzin>.from(kMuezzinin.where((r) => searchHit(q, [r.name, r.sub, for (final x in r.tracks) x.title, for (final x in r.tracks) x.alias])));
-    int rank(String sub) => sub.contains(t('الحرم المكي')) ? 0 : (sub.contains(t('الحرم المدني')) || sub.contains(t('المسجد النبوي')) ? 1 : 2);
+    final list = List<Muezzin>.from(
+      kMuezzinin.where(
+        (r) => searchHit(q, [
+          r.name,
+          r.sub,
+          for (final x in r.tracks) x.title,
+          for (final x in r.tracks) x.alias,
+        ]),
+      ),
+    );
+    int rank(String sub) => sub.contains(t('الحرم المكي'))
+        ? 0
+        : (sub.contains(t('الحرم المدني')) || sub.contains(t('المسجد النبوي'))
+              ? 1
+              : 2);
     list.sort((a, b) => rank(a.sub).compareTo(rank(b.sub)));
     return ListView.builder(
       padding: const EdgeInsets.fromLTRB(16, 10, 16, 16),
       itemCount: list.length,
       itemBuilder: (_, i) {
         final it = list[i];
-        final sub = it.sub.isEmpty ? tp('{n} أذان', {'n': '${it.tracks.length}'}) : tp('{sub} · {n} أذان', {'sub': it.sub, 'n': '${it.tracks.length}'});
+        final sub = it.sub.isEmpty
+            ? tp('{n} أذان', {'n': '${it.tracks.length}'})
+            : tp('{sub} · {n} أذان', {
+                'sub': it.sub,
+                'n': '${it.tracks.length}',
+              });
         return PersonRow(
           name: it.name,
           sub: sub,
           onTap: () {
-            Navigator.push(context, MaterialPageRoute(builder: (_) => TrackListPage(title: it.name, sub: it.sub, tracks: it.tracks, unit: t('أذان'))));
+            Navigator.push(
+              context,
+              MaterialPageRoute(
+                builder: (_) => TrackListPage(
+                  title: it.name,
+                  sub: it.sub,
+                  tracks: it.tracks,
+                  unit: t('أذان'),
+                ),
+              ),
+            );
           },
         );
       },
@@ -3355,9 +4656,13 @@ class _PeoplePageState extends State<_PeoplePage> {
 /// set has been downloaded, and at the stream otherwise. [all] keeps the set's
 /// own order, so a searched subset still finds the right file per item.
 List<Track> tracksForList(String id, List<Track> all, {List<Track>? only}) => [
-      for (final x in (only ?? all))
-        Track(Dl.i.localPath(id, all.indexOf(x)) ?? audioProxy(x.url), x.title, x.sub),
-    ];
+  for (final x in (only ?? all))
+    Track(
+      Dl.i.localPath(id, all.indexOf(x)) ?? audioProxy(x.url),
+      x.title,
+      x.sub,
+    ),
+];
 
 /// Search text the way Arabic is actually typed: diacritics, tatweel and the
 /// different alef / ya / ta-marbuta forms all fold to one spelling, and spaces
@@ -3383,7 +4688,14 @@ bool searchHit(String q, Iterable<String?> fields) {
 }
 
 class TrackListPage extends StatefulWidget {
-  const TrackListPage({super.key, required this.title, required this.sub, required this.tracks, this.unit = 'ابتهال', this.searchable = true});
+  const TrackListPage({
+    super.key,
+    required this.title,
+    required this.sub,
+    required this.tracks,
+    this.unit = 'ابتهال',
+    this.searchable = true,
+  });
   final String title, sub, unit;
   final bool searchable;
   final List<Track> tracks;
@@ -3408,129 +4720,207 @@ class _TrackListPageState extends State<TrackListPage> {
 
   static String _norm(String s) => normAr(s);
 
-
   @override
   Widget build(BuildContext context) {
     final p = context.p;
-    final list = q.isEmpty ? widget.tracks : widget.tracks.where((x) => _norm('${x.title} ${x.alias ?? ''}').contains(_norm(q))).toList();
+    final list = q.isEmpty
+        ? widget.tracks
+        : widget.tracks
+              .where(
+                (x) => _norm('${x.title} ${x.alias ?? ''}').contains(_norm(q)),
+              )
+              .toList();
     return Scaffold(
       bottomNavigationBar: const SafeArea(child: MiniPlayer()),
       body: Backdrop(
-        child: Column(children: [
-          TopBar(
-            title: widget.title,
-            sub: '${list.length} ${widget.unit}',
-            back: true,
-            action: DlButton(
-              id: dlId,
-              items: [for (final x in widget.tracks) DlItem(x.url, x.title)],
+        child: Column(
+          children: [
+            TopBar(
               title: widget.title,
-              sub: widget.sub,
-              big: true,
-            ),
-          ),
-          if (widget.searchable)
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 16),
-            child: TextField(
-              onChanged: (v) => setState(() => q = v.trim()),
-              style: TextStyle(color: p.text, fontSize: 12.5),
-              decoration: InputDecoration(
-                hintText: (widget.unit == t('تلاوة')
-                        ? t('ابحث في تلاوات {n}')
-                        : widget.unit == t('أذان')
-                            ? t('ابحث في أذان {n}')
-                            : t('ابحث في ابتهالات {n}'))
-                    .replaceAll('{n}', widget.title),
-                hintStyle: TextStyle(color: p.dim),
-                prefixIcon: Icon(Icons.search_rounded, color: p.icon, size: 18),
-                filled: true,
-                fillColor: p.line(.05),
-                contentPadding: const EdgeInsets.symmetric(vertical: 15),
-                border: OutlineInputBorder(borderRadius: BorderRadius.circular(16), borderSide: BorderSide(color: p.line(.11))),
-                enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(16), borderSide: BorderSide(color: p.line(.11))),
-                focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(16), borderSide: BorderSide(color: p.tint(.55))),
+              sub: '${list.length} ${widget.unit}',
+              back: true,
+              action: DlButton(
+                id: dlId,
+                items: [for (final x in widget.tracks) DlItem(x.url, x.title)],
+                title: widget.title,
+                sub: widget.sub,
+                big: true,
               ),
             ),
-          ),
-          if (widget.searchable) const SizedBox(height: 8),
-          Expanded(
-            child: list.isEmpty
-                ? Center(child: Text(t('لا نتائج'), style: TextStyle(color: p.dim, fontSize: 13)))
-                : ListView.builder(
-                    padding: const EdgeInsets.fromLTRB(16, 6, 16, 16),
-                    itemCount: list.length,
-                    itemBuilder: (_, i) {
-                      final tr = list[i];
-                      return Padding(
-                        padding: const EdgeInsets.only(bottom: 8),
-                        child: InkWell(
-                          onTap: () {
-                            // An adhan is auditioned on the same player as the
-                            // prayer: the alarm stream, at the level measured
-                            // for this recording. What he hears here is what he
-                            // will hear when the time comes, and the bar below
-                            // carries its controls.
-                            if (widget.unit == t('أذان')) {
-                              // The recitation player and the adhan player would
-                              // otherwise both be heard at once.
-                              audio.stop();
-                              // The whole list, not one file: the bar walks it
-                              // with next, previous, shuffle and repeat.
-                              AdhanPreview.i.startQueue(
+            if (widget.searchable)
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 16),
+                child: TextField(
+                  onChanged: (v) => setState(() => q = v.trim()),
+                  style: TextStyle(color: p.text, fontSize: 12.5),
+                  decoration: InputDecoration(
+                    hintText:
+                        (widget.unit == t('تلاوة')
+                                ? t('ابحث في تلاوات {n}')
+                                : widget.unit == t('أذان')
+                                ? t('ابحث في أذان {n}')
+                                : t('ابحث في ابتهالات {n}'))
+                            .replaceAll('{n}', widget.title),
+                    hintStyle: TextStyle(color: p.dim),
+                    prefixIcon: Icon(
+                      Icons.search_rounded,
+                      color: p.icon,
+                      size: 18,
+                    ),
+                    filled: true,
+                    fillColor: p.line(.05),
+                    contentPadding: const EdgeInsets.symmetric(vertical: 15),
+                    border: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(16),
+                      borderSide: BorderSide(color: p.line(.11)),
+                    ),
+                    enabledBorder: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(16),
+                      borderSide: BorderSide(color: p.line(.11)),
+                    ),
+                    focusedBorder: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(16),
+                      borderSide: BorderSide(color: p.tint(.55)),
+                    ),
+                  ),
+                ),
+              ),
+            if (widget.searchable) const SizedBox(height: 8),
+            Expanded(
+              child: list.isEmpty
+                  ? Center(
+                      child: Text(
+                        t('لا نتائج'),
+                        style: TextStyle(color: p.dim, fontSize: 13),
+                      ),
+                    )
+                  : ListView.builder(
+                      padding: const EdgeInsets.fromLTRB(16, 6, 16, 16),
+                      itemCount: list.length,
+                      itemBuilder: (_, i) {
+                        final tr = list[i];
+                        return Padding(
+                          padding: const EdgeInsets.only(bottom: 8),
+                          child: InkWell(
+                            onTap: () {
+                              // An adhan is auditioned on the same player as the
+                              // prayer: the alarm stream, at the level measured
+                              // for this recording. What he hears here is what he
+                              // will hear when the time comes, and the bar below
+                              // carries its controls.
+                              if (widget.unit == t('أذان')) {
+                                // The recitation player and the adhan player would
+                                // otherwise both be heard at once.
+                                audio.stop();
+                                // The whole list, not one file: the bar walks it
+                                // with next, previous, shuffle and repeat.
+                                AdhanPreview.i.startQueue(
+                                  tracksForList(
+                                    dlId,
+                                    widget.tracks,
+                                    only: list,
+                                  ),
+                                  i,
+                                  sub: widget.title,
+                                  day: !p.dark,
+                                  // Auditioning from the adhan list is just
+                                  // listening: no adhan card in the shade for it.
+                                  notify: false,
+                                );
+                                return;
+                              }
+                              audio.playQueue(
                                 tracksForList(dlId, widget.tracks, only: list),
                                 i,
-                                sub: widget.title,
-                                day: !p.dark,
-                                // Auditioning from the adhan list is just
-                                // listening: no adhan card in the shade for it.
-                                notify: false,
                               );
-                              return;
-                            }
-                            audio.playQueue(tracksForList(dlId, widget.tracks, only: list), i);
-                          },
-                          borderRadius: BorderRadius.circular(16),
-                          child: Container(
-                            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-                            decoration: BoxDecoration(color: p.surface, borderRadius: BorderRadius.circular(16), border: Border.all(color: p.line(.1))),
-                            child: Row(children: [
-                              Container(
-                                width: 34,
-                                height: 34,
-                                alignment: Alignment.center,
-                                decoration: BoxDecoration(shape: BoxShape.circle, color: p.tint(.16), border: Border.all(color: p.tint(.35))),
-                                child: Icon(Icons.play_arrow_rounded, size: 19, color: p.icon),
+                            },
+                            borderRadius: BorderRadius.circular(16),
+                            child: Container(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 12,
+                                vertical: 10,
                               ),
-                              const SizedBox(width: 12),
-                              Expanded(child: Text(tr.title, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w700, color: p.text))),
-                              // A recording that ships inside the app is already
-                              // on the device: a download button for it would be
-                              // a button that can never do anything.
-                              if (!tr.url.startsWith('asset:'))
-                                DlRowButton(
-                                  id: dlId,
-                                  index: widget.tracks.indexOf(tr),
-                                  items: [for (final x in widget.tracks) DlItem(x.url, x.title)],
-                                  total: widget.tracks.length,
-                                ),
-                              const SizedBox(width: 4),
-                              Text('${i + 1}', style: TextStyle(fontSize: 11, color: p.dim)),
-                            ]),
+                              decoration: BoxDecoration(
+                                color: p.surface,
+                                borderRadius: BorderRadius.circular(16),
+                                border: Border.all(color: p.line(.1)),
+                              ),
+                              child: Row(
+                                children: [
+                                  Container(
+                                    width: 34,
+                                    height: 34,
+                                    alignment: Alignment.center,
+                                    decoration: BoxDecoration(
+                                      shape: BoxShape.circle,
+                                      color: p.tint(.16),
+                                      border: Border.all(color: p.tint(.35)),
+                                    ),
+                                    child: Icon(
+                                      Icons.play_arrow_rounded,
+                                      size: 19,
+                                      color: p.icon,
+                                    ),
+                                  ),
+                                  const SizedBox(width: 12),
+                                  Expanded(
+                                    child: Text(
+                                      tr.title,
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: TextStyle(
+                                        fontSize: 13.5,
+                                        fontWeight: FontWeight.w700,
+                                        color: p.text,
+                                      ),
+                                    ),
+                                  ),
+                                  // A recording that ships inside the app is already
+                                  // on the device: a download button for it would be
+                                  // a button that can never do anything.
+                                  if (!tr.url.startsWith('asset:'))
+                                    DlRowButton(
+                                      id: dlId,
+                                      index: widget.tracks.indexOf(tr),
+                                      items: [
+                                        for (final x in widget.tracks)
+                                          DlItem(x.url, x.title),
+                                      ],
+                                      total: widget.tracks.length,
+                                    ),
+                                  const SizedBox(width: 4),
+                                  Text(
+                                    '${i + 1}',
+                                    style: TextStyle(
+                                      fontSize: 11,
+                                      color: p.dim,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
                           ),
-                        ),
-                      );
-                    },
-                  ),
-          ),
-        ]),
+                        );
+                      },
+                    ),
+            ),
+          ],
+        ),
       ),
     );
   }
 }
 
 class PersonRow extends StatelessWidget {
-  const PersonRow({super.key, required this.name, required this.sub, this.onTap, this.onLongPress, this.trailing, this.showPlay = true});
+  const PersonRow({
+    super.key,
+    required this.name,
+    required this.sub,
+    this.onTap,
+    this.onLongPress,
+    this.trailing,
+    this.showPlay = true,
+  });
   final String name, sub;
   final VoidCallback? onTap;
   final VoidCallback? onLongPress;
@@ -3548,44 +4938,73 @@ class PersonRow extends StatelessWidget {
         borderRadius: BorderRadius.circular(18),
         child: Container(
           padding: const EdgeInsets.all(12),
-          decoration: BoxDecoration(color: p.surface, borderRadius: BorderRadius.circular(18), border: Border.all(color: p.line(.1))),
-          child: Row(children: [
-            Container(
-              width: 46,
-              height: 46,
-              alignment: Alignment.center,
-              decoration: BoxDecoration(
-                shape: BoxShape.circle,
-                gradient: RadialGradient(colors: [Color.alphaBlend(p.tint(.45), p.raised), Color.alphaBlend(p.tint(.15), p.bg)]),
-                border: Border.all(color: p.tint(.3)),
-              ),
-              child: Text(name.characters.first, style: TextStyle(fontSize: 19, fontWeight: FontWeight.w800, color: p.icon)),
-            ),
-            const SizedBox(width: 12),
-            Expanded(
-              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Text(name, style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: p.text)),
-                Text(sub, style: TextStyle(fontSize: 12, color: p.text2)),
-              ]),
-            ),
-            if (trailing != null) ...[
-              const SizedBox(width: 6),
-              trailing!,
-            ],
-            if (showPlay && onTap != null)
-              // A quiet play button: the accent drawn as a line, not a slab of
-              // colour in every row.
+          decoration: BoxDecoration(
+            color: p.surface,
+            borderRadius: BorderRadius.circular(18),
+            border: Border.all(color: p.line(.1)),
+          ),
+          child: Row(
+            children: [
               Container(
-                width: 42,
-                height: 42,
+                width: 46,
+                height: 46,
+                alignment: Alignment.center,
                 decoration: BoxDecoration(
                   shape: BoxShape.circle,
-                  color: p.tint(.16),
-                  border: Border.all(color: p.tint(.42)),
+                  gradient: RadialGradient(
+                    colors: [
+                      Color.alphaBlend(p.tint(.45), p.raised),
+                      Color.alphaBlend(p.tint(.15), p.bg),
+                    ],
+                  ),
+                  border: Border.all(color: p.tint(.3)),
                 ),
-                child: Icon(Icons.play_arrow_rounded, color: p.accent, size: 25),
+                child: Text(
+                  name.characters.first,
+                  style: TextStyle(
+                    fontSize: 19,
+                    fontWeight: FontWeight.w800,
+                    color: p.icon,
+                  ),
+                ),
               ),
-          ]),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      name,
+                      style: TextStyle(
+                        fontSize: 15,
+                        fontWeight: FontWeight.w700,
+                        color: p.text,
+                      ),
+                    ),
+                    Text(sub, style: TextStyle(fontSize: 12, color: p.text2)),
+                  ],
+                ),
+              ),
+              if (trailing != null) ...[const SizedBox(width: 6), trailing!],
+              if (showPlay && onTap != null)
+                // A quiet play button: the accent drawn as a line, not a slab of
+                // colour in every row.
+                Container(
+                  width: 42,
+                  height: 42,
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    color: p.tint(.16),
+                    border: Border.all(color: p.tint(.42)),
+                  ),
+                  child: Icon(
+                    Icons.play_arrow_rounded,
+                    color: p.accent,
+                    size: 25,
+                  ),
+                ),
+            ],
+          ),
         ),
       ),
     );
@@ -3610,96 +5029,155 @@ class _QariPageState extends State<QariPage> {
       bottomNavigationBar: const SafeArea(child: MiniPlayer()),
       body: Backdrop(
         child: SafeArea(
-          child: Column(children: [
-            TopBar(
-              title: widget.qari.name,
-              sub: m.name,
-              back: true,
-              action: DlButton(
-                id: 'm${m.id}',
-                items: [for (final s in m.surahs) DlItem(m.url(s), tp('سورة {name}', {'name': kSurahs[s - 1]}))],
+          child: Column(
+            children: [
+              TopBar(
                 title: widget.qari.name,
                 sub: m.name,
-                big: true,
+                back: true,
+                action: DlButton(
+                  id: 'm${m.id}',
+                  items: [
+                    for (final s in m.surahs)
+                      DlItem(
+                        m.url(s),
+                        tp('سورة {name}', {'name': kSurahs[s - 1]}),
+                      ),
+                  ],
+                  title: widget.qari.name,
+                  sub: m.name,
+                  big: true,
+                ),
               ),
-            ),
-            if (widget.qari.moshafs.length > 1)
-              SizedBox(
-                height: 46,
-                child: ListView(
-                  scrollDirection: Axis.horizontal,
-                  padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
-                  children: [
-                    for (final mm in widget.qari.moshafs)
-                      Padding(
-                        padding: const EdgeInsetsDirectional.only(end: 8),
-                        child: InkWell(
-                          onTap: () => setState(() => m = mm),
-                          borderRadius: BorderRadius.circular(12),
-                          child: Container(
-                            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
-                            decoration: BoxDecoration(
-                              borderRadius: BorderRadius.circular(12),
-                              color: mm.id == m.id ? p.tint(.16) : p.line(.06),
-                              border: Border.all(color: mm.id == m.id ? p.tint(.55) : p.line(.1)),
+              if (widget.qari.moshafs.length > 1)
+                SizedBox(
+                  height: 46,
+                  child: ListView(
+                    scrollDirection: Axis.horizontal,
+                    padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+                    children: [
+                      for (final mm in widget.qari.moshafs)
+                        Padding(
+                          padding: const EdgeInsetsDirectional.only(end: 8),
+                          child: InkWell(
+                            onTap: () => setState(() => m = mm),
+                            borderRadius: BorderRadius.circular(12),
+                            child: Container(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 12,
+                                vertical: 7,
+                              ),
+                              decoration: BoxDecoration(
+                                borderRadius: BorderRadius.circular(12),
+                                color: mm.id == m.id
+                                    ? p.tint(.16)
+                                    : p.line(.06),
+                                border: Border.all(
+                                  color: mm.id == m.id
+                                      ? p.tint(.55)
+                                      : p.line(.1),
+                                ),
+                              ),
+                              child: Text(
+                                mm.name,
+                                style: TextStyle(
+                                  fontSize: 11,
+                                  fontWeight: FontWeight.w700,
+                                  color: mm.id == m.id ? p.icon : p.text2,
+                                ),
+                              ),
                             ),
-                            child: Text(mm.name, style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: mm.id == m.id ? p.icon : p.text2)),
+                          ),
+                        ),
+                    ],
+                  ),
+                ),
+              Expanded(
+                child: ListView.builder(
+                  padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
+                  itemCount: surahs.length,
+                  itemBuilder: (_, i) {
+                    final n = surahs[i];
+                    return Padding(
+                      padding: const EdgeInsets.only(bottom: 6),
+                      child: InkWell(
+                        onTap: () {
+                          final tracks = [
+                            for (var k = 0; k < surahs.length; k++)
+                              Track(
+                                Dl.i.localPath('m${m.id}', k) ??
+                                    m.url(surahs[k]),
+                                tp('سورة {name}', {
+                                  'name': kSurahs[surahs[k] - 1],
+                                }),
+                                widget.qari.name,
+                              ),
+                          ];
+                          audio.playQueue(tracks, i);
+                        },
+                        borderRadius: BorderRadius.circular(16),
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 12,
+                            vertical: 10,
+                          ),
+                          decoration: BoxDecoration(
+                            color: p.surface,
+                            borderRadius: BorderRadius.circular(16),
+                            border: Border.all(color: p.line(.09)),
+                          ),
+                          child: Row(
+                            children: [
+                              Container(
+                                width: 36,
+                                height: 36,
+                                alignment: Alignment.center,
+                                decoration: BoxDecoration(
+                                  color: p.tint(.14),
+                                  borderRadius: BorderRadius.circular(12),
+                                ),
+                                child: Text(
+                                  '$n',
+                                  style: TextStyle(
+                                    color: p.icon,
+                                    fontWeight: FontWeight.w700,
+                                    fontSize: 12,
+                                  ),
+                                ),
+                              ),
+                              const SizedBox(width: 12),
+                              Expanded(
+                                child: Text(
+                                  tp('سورة {name}', {'name': kSurahs[n - 1]}),
+                                  style: TextStyle(color: p.text, fontSize: 14),
+                                ),
+                              ),
+                              DlRowButton(
+                                id: 'm${m.id}',
+                                index: i,
+                                items: [
+                                  for (final s in m.surahs)
+                                    DlItem(
+                                      m.url(s),
+                                      tp('سورة {name}', {
+                                        'name': kSurahs[s - 1],
+                                      }),
+                                    ),
+                                ],
+                                total: m.surahs.length,
+                              ),
+                              const SizedBox(width: 4),
+                              Icon(Icons.play_arrow_rounded, color: p.icon),
+                            ],
                           ),
                         ),
                       ),
-                  ],
+                    );
+                  },
                 ),
               ),
-            Expanded(
-              child: ListView.builder(
-                padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
-                itemCount: surahs.length,
-                itemBuilder: (_, i) {
-                  final n = surahs[i];
-                  return Padding(
-                    padding: const EdgeInsets.only(bottom: 6),
-                    child: InkWell(
-                      onTap: () {
-                        final tracks = [
-                          for (var k = 0; k < surahs.length; k++)
-                            Track(Dl.i.localPath('m${m.id}', k) ?? m.url(surahs[k]),
-                                tp('سورة {name}', {'name': kSurahs[surahs[k] - 1]}), widget.qari.name)
-                        ];
-                        audio.playQueue(tracks, i);
-                      },
-                      borderRadius: BorderRadius.circular(16),
-                      child: Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-                        decoration: BoxDecoration(color: p.surface, borderRadius: BorderRadius.circular(16), border: Border.all(color: p.line(.09))),
-                        child: Row(children: [
-                          Container(
-                            width: 36,
-                            height: 36,
-                            alignment: Alignment.center,
-                            decoration: BoxDecoration(color: p.tint(.14), borderRadius: BorderRadius.circular(12)),
-                            child: Text('$n', style: TextStyle(color: p.icon, fontWeight: FontWeight.w700, fontSize: 12)),
-                          ),
-                          const SizedBox(width: 12),
-                          Expanded(child: Text(tp('سورة {name}', {'name': kSurahs[n - 1]}), style: TextStyle(color: p.text, fontSize: 14))),
-                          DlRowButton(
-                            id: 'm${m.id}',
-                            index: i,
-                            items: [
-                              for (final s in m.surahs)
-                                DlItem(m.url(s), tp('سورة {name}', {'name': kSurahs[s - 1]}))
-                            ],
-                            total: m.surahs.length,
-                          ),
-                          const SizedBox(width: 4),
-                          Icon(Icons.play_arrow_rounded, color: p.icon),
-                        ]),
-                      ),
-                    ),
-                  );
-                },
-              ),
-            ),
-          ]),
+            ],
+          ),
         ),
       ),
     );
@@ -3711,7 +5189,14 @@ class _QariPageState extends State<QariPage> {
 /// ring with the real percentage while it runs, a tick only when every file of
 /// the set is on the phone and opens as audio.
 class DlButton extends StatelessWidget {
-  const DlButton({super.key, required this.id, required this.items, required this.title, this.sub = '', this.big = false});
+  const DlButton({
+    super.key,
+    required this.id,
+    required this.items,
+    required this.title,
+    this.sub = '',
+    this.big = false,
+  });
 
   final String id;
   final List<DlItem> items;
@@ -3729,32 +5214,60 @@ class DlButton extends StatelessWidget {
         final done = Dl.i.complete(id);
         if (job != null) {
           return InkWell(
-            onTap: () => showDownloadSheet(context, id: id, items: items, title: title, sub: sub),
+            onTap: () => showDownloadSheet(
+              context,
+              id: id,
+              items: items,
+              title: title,
+              sub: sub,
+            ),
             customBorder: const CircleBorder(),
             child: SizedBox(
               width: side + 12,
               height: side + 12,
-              child: Stack(alignment: Alignment.center, children: [
-                SizedBox(
-                  width: side,
-                  height: side,
-                  child: CircularProgressIndicator(
-                    value: job.progress,
-                    strokeWidth: 2.4,
-                    color: p.icon,
-                    backgroundColor: p.line(.12),
+              child: Stack(
+                alignment: Alignment.center,
+                children: [
+                  SizedBox(
+                    width: side,
+                    height: side,
+                    child: CircularProgressIndicator(
+                      value: job.progress,
+                      strokeWidth: 2.4,
+                      color: p.icon,
+                      backgroundColor: p.line(.12),
+                    ),
                   ),
-                ),
-                Text('${(job.progress * 100).round()}', style: TextStyle(fontSize: 8.5, color: p.icon, fontWeight: FontWeight.w700)),
-              ]),
+                  Text(
+                    '${(job.progress * 100).round()}',
+                    style: TextStyle(
+                      fontSize: 8.5,
+                      color: p.icon,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                ],
+              ),
             ),
           );
         }
         return InkWell(
           onTap: () => done || Dl.i.count(id) > 0
-              ? showDownloadSheet(context, id: id, items: items, title: title, sub: sub)
+              ? showDownloadSheet(
+                  context,
+                  id: id,
+                  items: items,
+                  title: title,
+                  sub: sub,
+                )
               : Dl.i.start(id, items),
-          onLongPress: () => showDownloadSheet(context, id: id, items: items, title: title, sub: sub),
+          onLongPress: () => showDownloadSheet(
+            context,
+            id: id,
+            items: items,
+            title: title,
+            sub: sub,
+          ),
           customBorder: const CircleBorder(),
           child: SizedBox(
             width: side + 12,
@@ -3777,7 +5290,13 @@ class DlButton extends StatelessWidget {
 /// so the two never disagree about what is already here, and the player picks
 /// the file up through the same local path.
 class DlRowButton extends StatelessWidget {
-  const DlRowButton({super.key, required this.id, required this.index, required this.items, this.total});
+  const DlRowButton({
+    super.key,
+    required this.id,
+    required this.index,
+    required this.items,
+    this.total,
+  });
 
   final String id;
   final int index;
@@ -3805,41 +5324,55 @@ class DlRowButton extends StatelessWidget {
             child: SizedBox(
               width: 56,
               height: 34,
-              child: Row(mainAxisSize: MainAxisSize.min, children: [
-                SizedBox(
-                  width: 26,
-                  height: 26,
-                  child: CircularProgressIndicator(
-                    value: frac > 0 ? frac : null,
-                    strokeWidth: 2.2,
-                    color: p.icon,
-                    backgroundColor: p.line(.12),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  SizedBox(
+                    width: 26,
+                    height: 26,
+                    child: CircularProgressIndicator(
+                      value: frac > 0 ? frac : null,
+                      strokeWidth: 2.2,
+                      color: p.icon,
+                      backgroundColor: p.line(.12),
+                    ),
                   ),
-                ),
-                const SizedBox(width: 4),
-                Text(
-                  '${(frac * 100).round()}%',
-                  style: TextStyle(fontSize: 9.5, fontWeight: FontWeight.w800, color: p.text2),
-                ),
-              ]),
+                  const SizedBox(width: 4),
+                  Text(
+                    '${(frac * 100).round()}%',
+                    style: TextStyle(
+                      fontSize: 9.5,
+                      fontWeight: FontWeight.w800,
+                      color: p.text2,
+                    ),
+                  ),
+                ],
+              ),
             ),
           );
         }
 
         final has = Dl.i.has(id, index);
         if (has) {
-          return Row(mainAxisSize: MainAxisSize.min, children: [
-            Icon(Icons.check_circle_rounded, size: 20, color: p.icon),
-            const SizedBox(width: 2),
-            InkWell(
-              onTap: () => _confirmDelete(context),
-              customBorder: const CircleBorder(),
-              child: Padding(
-                padding: const EdgeInsets.all(5),
-                child: Icon(Icons.delete_outline_rounded, size: 19, color: p.dim),
+          return Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Icon(Icons.check_circle_rounded, size: 20, color: p.icon),
+              const SizedBox(width: 2),
+              InkWell(
+                onTap: () => _confirmDelete(context),
+                customBorder: const CircleBorder(),
+                child: Padding(
+                  padding: const EdgeInsets.all(5),
+                  child: Icon(
+                    Icons.delete_outline_rounded,
+                    size: 19,
+                    color: p.dim,
+                  ),
+                ),
               ),
-            ),
-          ]);
+            ],
+          );
         }
 
         final error = Dl.i.lastError(id, index);
@@ -3867,12 +5400,30 @@ class DlRowButton extends StatelessWidget {
       context: context,
       builder: (c) => AlertDialog(
         backgroundColor: p.surface,
-        title: Text(t('حذف الملف؟'), style: TextStyle(color: p.text, fontSize: 16, fontWeight: FontWeight.w800)),
-        content: Text(t('هل أنت متأكد من الحذف؟ لو حذفته هتحتاج تنزّله تاني من النت.'),
-            style: TextStyle(color: p.text2, fontSize: 13, height: 1.6)),
+        title: Text(
+          t('حذف الملف؟'),
+          style: TextStyle(
+            color: p.text,
+            fontSize: 16,
+            fontWeight: FontWeight.w800,
+          ),
+        ),
+        content: Text(
+          t('هل أنت متأكد من الحذف؟ لو حذفته هتحتاج تنزّله تاني من النت.'),
+          style: TextStyle(color: p.text2, fontSize: 13, height: 1.6),
+        ),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(c, false), child: Text(t('لا، سيبه'), style: TextStyle(color: p.text2))),
-          TextButton(onPressed: () => Navigator.pop(c, true), child: Text(t('نعم، احذفه'), style: TextStyle(color: p.accent, fontWeight: FontWeight.w800))),
+          TextButton(
+            onPressed: () => Navigator.pop(c, false),
+            child: Text(t('لا، سيبه'), style: TextStyle(color: p.text2)),
+          ),
+          TextButton(
+            onPressed: () => Navigator.pop(c, true),
+            child: Text(
+              t('نعم، احذفه'),
+              style: TextStyle(color: p.accent, fontWeight: FontWeight.w800),
+            ),
+          ),
         ],
       ),
     );
@@ -3882,8 +5433,14 @@ class DlRowButton extends StatelessWidget {
 
 /// What can be done with a set on this device: play it, take it, finish it, or
 /// let it go.
-Future<void> showDownloadSheet(BuildContext context,
-    {required String id, required List<DlItem> items, required String title, String sub = '', int playFrom = 0}) async {
+Future<void> showDownloadSheet(
+  BuildContext context, {
+  required String id,
+  required List<DlItem> items,
+  required String title,
+  String sub = '',
+  int playFrom = 0,
+}) async {
   final p = context.p;
   await Dl.i.prime();
   if (!context.mounted) return;
@@ -3895,85 +5452,129 @@ Future<void> showDownloadSheet(BuildContext context,
   await showModalBottomSheet<void>(
     context: context,
     backgroundColor: p.surface,
-    shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(22))),
+    shape: const RoundedRectangleBorder(
+      borderRadius: BorderRadius.vertical(top: Radius.circular(22)),
+    ),
     builder: (ctx) {
       final c = ctx.p;
       return SafeArea(
-        child: Column(mainAxisSize: MainAxisSize.min, children: [
-          Padding(
-            padding: const EdgeInsets.fromLTRB(20, 18, 20, 10),
-            child: Row(children: [
-              Expanded(
-                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  Text(title, style: TextStyle(fontSize: 15, fontWeight: FontWeight.w800, color: c.text)),
-                  const SizedBox(height: 2),
-                  Text(
-                    [
-                      if (sub.isNotEmpty) sub,
-                      if (have > 0) '$have/${items.length}',
-                      if (bytes > 0) sizeLabel(bytes),
-                    ].join(' · '),
-                    style: TextStyle(fontSize: 11.5, color: c.text2),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(20, 18, 20, 10),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          title,
+                          style: TextStyle(
+                            fontSize: 15,
+                            fontWeight: FontWeight.w800,
+                            color: c.text,
+                          ),
+                        ),
+                        const SizedBox(height: 2),
+                        Text(
+                          [
+                            if (sub.isNotEmpty) sub,
+                            if (have > 0) '$have/${items.length}',
+                            if (bytes > 0) sizeLabel(bytes),
+                          ].join(' · '),
+                          style: TextStyle(fontSize: 11.5, color: c.text2),
+                        ),
+                      ],
+                    ),
                   ),
-                ]),
+                  if (done)
+                    Icon(Icons.download_done_rounded, color: c.icon, size: 20),
+                ],
               ),
-              if (done) Icon(Icons.download_done_rounded, color: c.icon, size: 20),
-            ]),
-          ),
-          if (job != null)
+            ),
+            if (job != null)
+              ListTile(
+                leading: Icon(Icons.close_rounded, color: c.text2),
+                title: Text(t('إلغاء'), style: TextStyle(color: c.text)),
+                subtitle: Text(
+                  '${(job.progress * 100).round()}% · ${sizeLabel(job.bytes)}'
+                  '${job.left == null ? '' : ' · ${leftLabel(job.left!)}'}',
+                  style: TextStyle(color: c.text2, fontSize: 11),
+                ),
+                onTap: () {
+                  Dl.i.cancel(id);
+                  Navigator.pop(ctx);
+                },
+              )
+            else ...[
+              if (have > 0)
+                ListTile(
+                  leading: Icon(
+                    Icons.play_circle_outline_rounded,
+                    color: c.icon,
+                  ),
+                  title: Text(
+                    t('تشغيل الصوت'),
+                    style: TextStyle(
+                      color: c.text,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                  subtitle: Text(
+                    t('بيشتغل من غير نت'),
+                    style: TextStyle(color: c.text2, fontSize: 11),
+                  ),
+                  onTap: () {
+                    Navigator.pop(ctx);
+                    final i = items.isEmpty
+                        ? 0
+                        : playFrom.clamp(0, items.length - 1);
+                    final url = Dl.i.localPath(id, i);
+                    if (url == null) return;
+                    audio.playQueue([Track(url, items[i].name, title)], 0);
+                  },
+                ),
+              if (!done)
+                ListTile(
+                  leading: Icon(Icons.download_rounded, color: c.icon),
+                  title: Text(
+                    have > 0 ? t('كمّل التنزيل') : t('تنزيل'),
+                    style: TextStyle(
+                      color: c.text,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                  subtitle: Text(
+                    tp('{n} ملف على الجهاز', {'n': '${items.length}'}),
+                    style: TextStyle(color: c.text2, fontSize: 11),
+                  ),
+                  onTap: () {
+                    Dl.i.start(id, items);
+                    Navigator.pop(ctx);
+                  },
+                ),
+              if (have > 0)
+                ListTile(
+                  leading: Icon(Icons.delete_outline_rounded, color: c.text2),
+                  title: Text(
+                    t('حذف التنزيل'),
+                    style: TextStyle(color: c.text),
+                  ),
+                  onTap: () {
+                    Dl.i.remove(id);
+                    Navigator.pop(ctx);
+                  },
+                ),
+            ],
             ListTile(
-              leading: Icon(Icons.close_rounded, color: c.text2),
-              title: Text(t('إلغاء'), style: TextStyle(color: c.text)),
-              subtitle: Text(
-                '${(job.progress * 100).round()}% · ${sizeLabel(job.bytes)}'
-                '${job.left == null ? '' : ' · ${leftLabel(job.left!)}'}',
-                style: TextStyle(color: c.text2, fontSize: 11),
-              ),
-              onTap: () {
-                Dl.i.cancel(id);
-                Navigator.pop(ctx);
-              },
-            )
-          else ...[
-            if (have > 0)
-              ListTile(
-                leading: Icon(Icons.play_circle_outline_rounded, color: c.icon),
-                title: Text(t('تشغيل الصوت'), style: TextStyle(color: c.text, fontWeight: FontWeight.w700)),
-                subtitle: Text(t('بيشتغل من غير نت'), style: TextStyle(color: c.text2, fontSize: 11)),
-                onTap: () {
-                  Navigator.pop(ctx);
-                  final i = items.isEmpty ? 0 : playFrom.clamp(0, items.length - 1);
-                  final url = Dl.i.localPath(id, i);
-                  if (url == null) return;
-                  audio.playQueue([Track(url, items[i].name, title)], 0);
-                },
-              ),
-            if (!done)
-              ListTile(
-                leading: Icon(Icons.download_rounded, color: c.icon),
-                title: Text(have > 0 ? t('كمّل التنزيل') : t('تنزيل'), style: TextStyle(color: c.text, fontWeight: FontWeight.w700)),
-                subtitle: Text(tp('{n} ملف على الجهاز', {'n': '${items.length}'}), style: TextStyle(color: c.text2, fontSize: 11)),
-                onTap: () {
-                  Dl.i.start(id, items);
-                  Navigator.pop(ctx);
-                },
-              ),
-            if (have > 0)
-              ListTile(
-                leading: Icon(Icons.delete_outline_rounded, color: c.text2),
-                title: Text(t('حذف التنزيل'), style: TextStyle(color: c.text)),
-                onTap: () {
-                  Dl.i.remove(id);
-                  Navigator.pop(ctx);
-                },
-              ),
+              leading: Icon(Icons.arrow_back_rounded, color: c.text2),
+              title: Text(t('إلغاء'), style: TextStyle(color: c.text2)),
+              onTap: () => Navigator.pop(ctx),
+            ),
           ],
-          ListTile(
-            leading: Icon(Icons.arrow_back_rounded, color: c.text2),
-            title: Text(t('إلغاء'), style: TextStyle(color: c.text2)),
-            onTap: () => Navigator.pop(ctx),
-          ),
-        ]),
+        ),
       );
     },
   );
@@ -3989,10 +5590,15 @@ class ProfilePage extends StatefulWidget {
 class _ProfilePageState extends State<ProfilePage> {
   Future<void> changePhoto() async {
     try {
-      final f = await ImagePicker().pickImage(source: ImageSource.gallery, maxWidth: 1600, imageQuality: 90);
+      final f = await ImagePicker().pickImage(
+        source: ImageSource.gallery,
+        maxWidth: 1600,
+        imageQuality: 90,
+      );
       if (f == null || !mounted) return;
-      final ok = await Navigator.of(context)
-          .push<bool>(MaterialPageRoute(builder: (_) => PhotoCropPage(path: f.path)));
+      final ok = await Navigator.of(context).push<bool>(
+        MaterialPageRoute(builder: (_) => PhotoCropPage(path: f.path)),
+      );
       if (ok == true && mounted) setState(() {});
     } catch (_) {}
   }
@@ -4019,7 +5625,8 @@ class _ProfilePageState extends State<ProfilePage> {
   Widget build(BuildContext context) {
     final p = context.p;
     final plays = prefs?.getInt('plays') ?? 0;
-    final reports = (jsonDecode(prefs?.getString('reports') ?? '[]') as List).length;
+    final reports =
+        (jsonDecode(prefs?.getString('reports') ?? '[]') as List).length;
     return Backdrop(
       // A pull from the top refreshes the page: the counts, the saved list and
       // the name all come from the phone's own store, so re-reading it is the
@@ -4029,96 +5636,171 @@ class _ProfilePageState extends State<ProfilePage> {
         backgroundColor: p.surface,
         onRefresh: _refresh,
         child: ListView(
-        physics: const AlwaysScrollableScrollPhysics(),
-        padding: const EdgeInsets.only(bottom: 24), children: [
-        SizedBox(
-          height: 120,
-          child: Stack(children: [
-            Positioned.fill(
-              child: DecoratedBox(
-                decoration: BoxDecoration(
-                  gradient: LinearGradient(
-                    begin: Alignment.topCenter,
-                    end: Alignment.bottomCenter,
-                    colors: [Color.alphaBlend(p.tint(.35 * p.lift), p.bg), p.bg],
+          physics: const AlwaysScrollableScrollPhysics(),
+          padding: const EdgeInsets.only(bottom: 24),
+          children: [
+            SizedBox(
+              height: 120,
+              child: Stack(
+                children: [
+                  Positioned.fill(
+                    child: DecoratedBox(
+                      decoration: BoxDecoration(
+                        gradient: LinearGradient(
+                          begin: Alignment.topCenter,
+                          end: Alignment.bottomCenter,
+                          colors: [
+                            Color.alphaBlend(p.tint(.35 * p.lift), p.bg),
+                            p.bg,
+                          ],
+                        ),
+                      ),
+                    ),
                   ),
+                  Positioned(
+                    top: 16,
+                    right: 16,
+                    child: Row(
+                      children: [
+                        IconBox(
+                          icon: Icons.settings_rounded,
+                          onTap: () =>
+                              Navigator.pushNamed(context, '/settings'),
+                        ),
+                        const SizedBox(width: 8),
+                        // The saved clips sit beside the gear, one tap away, so the
+                        // page keeps a single button instead of a row in a list.
+                        IconBox(
+                          icon: Icons.bookmark_rounded,
+                          onTap: () => Navigator.push(
+                            context,
+                            MaterialPageRoute(
+                              builder: (_) => const SavedReelsPage(),
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            Transform.translate(
+              offset: const Offset(0, -34),
+              child: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 20),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      children: [
+                        GestureDetector(
+                          onTap: changePhoto,
+                          child: userAvatar(p, 76, letterSize: 30),
+                        ),
+                        const SizedBox(width: 16),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                userName.isEmpty ? t('بدون اسم') : userName,
+                                style: TextStyle(
+                                  fontSize: 20,
+                                  fontWeight: FontWeight.w800,
+                                  color: p.text,
+                                ),
+                              ),
+                              const SizedBox(height: 3),
+                              userCountry.isEmpty
+                                  ? Text(
+                                      t('اختر بلدك'),
+                                      style: TextStyle(
+                                        fontSize: 11.5,
+                                        color: p.text2,
+                                      ),
+                                    )
+                                  : countryWithFlag(
+                                      userCountry,
+                                      p,
+                                      fontSize: 11.5,
+                                      height: 11,
+                                      weight: FontWeight.w600,
+                                      color: p.text2,
+                                    ),
+                            ],
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 14),
+                    Text(
+                      userBio.isEmpty
+                          ? t('اكتب نبذة قصيرة عنك من «تعديل البروفايل».')
+                          : userBio,
+                      style: TextStyle(
+                        fontSize: 12,
+                        height: 1.9,
+                        color: p.text2,
+                      ),
+                    ),
+                    const SizedBox(height: 12),
+                    Wrap(
+                      spacing: 8,
+                      runSpacing: 8,
+                      children: [
+                        if (userCountry.isNotEmpty)
+                          Pill(countryLabel(userCountry), gold: true),
+                        if (userAge > 0) Pill(tp('{n} سنة', {'n': '$userAge'})),
+                        Pill(tp('بلاغات: {n}', {'n': '$reports'})),
+                      ],
+                    ),
+                    const SizedBox(height: 10),
+                    Text(
+                      tp('تلاوات اتسمعت: {n}', {'n': '$plays'}),
+                      style: TextStyle(fontSize: 11, color: p.dim),
+                    ),
+                    const SizedBox(height: 18),
+                    Row(
+                      children: [
+                        Expanded(
+                          child: GoldButton(
+                            label: t('تعديل البروفايل'),
+                            height: 48,
+                            onTap: edit,
+                          ),
+                        ),
+                        const SizedBox(width: 10),
+                        Expanded(
+                          child: GhostButton(
+                            label: t('مشاركة'),
+                            height: 48,
+                            onTap: () async {
+                              // His own page, made before the sheet opens so the link is
+                              // the same one every time, even with no network.
+                              final messenger = ScaffoldMessenger.of(context);
+                              await publicProfileId();
+                              publishPublicCopy();
+                              try {
+                                await sharePublicProfile(name: userName);
+                              } catch (_) {
+                                messenger.showSnackBar(
+                                  SnackBar(
+                                    content: Text(t('تعذر فتح قائمة المشاركة')),
+                                  ),
+                                );
+                              }
+                            },
+                          ),
+                        ),
+                      ],
+                    ),
+                  ],
                 ),
               ),
             ),
-            Positioned(
-              top: 16,
-              right: 16,
-              child: Row(children: [
-                IconBox(icon: Icons.settings_rounded, onTap: () => Navigator.pushNamed(context, '/settings')),
-                const SizedBox(width: 8),
-                // The saved clips sit beside the gear, one tap away, so the
-                // page keeps a single button instead of a row in a list.
-                IconBox(
-                  icon: Icons.bookmark_rounded,
-                  onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const SavedReelsPage())),
-                ),
-              ]),
-            ),
-          ]),
+          ],
         ),
-        Transform.translate(
-          offset: const Offset(0, -34),
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 20),
-            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Row(children: [
-                GestureDetector(
-                  onTap: changePhoto,
-                  child: userAvatar(p, 76, letterSize: 30),
-                ),
-                const SizedBox(width: 16),
-                Expanded(
-                  child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                    Text(userName.isEmpty ? t('بدون اسم') : userName, style: TextStyle(fontSize: 20, fontWeight: FontWeight.w800, color: p.text)),
-                    const SizedBox(height: 3),
-                    userCountry.isEmpty
-                        ? Text(t('اختر بلدك'), style: TextStyle(fontSize: 11.5, color: p.text2))
-                        : countryWithFlag(userCountry, p, fontSize: 11.5, height: 11, weight: FontWeight.w600, color: p.text2),
-                  ]),
-                ),
-              ]),
-              const SizedBox(height: 14),
-              Text(userBio.isEmpty ? t('اكتب نبذة قصيرة عنك من «تعديل البروفايل».') : userBio, style: TextStyle(fontSize: 12, height: 1.9, color: p.text2)),
-              const SizedBox(height: 12),
-              Wrap(spacing: 8, runSpacing: 8, children: [
-                if (userCountry.isNotEmpty) Pill(countryLabel(userCountry), gold: true),
-                if (userAge > 0) Pill(tp('{n} سنة', {'n': '$userAge'})),
-                Pill(tp('بلاغات: {n}', {'n': '$reports'})),
-              ]),
-              const SizedBox(height: 10),
-              Text(tp('تلاوات اتسمعت: {n}', {'n': '$plays'}), style: TextStyle(fontSize: 11, color: p.dim)),
-              const SizedBox(height: 18),
-              Row(children: [
-                Expanded(child: GoldButton(label: t('تعديل البروفايل'), height: 48, onTap: edit)),
-                const SizedBox(width: 10),
-                Expanded(
-                  child: GhostButton(
-                    label: t('مشاركة'),
-                    height: 48,
-                    onTap: () async {
-                      // His own page, made before the sheet opens so the link is
-                      // the same one every time, even with no network.
-                      final messenger = ScaffoldMessenger.of(context);
-                      await publicProfileId();
-                      publishPublicCopy();
-                      try {
-                        await sharePublicProfile(name: userName);
-                      } catch (_) {
-                        messenger.showSnackBar(SnackBar(content: Text(t('تعذر فتح قائمة المشاركة'))));
-                      }
-                    },
-                  ),
-                ),
-              ]),
-            ]),
-          ),
-        ),
-      ]),
       ),
     );
   }
@@ -4129,37 +5811,71 @@ class ReportsListPage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final p = context.p;
-    final list = (jsonDecode(prefs?.getString('reports') ?? '[]') as List).whereType<Map<String, dynamic>>().toList();
+    final list = (jsonDecode(prefs?.getString('reports') ?? '[]') as List)
+        .whereType<Map<String, dynamic>>()
+        .toList();
     return Scaffold(
       body: Backdrop(
         child: SafeArea(
-          child: Column(children: [
-            TopBar(title: t('البلاغات والشكاوى'), back: true),
-            Expanded(
-              child: list.isEmpty
-                  ? Center(child: Text(t('مفيش بلاغات محفوظة.'), style: TextStyle(fontSize: 12.5, color: p.text2)))
-                  : ListView.builder(
-                      padding: const EdgeInsets.all(16),
-                      itemCount: list.length,
-                      itemBuilder: (_, i) => Card(
-                        pad: 14,
-                        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                          Row(children: [
-                            Icon(Icons.flag_outlined, size: 15, color: p.icon),
-                            const SizedBox(width: 8),
-                            Expanded(child: Text(list[i]['room'] as String? ?? '', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: p.text))),
-                            Pill(list[i]['reason'] as String? ?? ''),
-                          ]),
-                          if ((list[i]['detail'] as String? ?? '').isNotEmpty)
-                            Padding(
-                              padding: const EdgeInsets.only(top: 8),
-                              child: Text(list[i]['detail'] as String, style: TextStyle(fontSize: 11.5, color: p.text2)),
-                            ),
-                        ]),
+          child: Column(
+            children: [
+              TopBar(title: t('البلاغات والشكاوى'), back: true),
+              Expanded(
+                child: list.isEmpty
+                    ? Center(
+                        child: Text(
+                          t('مفيش بلاغات محفوظة.'),
+                          style: TextStyle(fontSize: 12.5, color: p.text2),
+                        ),
+                      )
+                    : ListView.builder(
+                        padding: const EdgeInsets.all(16),
+                        itemCount: list.length,
+                        itemBuilder: (_, i) => Card(
+                          pad: 14,
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Row(
+                                children: [
+                                  Icon(
+                                    Icons.flag_outlined,
+                                    size: 15,
+                                    color: p.icon,
+                                  ),
+                                  const SizedBox(width: 8),
+                                  Expanded(
+                                    child: Text(
+                                      list[i]['room'] as String? ?? '',
+                                      style: TextStyle(
+                                        fontSize: 13,
+                                        fontWeight: FontWeight.w700,
+                                        color: p.text,
+                                      ),
+                                    ),
+                                  ),
+                                  Pill(list[i]['reason'] as String? ?? ''),
+                                ],
+                              ),
+                              if ((list[i]['detail'] as String? ?? '')
+                                  .isNotEmpty)
+                                Padding(
+                                  padding: const EdgeInsets.only(top: 8),
+                                  child: Text(
+                                    list[i]['detail'] as String,
+                                    style: TextStyle(
+                                      fontSize: 11.5,
+                                      color: p.text2,
+                                    ),
+                                  ),
+                                ),
+                            ],
+                          ),
+                        ),
                       ),
-                    ),
-            ),
-          ]),
+              ),
+            ],
+          ),
         ),
       ),
     );
@@ -4176,16 +5892,23 @@ class ProfileEditPage extends StatefulWidget {
 }
 
 class _ProfileEditPageState extends State<ProfileEditPage> {
-  late final TextEditingController _name = TextEditingController(text: userName);
+  late final TextEditingController _name = TextEditingController(
+    text: userName,
+  );
   late final TextEditingController _bio = TextEditingController(text: userBio);
   bool _busy = false;
 
   Future<void> _changePhoto() async {
     try {
-      final f = await ImagePicker().pickImage(source: ImageSource.gallery, maxWidth: 1600, imageQuality: 90);
+      final f = await ImagePicker().pickImage(
+        source: ImageSource.gallery,
+        maxWidth: 1600,
+        imageQuality: 90,
+      );
       if (f == null || !mounted) return;
-      final ok = await Navigator.of(context)
-          .push<bool>(MaterialPageRoute(builder: (_) => PhotoCropPage(path: f.path)));
+      final ok = await Navigator.of(context).push<bool>(
+        MaterialPageRoute(builder: (_) => PhotoCropPage(path: f.path)),
+      );
       if (ok == true && mounted) setState(() {});
     } catch (_) {}
   }
@@ -4205,86 +5928,138 @@ class _ProfileEditPageState extends State<ProfileEditPage> {
     return Scaffold(
       body: Backdrop(
         child: SafeArea(
-          child: Column(children: [
-            TopBar(title: t('تعديل البروفايل'), back: true),
-            Expanded(
-              child: ListView(padding: const EdgeInsets.fromLTRB(20, 8, 20, 24), children: [
-                Center(
-                  child: GestureDetector(
-                    onTap: _changePhoto,
-                    child: userAvatar(p, 96, letterSize: 30),
-                  ),
+          child: Column(
+            children: [
+              TopBar(title: t('تعديل البروفايل'), back: true),
+              Expanded(
+                child: ListView(
+                  padding: const EdgeInsets.fromLTRB(20, 8, 20, 24),
+                  children: [
+                    Center(
+                      child: GestureDetector(
+                        onTap: _changePhoto,
+                        child: userAvatar(p, 96, letterSize: 30),
+                      ),
+                    ),
+                    const SizedBox(height: 6),
+                    Center(
+                      child: TextButton(
+                        onPressed: _changePhoto,
+                        child: Text(
+                          t('تغيير الصورة'),
+                          style: TextStyle(fontSize: 12.5, color: p.text2),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: 10),
+                    TextField(
+                      controller: _name,
+                      style: TextStyle(color: p.text, fontSize: 14),
+                      decoration: InputDecoration(
+                        labelText: t('الاسم'),
+                        filled: true,
+                        fillColor: p.surface,
+                        border: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(14),
+                          borderSide: BorderSide.none,
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: 14),
+                    TextField(
+                      controller: _bio,
+                      maxLines: 5,
+                      maxLength: 400,
+                      style: TextStyle(
+                        color: p.text,
+                        fontSize: 13.5,
+                        height: 1.7,
+                      ),
+                      decoration: InputDecoration(
+                        labelText: t('نبذة'),
+                        hintText: t('اكتب نبذة قصيرة عنك'),
+                        filled: true,
+                        fillColor: p.surface,
+                        border: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(14),
+                          borderSide: BorderSide.none,
+                        ),
+                      ),
+                      onChanged: (_) => setState(() {}),
+                    ),
+                    const SizedBox(height: 6),
+                    _lockedRow(
+                      context,
+                      Icons.cake_outlined,
+                      t('السن'),
+                      userAge > 0
+                          ? tp('{n} سنة', {'n': '$userAge'})
+                          : t('غير محدد'),
+                    ),
+                    const SizedBox(height: 10),
+                    _lockedRow(
+                      context,
+                      Icons.wc_rounded,
+                      t('النوع'),
+                      userGender.isEmpty ? t('غير محدد') : userGender,
+                    ),
+                    const SizedBox(height: 10),
+                    Row(
+                      children: [
+                        Icon(
+                          Icons.lock_outline_rounded,
+                          size: 13,
+                          color: p.dim,
+                        ),
+                        const SizedBox(width: 6),
+                        Expanded(
+                          child: Text(
+                            t('السن والنوع مش بيتغيروا بعد التسجيل.'),
+                            style: TextStyle(fontSize: 11.5, color: p.dim),
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 20),
+                    GoldButton(
+                      label: _busy ? '...' : t('حفظ'),
+                      height: 48,
+                      onTap: _busy ? () {} : _save,
+                    ),
+                  ],
                 ),
-                const SizedBox(height: 6),
-                Center(
-                  child: TextButton(
-                    onPressed: _changePhoto,
-                    child: Text(t('تغيير الصورة'), style: TextStyle(fontSize: 12.5, color: p.text2)),
-                  ),
-                ),
-                const SizedBox(height: 10),
-                TextField(
-                  controller: _name,
-                  style: TextStyle(color: p.text, fontSize: 14),
-                  decoration: InputDecoration(
-                    labelText: t('الاسم'),
-                    filled: true,
-                    fillColor: p.surface,
-                    border: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: BorderSide.none),
-                  ),
-                ),
-                const SizedBox(height: 14),
-                TextField(
-                  controller: _bio,
-                  maxLines: 5,
-                  maxLength: 400,
-                  style: TextStyle(color: p.text, fontSize: 13.5, height: 1.7),
-                  decoration: InputDecoration(
-                    labelText: t('نبذة'),
-                    hintText: t('اكتب نبذة قصيرة عنك'),
-                    filled: true,
-                    fillColor: p.surface,
-                    border: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: BorderSide.none),
-                  ),
-                  onChanged: (_) => setState(() {}),
-                ),
-                const SizedBox(height: 6),
-                _lockedRow(context, Icons.cake_outlined, t('السن'), userAge > 0 ? tp('{n} سنة', {'n': '$userAge'}) : t('غير محدد')),
-                const SizedBox(height: 10),
-                _lockedRow(context, Icons.wc_rounded, t('النوع'), userGender.isEmpty ? t('غير محدد') : userGender),
-                const SizedBox(height: 10),
-                Row(children: [
-                  Icon(Icons.lock_outline_rounded, size: 13, color: p.dim),
-                  const SizedBox(width: 6),
-                  Expanded(
-                    child: Text(t('السن والنوع مش بيتغيروا بعد التسجيل.'),
-                        style: TextStyle(fontSize: 11.5, color: p.dim)),
-                  ),
-                ]),
-                const SizedBox(height: 20),
-                GoldButton(label: _busy ? '...' : t('حفظ'), height: 48, onTap: _busy ? () {} : _save),
-              ]),
-            ),
-          ]),
+              ),
+            ],
+          ),
         ),
       ),
     );
   }
 
-  Widget _lockedRow(BuildContext context, IconData icon, String title, String value) {
+  Widget _lockedRow(
+    BuildContext context,
+    IconData icon,
+    String title,
+    String value,
+  ) {
     final p = context.p;
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
-      decoration: BoxDecoration(color: p.surface, borderRadius: BorderRadius.circular(14)),
-      child: Row(children: [
-        Icon(icon, size: 18, color: p.dim),
-        const SizedBox(width: 10),
-        Text(title, style: TextStyle(fontSize: 13.5, color: p.text)),
-        const Spacer(),
-        Text(value, style: TextStyle(fontSize: 12.5, color: p.text2)),
-        const SizedBox(width: 8),
-        Icon(Icons.lock_rounded, size: 14, color: p.dim),
-      ]),
+      decoration: BoxDecoration(
+        color: p.surface,
+        borderRadius: BorderRadius.circular(14),
+      ),
+      child: Row(
+        children: [
+          Icon(icon, size: 18, color: p.dim),
+          const SizedBox(width: 10),
+          Text(title, style: TextStyle(fontSize: 13.5, color: p.text)),
+          const Spacer(),
+          Text(value, style: TextStyle(fontSize: 12.5, color: p.text2)),
+          const SizedBox(width: 8),
+          Icon(Icons.lock_rounded, size: 14, color: p.dim),
+        ],
+      ),
     );
   }
 }
@@ -4313,51 +6088,84 @@ class _LangPageState extends State<LangPage> {
     final needle = q.trim().toLowerCase();
     final list = sortedLangs.where((l) {
       if (needle.isEmpty) return true;
-      return l.ar.toLowerCase().contains(needle) || l.en.toLowerCase().contains(needle) || l.code.contains(needle);
+      return l.ar.toLowerCase().contains(needle) ||
+          l.en.toLowerCase().contains(needle) ||
+          l.code.contains(needle);
     }).toList();
     return Scaffold(
       body: Backdrop(
         child: SafeArea(
-          child: Column(children: [
-            TopBar(title: t('اللغة'), sub: t('لغة واجهة التطبيق'), back: true),
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 16),
-              child: TextField(
-                onChanged: (v) => setState(() => q = v),
-                style: TextStyle(color: p.text, fontSize: 12.5),
-                decoration: InputDecoration(
-                  hintText: t('دوّر على اللغة...'),
-                  hintStyle: TextStyle(color: p.dim),
-                  prefixIcon: Icon(Icons.search_rounded, color: p.icon, size: 18),
-                  filled: true,
-                  fillColor: p.line(.05),
-                  contentPadding: const EdgeInsets.symmetric(vertical: 15),
-                  border: OutlineInputBorder(borderRadius: BorderRadius.circular(16), borderSide: BorderSide(color: p.line(.11))),
-                  enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(16), borderSide: BorderSide(color: p.line(.11))),
-                  focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(16), borderSide: BorderSide(color: p.tint(.55))),
+          child: Column(
+            children: [
+              TopBar(
+                title: t('اللغة'),
+                sub: t('لغة واجهة التطبيق'),
+                back: true,
+              ),
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 16),
+                child: TextField(
+                  onChanged: (v) => setState(() => q = v),
+                  style: TextStyle(color: p.text, fontSize: 12.5),
+                  decoration: InputDecoration(
+                    hintText: t('دوّر على اللغة...'),
+                    hintStyle: TextStyle(color: p.dim),
+                    prefixIcon: Icon(
+                      Icons.search_rounded,
+                      color: p.icon,
+                      size: 18,
+                    ),
+                    filled: true,
+                    fillColor: p.line(.05),
+                    contentPadding: const EdgeInsets.symmetric(vertical: 15),
+                    border: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(16),
+                      borderSide: BorderSide(color: p.line(.11)),
+                    ),
+                    enabledBorder: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(16),
+                      borderSide: BorderSide(color: p.line(.11)),
+                    ),
+                    focusedBorder: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(16),
+                      borderSide: BorderSide(color: p.tint(.55)),
+                    ),
+                  ),
                 ),
               ),
-            ),
-            const SizedBox(height: 8),
-            Expanded(
-              child: ListView.separated(
-                padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
-                itemCount: list.length,
-                separatorBuilder: (_, __) => Divider(height: 1, color: p.line(.07)),
-                itemBuilder: (c, i) {
-                  final l = list[i];
-                  final on = l.code == gLang;
-                  return ListTile(
-                    title: Text(isArabic ? l.ar : l.en,
-                        style: TextStyle(color: p.text, fontSize: 13.5, fontWeight: on ? FontWeight.w800 : FontWeight.w500)),
-                    subtitle: Text(isArabic ? l.en : l.ar, style: TextStyle(color: p.text2, fontSize: 11)),
-                    trailing: on ? Icon(Icons.check_rounded, color: p.accent, size: 18) : null,
-                    onTap: () => pick(l.code),
-                  );
-                },
+              const SizedBox(height: 8),
+              Expanded(
+                child: ListView.separated(
+                  padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
+                  itemCount: list.length,
+                  separatorBuilder: (_, __) =>
+                      Divider(height: 1, color: p.line(.07)),
+                  itemBuilder: (c, i) {
+                    final l = list[i];
+                    final on = l.code == gLang;
+                    return ListTile(
+                      title: Text(
+                        isArabic ? l.ar : l.en,
+                        style: TextStyle(
+                          color: p.text,
+                          fontSize: 13.5,
+                          fontWeight: on ? FontWeight.w800 : FontWeight.w500,
+                        ),
+                      ),
+                      subtitle: Text(
+                        isArabic ? l.en : l.ar,
+                        style: TextStyle(color: p.text2, fontSize: 11),
+                      ),
+                      trailing: on
+                          ? Icon(Icons.check_rounded, color: p.accent, size: 18)
+                          : null,
+                      onTap: () => pick(l.code),
+                    );
+                  },
+                ),
               ),
-            ),
-          ]),
+            ],
+          ),
         ),
       ),
     );
@@ -4397,14 +6205,22 @@ class _SettingsPageState extends State<SettingsPage> {
       builder: (c) => AlertDialog(
         title: Text(t('حذف الحساب')),
         content: Text(
-          t('هيتحذف حسابك وبياناتك نهائياً بعد 30 يوم.\n\nلو سجّلت دخول تاني خلال المدة دي، هيظهرلك خيار استعادة الحساب.\n\nبعد الـ30 يوم مفيش رجوع، ومش هتقدر تستعيد بياناتك.'),
+          t(
+            'هيتحذف حسابك وبياناتك نهائياً بعد 30 يوم.\n\nلو سجّلت دخول تاني خلال المدة دي، هيظهرلك خيار استعادة الحساب.\n\nبعد الـ30 يوم مفيش رجوع، ومش هتقدر تستعيد بياناتك.',
+          ),
           style: TextStyle(height: 1.9),
         ),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(c, false), child: Text(t('إلغاء'))),
+          TextButton(
+            onPressed: () => Navigator.pop(c, false),
+            child: Text(t('إلغاء')),
+          ),
           TextButton(
             onPressed: () => Navigator.pop(c, true),
-            child: Text(t('حذف حسابي'), style: TextStyle(color: _exit, fontWeight: FontWeight.w700)),
+            child: Text(
+              t('حذف حسابي'),
+              style: TextStyle(color: _exit, fontWeight: FontWeight.w700),
+            ),
           ),
         ],
       ),
@@ -4423,10 +6239,19 @@ class _SettingsPageState extends State<SettingsPage> {
       context: context,
       builder: (c2) => AlertDialog(
         title: Text(t('اسمك')),
-        content: TextField(controller: c, decoration: InputDecoration(hintText: t('اكتب اسمك'))),
+        content: TextField(
+          controller: c,
+          decoration: InputDecoration(hintText: t('اكتب اسمك')),
+        ),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(c2, false), child: Text(t('إلغاء'))),
-          TextButton(onPressed: () => Navigator.pop(c2, true), child: Text(t('حفظ'))),
+          TextButton(
+            onPressed: () => Navigator.pop(c2, false),
+            child: Text(t('إلغاء')),
+          ),
+          TextButton(
+            onPressed: () => Navigator.pop(c2, true),
+            child: Text(t('حفظ')),
+          ),
         ],
       ),
     );
@@ -4438,15 +6263,25 @@ class _SettingsPageState extends State<SettingsPage> {
 
   /// عنوان قسم في «عن التطبيق».
   Widget _aboutHead(Pal p, String title) => Padding(
-        padding: const EdgeInsets.only(top: 12, bottom: 4),
-        child: Text(title, style: TextStyle(fontSize: 12, fontWeight: FontWeight.w800, color: p.text)),
-      );
+    padding: const EdgeInsets.only(top: 12, bottom: 4),
+    child: Text(
+      title,
+      style: TextStyle(
+        fontSize: 12,
+        fontWeight: FontWeight.w800,
+        color: p.text,
+      ),
+    ),
+  );
 
   /// سطر واحد من الحقوق تحت العنوان.
   Widget _aboutLine(Pal p, String text) => Padding(
-        padding: const EdgeInsets.only(bottom: 4),
-        child: Text(text, style: TextStyle(fontSize: 11, height: 1.8, color: p.text2)),
-      );
+    padding: const EdgeInsets.only(bottom: 4),
+    child: Text(
+      text,
+      style: TextStyle(fontSize: 11, height: 1.8, color: p.text2),
+    ),
+  );
 
   void about() {
     final p = context.p;
@@ -4455,98 +6290,217 @@ class _SettingsPageState extends State<SettingsPage> {
       builder: (c) => AlertDialog(
         title: Text(t('عن التطبيق')),
         content: SingleChildScrollView(
-          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            // شكر واعتمادات وحقوق فقط: مفيش أرقام إصدارات ولا سجل تغييرات هنا.
-            Text(t('سكون تطبيق مجاني، بلا إعلانات ولا اشتراكات.'), style: TextStyle(fontSize: 11.5, height: 1.8, color: p.text2)),
-            _aboutHead(p, t('المطوّر')),
-            _aboutLine(p, t('أحمد غنيم')),
-            _aboutHead(p, t('القرآن الكريم')),
-            _aboutLine(p, t('نص المصحف بالرسم العثماني من مشروع تنزيل (tanzil.net)، رخصة CC BY 3.0، منشور كما هو.')),
-            _aboutLine(p, t('تقسيم الصفحات والأسطر لمصحف المدينة (604 صفحات) من Quran.com API.')),
-            _aboutLine(p, t('التلاوات من mp3quran.net، وأذان الحرم من quranicaudio.com.')),
-            _aboutHead(p, t('ترجمات المعاني')),
-            _aboutLine(p, t('من QuranEnc.com، وكل ترجمة منشورة كما هي مع ذكر ناشرها ونسختها:')),
-            for (final tr in kTranslationCredits)
-              Padding(
-                padding: const EdgeInsets.only(bottom: 3),
-                child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  Text('${tr.$1}: ', style: TextStyle(fontSize: 11, height: 1.8, color: p.text2)),
-                  Expanded(
-                    child: Text(tr.$2,
-                        textDirection: TextDirection.ltr,
-                        style: TextStyle(fontSize: 10.5, height: 1.8, color: p.text2)),
-                  ),
-                ]),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              // شكر واعتمادات وحقوق فقط: مفيش أرقام إصدارات ولا سجل تغييرات هنا.
+              Text(
+                t('سكون تطبيق مجاني، بلا إعلانات ولا اشتراكات.'),
+                style: TextStyle(fontSize: 11.5, height: 1.8, color: p.text2),
               ),
-            _aboutHead(p, t('الأحاديث النبوية')),
-            _aboutLine(p, 'نصوص الأحاديث من مشروع open-hadith-data (النسخة v0.1.0): البيانات برخصة CC BY 4.0، والكود MIT، ومتون الأحاديث ملك عام. النص منشور بلا تشكيل كما في المصدر.'),
-            _aboutLine(p, 'github.com/samt-qa/open-hadith-data'),
-            _aboutHead(p, t('الأذكار')),
-            _aboutLine(p, t('حصن المسلم من أذكار الكتاب والسنة — سعيد بن علي بن وهف القحطاني.')),
-            _aboutLine(p, t('النصوص من صحيح البخاري وصحيح مسلم وسنن أبي داود وجامع الترمذي وسنن ابن ماجه وسنن النسائي والقرآن الكريم.')),
-            _aboutLine(p, t('أذكار الصباح والمساء بصوت محمد جبريل، من أرشيف الإنترنت.')),
-            _aboutLine(p, t('صوت حصن المسلم: ملفات أُعدّت لهذا التطبيق.')),
-            _aboutHead(p, t('الأذان والابتهالات')),
-            _aboutLine(p, t('من ويكيميديا كومنز وأرشيف الإنترنت.')),
-            for (final z in kMuezzinin)
-              Padding(
-                padding: const EdgeInsets.only(bottom: 6),
-                child: Text(tp('• {name} — {n} أذان، {url}', {'name': z.name, 'n': '${z.tracks.length}', 'url': z.itemUrl}), style: TextStyle(fontSize: 11, height: 1.7, color: p.text2)),
-              ),
-            for (final m in kMubtahilin)
-              Padding(
-                padding: const EdgeInsets.only(bottom: 6),
-                child: Text(tp('• {name} — {n} ابتهال، {url}', {'name': m.name, 'n': '${m.tracks.length}', 'url': m.itemUrl}), style: TextStyle(fontSize: 11, height: 1.7, color: p.text2)),
-              ),
-            _aboutHead(p, t('تلاوات الحرم')),
-            Text('Quran Foundation · QuranicAudio — Makkah 1440-1447, Madinah 1440-1446', style: TextStyle(fontSize: 11, height: 1.7, color: p.text2)),
-            InkWell(
-              onTap: () => launchUrl(Uri.parse('https://quranicaudio.com/section/2'), mode: LaunchMode.externalApplication),
-              child: Padding(
-                padding: const EdgeInsets.symmetric(vertical: 2),
-                child: Text('quranicaudio.com/section/2', style: TextStyle(fontSize: 11, color: p.accent, decoration: TextDecoration.underline)),
-              ),
-            ),
-            InkWell(
-              onTap: () => launchUrl(Uri.parse('https://api-docs.quran.foundation/legal/developer-terms/'), mode: LaunchMode.externalApplication),
-              child: Padding(
-                padding: const EdgeInsets.symmetric(vertical: 2),
-                child: Text('api-docs.quran.foundation/legal/developer-terms', style: TextStyle(fontSize: 11, color: p.accent, decoration: TextDecoration.underline)),
-              ),
-            ),
-            const SizedBox(height: 6),
-            for (final r in haramReciters)
-              Padding(
-                padding: const EdgeInsets.only(bottom: 5),
-                child: Text(
-                  [
-                    '• ${r.name} — ${t(r.venue)}',
-                    if (r.photoSource != null && r.credit.isNotEmpty) r.credit,
-                    if (r.photoSource != null && r.license.isNotEmpty) r.license,
-                  ].join(' · '),
-                  style: TextStyle(fontSize: 11, height: 1.7, color: p.text2),
+              _aboutHead(p, t('المطوّر')),
+              _aboutLine(p, t('أحمد غنيم')),
+              _aboutHead(p, t('القرآن الكريم')),
+              _aboutLine(
+                p,
+                t(
+                  'نص المصحف بالرسم العثماني من مشروع تنزيل (tanzil.net)، رخصة CC BY 3.0، منشور كما هو.',
                 ),
               ),
-            for (final r in haramReciters)
-              if (r.photoSource != null && r.photoSource!.startsWith('http'))
-                InkWell(
-                  onTap: () => launchUrl(Uri.parse(r.photoSource!), mode: LaunchMode.externalApplication),
-                  child: Padding(
-                    padding: const EdgeInsets.only(bottom: 3),
-                    child: Text('${r.name}: ${r.photoSource}', style: TextStyle(fontSize: 10, color: p.accent, decoration: TextDecoration.underline)),
+              _aboutLine(
+                p,
+                t(
+                  'تقسيم الصفحات والأسطر لمصحف المدينة (604 صفحات) من Quran.com API.',
+                ),
+              ),
+              _aboutLine(
+                p,
+                t('التلاوات من mp3quran.net، وأذان الحرم من quranicaudio.com.'),
+              ),
+              _aboutHead(p, t('ترجمات المعاني')),
+              _aboutLine(
+                p,
+                t(
+                  'من QuranEnc.com، وكل ترجمة منشورة كما هي مع ذكر ناشرها ونسختها:',
+                ),
+              ),
+              for (final tr in kTranslationCredits)
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 3),
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        '${tr.$1}: ',
+                        style: TextStyle(
+                          fontSize: 11,
+                          height: 1.8,
+                          color: p.text2,
+                        ),
+                      ),
+                      Expanded(
+                        child: Text(
+                          tr.$2,
+                          textDirection: TextDirection.ltr,
+                          style: TextStyle(
+                            fontSize: 10.5,
+                            height: 1.8,
+                            color: p.text2,
+                          ),
+                        ),
+                      ),
+                    ],
                   ),
                 ),
-            _aboutHead(p, t('الخطوط')),
-            _aboutLine(p, t('خط Amiri Quran وخط Qahiri برخصة SIL Open Font License 1.1.')),
-            _aboutLine(p, t('خطا KFGQPC من مجمع الملك فهد لطباعة المصحف الشريف، منشوران كما هما بشروطهما.')),
-            const SizedBox(height: 10),
-            Text(
-              t('التسجيلات هنا مستخدمة على أساس انتهاء مدة حمايتها. لأي صاحب حق يريد مراجعة أو إزالة تسجيل، راسلنا على ahmedghonim0007@gmail.com وسنتصرف فوراً.'),
-              style: TextStyle(fontSize: 11, height: 1.8, color: p.dim),
-            ),
-          ]),
+              _aboutHead(p, t('الأحاديث النبوية')),
+              _aboutLine(
+                p,
+                'نصوص الأحاديث من مشروع open-hadith-data (النسخة v0.1.0): البيانات برخصة CC BY 4.0، والكود MIT، ومتون الأحاديث ملك عام. النص منشور بلا تشكيل كما في المصدر.',
+              ),
+              _aboutLine(p, 'github.com/samt-qa/open-hadith-data'),
+              _aboutHead(p, t('الأذكار')),
+              _aboutLine(
+                p,
+                t(
+                  'حصن المسلم من أذكار الكتاب والسنة — سعيد بن علي بن وهف القحطاني.',
+                ),
+              ),
+              _aboutLine(
+                p,
+                t(
+                  'النصوص من صحيح البخاري وصحيح مسلم وسنن أبي داود وجامع الترمذي وسنن ابن ماجه وسنن النسائي والقرآن الكريم.',
+                ),
+              ),
+              _aboutLine(
+                p,
+                t('أذكار الصباح والمساء بصوت محمد جبريل، من أرشيف الإنترنت.'),
+              ),
+              _aboutLine(p, t('صوت حصن المسلم: ملفات أُعدّت لهذا التطبيق.')),
+              _aboutHead(p, t('الأذان والابتهالات')),
+              _aboutLine(p, t('من ويكيميديا كومنز وأرشيف الإنترنت.')),
+              for (final z in kMuezzinin)
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 6),
+                  child: Text(
+                    tp('• {name} — {n} أذان، {url}', {
+                      'name': z.name,
+                      'n': '${z.tracks.length}',
+                      'url': z.itemUrl,
+                    }),
+                    style: TextStyle(fontSize: 11, height: 1.7, color: p.text2),
+                  ),
+                ),
+              for (final m in kMubtahilin)
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 6),
+                  child: Text(
+                    tp('• {name} — {n} ابتهال، {url}', {
+                      'name': m.name,
+                      'n': '${m.tracks.length}',
+                      'url': m.itemUrl,
+                    }),
+                    style: TextStyle(fontSize: 11, height: 1.7, color: p.text2),
+                  ),
+                ),
+              _aboutHead(p, t('تلاوات الحرم')),
+              Text(
+                'Quran Foundation · QuranicAudio — Makkah 1440-1447, Madinah 1440-1446',
+                style: TextStyle(fontSize: 11, height: 1.7, color: p.text2),
+              ),
+              InkWell(
+                onTap: () => launchUrl(
+                  Uri.parse('https://quranicaudio.com/section/2'),
+                  mode: LaunchMode.externalApplication,
+                ),
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 2),
+                  child: Text(
+                    'quranicaudio.com/section/2',
+                    style: TextStyle(
+                      fontSize: 11,
+                      color: p.accent,
+                      decoration: TextDecoration.underline,
+                    ),
+                  ),
+                ),
+              ),
+              InkWell(
+                onTap: () => launchUrl(
+                  Uri.parse(
+                    'https://api-docs.quran.foundation/legal/developer-terms/',
+                  ),
+                  mode: LaunchMode.externalApplication,
+                ),
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 2),
+                  child: Text(
+                    'api-docs.quran.foundation/legal/developer-terms',
+                    style: TextStyle(
+                      fontSize: 11,
+                      color: p.accent,
+                      decoration: TextDecoration.underline,
+                    ),
+                  ),
+                ),
+              ),
+              const SizedBox(height: 6),
+              for (final r in haramReciters)
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 5),
+                  child: Text(
+                    [
+                      '• ${r.name} — ${t(r.venue)}',
+                      if (r.photoSource != null && r.credit.isNotEmpty)
+                        r.credit,
+                      if (r.photoSource != null && r.license.isNotEmpty)
+                        r.license,
+                    ].join(' · '),
+                    style: TextStyle(fontSize: 11, height: 1.7, color: p.text2),
+                  ),
+                ),
+              for (final r in haramReciters)
+                if (r.photoSource != null && r.photoSource!.startsWith('http'))
+                  InkWell(
+                    onTap: () => launchUrl(
+                      Uri.parse(r.photoSource!),
+                      mode: LaunchMode.externalApplication,
+                    ),
+                    child: Padding(
+                      padding: const EdgeInsets.only(bottom: 3),
+                      child: Text(
+                        '${r.name}: ${r.photoSource}',
+                        style: TextStyle(
+                          fontSize: 10,
+                          color: p.accent,
+                          decoration: TextDecoration.underline,
+                        ),
+                      ),
+                    ),
+                  ),
+              _aboutHead(p, t('الخطوط')),
+              _aboutLine(
+                p,
+                t('خط Amiri Quran وخط Qahiri برخصة SIL Open Font License 1.1.'),
+              ),
+              _aboutLine(
+                p,
+                t(
+                  'خطا KFGQPC من مجمع الملك فهد لطباعة المصحف الشريف، منشوران كما هما بشروطهما.',
+                ),
+              ),
+              const SizedBox(height: 10),
+              Text(
+                t(
+                  'التسجيلات هنا مستخدمة على أساس انتهاء مدة حمايتها. لأي صاحب حق يريد مراجعة أو إزالة تسجيل، راسلنا على ahmedghonim0007@gmail.com وسنتصرف فوراً.',
+                ),
+                style: TextStyle(fontSize: 11, height: 1.8, color: p.dim),
+              ),
+            ],
+          ),
         ),
-        actions: [TextButton(onPressed: () => Navigator.pop(c), child: Text(t('تمام')))],
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(c), child: Text(t('تمام'))),
+        ],
       ),
     );
   }
@@ -4557,82 +6511,211 @@ class _SettingsPageState extends State<SettingsPage> {
     return Scaffold(
       body: Backdrop(
         child: SafeArea(
-          child: Column(children: [
-            TopBar(title: t('الإعدادات'), back: true),
-            Expanded(
-              child: ListView(padding: const EdgeInsets.all(16), children: [
-                Card(
-                  pad: 0,
-                  child: Column(children: [
-                    ListTile(
-                      leading: Icon(Icons.person_outline_rounded, color: p.icon),
-                      title: Text(t('اسمك'), style: TextStyle(color: p.text, fontWeight: FontWeight.w700)),
-                      subtitle: Text(userName.isEmpty ? t('لم يُحدد') : userName, style: TextStyle(color: p.text2, fontSize: 11.5)),
-                      trailing: Icon(Icons.chevron_left_rounded, color: p.text2),
-                      onTap: editName,
+          child: Column(
+            children: [
+              TopBar(title: t('الإعدادات'), back: true),
+              Expanded(
+                child: ListView(
+                  padding: const EdgeInsets.all(16),
+                  children: [
+                    Card(
+                      pad: 0,
+                      child: Column(
+                        children: [
+                          ListTile(
+                            leading: Icon(
+                              Icons.person_outline_rounded,
+                              color: p.icon,
+                            ),
+                            title: Text(
+                              t('اسمك'),
+                              style: TextStyle(
+                                color: p.text,
+                                fontWeight: FontWeight.w700,
+                              ),
+                            ),
+                            subtitle: Text(
+                              userName.isEmpty ? t('لم يُحدد') : userName,
+                              style: TextStyle(color: p.text2, fontSize: 11.5),
+                            ),
+                            trailing: Icon(
+                              Icons.chevron_left_rounded,
+                              color: p.text2,
+                            ),
+                            onTap: editName,
+                          ),
+                          Divider(height: 1, color: p.line(.08)),
+                          ListTile(
+                            leading: Icon(Icons.public_rounded, color: p.icon),
+                            title: Text(
+                              t('البلد'),
+                              style: TextStyle(
+                                color: p.text,
+                                fontWeight: FontWeight.w700,
+                              ),
+                            ),
+                            subtitle: userCountry.isEmpty
+                                ? Text(
+                                    t('لم يُحدد'),
+                                    style: TextStyle(
+                                      color: p.text2,
+                                      fontSize: 11.5,
+                                    ),
+                                  )
+                                : countryWithFlag(
+                                    userCountry,
+                                    p,
+                                    fontSize: 11.5,
+                                    height: 11,
+                                    weight: FontWeight.w600,
+                                    color: p.text2,
+                                  ),
+                            trailing: Icon(
+                              Icons.chevron_left_rounded,
+                              color: p.text2,
+                            ),
+                            onTap: () =>
+                                Navigator.pushNamed(context, '/country'),
+                          ),
+                          Divider(height: 1, color: p.line(.08)),
+                          ListTile(
+                            leading: Icon(Icons.palette_rounded, color: p.icon),
+                            title: Text(
+                              t('المظهر'),
+                              style: TextStyle(
+                                color: p.text,
+                                fontWeight: FontWeight.w700,
+                              ),
+                            ),
+                            subtitle: Text(
+                              kPalettes[themeIdx.value].name,
+                              style: TextStyle(color: p.text2, fontSize: 11.5),
+                            ),
+                            trailing: Icon(
+                              Icons.chevron_left_rounded,
+                              color: p.text2,
+                            ),
+                            onTap: () =>
+                                Navigator.pushNamed(context, '/themes'),
+                          ),
+                          Divider(height: 1, color: p.line(.08)),
+                          ListTile(
+                            leading: Icon(
+                              Icons.translate_rounded,
+                              color: p.icon,
+                            ),
+                            title: Text(
+                              t('اللغة'),
+                              style: TextStyle(
+                                color: p.text,
+                                fontWeight: FontWeight.w700,
+                              ),
+                            ),
+                            subtitle: Text(
+                              langName(gLang),
+                              style: TextStyle(color: p.text2, fontSize: 11.5),
+                            ),
+                            trailing: Icon(
+                              Icons.chevron_left_rounded,
+                              color: p.text2,
+                            ),
+                            onTap: () => Navigator.pushNamed(context, '/langs'),
+                          ),
+                          Divider(height: 1, color: p.line(.08)),
+                          Divider(height: 1, color: p.line(.08)),
+                          ListTile(
+                            leading: Icon(Icons.flag_outlined, color: p.icon),
+                            title: Text(
+                              t('البلاغات والشكاوى'),
+                              style: TextStyle(
+                                color: p.text,
+                                fontWeight: FontWeight.w700,
+                              ),
+                            ),
+                            subtitle: Text(
+                              tp('{n} بلاغ محفوظ', {'n': '$_reportCount'}),
+                              style: TextStyle(color: p.text2, fontSize: 11.5),
+                            ),
+                            trailing: Icon(
+                              Icons.chevron_left_rounded,
+                              color: p.text2,
+                            ),
+                            onTap: () => Navigator.push(
+                              context,
+                              MaterialPageRoute(
+                                builder: (_) => const ReportsListPage(),
+                              ),
+                            ),
+                          ),
+                          Divider(height: 1, color: p.line(.08)),
+                          ListTile(
+                            leading: Icon(
+                              Icons.info_outline_rounded,
+                              color: p.icon,
+                            ),
+                            title: Text(
+                              t('عن التطبيق'),
+                              style: TextStyle(
+                                color: p.text,
+                                fontWeight: FontWeight.w700,
+                              ),
+                            ),
+                            trailing: Icon(
+                              Icons.chevron_left_rounded,
+                              color: p.text2,
+                            ),
+                            onTap: about,
+                          ),
+                          Divider(height: 1, color: p.line(.08)),
+                          ListTile(
+                            leading: const Icon(
+                              Icons.logout_rounded,
+                              color: _exit,
+                            ),
+                            title: Text(
+                              t('تسجيل الخروج'),
+                              style: TextStyle(
+                                color: _exit,
+                                fontWeight: FontWeight.w700,
+                              ),
+                            ),
+                            trailing: Icon(
+                              Icons.chevron_left_rounded,
+                              color: p.text2,
+                            ),
+                            onTap: _signOut,
+                          ),
+                          Divider(height: 1, color: p.line(.08)),
+                          ListTile(
+                            leading: const Icon(
+                              Icons.delete_outline_rounded,
+                              color: _exit,
+                            ),
+                            title: Text(
+                              t('حذف الحساب'),
+                              style: TextStyle(
+                                color: _exit,
+                                fontWeight: FontWeight.w700,
+                              ),
+                            ),
+                            subtitle: Text(
+                              t('يُحذف نهائياً بعد 30 يوم'),
+                              style: TextStyle(color: p.text2, fontSize: 11.5),
+                            ),
+                            trailing: Icon(
+                              Icons.chevron_left_rounded,
+                              color: p.text2,
+                            ),
+                            onTap: _deleteAccount,
+                          ),
+                        ],
+                      ),
                     ),
-                    Divider(height: 1, color: p.line(.08)),
-                    ListTile(
-                      leading: Icon(Icons.public_rounded, color: p.icon),
-                      title: Text(t('البلد'), style: TextStyle(color: p.text, fontWeight: FontWeight.w700)),
-                      subtitle: userCountry.isEmpty
-                          ? Text(t('لم يُحدد'), style: TextStyle(color: p.text2, fontSize: 11.5))
-                          : countryWithFlag(userCountry, p, fontSize: 11.5, height: 11, weight: FontWeight.w600, color: p.text2),
-                      trailing: Icon(Icons.chevron_left_rounded, color: p.text2),
-                      onTap: () => Navigator.pushNamed(context, '/country'),
-                    ),
-                    Divider(height: 1, color: p.line(.08)),
-                    ListTile(
-                      leading: Icon(Icons.palette_rounded, color: p.icon),
-                      title: Text(t('المظهر'), style: TextStyle(color: p.text, fontWeight: FontWeight.w700)),
-                      subtitle: Text(kPalettes[themeIdx.value].name, style: TextStyle(color: p.text2, fontSize: 11.5)),
-                      trailing: Icon(Icons.chevron_left_rounded, color: p.text2),
-                      onTap: () => Navigator.pushNamed(context, '/themes'),
-                    ),
-                    Divider(height: 1, color: p.line(.08)),
-                    ListTile(
-                      leading: Icon(Icons.translate_rounded, color: p.icon),
-                      title: Text(t('اللغة'), style: TextStyle(color: p.text, fontWeight: FontWeight.w700)),
-                      subtitle: Text(langName(gLang), style: TextStyle(color: p.text2, fontSize: 11.5)),
-                      trailing: Icon(Icons.chevron_left_rounded, color: p.text2),
-                      onTap: () => Navigator.pushNamed(context, '/langs'),
-                    ),
-                    Divider(height: 1, color: p.line(.08)),
-                    Divider(height: 1, color: p.line(.08)),
-                    ListTile(
-                      leading: Icon(Icons.flag_outlined, color: p.icon),
-                      title: Text(t('البلاغات والشكاوى'), style: TextStyle(color: p.text, fontWeight: FontWeight.w700)),
-                      subtitle: Text(tp('{n} بلاغ محفوظ', {'n': '$_reportCount'}), style: TextStyle(color: p.text2, fontSize: 11.5)),
-                      trailing: Icon(Icons.chevron_left_rounded, color: p.text2),
-                      onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const ReportsListPage())),
-                    ),
-                    Divider(height: 1, color: p.line(.08)),
-                    ListTile(
-                      leading: Icon(Icons.info_outline_rounded, color: p.icon),
-                      title: Text(t('عن التطبيق'), style: TextStyle(color: p.text, fontWeight: FontWeight.w700)),
-                      trailing: Icon(Icons.chevron_left_rounded, color: p.text2),
-                      onTap: about,
-                    ),
-                    Divider(height: 1, color: p.line(.08)),
-                    ListTile(
-                      leading: const Icon(Icons.logout_rounded, color: _exit),
-                      title: Text(t('تسجيل الخروج'), style: TextStyle(color: _exit, fontWeight: FontWeight.w700)),
-                      trailing: Icon(Icons.chevron_left_rounded, color: p.text2),
-                      onTap: _signOut,
-                    ),
-                    Divider(height: 1, color: p.line(.08)),
-                    ListTile(
-                      leading: const Icon(Icons.delete_outline_rounded, color: _exit),
-                      title: Text(t('حذف الحساب'), style: TextStyle(color: _exit, fontWeight: FontWeight.w700)),
-                      subtitle: Text(t('يُحذف نهائياً بعد 30 يوم'), style: TextStyle(color: p.text2, fontSize: 11.5)),
-                      trailing: Icon(Icons.chevron_left_rounded, color: p.text2),
-                      onTap: _deleteAccount,
-                    ),
-                  ]),
+                  ],
                 ),
-              ]),
-            ),
-          ]),
+              ),
+            ],
+          ),
         ),
       ),
     );
@@ -4648,46 +6731,87 @@ class ThemePicker extends StatelessWidget {
     return Scaffold(
       body: Backdrop(
         child: SafeArea(
-          child: Column(children: [
-            TopBar(title: t('المظهر'), back: true),
-            Expanded(
-              child: GridView.count(
-                padding: const EdgeInsets.all(16),
-                crossAxisCount: 2,
-                mainAxisSpacing: 12,
-                crossAxisSpacing: 12,
-                childAspectRatio: 1.35,
-                children: [
-                  for (int i = 0; i < kPalettes.length; i++)
-                    InkWell(
-                      onTap: () {
-                        themeIdx.value = i;
-                        prefs?.setInt('theme', i);
-                      },
-                      borderRadius: BorderRadius.circular(18),
-                      child: Container(
-                        padding: const EdgeInsets.all(12),
-                        decoration: BoxDecoration(
-                          color: kPalettes[i].bg,
-                          borderRadius: BorderRadius.circular(18),
-                          border: Border.all(color: themeIdx.value == i ? p.accent : p.line(.2), width: themeIdx.value == i ? 3 : 1),
+          child: Column(
+            children: [
+              TopBar(title: t('المظهر'), back: true),
+              Expanded(
+                child: GridView.count(
+                  padding: const EdgeInsets.all(16),
+                  crossAxisCount: 2,
+                  mainAxisSpacing: 12,
+                  crossAxisSpacing: 12,
+                  childAspectRatio: 1.35,
+                  children: [
+                    for (int i = 0; i < kPalettes.length; i++)
+                      InkWell(
+                        onTap: () {
+                          themeIdx.value = i;
+                          prefs?.setInt('theme', i);
+                        },
+                        borderRadius: BorderRadius.circular(18),
+                        child: Container(
+                          padding: const EdgeInsets.all(12),
+                          decoration: BoxDecoration(
+                            color: kPalettes[i].bg,
+                            borderRadius: BorderRadius.circular(18),
+                            border: Border.all(
+                              color: themeIdx.value == i
+                                  ? p.accent
+                                  : p.line(.2),
+                              width: themeIdx.value == i ? 3 : 1,
+                            ),
+                          ),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                            children: [
+                              Row(
+                                children: [
+                                  Container(
+                                    width: 26,
+                                    height: 26,
+                                    decoration: BoxDecoration(
+                                      color: kPalettes[i].accent,
+                                      shape: BoxShape.circle,
+                                    ),
+                                  ),
+                                  const SizedBox(width: 6),
+                                  Container(
+                                    width: 26,
+                                    height: 26,
+                                    decoration: BoxDecoration(
+                                      color: kPalettes[i].surface,
+                                      shape: BoxShape.circle,
+                                      border: Border.all(
+                                        color: kPalettes[i].line(.25),
+                                      ),
+                                    ),
+                                  ),
+                                  const Spacer(),
+                                  if (themeIdx.value == i)
+                                    Icon(
+                                      Icons.check_circle_rounded,
+                                      color: kPalettes[i].accent,
+                                    ),
+                                ],
+                              ),
+                              Text(
+                                kPalettes[i].name,
+                                style: TextStyle(
+                                  fontSize: 15,
+                                  fontWeight: FontWeight.w700,
+                                  color: kPalettes[i].text,
+                                ),
+                              ),
+                            ],
+                          ),
                         ),
-                        child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
-                          Row(children: [
-                            Container(width: 26, height: 26, decoration: BoxDecoration(color: kPalettes[i].accent, shape: BoxShape.circle)),
-                            const SizedBox(width: 6),
-                            Container(width: 26, height: 26, decoration: BoxDecoration(color: kPalettes[i].surface, shape: BoxShape.circle, border: Border.all(color: kPalettes[i].line(.25)))),
-                            const Spacer(),
-                            if (themeIdx.value == i) Icon(Icons.check_circle_rounded, color: kPalettes[i].accent),
-                          ]),
-                          Text(kPalettes[i].name, style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: kPalettes[i].text)),
-                        ]),
                       ),
-                    ),
-                ],
+                  ],
+                ),
               ),
-            ),
-          ]),
+            ],
+          ),
         ),
       ),
     );
@@ -4699,7 +6823,12 @@ class ThemePicker extends StatelessWidget {
 /// along its top edge, so it reads as a light strip rather than a solid block.
 /// Every item keeps a 48 dp touch target.
 class AppNavBar extends StatelessWidget {
-  const AppNavBar({super.key, required this.p, required this.tab, required this.onTap});
+  const AppNavBar({
+    super.key,
+    required this.p,
+    required this.tab,
+    required this.onTap,
+  });
 
   final Pal p;
   final int tab;
@@ -4709,45 +6838,52 @@ class AppNavBar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Container(
-        decoration: BoxDecoration(
-          color: p.bg.withValues(alpha: .92),
-          border: Border(top: BorderSide(color: p.line(.10))),
+    decoration: BoxDecoration(
+      color: p.bg.withValues(alpha: .92),
+      border: Border(top: BorderSide(color: p.line(.10))),
+    ),
+    child: SafeArea(
+      top: false,
+      child: SizedBox(
+        height: barHeight,
+        child: Row(
+          children: [
+            _item(Icons.home_rounded, 'الرئيسية', 0),
+            _item(Icons.menu_book_rounded, 'القرآن', 1),
+            _item(Icons.play_circle_outline_rounded, 'ريلز', 2),
+            _item(Icons.person_rounded, 'حسابي', 3),
+          ],
         ),
-        child: SafeArea(
-          top: false,
-          child: SizedBox(
-            height: barHeight,
-            child: Row(children: [
-              _item(Icons.home_rounded, 'الرئيسية', 0),
-              _item(Icons.menu_book_rounded, 'القرآن', 1),
-              _item(Icons.play_circle_outline_rounded, 'ريلز', 2),
-              _item(Icons.person_rounded, 'حسابي', 3),
-            ]),
-          ),
-        ),
-      );
+      ),
+    ),
+  );
 
   Widget _item(IconData icon, String label, int i) => Expanded(
-        child: InkWell(
-          onTap: () => onTap(i),
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(minHeight: 48),
-            child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
-              Icon(icon, size: 20, color: i == tab ? p.icon : p.dim),
-              const SizedBox(height: 2),
-              Text(t(label),
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: TextStyle(
-                    fontSize: 11,
-                    height: 1.0,
-                    color: i == tab ? p.icon : p.dim,
-                    fontWeight: i == tab ? FontWeight.w800 : FontWeight.w500,
-                  )),
-            ]),
-          ),
+    child: InkWell(
+      onTap: () => onTap(i),
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(minHeight: 48),
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Icon(icon, size: 20, color: i == tab ? p.icon : p.dim),
+            const SizedBox(height: 2),
+            Text(
+              t(label),
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(
+                fontSize: 11,
+                height: 1.0,
+                color: i == tab ? p.icon : p.dim,
+                fontWeight: i == tab ? FontWeight.w800 : FontWeight.w500,
+              ),
+            ),
+          ],
         ),
-      );
+      ),
+    ),
+  );
 }
 
 /// The prayer tile's orb, drawn from the hour's own light.
@@ -4765,15 +6901,20 @@ class AppNavBar extends StatelessWidget {
 /// A section's mark: a real 3D object, drawn as itself, with no disc behind
 /// it. The art is Microsoft's Fluent Emoji, MIT licensed (see عن التطبيق).
 Widget tile3d(String name, double art) => Image.asset(
-      'assets/icons3d/$name.png',
-      width: art * .92,
-      height: art * .92,
-      filterQuality: FilterQuality.high,
-      gaplessPlayback: true,
-    );
+  'assets/icons3d/$name.png',
+  width: art * .92,
+  height: art * .92,
+  filterQuality: FilterQuality.high,
+  gaplessPlayback: true,
+);
 
 class PrayerTileMasjid extends StatelessWidget {
-  const PrayerTileMasjid({super.key, required this.p, required this.light, required this.size});
+  const PrayerTileMasjid({
+    super.key,
+    required this.p,
+    required this.light,
+    required this.size,
+  });
 
   final Pal p;
   final SkyLight light;
@@ -4797,7 +6938,12 @@ class PrayerTileMasjid extends StatelessWidget {
 }
 
 class PrayerTileOrb extends StatelessWidget {
-  const PrayerTileOrb({super.key, required this.p, required this.light, required this.size});
+  const PrayerTileOrb({
+    super.key,
+    required this.p,
+    required this.light,
+    required this.size,
+  });
 
   final Pal p;
   final SkyLight light;
@@ -4835,20 +6981,33 @@ class PrayerTileOrb extends StatelessWidget {
           ],
         ),
         border: Border.all(
-          color: Color.alphaBlend(glow.withValues(alpha: .30 * lit * strength), p.tint(.45)),
+          color: Color.alphaBlend(
+            glow.withValues(alpha: .30 * lit * strength),
+            p.tint(.45),
+          ),
           width: 1.5,
         ),
         boxShadow: [
-          if (lit > .12 && p.dark) BoxShadow(color: glow.withValues(alpha: .20 * lit), blurRadius: 20, spreadRadius: 2),
+          if (lit > .12 && p.dark)
+            BoxShadow(
+              color: glow.withValues(alpha: .20 * lit),
+              blurRadius: 20,
+              spreadRadius: 2,
+            ),
         ],
       ),
       // The glyph itself follows the hour: a sun with rays at noon, a low warm
       // sun at sunrise and maghrib, a silver crescent at night, a soft disc at
       // fajr.
       child: prayerTileStyle == PrayerStyle.night
-          ? CustomPaint(size: Size.square(size * .58), painter: TileOrbPainter(light, p))
+          ? CustomPaint(
+              size: Size.square(size * .58),
+              painter: TileOrbPainter(light, p),
+            )
           : Icon(
-              prayerTileStyle == PrayerStyle.ornament ? Icons.auto_awesome_rounded : Icons.mosque_rounded,
+              prayerTileStyle == PrayerStyle.ornament
+                  ? Icons.auto_awesome_rounded
+                  : Icons.mosque_rounded,
               size: size * .5,
               color: Color.lerp(p.icon, const Color(0xFFFFF6E4), .55 * lit)!,
             ),
@@ -4887,7 +7046,11 @@ class TileOrbPainter extends CustomPainter {
       dark ? const Color(0xFFFFFDF3) : const Color(0xFFB8862B),
       day,
     )!;
-    disc = Color.lerp(disc, dark ? const Color(0xFFFFB179) : const Color(0xFFB4551F), warm)!;
+    disc = Color.lerp(
+      disc,
+      dark ? const Color(0xFFFFB179) : const Color(0xFFB4551F),
+      warm,
+    )!;
     final glow = dark
         ? Color.lerp(const Color(0xFFEAF0FF), const Color(0xFFFFB179), warm)!
         : Color.lerp(pal.accent, const Color(0xFFC4642B), warm)!;
@@ -4896,8 +7059,12 @@ class TileOrbPainter extends CustomPainter {
     // soft bloom around it, falling off in two stages so there is no hard ring.
     // On a light tile the same light arrives at lower strength, in the theme's
     // own colour, so it never washes the pale face out.
-    final core = (dark ? .30 + .24 * day + .18 * warm : .22 + .16 * day + .13 * warm).clamp(0.0, 1.0);
-    final bloom = (dark ? .10 + .15 * day + .10 * warm : .07 + .07 * day + .06 * warm).clamp(0.0, 1.0);
+    final core =
+        (dark ? .30 + .24 * day + .18 * warm : .22 + .16 * day + .13 * warm)
+            .clamp(0.0, 1.0);
+    final bloom =
+        (dark ? .10 + .15 * day + .10 * warm : .07 + .07 * day + .06 * warm)
+            .clamp(0.0, 1.0);
     void halo(double radius, double alpha) {
       canvas.drawCircle(
         c,
@@ -4919,13 +7086,19 @@ class TileOrbPainter extends CustomPainter {
 
     if (rays > .01) {
       final rp = Paint()
-        ..color = (dark ? glow : const Color(0xFFCE9B34)).withValues(alpha: (dark ? .60 : .62) * rays)
+        ..color = (dark ? glow : const Color(0xFFCE9B34)).withValues(
+          alpha: (dark ? .60 : .62) * rays,
+        )
         ..strokeWidth = r * .12
         ..strokeCap = StrokeCap.round;
       for (var i = 0; i < 8; i++) {
         final a = i * pi / 4;
         final d = Offset(cos(a), sin(a));
-        canvas.drawLine(c + d * (r * 1.52), c + d * (r * (1.52 + .52 * rays)), rp);
+        canvas.drawLine(
+          c + d * (r * 1.52),
+          c + d * (r * (1.52 + .52 * rays)),
+          rp,
+        );
       }
     }
 
@@ -4935,7 +7108,11 @@ class TileOrbPainter extends CustomPainter {
     final shadowDir = const Offset(.898, -.439);
     final shadowAt = c + shadowDir * (r * (2.2 - 1.68 * cut));
     final shape = cut > .01
-        ? Path.combine(PathOperation.difference, body, Path()..addOval(Rect.fromCircle(center: shadowAt, radius: r * .95)))
+        ? Path.combine(
+            PathOperation.difference,
+            body,
+            Path()..addOval(Rect.fromCircle(center: shadowAt, radius: r * .95)),
+          )
         : body;
     canvas.drawPath(
       shape,
@@ -4952,7 +7129,11 @@ class TileOrbPainter extends CustomPainter {
       Paint()
         ..style = PaintingStyle.stroke
         ..strokeWidth = r * .05
-        ..color = Color.lerp(disc, Colors.white, .8)!.withValues(alpha: dark ? .55 : .40),
+        ..color = Color.lerp(
+          disc,
+          Colors.white,
+          .8,
+        )!.withValues(alpha: dark ? .55 : .40),
     );
     // And one soft specular spot on the side the light comes from, kept inside
     // the disc so a crescent keeps its edge.
@@ -4964,12 +7145,18 @@ class TileOrbPainter extends CustomPainter {
       r * .34,
       Paint()
         ..shader = RadialGradient(
-          colors: [Colors.white.withValues(alpha: dark ? .55 : .45), Colors.white.withValues(alpha: 0)],
+          colors: [
+            Colors.white.withValues(alpha: dark ? .55 : .45),
+            Colors.white.withValues(alpha: 0),
+          ],
         ).createShader(Rect.fromCircle(center: hi, radius: r * .34)),
     );
     canvas.restore();
   }
 
   @override
-  bool shouldRepaint(TileOrbPainter old) => old.light.day != light.day || old.light.warm != light.warm || old.pal.key != pal.key;
+  bool shouldRepaint(TileOrbPainter old) =>
+      old.light.day != light.day ||
+      old.light.warm != light.warm ||
+      old.pal.key != pal.key;
 }

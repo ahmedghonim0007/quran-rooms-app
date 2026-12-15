@@ -21,6 +21,29 @@ import io.flutter.plugin.common.MethodChannel
 class MainActivity : AudioServiceActivity() {
     private var waiting: MethodChannel.Result? = null
 
+    /// The duel link's bridge. A link like /open?d=CODE lands on this activity
+    /// because of the intent filter; the code is handed to the app, which opens
+    /// the room. The last one is kept so a cold start can ask for it once Dart
+    /// is listening.
+    private var links: MethodChannel? = null
+    private var pendingDuel: String? = null
+
+    private fun takeDuel(intent: Intent?) {
+        val data: Uri = intent?.data ?: return
+        if (data.path?.startsWith("/open") != true) return
+        val raw = data.getQueryParameter("d") ?: return
+        val code = raw.uppercase().filter { it.isLetterOrDigit() }.take(6)
+        if (code.length != 6) return
+        pendingDuel = code
+        links?.invokeMethod("duel", mapOf("code" to code))
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        takeDuel(intent)
+    }
+
     /// While the adhan or its rehearsal is playing, the hardware volume keys
     /// move the alarm stream, which is the stream the voice is on. The rest of
     /// the time they are left alone, so the rooms keep their own volume.
@@ -48,6 +71,16 @@ class MainActivity : AudioServiceActivity() {
         // تسميع's second engine. It answers "not available" on any build whose
         // key is empty, and تسميع then stays on the letters-only model.
         QuranLabBridge(this).attach(engine.dartExecutor.binaryMessenger)
+        links = MethodChannel(engine.dartExecutor.binaryMessenger, "quranrooms/links")
+        links?.setMethodCallHandler { call, result ->
+            if (call.method == "pending") {
+                result.success(pendingDuel)
+                pendingDuel = null
+            } else {
+                result.notImplemented()
+            }
+        }
+        takeDuel(intent)
         MethodChannel(engine.dartExecutor.binaryMessenger, "quranrooms/adhan")
             .setMethodCallHandler { call, result ->
                 when (call.method) {

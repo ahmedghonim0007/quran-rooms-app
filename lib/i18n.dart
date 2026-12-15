@@ -694,4 +694,11 @@ const Map<String, String> kEn = <String, String>{
   'كسبت': 'You won',
   'خسرت': 'You lost',
   'ضد': 'vs',
+  'عندك كود؟': 'Have a code?',
+  'اكتب كود صاحبك وتدخل معاه': "Type your friend's code and join him",
+  'اكتب الكود': 'Enter the code',
+  'دخول': 'Join',
+  'مقدرناش نوصل للغرفة': 'We could not reach the room',
+  'الغرفة اتقفلت، اعمل تحدي جديد': 'The room closed. Start a new challenge.',
+  'مستنيين صاحبك يدخل، أول ما يدخل تبدأ الجولة على طول': 'Waiting for your friend. The round starts the moment he is in.',
 };

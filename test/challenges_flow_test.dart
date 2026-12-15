@@ -118,6 +118,12 @@ void main() {
       await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 150)));
       await tester.pump(const Duration(milliseconds: 80));
     }
+    // the category now asks how: فردي or تحدي صاحبك
+    await tester.tap(find.text('فردي').first);
+    for (var i = 0; i < 4; i++) {
+      await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 150)));
+      await tester.pump(const Duration(milliseconds: 80));
+    }
     // let the page transition finish, or the shot catches it half faded
     await tester.pump(const Duration(milliseconds: 700));
     expect(find.byType(QuizRoundPage), findsOneWidget);

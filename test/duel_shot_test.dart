@@ -112,7 +112,7 @@ void main() {
         key: key,
         child: _app(
           DuelRoundPage(
-            category: kQuizCategories.first,
+            categoryName: kQuizCategories.first.name,
             questions: qs,
             startAt: DateTime.now().subtract(const Duration(seconds: 2)),
             rivalName: 'يوسف',
@@ -137,7 +137,7 @@ void main() {
         key: key,
         child: _app(
           const DuelResultPage(
-            category: 'القرآن الكريم',
+            categoryName: 'القرآن الكريم',
             mine: 180,
             theirs: 120,
             rivalName: 'يوسف',

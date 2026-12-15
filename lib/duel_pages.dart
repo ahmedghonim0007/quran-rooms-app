@@ -5,10 +5,12 @@ import 'package:flutter/services.dart';
 import 'package:share_plus/share_plus.dart';
 
 import 'duel.dart';
+import 'duel_net.dart';
 import 'i18n.dart';
 import 'main.dart' show userPhotoWidget, userName;
+import 'profile_link.dart' show kProfileBase, publicProfileId;
 import 'quiz_page.dart' show kQuizCream;
-import 'quiz_data.dart' show QuizCategory, QuizQuestion, kPointsPerRight;
+import 'quiz_data.dart' show QuizCategory, QuizQuestion;
 import 'quran_text.dart' show arDigits;
 import 'theme.dart';
 
@@ -61,6 +63,13 @@ Future<String?> showPlayChoice(BuildContext context, QuizCategory c) {
             line: t('انت وصاحبك على نفس الأسئلة في نفس الوقت'),
             gold: true,
             onTap: () => Navigator.pop(c2, 'duel'),
+          ),
+          const SizedBox(height: 10),
+          _Choice(
+            icon: Icons.keyboard_rounded,
+            title: t('عندك كود؟'),
+            line: t('اكتب كود صاحبك وتدخل معاه'),
+            onTap: () => Navigator.pop(c2, 'join'),
           ),
         ],
       ),
@@ -158,6 +167,25 @@ class DuelRoomPage extends StatefulWidget {
 }
 
 class _DuelRoomPageState extends State<DuelRoomPage> {
+  @override
+  Widget build(BuildContext context) =>
+      _WaitingRoom(code: widget.code, category: widget.category.name);
+}
+
+/// The room, while it waits for the friend. One place, used by the room page
+/// and by the live duel screen, so the code, the link and the countdown can
+/// never drift apart.
+class _WaitingRoom extends StatefulWidget {
+  const _WaitingRoom({required this.code, required this.category, this.note});
+  final String code;
+  final String category;
+  final String? note;
+
+  @override
+  State<_WaitingRoom> createState() => _WaitingRoomState();
+}
+
+class _WaitingRoomState extends State<_WaitingRoom> {
   late int _left = kDuelWaitSeconds;
   Timer? _tick;
 
@@ -188,9 +216,7 @@ class _DuelRoomPageState extends State<DuelRoomPage> {
 
   Future<void> _share() async {
     await SharePlus.instance.share(
-      ShareParams(
-        text: '${t('تحدي في سكون')} — ${t(widget.category.name)}\n$_link',
-      ),
+      ShareParams(text: '${t('تحدي في سكون')} — ${t(widget.category)}\n$_link'),
     );
   }
 
@@ -278,7 +304,8 @@ class _DuelRoomPageState extends State<DuelRoomPage> {
               ),
               const SizedBox(height: 14),
               Text(
-                t('ابعت الكود أو اللينك لصاحبك، وأول ما يدخل تبدأ الجولة'),
+                widget.note ??
+                    t('ابعت الكود أو اللينك لصاحبك، وأول ما يدخل تبدأ الجولة'),
                 textAlign: TextAlign.center,
                 style: TextStyle(
                   fontSize: 12,
@@ -392,23 +419,28 @@ class _Btn extends StatelessWidget {
 class DuelRoundPage extends StatefulWidget {
   const DuelRoundPage({
     super.key,
-    required this.category,
+    required this.categoryName,
     required this.questions,
     required this.startAt,
+    this.myName = '',
+    this.myScore = 0,
     this.rivalName = '',
     this.rivalPhoto = '',
     this.rivalScore = 0,
     this.onAnswer,
   });
 
-  final QuizCategory category;
+  final String categoryName;
   final List<QuizQuestion> questions;
   final DateTime startAt;
+  final String myName;
+  final int myScore;
   final String rivalName;
   final String rivalPhoto;
   final int rivalScore;
 
-  /// Told to the room so the other phone and the object know what was picked.
+  /// Told to the room: the object grades it and sends both scores back, so
+  /// nothing on this screen decides a score.
   final void Function(int index, int choice)? onAnswer;
 
   @override
@@ -420,7 +452,6 @@ class _DuelRoundPageState extends State<DuelRoundPage> {
   int _index = -1;
   int _slotLeft = kDuelSeconds;
   int _picked = -1;
-  int _mine = 0;
   bool _done = false;
 
   @override
@@ -441,9 +472,10 @@ class _DuelRoundPageState extends State<DuelRoundPage> {
     final ms = DateTime.now().difference(widget.startAt).inMilliseconds;
     final i = ms < 0 ? 0 : ms ~/ (kDuelSeconds * 1000);
     if (i >= widget.questions.length) {
+      // The clock is the only thing that ends it. The room sends the result;
+      // this screen just stops asking.
       _done = true;
       _tick?.cancel();
-      _toResult();
       return;
     }
     final left = kDuelSeconds - ((ms % (kDuelSeconds * 1000)) ~/ 1000);
@@ -460,28 +492,8 @@ class _DuelRoundPageState extends State<DuelRoundPage> {
 
   void _answer(int choice) {
     if (_picked != -1) return;
-    final q = widget.questions[_index];
-    setState(() {
-      _picked = choice;
-      if (choice == q.right) _mine += kPointsPerRight;
-    });
+    setState(() => _picked = choice);
     widget.onAnswer?.call(_index, choice);
-  }
-
-  void _toResult() {
-    if (!mounted) return;
-    Navigator.pushReplacement(
-      context,
-      MaterialPageRoute(
-        builder: (_) => DuelResultPage(
-          category: widget.category.name,
-          mine: _mine,
-          theirs: widget.rivalScore,
-          rivalName: widget.rivalName,
-          rivalPhoto: widget.rivalPhoto,
-        ),
-      ),
-    );
   }
 
   @override
@@ -501,8 +513,10 @@ class _DuelRoundPageState extends State<DuelRoundPage> {
               child: Row(
                 children: [
                   _Score(
-                    name: userName.isEmpty ? t('انت') : userName,
-                    score: _mine,
+                    name: widget.myName.isEmpty
+                        ? (userName.isEmpty ? t('انت') : userName)
+                        : widget.myName,
+                    score: widget.myScore,
                     mine: true,
                   ),
                   Expanded(
@@ -779,13 +793,13 @@ Widget _letter(String name, double size, Color gold, Pal p) => Container(
 class DuelResultPage extends StatelessWidget {
   const DuelResultPage({
     super.key,
-    required this.category,
+    required this.categoryName,
     required this.mine,
     required this.theirs,
     this.rivalName = '',
     this.rivalPhoto = '',
   });
-  final String category;
+  final String categoryName;
   final int mine;
   final int theirs;
   final String rivalName;
@@ -819,7 +833,7 @@ class DuelResultPage extends StatelessWidget {
               ),
               const SizedBox(height: 6),
               Text(
-                category,
+                categoryName,
                 style: TextStyle(
                   fontSize: 12.5,
                   color: p.text.withValues(alpha: .55),
@@ -946,4 +960,301 @@ class _Card extends StatelessWidget {
       ),
     );
   }
+}
+
+/// The live duel: it makes the room (or sits down in one), waits for the
+/// friend, plays the round off the room's own clock, and shows the result the
+/// room sends. Everything that matters — the questions, the start time, both
+/// scores — comes from the room, never from this phone.
+class DuelPlayPage extends StatefulWidget {
+  const DuelPlayPage({
+    super.key,
+    required this.categoryName,
+    this.questions,
+    this.joinCode,
+  });
+
+  final String categoryName;
+
+  /// The host brings the ten questions; a guest gets them from the room.
+  final List<QuizQuestion>? questions;
+
+  /// Set when this phone is the one joining.
+  final String? joinCode;
+
+  @override
+  State<DuelPlayPage> createState() => _DuelPlayPageState();
+}
+
+class _DuelPlayPageState extends State<DuelPlayPage> {
+  DuelNet? _net;
+  StreamSubscription<Map<String, dynamic>>? _sub;
+  String _code = '';
+  String _cat = '';
+  String _phase = 'connecting';
+  DateTime? _startAt;
+  List<QuizQuestion> _qs = const <QuizQuestion>[];
+  String _rivalName = '';
+  String _rivalPhoto = '';
+  int _mine = 0;
+  int _theirs = 0;
+  bool _isGuest = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _connect();
+  }
+
+  @override
+  void dispose() {
+    _sub?.cancel();
+    _net?.close();
+    super.dispose();
+  }
+
+  Future<void> _connect() async {
+    try {
+      final name = userName.isEmpty ? 'لاعب' : userName;
+      var photo = '';
+      try {
+        photo = '$kProfileBase/a/${await publicProfileId()}';
+      } catch (_) {}
+      final guest = widget.joinCode != null;
+      final code = guest
+          ? widget.joinCode!
+          : await DuelNet.create(
+              category: _cat,
+              questions: widget.questions ?? const <QuizQuestion>[],
+              name: name,
+              photo: photo,
+            );
+      final net = await DuelNet.join(
+        code: code,
+        role: guest ? 'guest' : 'host',
+        name: name,
+        photo: photo,
+      );
+      if (!mounted) {
+        await net.close();
+        return;
+      }
+      _net = net;
+      _isGuest = guest;
+      _sub = net.events.stream.listen(_onEvent);
+      setState(() {
+        _code = code;
+        _cat = widget.categoryName;
+        _phase = 'waiting';
+      });
+    } catch (e) {
+      if (!mounted) return;
+      setState(() => _phase = 'lost');
+    }
+  }
+
+  void _onEvent(Map<String, dynamic> m) {
+    if (!mounted) return;
+    switch (m['t']) {
+      case 'hello':
+        setState(() {
+          _code = (m['code'] as String?) ?? _code;
+          final cat = (m['cat'] as String?) ?? '';
+          if (cat.isNotEmpty) _cat = cat;
+          final qs = m['qs'];
+          if (qs is List && _qs.isEmpty) {
+            _qs = <QuizQuestion>[
+              for (final q in qs)
+                QuizQuestion('${q['q']}', <String>[
+                  for (final a in (q['answers'] as List)) '$a',
+                ], (q['right'] as num).toInt()),
+            ];
+          }
+          final h = m['host'];
+          final g = m['guest'];
+          final other = _isGuest ? h : g;
+          if (other is Map) {
+            _rivalName = '${other['name'] ?? ''}';
+            _rivalPhoto = '${other['photo'] ?? ''}';
+          }
+        });
+        break;
+      case 'start':
+        final at = (m['at'] as num?)?.toInt() ?? 0;
+        if (at <= 0) return;
+        setState(() {
+          _startAt = DateTime.fromMillisecondsSinceEpoch(at);
+          _phase = 'playing';
+        });
+        break;
+      case 'score':
+        setState(() {
+          final h = (m['host'] as num?)?.toInt() ?? 0;
+          final g = (m['guest'] as num?)?.toInt() ?? 0;
+          _mine = _isGuest ? g : h;
+          _theirs = _isGuest ? h : g;
+        });
+        break;
+      case 'end':
+        final h = m['host'];
+        final g = m['guest'];
+        final hs = h is Map ? ((h['score'] as num?)?.toInt() ?? 0) : 0;
+        final gs = g is Map ? ((g['score'] as num?)?.toInt() ?? 0) : 0;
+        setState(() {
+          _mine = _isGuest ? gs : hs;
+          _theirs = _isGuest ? hs : gs;
+          final other = _isGuest ? h : g;
+          if (other is Map) {
+            _rivalName = '${other['name'] ?? _rivalName}';
+            _rivalPhoto = '${other['photo'] ?? _rivalPhoto}';
+          }
+          _phase = 'ended';
+        });
+        break;
+      case 'closed':
+        setState(() => _phase = 'closed');
+        break;
+      case 'gone':
+        if (_phase != 'ended') setState(() => _phase = 'lost');
+        break;
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final p = context.p;
+    switch (_phase) {
+      case 'playing':
+        return DuelRoundPage(
+          categoryName: _cat,
+          questions: _qs,
+          startAt: _startAt!,
+          myScore: _mine,
+          rivalName: _rivalName,
+          rivalPhoto: _rivalPhoto,
+          rivalScore: _theirs,
+          onAnswer: (i, c) => _net?.answer(i, c),
+        );
+      case 'ended':
+        return DuelResultPage(
+          categoryName: _cat,
+          mine: _mine,
+          theirs: _theirs,
+          rivalName: _rivalName,
+          rivalPhoto: _rivalPhoto,
+        );
+      case 'waiting':
+        return _WaitingRoom(
+          code: _code,
+          category: _cat,
+          note: t('مستنيين صاحبك يدخل، أول ما يدخل تبدأ الجولة على طول'),
+        );
+      case 'closed':
+      case 'lost':
+        return _Trouble(closed: _phase == 'closed');
+      default:
+        return Scaffold(
+          backgroundColor: p.bg,
+          body: const Center(child: CircularProgressIndicator()),
+        );
+    }
+  }
+}
+
+class _Trouble extends StatelessWidget {
+  const _Trouble({required this.closed});
+  final bool closed;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = context.p;
+    final gold = p.gold?.first ?? const Color(0xFFD9C08A);
+    return Scaffold(
+      backgroundColor: p.bg,
+      body: SafeArea(
+        child: Center(
+          child: Padding(
+            padding: const EdgeInsets.all(28),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Icon(
+                  closed ? Icons.timer_off_rounded : Icons.wifi_off_rounded,
+                  size: 40,
+                  color: gold,
+                ),
+                const SizedBox(height: 14),
+                Text(
+                  closed
+                      ? t('الغرفة اتقفلت، اعمل تحدي جديد')
+                      : t('مقدرناش نوصل للغرفة'),
+                  textAlign: TextAlign.center,
+                  style: TextStyle(fontSize: 14, height: 1.6, color: p.text),
+                ),
+                const SizedBox(height: 18),
+                _Btn(
+                  icon: Icons.arrow_forward_rounded,
+                  label: t('رجوع'),
+                  gold: true,
+                  onTap: () => Navigator.pop(context),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// The box for a code someone read out loud.
+Future<String?> askForDuelCode(BuildContext context) async {
+  final p = context.p;
+  final gold = p.gold?.first ?? const Color(0xFFD9C08A);
+  final c = TextEditingController();
+  final code = await showDialog<String>(
+    context: context,
+    builder: (d) => AlertDialog(
+      backgroundColor: p.bg,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(20),
+        side: BorderSide(color: gold.withValues(alpha: .35)),
+      ),
+      title: Text(
+        t('اكتب الكود'),
+        style: TextStyle(color: p.text, fontSize: 16),
+      ),
+      content: TextField(
+        controller: c,
+        autofocus: true,
+        textCapitalization: TextCapitalization.characters,
+        textDirection: TextDirection.ltr,
+        textAlign: TextAlign.center,
+        style: TextStyle(
+          fontSize: 22,
+          letterSpacing: 6,
+          fontWeight: FontWeight.w900,
+          color: gold,
+        ),
+        maxLength: 6,
+        decoration: InputDecoration(counterText: '', hintText: '------'),
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.pop(d),
+          child: Text(t('إلغاء'), style: TextStyle(color: p.dim)),
+        ),
+        TextButton(
+          onPressed: () => Navigator.pop(d, cleanDuelCode(c.text)),
+          child: Text(
+            t('دخول'),
+            style: TextStyle(color: gold, fontWeight: FontWeight.w900),
+          ),
+        ),
+      ],
+    ),
+  );
+  c.dispose();
+  if (code == null || !isDuelCode(code)) return null;
+  return code;
 }

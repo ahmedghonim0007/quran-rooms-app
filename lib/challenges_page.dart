@@ -66,7 +66,21 @@ class _ChallengesPageState extends State<ChallengesPage> {
       Navigator.push(
         context,
         MaterialPageRoute(
-          builder: (_) => DuelRoomPage(category: c, code: newDuelCode()),
+          builder: (_) => DuelPlayPage(
+            categoryName: c.name,
+            questions: list.take(kDuelQuestions).toList(),
+          ),
+        ),
+      );
+      return;
+    }
+    if (how == 'join') {
+      final code = await askForDuelCode(context);
+      if (!mounted || code == null) return;
+      Navigator.push(
+        context,
+        MaterialPageRoute(
+          builder: (_) => DuelPlayPage(categoryName: c.name, joinCode: code),
         ),
       );
       return;
