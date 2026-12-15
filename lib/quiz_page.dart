@@ -274,7 +274,7 @@ class _QuizRoundPageState extends State<QuizRoundPage> {
           child: Column(
             children: [
               Padding(
-                padding: const EdgeInsets.fromLTRB(16, 14, 16, 0),
+                padding: const EdgeInsets.fromLTRB(20, 16, 20, 0),
                 child: Row(
                   children: [
                     IconBox(icon: Icons.close_rounded, onTap: _finish),
@@ -282,12 +282,16 @@ class _QuizRoundPageState extends State<QuizRoundPage> {
                     Expanded(
                       child: Row(
                         children: [
-                          Text(
-                            t(widget.category.name),
-                            style: const TextStyle(
-                              fontSize: 15,
-                              fontWeight: FontWeight.w800,
-                              color: kQuizCream,
+                          Flexible(
+                            child: Text(
+                              t(widget.category.name),
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: const TextStyle(
+                                fontSize: 15,
+                                fontWeight: FontWeight.w800,
+                                color: kQuizCream,
+                              ),
                             ),
                           ),
                           if (_double) ...[
@@ -317,6 +321,7 @@ class _QuizRoundPageState extends State<QuizRoundPage> {
                         ],
                       ),
                     ),
+                    const SizedBox(width: 4),
                     _Clock(left: _left, of: widget.seconds),
                   ],
                 ),

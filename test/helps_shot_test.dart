@@ -18,10 +18,16 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 Future<void> _fonts() async {
   for (final e in {'Cairo': 'assets/fonts/Cairo-var.ttf'}.entries) {
-    await (FontLoader(e.key)..addFont(Future.value(ByteData.sublistView(File(e.value).readAsBytesSync())))).load();
+    await (FontLoader(e.key)..addFont(
+          Future.value(ByteData.sublistView(File(e.value).readAsBytesSync())),
+        ))
+        .load();
   }
   final ic = File('build/unit_test_assets/fonts/MaterialIcons-Regular.otf');
-  if (ic.existsSync()) await (FontLoader('MaterialIcons')..addFont(Future.value(ByteData.sublistView(ic.readAsBytesSync())))).load();
+  if (ic.existsSync())
+    await (FontLoader('MaterialIcons')
+          ..addFont(Future.value(ByteData.sublistView(ic.readAsBytesSync()))))
+        .load();
 }
 
 Widget _app(Widget home, Pal pal) {
@@ -31,7 +37,8 @@ Widget _app(Widget home, Pal pal) {
     theme: b.copyWith(textTheme: b.textTheme.apply(fontFamily: 'Cairo')),
     locale: const Locale('ar'),
     home: home,
-    builder: (c, w) => Directionality(textDirection: TextDirection.rtl, child: w!),
+    builder: (c, w) =>
+        Directionality(textDirection: TextDirection.rtl, child: w!),
   );
 }
 
@@ -44,13 +51,21 @@ Future<void> _shot(WidgetTester tester, GlobalKey key, String name) async {
   });
 }
 
-Future<void> _open(WidgetTester tester, Widget home, Pal pal, Size size, GlobalKey key) async {
+Future<void> _open(
+  WidgetTester tester,
+  Widget home,
+  Pal pal,
+  Size size,
+  GlobalKey key,
+) async {
   tester.view.physicalSize = Size(size.width * 3, size.height * 3);
   tester.view.devicePixelRatio = 3;
   await tester.pumpWidget(RepaintBoundary(key: key, child: _app(home, pal)));
   await tester.pump(const Duration(milliseconds: 300));
   for (var i = 0; i < 4; i++) {
-    await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 150)));
+    await tester.runAsync(
+      () => Future<void>.delayed(const Duration(milliseconds: 150)),
+    );
     await tester.pump(const Duration(milliseconds: 60));
   }
 }
@@ -99,6 +114,16 @@ void main() {
     await tester.tap(find.byType(HelpChip).at(0));
     await tester.pump(const Duration(milliseconds: 300));
     await _shot(tester, key, 'helps_round_double');
+    // the same round on a narrow phone, to check the clock is not clipped
+    final narrow = GlobalKey();
+    await _open(
+      tester,
+      QuizRoundPage(category: kQuizCategories.first, bank: bank['quran']!),
+      pal,
+      const Size(320, 720),
+      narrow,
+    );
+    await _shot(tester, narrow, 'helps_round_narrow');
     await tester.pumpWidget(const SizedBox());
     await tester.pump(const Duration(seconds: 1));
   });
