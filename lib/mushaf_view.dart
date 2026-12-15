@@ -2611,7 +2611,7 @@ class _PageIndexState extends State<_PageIndex> {
   /// The surahs list opens on the surah he is in, not on the top of the mushaf.
   /// The rows are one height, so the list can be placed by arithmetic instead
   /// of by building every row up to his.
-  static const double _rowH = 62;
+  static const double _rowH = 76;
   late final ScrollController _surahScroll = ScrollController(
     initialScrollOffset: (((_surahAt(widget.current) - 1) * _rowH) - 70).clamp(0.0, 114 * _rowH),
   );
@@ -2944,6 +2944,9 @@ class _PageIndexState extends State<_PageIndex> {
           under: isArabic
               ? '${kSurahMakki[s - 1] ? 'مكية' : 'مدنية'} · ${arDigits(kSurahAyahCount[s - 1])} ${_ayahWord(kSurahAyahCount[s - 1])}'
               : '${kSurahMakki[s - 1] ? 'Meccan' : 'Medinan'} · ${kSurahAyahCount[s - 1]} ayahs',
+          juz: isArabic
+              ? 'الجزء ${arDigits(kPageJuz[pg - 1])}'
+              : 'Juz ${kPageJuz[pg - 1]}',
           page: isArabic ? 'صفحة ${arDigits(pg)}' : 'p. $pg',
           here: here,
           onTap: () => _pickAt(pg, s),
@@ -2964,6 +2967,7 @@ class _SurahIndexRow extends StatelessWidget {
     required this.number,
     required this.name,
     required this.under,
+    required this.juz,
     required this.page,
     required this.here,
     required this.onTap,
@@ -2972,6 +2976,7 @@ class _SurahIndexRow extends StatelessWidget {
   final int number;
   final String name;
   final String under;
+  final String juz;
   final String page;
   final bool here;
   final VoidCallback onTap;
@@ -2983,7 +2988,7 @@ class _SurahIndexRow extends StatelessWidget {
     return InkWell(
       onTap: onTap,
       child: Container(
-        height: 62,
+        height: 76,
         padding: const EdgeInsets.fromLTRB(10, 0, 8, 0),
         decoration: BoxDecoration(
           border: Border(bottom: BorderSide(color: p.line(here ? .34 : .16))),
@@ -2998,6 +3003,7 @@ class _SurahIndexRow extends StatelessWidget {
             const SizedBox(width: 12),
             Expanded(
               child: Column(
+                mainAxisAlignment: MainAxisAlignment.center,
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(name,
@@ -3009,16 +3015,24 @@ class _SurahIndexRow extends StatelessWidget {
                           height: 1.2,
                           fontWeight: here ? FontWeight.w700 : FontWeight.w400,
                           color: here ? gold : p.text)),
-                  const SizedBox(height: 2),
+                  const SizedBox(height: 6),
                   Text(under,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: TextStyle(fontSize: 10.5, height: 1.2, color: p.dim)),
+                      style: TextStyle(fontSize: 11, height: 1.25, color: p.text2)),
                 ],
               ),
             ),
-            const SizedBox(width: 8),
-            Text(page, style: TextStyle(fontSize: 10.5, color: p.dim)),
+            const SizedBox(width: 10),
+            Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              crossAxisAlignment: CrossAxisAlignment.end,
+              children: [
+                Text(juz, style: TextStyle(fontSize: 10.5, height: 1.2, color: p.text2)),
+                const SizedBox(height: 4),
+                Text(page, style: TextStyle(fontSize: 10, height: 1.2, color: p.dim)),
+              ],
+            ),
           ],
         ),
       ),
@@ -3607,28 +3621,6 @@ class _MushafTabState extends State<MushafTab> {
     _savePage(i);
   }
 
-  Future<void> _pickSurah() async {
-    final q = quran;
-    if (q == null) return;
-    final p = context.p;
-    final chosen = await showModalBottomSheet<List<int>>(
-      context: context,
-      isScrollControlled: true,
-      backgroundColor: p.surface,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(22)),
-      ),
-      builder: (ctx) => Padding(
-        padding: EdgeInsets.only(bottom: MediaQuery.of(ctx).viewInsets.bottom),
-        child: SizedBox(
-          height: MediaQuery.of(ctx).size.height * 0.8,
-          child: const _SurahSheet(),
-        ),
-      ),
-    );
-    if (chosen != null && chosen.length >= 3) _goToAyah(chosen[0], chosen[1], chosen[2]);
-  }
-
   /// The saved ayahs, in one list. Picking one takes the page to it, so the
   /// list is a way back to what he kept, not a dead index.
   Future<void> _openSaved() async {
@@ -3771,12 +3763,6 @@ class _MushafTabState extends State<MushafTab> {
                   onPressed: () => _scaf.currentState?.openDrawer(),
                   icon: Icon(Icons.menu_rounded, color: p.icon),
                   tooltip: t('فهرس الأجزاء'),
-                  visualDensity: VisualDensity.compact,
-                ),
-                IconButton(
-                  onPressed: _pickSurah,
-                  icon: Icon(Icons.menu_book_rounded, color: p.icon),
-                  tooltip: t('فهرس السور'),
                   visualDensity: VisualDensity.compact,
                 ),
                 IconButton(

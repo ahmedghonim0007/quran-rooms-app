@@ -84,6 +84,7 @@ void main() {
         print('IDX $path ${png.length} bytes');
       }
 
+      await shot('/downloads/idx_topbar_$palKey.png');
       await tester.tap(find.byIcon(Icons.menu_rounded).first);
       for (var i = 0; i < 14; i++) {
         await tester.pump(const Duration(milliseconds: 40));

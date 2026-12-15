@@ -76,12 +76,6 @@ void main() {
 
     await shot('/downloads/sheet_0_mushaf.png');
 
-    await tester.tap(find.byTooltip('فهرس السور'));
-    for (var i = 0; i < 12; i++) {
-      await tester.pump(const Duration(milliseconds: 50));
-    }
-    await shot('/downloads/sheet_1_surahs.png');
-
     await tester.tap(find.byTooltip('ابحث عن آية'));
     for (var i = 0; i < 12; i++) {
       await tester.pump(const Duration(milliseconds: 50));
@@ -92,5 +86,18 @@ void main() {
     }
     await shot('/downloads/sheet_2_search.png');
     expect(find.textContaining('نتيجة'), findsWidgets);
+
+    // The book icon is gone: the surahs live in the index behind the
+    // hamburger now, so this sheet is only reached through the shot hook.
+    await tester.pumpWidget(MaterialApp(
+      debugShowCheckedModeBanner: false,
+      theme: buildTheme(pal),
+      home: Scaffold(backgroundColor: pal.bg, body: surahSheetForShot()),
+      builder: (c, w) => Directionality(textDirection: TextDirection.rtl, child: w!),
+    ));
+    for (var i = 0; i < 12; i++) {
+      await tester.pump(const Duration(milliseconds: 50));
+    }
+    await shot('/downloads/sheet_1_surahs.png');
   });
 }
