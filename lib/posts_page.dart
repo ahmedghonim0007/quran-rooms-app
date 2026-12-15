@@ -63,6 +63,12 @@ class _PostsPageState extends State<PostsPage> {
   /// Which posts have their comments showing.
   final Set<String> _comments = <String>{};
 
+  /// The bar's own box, so a finger dragged across it can be read.
+  final GlobalKey _barKey = GlobalKey();
+
+  /// The reaction the finger is over while it is still down, or -1.
+  int _hover = -1;
+
   @override
   void initState() {
     super.initState();
@@ -177,6 +183,96 @@ class _PostsPageState extends State<PostsPage> {
     if (made == true && widget.live) await _load();
   }
 
+  /// A press that stays down opens the bar, and the bar follows the finger the
+  /// way it does in a feed: slide across the four and let go on one.
+  void _pressStart(Post post, Offset at) {
+    setState(() {
+      _open = post.id;
+      _hover = -1;
+    });
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) _pressMove(at);
+    });
+  }
+
+  void _pressMove(Offset at) {
+    final box = _barKey.currentContext?.findRenderObject() as RenderBox?;
+    if (box == null || !box.hasSize) return;
+    final local = box.globalToLocal(at);
+    final w = box.size.width;
+    if (w <= 0) return;
+    final slot = (local.dx / (w / kReactions.length)).floor();
+    // The bar reads right to left, so the first reaction is the rightmost.
+    final index = kReactions.length - 1 - slot.clamp(0, kReactions.length - 1);
+    if (index != _hover) setState(() => _hover = index);
+  }
+
+  void _pressEnd(Post post) {
+    final pick = _hover;
+    if (pick >= 0 && pick < kReactions.length) {
+      _react(post, kReactions[pick].id);
+      return;
+    }
+    // Let go without sliding: the bar stays up, so a tap still chooses.
+    setState(() => _hover = -1);
+  }
+
+  /// A voice note under a post.
+  Future<void> _commentVoice(Post post, String media, int seconds) async {
+    final added = await sendComment(
+      post.id,
+      '',
+      media: media,
+      seconds: seconds,
+    );
+    if (!mounted || added == null) return;
+    setState(() {
+      _posts = [
+        for (final p in _posts)
+          p.id == post.id
+              ? p.copyWith(
+                  comments: [...p.comments, added],
+                  commentCount: p.commentCount + 1,
+                )
+              : p,
+      ];
+    });
+  }
+
+  /// Putting someone else's post on his own page, with his word on it.
+  Future<void> _share(Post post) async {
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (c) => AlertDialog(
+        backgroundColor: context.p.raised,
+        title: Text(
+          t('مشاركة المنشور على صفحتك؟'),
+          style: TextStyle(fontSize: 15, color: context.p.text),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(c).pop(false),
+            child: Text(t('إلغاء')),
+          ),
+          TextButton(
+            onPressed: () => Navigator.of(c).pop(true),
+            child: Text(t('مشاركة')),
+          ),
+        ],
+      ),
+    );
+    if (ok != true || !mounted) return;
+    final made = await sendShare(post.id, '');
+    if (!mounted || made == null) return;
+    setState(() => _posts = [made, ..._posts]);
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        duration: const Duration(seconds: 2),
+        content: Text(t('اتشارك على صفحتك')),
+      ),
+    );
+  }
+
   /// Opening the comments reads them; closing them forgets the open state and
   /// keeps what was read.
   Future<void> _toggleComments(Post post) async {
@@ -267,24 +363,28 @@ class _PostsPageState extends State<PostsPage> {
                 return Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    if (open)
-                      Padding(
-                        padding: const EdgeInsets.only(bottom: 6),
-                        child: Center(
-                          child: ReactionBar(
-                            current: post.myReaction,
-                            onPick: (id) => _react(post, id),
-                          ),
-                        ),
-                      ),
                     PostCard(
+                      bar: open
+                          ? ReactionBar(
+                              key: _barKey,
+                              current: post.myReaction,
+                              hover: _hover,
+                              onPick: (id) => _react(post, id),
+                            )
+                          : null,
                       post: post,
                       commentsOpen: _comments.contains(post.id),
                       onLongPress: () =>
                           setState(() => _open = open ? '' : post.id),
+                      onPressStart: (at) => _pressStart(post, at),
+                      onPressMove: (at) => _pressMove(at),
+                      onPressEnd: () => _pressEnd(post),
                       onReact: (id) => _react(post, id),
                       onToggleComments: () => _toggleComments(post),
                       onComment: (text) => _comment(post, text),
+                      onCommentVoice: (media, seconds) =>
+                          _commentVoice(post, media, seconds),
+                      onShare: () => _share(post),
                     ),
                   ],
                 );
@@ -496,10 +596,10 @@ class _PostComposerPageState extends State<PostComposerPage> {
         final f = File(path ?? _path);
         final bytes = await f.readAsBytes();
         if (!mounted) return;
-        if (bytes.length > 2000000) {
+        if (bytes.length > 1300000) {
           setState(() {
             _busy = false;
-            _why = t('التسجيل طويل أوي، خليه أقل من دقيقتين');
+            _why = t('التسجيل طويل أوي، خليه أقل من خمس دقايق');
           });
           return;
         }
@@ -530,7 +630,17 @@ class _PostComposerPageState extends State<PostComposerPage> {
     final dir = await getTemporaryDirectory();
     final path =
         '${dir.path}/post_${DateTime.now().millisecondsSinceEpoch}.m4a';
-    await rec.start(const RecordConfig(), path: path);
+    // Speech at 32 kbps mono: a minute is about 240 KB, so a ten-minute note
+    // is still small enough for the free store.
+    await rec.start(
+      const RecordConfig(
+        encoder: AudioEncoder.aacLc,
+        bitRate: 32000,
+        sampleRate: 22050,
+        numChannels: 1,
+      ),
+      path: path,
+    );
     if (!mounted) return;
     setState(() {
       _rec = rec;
@@ -541,9 +651,9 @@ class _PostComposerPageState extends State<PostComposerPage> {
     _tick = Timer.periodic(const Duration(seconds: 1), (_) {
       if (!mounted) return;
       setState(() => _seconds++);
-      // Two minutes is the ceiling the server accepts; stop there rather than
+      // Five minutes is the ceiling the server accepts; stop there rather than
       // let him record something that will be refused.
-      if (_seconds >= 120) _toggleRecord();
+      if (_seconds >= 300) _toggleRecord();
     });
   }
 

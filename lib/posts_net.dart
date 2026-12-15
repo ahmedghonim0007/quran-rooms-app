@@ -16,6 +16,7 @@ const String kPostsWall = '$kProfileBase/api/posts/wall';
 const String kPostsNew = '$kProfileBase/api/posts/new';
 const String kPostsReact = '$kProfileBase/api/posts/react';
 const String kPostsComment = '$kProfileBase/api/posts/comment';
+const String kPostsShare = '$kProfileBase/api/posts/share';
 
 /// The two calls, as fields so a test can answer them without the network.
 Future<http.Response> Function(Uri url, Map<String, String> headers)?
@@ -106,6 +107,21 @@ Post? _postFromJson(Object? raw, [String token = '']) {
     reactions: reactions,
     myReaction: (raw['myReaction'] ?? '').toString(),
     commentCount: raw['commentCount'] is int ? raw['commentCount'] as int : 0,
+    shared: raw['shared'] == null
+        ? null
+        : () {
+            final one = SharedPost.fromJson(raw['shared']);
+            if (one == null || one.mediaUrl.isEmpty) return one;
+            return SharedPost(
+              id: one.id,
+              name: one.name,
+              text: one.text,
+              kind: one.kind,
+              at: one.at,
+              mediaUrl: postMediaUrl(one.mediaUrl, token),
+              seconds: one.seconds,
+            );
+          }(),
   );
 }
 
@@ -230,7 +246,12 @@ Future<({String mine, Map<String, int> counts})?> reactToPost(
 }
 
 /// Writes a comment under a post. Null when it did not reach the server.
-Future<PostComment?> sendComment(String post, String text) async {
+Future<PostComment?> sendComment(
+  String post,
+  String text, {
+  String media = '',
+  int seconds = 0,
+}) async {
   final token = await googleIdToken();
   if (token == null || token.isEmpty) return null;
   try {
@@ -240,11 +261,49 @@ Future<PostComment?> sendComment(String post, String text) async {
         'content-type': 'application/json',
         'authorization': 'Bearer $token',
       },
-      jsonEncode(<String, dynamic>{'post': post, 'text': text}),
+      jsonEncode(<String, dynamic>{
+        'post': post,
+        'text': text,
+        'media': media,
+        'seconds': seconds,
+      }),
     ).timeout(const Duration(seconds: 20));
     if (r.statusCode != 200) return null;
     final body = jsonDecode(r.body);
-    return body is Map ? PostComment.fromJson(body['comment']) : null;
+    if (body is! Map) return null;
+    final one = PostComment.fromJson(body['comment']);
+    if (one == null || one.mediaUrl.isEmpty) return one;
+    return PostComment(
+      id: one.id,
+      name: one.name,
+      text: one.text,
+      at: one.at,
+      mine: one.mine,
+      kind: one.kind,
+      seconds: one.seconds,
+      mediaUrl: postMediaUrl(one.mediaUrl, token),
+    );
+  } catch (_) {
+    return null;
+  }
+}
+
+/// Shares someone else's post onto his own page. Null when it did not go.
+Future<Post?> sendShare(String post, String text) async {
+  final token = await googleIdToken();
+  if (token == null || token.isEmpty) return null;
+  try {
+    final r = await _post(
+      Uri.parse(kPostsShare),
+      <String, String>{
+        'content-type': 'application/json',
+        'authorization': 'Bearer $token',
+      },
+      jsonEncode(<String, dynamic>{'post': post, 'text': text}),
+    ).timeout(const Duration(seconds: 30));
+    if (r.statusCode != 200) return null;
+    final body = jsonDecode(r.body);
+    return body is Map ? _postFromJson(body['post'], token) : null;
   } catch (_) {
     return null;
   }

@@ -1,4 +1,10 @@
+import 'dart:async';
+import 'dart:convert';
+import 'dart:io';
+
 import 'package:flutter/material.dart';
+import 'package:path_provider/path_provider.dart';
+import 'package:record/record.dart';
 
 import 'chat_people.dart' show ChatPerson, flagEmoji;
 import 'i18n.dart';
@@ -22,6 +28,9 @@ class PostComment {
     required this.text,
     required this.at,
     this.mine = false,
+    this.kind = PostKind.text,
+    this.seconds = 0,
+    this.mediaUrl = '',
   });
 
   final String id;
@@ -30,16 +39,70 @@ class PostComment {
   final int at;
   final bool mine;
 
+  /// A comment is words, or a voice note.
+  final PostKind kind;
+  final int seconds;
+  final String mediaUrl;
+
   static PostComment? fromJson(Object? raw) {
     if (raw is! Map) return null;
     final text = (raw['text'] ?? '').toString().trim();
-    if (text.isEmpty) return null;
+    final kind = (raw['kind'] ?? 'text').toString() == 'voice'
+        ? PostKind.voice
+        : PostKind.text;
+    if (text.isEmpty && kind != PostKind.voice) return null;
     return PostComment(
       id: (raw['id'] ?? '').toString(),
       name: (raw['name'] ?? '').toString(),
       text: text,
       at: raw['at'] is int ? raw['at'] as int : 0,
       mine: raw['mine'] == true,
+      kind: kind,
+      seconds: raw['seconds'] is int ? raw['seconds'] as int : 0,
+      mediaUrl: (raw['media'] ?? '').toString(),
+    );
+  }
+}
+
+/// Someone else's post, carried on this one.
+class SharedPost {
+  const SharedPost({
+    required this.id,
+    required this.name,
+    required this.text,
+    required this.kind,
+    required this.at,
+    this.mediaUrl = '',
+    this.seconds = 0,
+  });
+
+  final String id;
+  final String name;
+  final String text;
+  final PostKind kind;
+  final int at;
+  final String mediaUrl;
+  final int seconds;
+
+  static SharedPost? fromJson(Object? raw) {
+    if (raw is! Map) return null;
+    final name = (raw['name'] ?? '').toString();
+    final text = (raw['text'] ?? '').toString();
+    if (name.isEmpty && text.isEmpty) return null;
+    final kind = switch ((raw['kind'] ?? 'text').toString()) {
+      'image' => PostKind.image,
+      'video' => PostKind.video,
+      'voice' => PostKind.voice,
+      _ => PostKind.text,
+    };
+    return SharedPost(
+      id: (raw['id'] ?? '').toString(),
+      name: name,
+      text: text,
+      kind: kind,
+      at: raw['at'] is int ? raw['at'] as int : 0,
+      mediaUrl: (raw['media'] ?? '').toString(),
+      seconds: raw['seconds'] is int ? raw['seconds'] as int : 0,
     );
   }
 }
@@ -59,6 +122,7 @@ class Post {
     this.myReaction = '',
     this.comments = const <PostComment>[],
     this.commentCount = 0,
+    this.shared,
   });
 
   final String id;
@@ -93,6 +157,9 @@ class Post {
   /// How many there are, which can be more than were sent.
   final int commentCount;
 
+  /// The post he shared, when this one is a share.
+  final SharedPost? shared;
+
   Post copyWith({
     Map<String, int>? reactions,
     String? myReaction,
@@ -112,6 +179,7 @@ class Post {
     myReaction: myReaction ?? this.myReaction,
     comments: comments ?? this.comments,
     commentCount: commentCount ?? this.commentCount,
+    shared: shared,
   );
 }
 
@@ -276,11 +344,16 @@ class PostCard extends StatelessWidget {
     super.key,
     required this.post,
     this.onLongPress,
+    this.onPressStart,
+    this.onPressMove,
+    this.onPressEnd,
     this.onReact,
     this.onComment,
+    this.onCommentVoice,
     this.commentsOpen = false,
     this.onToggleComments,
     this.onShare,
+    this.bar,
   });
 
   final Post post;
@@ -288,21 +361,41 @@ class PostCard extends StatelessWidget {
   /// Opens the reaction bar. A long press anywhere on the card.
   final VoidCallback? onLongPress;
 
+  /// The same press, with the finger's place: the bar follows it, and letting go
+  /// over one of the four chooses it.
+  final void Function(Offset globalPosition)? onPressStart;
+  final void Function(Offset globalPosition)? onPressMove;
+  final VoidCallback? onPressEnd;
+
   /// Chosen from the bar, or from the لايك button.
   final ValueChanged<String>? onReact;
 
   /// Writes a comment.
   final ValueChanged<String>? onComment;
 
+  /// Records a voice note into the comments.
+  final void Function(String media, int seconds)? onCommentVoice;
+
   final bool commentsOpen;
   final VoidCallback? onToggleComments;
   final VoidCallback? onShare;
+
+  /// The reaction bar, drawn over the card just above the actions while a press
+  /// is held: on the post itself, the way a feed does it.
+  final Widget? bar;
 
   @override
   Widget build(BuildContext context) {
     final p = context.p;
     return GestureDetector(
       onLongPress: onLongPress,
+      onLongPressStart: onPressStart == null
+          ? null
+          : (d) => onPressStart!(d.globalPosition),
+      onLongPressMoveUpdate: onPressMove == null
+          ? null
+          : (d) => onPressMove!(d.globalPosition),
+      onLongPressEnd: onPressEnd == null ? null : (_) => onPressEnd!(),
       behavior: HitTestBehavior.opaque,
       child: Container(
         margin: const EdgeInsets.only(bottom: 8),
@@ -312,23 +405,57 @@ class PostCard extends StatelessWidget {
           border: Border.all(color: p.line(.10)),
         ),
         clipBehavior: Clip.antiAlias,
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
+        child: Stack(
           children: [
-            _head(p),
-            if (post.text.isNotEmpty)
-              Padding(
-                padding: const EdgeInsets.fromLTRB(12, 0, 12, 11),
-                child: _words(p),
+            Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                _head(p),
+                if (post.shared != null)
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(12, 0, 12, 8),
+                    child: Row(
+                      children: [
+                        Icon(Icons.repeat_rounded, size: 13, color: p.dim),
+                        const SizedBox(width: 5),
+                        Flexible(
+                          child: Text(
+                            tp('شارك منشور {name}', {
+                              'name': post.shared!.name,
+                            }),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(fontSize: 11.5, color: p.dim),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                if (post.text.isNotEmpty)
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(12, 0, 12, 11),
+                    child: _words(p),
+                  ),
+                if (post.shared != null) _shared(p),
+                if (post.shared == null && post.kind != PostKind.text)
+                  _media(p),
+                _counts(p),
+                Container(height: 1, color: p.line(.08)),
+                _actions(p),
+                if (commentsOpen) ...[
+                  Container(height: 1, color: p.line(.08)),
+                  _comments(p),
+                ],
+              ],
+            ),
+            if (bar != null)
+              Positioned(
+                // Just above the three actions, centred on the card.
+                bottom: 44,
+                left: 0,
+                right: 0,
+                child: Center(child: bar),
               ),
-            if (post.kind != PostKind.text) _media(p),
-            _counts(p),
-            Container(height: 1, color: p.line(.08)),
-            _actions(p),
-            if (commentsOpen) ...[
-              Container(height: 1, color: p.line(.08)),
-              _comments(p),
-            ],
           ],
         ),
       ),
@@ -425,6 +552,82 @@ class PostCard extends StatelessWidget {
           ),
           Icon(Icons.more_horiz_rounded, size: 18, color: p.dim),
           const SizedBox(width: 6),
+        ],
+      ),
+    );
+  }
+
+  /// The post he shared, in a box of its own inside the card: the writer's
+  /// name, his words, and his picture or recording.
+  Widget _shared(Pal p) {
+    final one = post.shared!;
+    return Container(
+      margin: const EdgeInsets.fromLTRB(12, 0, 12, 11),
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(10),
+        border: Border.all(color: p.line(.14)),
+      ),
+      clipBehavior: Clip.antiAlias,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Padding(
+            padding: const EdgeInsets.fromLTRB(10, 9, 10, 8),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  one.name,
+                  style: TextStyle(
+                    fontSize: 12.5,
+                    fontWeight: FontWeight.w800,
+                    color: p.text,
+                  ),
+                ),
+                if (one.text.isNotEmpty) ...[
+                  const SizedBox(height: 3),
+                  Text(
+                    one.text,
+                    maxLines: 4,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      fontSize: 12.5,
+                      height: 1.6,
+                      color: p.text.withValues(alpha: .9),
+                    ),
+                  ),
+                ],
+              ],
+            ),
+          ),
+          if (one.kind == PostKind.image && one.mediaUrl.isNotEmpty)
+            AspectRatio(
+              aspectRatio: 1.4,
+              child: one.mediaUrl.startsWith('asset:')
+                  ? _asset(one.mediaUrl.substring(6), BoxFit.cover)
+                  : Image.network(
+                      one.mediaUrl,
+                      fit: BoxFit.cover,
+                      gaplessPlayback: true,
+                      errorBuilder: (_, _, _) => Container(color: p.raised),
+                    ),
+            ),
+          if (one.kind == PostKind.voice)
+            Container(
+              height: 48,
+              color: p.raised,
+              padding: const EdgeInsets.symmetric(horizontal: 10),
+              child: Row(
+                children: [
+                  Icon(Icons.mic_rounded, size: 16, color: p.dim),
+                  const SizedBox(width: 7),
+                  Text(
+                    postLength(one.seconds),
+                    style: TextStyle(fontSize: 11, color: p.dim),
+                  ),
+                ],
+              ),
+            ),
         ],
       ),
     );
@@ -742,14 +945,30 @@ class PostCard extends StatelessWidget {
                             ),
                           ),
                           const SizedBox(height: 2),
-                          Text(
-                            c.text,
-                            style: TextStyle(
-                              fontSize: 12.5,
-                              height: 1.5,
-                              color: p.text.withValues(alpha: .9),
+                          if (c.kind == PostKind.voice)
+                            Row(
+                              children: [
+                                Icon(
+                                  Icons.play_circle_fill_rounded,
+                                  size: 22,
+                                  color: p.gold?.first ?? p.accent,
+                                ),
+                                const SizedBox(width: 7),
+                                Text(
+                                  postLength(c.seconds),
+                                  style: TextStyle(fontSize: 11, color: p.dim),
+                                ),
+                              ],
+                            )
+                          else
+                            Text(
+                              c.text,
+                              style: TextStyle(
+                                fontSize: 12.5,
+                                height: 1.5,
+                                color: p.text.withValues(alpha: .9),
+                              ),
                             ),
-                          ),
                         ],
                       ),
                     ),
@@ -758,35 +977,10 @@ class PostCard extends StatelessWidget {
               ),
             ),
           ],
-          Row(
-            children: [
-              Expanded(
-                child: Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 14),
-                  decoration: BoxDecoration(
-                    borderRadius: BorderRadius.circular(20),
-                    border: Border.all(color: p.line(.12)),
-                  ),
-                  child: TextField(
-                    style: TextStyle(fontSize: 12.5, color: p.text),
-                    textInputAction: TextInputAction.send,
-                    onSubmitted: (v) {
-                      final text = v.trim();
-                      if (text.isNotEmpty) onComment?.call(text);
-                    },
-                    decoration: InputDecoration(
-                      isDense: true,
-                      border: InputBorder.none,
-                      hintText: t('اكتب تعليق…'),
-                      hintStyle: TextStyle(fontSize: 12.5, color: p.dim),
-                      contentPadding: const EdgeInsets.symmetric(vertical: 10),
-                    ),
-                  ),
-                ),
-              ),
-              const SizedBox(width: 8),
-              Icon(Icons.send_rounded, size: 18, color: gold),
-            ],
+          CommentField(
+            p: p,
+            onText: (text) => onComment?.call(text),
+            onVoice: (media, seconds) => onCommentVoice?.call(media, seconds),
           ),
         ],
       ),
@@ -797,10 +991,18 @@ class PostCard extends StatelessWidget {
 /// The reaction bar itself: four faces in a rounded strip, drawn over the post
 /// that was held.
 class ReactionBar extends StatelessWidget {
-  const ReactionBar({super.key, required this.onPick, this.current = ''});
+  const ReactionBar({
+    super.key,
+    required this.onPick,
+    this.current = '',
+    this.hover = -1,
+  });
 
   final ValueChanged<String> onPick;
   final String current;
+
+  /// The one under the finger while it is still down, or -1.
+  final int hover;
 
   @override
   Widget build(BuildContext context) {
@@ -823,34 +1025,48 @@ class ReactionBar extends StatelessWidget {
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          for (final r in kReactions)
-            GestureDetector(
-              onTap: () => onPick(r.id),
-              behavior: HitTestBehavior.opaque,
-              child: Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 4),
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Icon(
-                      r.icon,
-                      size: 22,
-                      color: r.id == current ? gold : p.dim,
+          for (var i = 0; i < kReactions.length; i++)
+            Builder(
+              builder: (c) {
+                final r = kReactions[i];
+                final on = r.id == current || i == hover;
+                return GestureDetector(
+                  onTap: () => onPick(r.id),
+                  behavior: HitTestBehavior.opaque,
+                  child: AnimatedContainer(
+                    duration: const Duration(milliseconds: 90),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 7,
+                      vertical: 4,
                     ),
-                    const SizedBox(height: 2),
-                    Text(
-                      t(r.label),
-                      style: TextStyle(
-                        fontSize: 9.5,
-                        fontWeight: r.id == current
-                            ? FontWeight.w900
-                            : FontWeight.w600,
-                        color: r.id == current ? p.text : p.dim,
-                      ),
+                    decoration: BoxDecoration(
+                      borderRadius: BorderRadius.circular(18),
+                      color: i == hover
+                          ? gold.withValues(alpha: .16)
+                          : Colors.transparent,
                     ),
-                  ],
-                ),
-              ),
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Icon(
+                          r.icon,
+                          size: i == hover ? 21 : 18,
+                          color: on ? gold : p.dim,
+                        ),
+                        const SizedBox(height: 2),
+                        Text(
+                          t(r.label),
+                          style: TextStyle(
+                            fontSize: 8.5,
+                            fontWeight: on ? FontWeight.w900 : FontWeight.w600,
+                            color: on ? p.text : p.dim,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                );
+              },
             ),
         ],
       ),
@@ -907,6 +1123,177 @@ class PostFace extends StatelessWidget {
         gaplessPlayback: true,
         errorBuilder: (_, _, _) => fallback,
       ),
+    );
+  }
+}
+
+/// The field under a post: words, or a voice note, the same as a post itself.
+class CommentField extends StatefulWidget {
+  const CommentField({
+    super.key,
+    required this.p,
+    required this.onText,
+    required this.onVoice,
+  });
+
+  final Pal p;
+  final ValueChanged<String> onText;
+  final void Function(String media, int seconds) onVoice;
+
+  @override
+  State<CommentField> createState() => _CommentFieldState();
+}
+
+class _CommentFieldState extends State<CommentField> {
+  final _field = TextEditingController();
+  AudioRecorder? _rec;
+  Timer? _tick;
+  int _seconds = 0;
+  bool _busy = false;
+
+  @override
+  void dispose() {
+    _tick?.cancel();
+    _rec?.dispose();
+    _field.dispose();
+    super.dispose();
+  }
+
+  Future<void> _toggleRecord() async {
+    final p = widget.p;
+    if (_rec != null) {
+      final rec = _rec!;
+      _tick?.cancel();
+      _rec = null;
+      final path = await rec.stop();
+      await rec.dispose();
+      if (!mounted) return;
+      setState(() => _busy = true);
+      try {
+        final bytes = await File(path ?? '').readAsBytes();
+        if (!mounted) return;
+        setState(() => _busy = false);
+        if (bytes.isEmpty) return;
+        widget.onVoice(base64Encode(bytes), _seconds);
+      } catch (_) {
+        if (!mounted) return;
+        setState(() => _busy = false);
+      }
+      return;
+    }
+    final rec = AudioRecorder();
+    if (!await rec.hasPermission()) {
+      await rec.dispose();
+      return;
+    }
+    final dir = await getTemporaryDirectory();
+    final path =
+        '${dir.path}/comment_${DateTime.now().millisecondsSinceEpoch}.m4a';
+    await rec.start(
+      const RecordConfig(
+        encoder: AudioEncoder.aacLc,
+        bitRate: 32000,
+        sampleRate: 22050,
+        numChannels: 1,
+      ),
+      path: path,
+    );
+    if (!mounted) return;
+    setState(() {
+      _rec = rec;
+      _seconds = 0;
+    });
+    _tick = Timer.periodic(const Duration(seconds: 1), (_) {
+      if (!mounted) return;
+      setState(() => _seconds++);
+      // Five minutes is the ceiling the server accepts.
+      if (_seconds >= 300) _toggleRecord();
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final p = widget.p;
+    final gold = p.gold?.first ?? p.accent;
+    final recording = _rec != null;
+    return Row(
+      children: [
+        Expanded(
+          child: Container(
+            padding: const EdgeInsets.symmetric(horizontal: 14),
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(20),
+              border: Border.all(
+                color: recording ? gold.withValues(alpha: .7) : p.line(.12),
+              ),
+            ),
+            child: recording
+                ? Row(
+                    children: [
+                      Icon(Icons.mic_rounded, size: 15, color: gold),
+                      const SizedBox(width: 8),
+                      Text(
+                        postLength(_seconds),
+                        style: TextStyle(fontSize: 12.5, color: p.text),
+                      ),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: Text(
+                          t('بنسجل… دوس تاني عشان تخلص'),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(fontSize: 11, color: p.dim),
+                        ),
+                      ),
+                    ],
+                  )
+                : TextField(
+                    controller: _field,
+                    style: TextStyle(fontSize: 12.5, color: p.text),
+                    textInputAction: TextInputAction.send,
+                    onSubmitted: (v) {
+                      final text = v.trim();
+                      if (text.isEmpty) return;
+                      widget.onText(text);
+                      _field.clear();
+                    },
+                    decoration: InputDecoration(
+                      isDense: true,
+                      border: InputBorder.none,
+                      hintText: t('اكتب تعليق…'),
+                      hintStyle: TextStyle(fontSize: 12.5, color: p.dim),
+                      contentPadding: const EdgeInsets.symmetric(vertical: 10),
+                    ),
+                  ),
+          ),
+        ),
+        const SizedBox(width: 6),
+        GestureDetector(
+          onTap: _busy ? null : _toggleRecord,
+          behavior: HitTestBehavior.opaque,
+          child: Padding(
+            padding: const EdgeInsets.all(4),
+            child: Icon(
+              recording ? Icons.stop_circle_rounded : Icons.mic_none_rounded,
+              size: 20,
+              color: recording ? gold : p.dim,
+            ),
+          ),
+        ),
+        GestureDetector(
+          onTap: () {
+            final text = _field.text.trim();
+            if (text.isEmpty) return;
+            widget.onText(text);
+            _field.clear();
+          },
+          behavior: HitTestBehavior.opaque,
+          child: Padding(
+            padding: const EdgeInsets.all(4),
+            child: Icon(Icons.send_rounded, size: 19, color: gold),
+          ),
+        ),
+      ],
     );
   }
 }

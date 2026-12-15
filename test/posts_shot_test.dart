@@ -138,6 +138,21 @@ List<Post> _wall() {
       ],
     ),
     Post(
+      id: 'p5',
+      person: _me,
+      text: 'كلام مهم يستاهل النقل',
+      kind: PostKind.text,
+      at: now - 40 * 60 * 1000,
+      reactions: <String, int>{'like': 2},
+      shared: const SharedPost(
+        id: 'p1',
+        name: 'خالد محمود',
+        text: 'الحمد لله خلصت الجزء النهاردة بعد صلاة الفجر.',
+        kind: PostKind.text,
+        at: 0,
+      ),
+    ),
+    Post(
       id: 'p3',
       person: _khaled,
       text: 'تلاوة قصيرة قبل ما أنام',
@@ -206,6 +221,33 @@ void main() {
     await tester.longPress(find.byType(PostCard).at(1));
     await tester.pump(const Duration(milliseconds: 200));
     await _shot(tester, key, 'posts_reactions');
+    await tester.pumpWidget(const SizedBox());
+    await tester.pump(const Duration(seconds: 1));
+  });
+
+  testWidgets('the bar over the post, mid-slide', (tester) async {
+    final key = GlobalKey();
+    await _open(
+      tester,
+      Scaffold(
+        backgroundColor: pal.bg,
+        body: PostsPage(preview: _wall(), onCompose: () {}),
+      ),
+      pal,
+      const Size(360, 700),
+      key,
+    );
+    // Press on the first post and hold: the bar comes up on the card.
+    final card = tester.getCenter(find.byType(PostCard).first);
+    final g = await tester.startGesture(card);
+    await tester.pump(const Duration(milliseconds: 600));
+    final bar = tester.getRect(find.byType(ReactionBar));
+    // Slide onto the second reaction from the right without lifting.
+    await g.moveTo(Offset(bar.center.dx - bar.width / 4, bar.center.dy));
+    await tester.pump(const Duration(milliseconds: 120));
+    await _shot(tester, key, 'posts_drag');
+    await g.up();
+    await tester.pump(const Duration(milliseconds: 200));
     await tester.pumpWidget(const SizedBox());
     await tester.pump(const Duration(seconds: 1));
   });

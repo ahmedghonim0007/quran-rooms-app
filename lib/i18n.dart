@@ -501,6 +501,9 @@ const Map<String, String> kEn = <String, String>{
       'Add a short bio from "Edit profile".',
   'تعديل البروفايل': 'Edit profile',
   'مشاركة': 'Share',
+  'شارك منشور {name}': 'Shared {name}\'s post',
+  'اتشارك على صفحتك': 'Shared on your page',
+  'مشاركة المنشور على صفحتك؟': 'Share this post on your page?',
   'أنا': 'Me',
   'تم النسخ': 'Copied',
   'أعجبتني': 'Liked',
@@ -857,6 +860,10 @@ const Map<String, String> kEn = <String, String>{
       "We couldn't get the posts right now, try again",
   'الفيديو كبير أوي، خليه أقل من ٤ ميجا':
       'That video is too big, keep it under 4 MB',
+  'التسجيل طويل أوي، خليه أقل من خمس دقايق':
+      'That recording is too long, keep it under five minutes',
+  'التسجيل طويل أوي، خليه أقل من عشر دقايق':
+      'That recording is too long, keep it under ten minutes',
   'التسجيل طويل أوي، خليه أقل من دقيقتين':
       'That recording is too long, keep it under two minutes',
   'التسجيل مافيش معانا، جرب تاني': "We couldn't get the recording, try again",
