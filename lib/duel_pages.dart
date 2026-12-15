@@ -1274,6 +1274,7 @@ class _DuelPlayPageState extends State<DuelPlayPage> {
   int _mineCoins = 0;
   int _theirsCoins = 0;
   bool _timedOut = false;
+  bool _credited = false;
   bool _isGuest = false;
 
   @override
@@ -1423,6 +1424,12 @@ class _DuelPlayPageState extends State<DuelPlayPage> {
         final gr = g is Map
             ? ((g['right'] as num?)?.toInt() ?? gs ~/ 30)
             : gs ~/ 30;
+        // Both players are paid for their own right answers: the result card
+        // says who won, it does not decide who gets paid.
+        if (!_credited) {
+          _credited = true;
+          creditDuel(_isGuest ? gr : hr);
+        }
         setState(() {
           _timedOut = '${m['why']}' == 'timeout';
           _mineCoins = (_isGuest ? gr : hr) * kCoinsPerRight;

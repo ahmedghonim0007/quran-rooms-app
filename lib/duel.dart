@@ -7,6 +7,7 @@ library;
 
 import 'dart:math' as math;
 
+import 'coins_pill.dart';
 import 'quiz_data.dart';
 
 /// How long each question stays up. Same as a solo round.
@@ -41,6 +42,15 @@ const int kDuelGraceSeconds = 60;
   // opening a room with nothing in it.
   if (theirs.isEmpty) theirs = [...mine];
   return (mine, theirs);
+}
+
+/// What a finished duel pays its own player: every right answer is worth the
+/// same thirty points and ten coins a solo round pays, win or lose. Called once
+/// by each phone at the end of the round, for the answers it got right.
+void creditDuel(int rightAnswers) {
+  if (rightAnswers <= 0) return;
+  addQuizScore(rightAnswers * kPointsPerRight);
+  coinBalance.value += rightAnswers * kCoinsPerRight;
 }
 
 /// No 0/O/1/I: the code gets typed by hand and read off a screen.
