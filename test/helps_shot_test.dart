@@ -8,6 +8,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:quran_rooms/challenges_page.dart';
 import 'package:quran_rooms/coins_pill.dart';
 import 'package:quran_rooms/helps.dart';
+import 'package:quran_rooms/helps_store_page.dart';
 import 'package:quran_rooms/i18n.dart' as i18n;
 import 'package:quran_rooms/main.dart' as app;
 import 'package:quran_rooms/quiz_data.dart';
@@ -91,6 +92,14 @@ void main() {
     final key = GlobalKey();
     await _open(tester, const ChallengesPage(), pal, const Size(360, 800), key);
     await _shot(tester, key, 'helps_home');
+    await tester.pumpWidget(const SizedBox());
+    await tester.pump(const Duration(seconds: 1));
+  });
+
+  testWidgets('the store inside the challenges section', (tester) async {
+    final key = GlobalKey();
+    await _open(tester, const HelpsStorePage(), pal, const Size(360, 800), key);
+    await _shot(tester, key, 'helps_store');
     await tester.pumpWidget(const SizedBox());
     await tester.pump(const Duration(seconds: 1));
   });

@@ -668,4 +668,12 @@ const Map<String, String> kEn = <String, String>{
   'تخطي سؤال': 'Skip question',
   'تذكرة المسابقة الكبيرة': 'Big contest ticket',
   'مساعدات': 'Helps',
+  'المتجر': 'Store',
+  'تم الشراء': 'Bought',
+  'معاك': 'You have',
+  'تدخلك المسابقة الكبيرة لما تفتح': 'Gets you into the big contest when it opens',
+  'نقاط الجولة كلها تتضاعف': "The round's points are doubled",
+  'يشيل إجابتين غلط من السؤال': 'Takes two wrong answers off the question',
+  '١٠ ثواني زيادة للسؤال': '10 more seconds for the question',
+  'يعدّي السؤال من غير خسارة': 'Passes the question without losing',
 };
