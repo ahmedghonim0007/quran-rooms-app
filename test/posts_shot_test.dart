@@ -1,0 +1,207 @@
+import 'dart:io';
+import 'dart:ui' as ui;
+
+import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:quran_rooms/chat_people.dart';
+import 'package:quran_rooms/i18n.dart' as i18n;
+import 'package:quran_rooms/main.dart' as app;
+import 'package:quran_rooms/posts.dart';
+import 'package:quran_rooms/posts_page.dart';
+import 'package:quran_rooms/theme.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+Future<void> _fonts() async {
+  for (final e in {'Cairo': 'assets/fonts/Cairo-var.ttf'}.entries) {
+    await (FontLoader(e.key)..addFont(
+          Future.value(ByteData.sublistView(File(e.value).readAsBytesSync())),
+        ))
+        .load();
+  }
+  final ic = File('build/unit_test_assets/fonts/MaterialIcons-Regular.otf');
+  if (ic.existsSync()) {
+    await (FontLoader('MaterialIcons')
+          ..addFont(Future.value(ByteData.sublistView(ic.readAsBytesSync()))))
+        .load();
+  }
+}
+
+Widget _app(Widget home, Pal pal) {
+  final b = buildTheme(pal);
+  return MaterialApp(
+    debugShowCheckedModeBanner: false,
+    theme: b.copyWith(textTheme: b.textTheme.apply(fontFamily: 'Cairo')),
+    locale: const Locale('ar'),
+    home: home,
+    builder: (c, w) =>
+        Directionality(textDirection: TextDirection.rtl, child: w!),
+  );
+}
+
+Future<void> _shot(WidgetTester tester, GlobalKey key, String name) async {
+  await tester.runAsync(() async {
+    final rb = key.currentContext!.findRenderObject() as RenderRepaintBoundary;
+    final img = await rb.toImage(pixelRatio: 3);
+    final png = await img.toByteData(format: ui.ImageByteFormat.png);
+    File('/downloads/$name.png').writeAsBytesSync(png!.buffer.asUint8List());
+  });
+}
+
+Future<void> _open(
+  WidgetTester tester,
+  Widget home,
+  Pal pal,
+  Size size,
+  GlobalKey key,
+) async {
+  tester.view.physicalSize = Size(size.width * 3, size.height * 3);
+  tester.view.devicePixelRatio = 3;
+  await tester.pumpWidget(RepaintBoundary(key: key, child: _app(home, pal)));
+  await tester.pump(const Duration(milliseconds: 300));
+  for (var i = 0; i < 4; i++) {
+    await tester.runAsync(
+      () => Future<void>.delayed(const Duration(milliseconds: 150)),
+    );
+    await tester.pump(const Duration(milliseconds: 60));
+  }
+}
+
+const _khaled = ChatPerson(
+  id: 'khaledq7',
+  name: 'خالد محمود',
+  country: 'السعودية',
+  cc: 'SA',
+  bio: '',
+  photo: false,
+  updated: 5,
+  age: 24,
+);
+const _youssef = ChatPerson(
+  id: 'youssef9x',
+  name: 'يوسف عبد الله',
+  country: 'مصر',
+  cc: 'EG',
+  bio: '',
+  photo: false,
+  updated: 3,
+  age: 21,
+);
+const _me = ChatPerson(
+  id: 'ahmedg',
+  name: 'أحمد غنيم',
+  country: 'مصر',
+  cc: 'EG',
+  bio: '',
+  photo: false,
+  updated: 9,
+  age: 19,
+);
+
+List<Post> _wall() {
+  final now = DateTime.now().millisecondsSinceEpoch;
+  return <Post>[
+    Post(
+      id: 'p1',
+      person: _khaled,
+      text:
+          'الحمد لله خلصت الجزء النهاردة بعد صلاة الفجر. اللي عنده نصيحة يخليها '
+          'في كومنت، محتاجها والله.',
+      kind: PostKind.text,
+      at: now - 12 * 60 * 1000,
+      reactions: <String, int>{'like': 6, 'laugh': 0, 'sad': 0, 'angry': 0},
+    ),
+    Post(
+      id: 'p2',
+      person: _youssef,
+      text: 'صورة من الفجر النهاردة في الجامع، سبحان الله.',
+      kind: PostKind.image,
+      mediaUrl: 'asset:assets/stories/covers/c-ep08-huzn.jpg',
+      at: now - 3 * 3600 * 1000,
+      reactions: <String, int>{'like': 9, 'sad': 2},
+      myReaction: 'like',
+    ),
+    Post(
+      id: 'p3',
+      person: _khaled,
+      text: 'تلاوة قصيرة قبل ما أنام',
+      kind: PostKind.voice,
+      seconds: 47,
+      at: now - 8 * 3600 * 1000,
+      reactions: <String, int>{'like': 4},
+    ),
+    Post(
+      id: 'p4',
+      person: _youssef,
+      text: 'مقطع من درس امبارح، دقيقتين بس',
+      kind: PostKind.video,
+      mediaUrl: 'asset:assets/stories/covers/c-ep04-shabab.jpg',
+      seconds: 132,
+      at: now - 26 * 3600 * 1000,
+      reactions: <String, int>{'like': 3, 'laugh': 1},
+    ),
+  ];
+}
+
+void main() {
+  final pal = kPalettes.firstWhere((p) => p.key == 'navy');
+
+  setUp(() async {
+    await _fonts();
+    SharedPreferences.setMockInitialValues(<String, Object>{});
+    app.prefs = await SharedPreferences.getInstance();
+    i18n.gLang = 'ar';
+  });
+
+  testWidgets('the wall', (tester) async {
+    final key = GlobalKey();
+    await _open(
+      tester,
+      Scaffold(
+        backgroundColor: pal.bg,
+        body: PostsPage(preview: _wall(), onCompose: () {}),
+      ),
+      pal,
+      const Size(360, 1180),
+      key,
+    );
+    await _shot(tester, key, 'posts_list');
+    await tester.pumpWidget(const SizedBox());
+    await tester.pump(const Duration(seconds: 1));
+  });
+
+  testWidgets('the reactions on a held post', (tester) async {
+    final key = GlobalKey();
+    await _open(
+      tester,
+      Scaffold(
+        backgroundColor: pal.bg,
+        body: PostsPage(preview: _wall(), onCompose: () {}),
+      ),
+      pal,
+      const Size(360, 640),
+      key,
+    );
+    // Hold the second post: the bar comes up over it.
+    await tester.longPress(find.byType(PostCard).at(1));
+    await tester.pump(const Duration(milliseconds: 200));
+    await _shot(tester, key, 'posts_reactions');
+    await tester.pumpWidget(const SizedBox());
+    await tester.pump(const Duration(seconds: 1));
+  });
+
+  testWidgets('the composer', (tester) async {
+    final key = GlobalKey();
+    await _open(
+      tester,
+      const PostComposerPage(person: _me, preview: true),
+      pal,
+      const Size(360, 720),
+      key,
+    );
+    await _shot(tester, key, 'posts_composer');
+    await tester.pumpWidget(const SizedBox());
+    await tester.pump(const Duration(seconds: 1));
+  });
+}
