@@ -58,8 +58,9 @@ void main() {
   });
 
   test('spelling variants still find the name', () {
-    final spaced = kQurraLocal.where((m) => searchHit('عبدالرحمن', [m.name, m.sub])).toList();
-    expect(spaced.map((m) => m.name), contains('عبد الرحمن مسعد'));
+    // Typed without the hamza, the way people type it: «احمد» finds «أحمد».
+    final plain = kQurraLocal.where((m) => searchHit('احمد نعينع', [m.name, m.sub])).toList();
+    expect(plain.map((m) => m.name), contains('أحمد نعينع'));
     final withYa = kMuezzinin.where((m) => searchHit('نقشبندى', _adhanFields(m))).toList();
     expect(withYa.map((m) => m.name), contains('سيد النقشبندي'));
   });
