@@ -286,7 +286,7 @@ class _CallCardTile extends StatelessWidget {
   final CardPoolState? pool;
   final VoidCallback onBought;
 
-  bool get _open => pool != null && pool!.left >= tier.minutes;
+  bool get _open => pool != null && pool!.left >= pool!.costOf(tier.minutes);
 
   Future<void> _buy(BuildContext context) async {
     final messenger = ScaffoldMessenger.of(context);

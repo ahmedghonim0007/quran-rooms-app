@@ -209,11 +209,18 @@ class CardPoolState {
     required this.left,
     required this.total,
     required this.renewsAt,
+    this.participants = 2,
   });
 
+  /// Participant-minutes left this month: the provider counts every person on
+  /// the call, so a card of N minutes costs N × [participants].
   final int left;
   final int total;
   final DateTime renewsAt;
+  final int participants;
+
+  /// What a card of [minutes] would take from the pool.
+  int costOf(int minutes) => minutes * participants;
 }
 
 /// Reads the pool. Null when the server cannot be reached, and the store then
@@ -232,6 +239,7 @@ Future<CardPoolState?> fetchCardPool() async {
     return CardPoolState(
       left: (m['left'] as num?)?.toInt() ?? 0,
       total: (m['total'] as num?)?.toInt() ?? 0,
+      participants: (m['participants'] as num?)?.toInt() ?? 2,
       renewsAt: (renews ?? DateTime.now()).toLocal(),
     );
   } catch (_) {
