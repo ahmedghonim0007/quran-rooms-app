@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 
 import 'chat_people.dart';
 import 'i18n.dart';
-import 'main.dart' show countryLabel, userGender;
+import 'main.dart' show countryLabel, publishPublicCopy, userGender;
 import 'theme.dart';
 
 /// الدردشات: the people registered in the chat.
@@ -44,6 +44,9 @@ class _ChatPeoplePageState extends State<ChatPeoplePage> {
     var bound = 'ok';
     final mine = userGender;
     if (mine.isNotEmpty) bound = await bindGenderOnServer(mine);
+    // The record carries the gender too, so other people's pages can find this
+    // person. A launch publish that ran without a usable token is repaired here.
+    if (bound == 'ok') publishPublicCopy();
     final feed = await fetchChatPeople();
     if (!mounted) return;
     setState(() {
