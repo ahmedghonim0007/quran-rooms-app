@@ -1,5 +1,9 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 
+import 'adhan_plan.dart' show arClock;
+import 'chat_net.dart';
 import 'chat_people.dart';
 import 'i18n.dart';
 import 'quran_text.dart' show arDigits;
@@ -8,8 +12,12 @@ import 'theme.dart';
 /// One conversation with one person.
 ///
 /// The look of it: his picture and name at the top, the messages as bubbles on
-/// the two sides, and the typing field at the bottom. The messages themselves
-/// are passed in; where they come from is the next piece of work.
+/// the two sides, and the typing field at the bottom.
+///
+/// [live] is the real conversation: the lines come from the server, a line he
+/// writes goes back to it, and the screen asks for what is new while it is
+/// open. Without it the page draws whatever [messages] it was handed, which is
+/// what the shot tests use.
 class ChatThreadPage extends StatefulWidget {
   const ChatThreadPage({
     super.key,
@@ -19,6 +27,7 @@ class ChatThreadPage extends StatefulWidget {
     this.typing = false,
     this.preview = false,
     this.previewFocused = false,
+    this.live = false,
   });
 
   final ChatPerson person;
@@ -36,6 +45,10 @@ class ChatThreadPage extends StatefulWidget {
 
   /// In the shot tests, shows the field as it looks with the keyboard up.
   final bool previewFocused;
+
+  /// The real conversation: read from the server, written back to it, and kept
+  /// up to date while the page is open.
+  final bool live;
 
   @override
   State<ChatThreadPage> createState() => _ChatThreadPageState();
@@ -56,6 +69,18 @@ class _ChatThreadPageState extends State<ChatThreadPage> {
   final _focus = FocusNode();
   bool _focused = false;
 
+  /// The conversation as the server has it, oldest first.
+  final List<ChatLine> _lines = <ChatLine>[];
+  ChatPerson? _peer;
+  Timer? _beat;
+  bool _loading = false;
+  bool _sending = false;
+  String _err = '';
+  String _sendErr = '';
+
+  /// The newest line's stamp, so the next read asks only for what came after.
+  int _lastAt = 0;
+
   @override
   void initState() {
     super.initState();
@@ -63,19 +88,99 @@ class _ChatThreadPageState extends State<ChatThreadPage> {
       if (!mounted) return;
       setState(() => _focused = _focus.hasFocus);
     });
+    if (widget.live) {
+      _loading = true;
+      _poll();
+      // A conversation that is open keeps up on its own: every few seconds it
+      // asks for the lines that arrived after the last one it has.
+      _beat = Timer.periodic(const Duration(seconds: 5), (_) => _poll());
+    }
   }
 
   @override
   void dispose() {
+    _beat?.cancel();
     _field.dispose();
     _focus.dispose();
     super.dispose();
   }
 
+  /// Reads what is new. A failed read leaves the lines already on the screen
+  /// alone: losing the conversation because one request timed out would be
+  /// worse than a dot that is a few seconds behind.
+  Future<void> _poll() async {
+    if (!widget.live || _sending) return;
+    final feed = await fetchChatThread(widget.person.id, since: _lastAt);
+    if (!mounted) return;
+    if (!feed.ok) {
+      setState(() {
+        _loading = false;
+        if (_lines.isEmpty) _err = feed.error;
+      });
+      return;
+    }
+    setState(() {
+      _loading = false;
+      _err = '';
+      if (feed.peer != null) _peer = feed.peer;
+      for (final line in feed.lines) {
+        if (_lines.any((l) => l.id == line.id)) continue;
+        _lines.add(line);
+        if (line.at > _lastAt) _lastAt = line.at;
+      }
+      _lines.sort((a, b) => a.at.compareTo(b.at));
+    });
+  }
+
+  /// Writes what is in the field. The line only leaves the field once the
+  /// server has it, so a message that failed is still there to try again.
+  Future<void> _send() async {
+    if (!widget.live || _sending) return;
+    final text = _field.text.trim();
+    if (text.isEmpty) return;
+    setState(() {
+      _sending = true;
+      _sendErr = '';
+    });
+    final why = await sendChatLine(widget.person.id, text);
+    if (!mounted) return;
+    if (why.isEmpty) {
+      _field.clear();
+      setState(() => _sending = false);
+      await _poll();
+      return;
+    }
+    setState(() {
+      _sending = false;
+      _sendErr = switch (why) {
+        'no_token' => t('مش قادرين نتأكد من حساب جوجل، سجّل دخول تاني'),
+        'too_long' => t('الرسالة طويلة أوي'),
+        'slow' => t('استنى شوية قبل ما تبعت تاني'),
+        'gone' => t('الحساب ده مش موجود'),
+        _ => t('الرسالة مابعتتش، جرب تاني'),
+      };
+    });
+  }
+
+  /// The lines the page draws, whichever way they arrived.
+  List<ChatMessage> get _talk {
+    if (!widget.live) return widget.messages;
+    return <ChatMessage>[
+      for (final l in _lines)
+        ChatMessage(
+          text: l.text,
+          mine: l.mine,
+          at: arClock(DateTime.fromMillisecondsSinceEpoch(l.at)),
+        ),
+    ];
+  }
+
   @override
   Widget build(BuildContext context) {
     final p = context.p;
-    final person = widget.person;
+    // The presence in the header is the server's latest word about him, not
+    // the one the list handed over when the page opened.
+    final person = widget.live ? (_peer ?? widget.person) : widget.person;
     return Scaffold(
       backgroundColor: p.bg,
       body: DecoratedBox(
@@ -106,6 +211,21 @@ class _ChatThreadPageState extends State<ChatThreadPage> {
                 children: [
                   if (widget.typing) _typing(p),
                   ..._thread(p),
+                  if (widget.live && _loading && _lines.isEmpty) _waiting(p),
+                  if (widget.live && !_loading && _err.isNotEmpty)
+                    _note(
+                      p,
+                      _err == 'no_token'
+                          ? t('مش قادرين نتأكد من حساب جوجل، سجّل دخول تاني')
+                          : _err == 'gone'
+                          ? t('الحساب ده مش موجود')
+                          : t('مش قادرين نجيب الرسائل دلوقتي، جرب تاني'),
+                    ),
+                  if (widget.live &&
+                      !_loading &&
+                      _err.isEmpty &&
+                      _lines.isEmpty)
+                    _note(p, t('مفيش رسائل لسه — اكتب أول رسالة')),
                   _dayLine(p),
                 ],
               ),
@@ -120,7 +240,7 @@ class _ChatThreadPageState extends State<ChatThreadPage> {
   /// The messages, newest first (the list is reversed), with his picture at the
   /// start of each run of his own lines.
   List<Widget> _thread(Pal p) {
-    final ms = widget.messages;
+    final ms = _talk;
     final out = <Widget>[];
     for (var i = ms.length - 1; i >= 0; i--) {
       final m = ms[i];
@@ -218,6 +338,34 @@ class _ChatThreadPageState extends State<ChatThreadPage> {
       ),
     );
   }
+
+  /// The first read of a conversation, while the lines are still on their way.
+  Widget _waiting(Pal p) => Center(
+    child: Padding(
+      padding: const EdgeInsets.only(top: 6, bottom: 14),
+      child: SizedBox(
+        width: 20,
+        height: 20,
+        child: CircularProgressIndicator(
+          strokeWidth: 2,
+          color: p.accent.withValues(alpha: .7),
+        ),
+      ),
+    ),
+  );
+
+  /// One quiet line in the middle of the page: nothing to show yet, or a read
+  /// that did not come back.
+  Widget _note(Pal p, String line) => Center(
+    child: Padding(
+      padding: const EdgeInsets.only(top: 8, bottom: 16),
+      child: Text(
+        line,
+        textAlign: TextAlign.center,
+        style: TextStyle(fontSize: 12, height: 1.5, color: p.dim),
+      ),
+    ),
+  );
 
   /// The date, as a thin pill drawn with a hairline instead of a grey blob.
   Widget _dayLine(Pal p) => Center(
@@ -358,65 +506,106 @@ class _ChatThreadPageState extends State<ChatThreadPage> {
       ),
       child: SafeArea(
         top: false,
-        child: Row(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
           children: [
-            Expanded(
-              child: AnimatedContainer(
-                duration: const Duration(milliseconds: 160),
-                padding: const EdgeInsets.symmetric(horizontal: 16),
-                decoration: BoxDecoration(
-                  color: p.surface,
-                  borderRadius: BorderRadius.circular(24),
-                  border: Border.all(
-                    color: on ? p.accent.withValues(alpha: .85) : p.line(.10),
-                    width: on ? 1.2 : 1,
+            Row(
+              children: [
+                Expanded(
+                  child: AnimatedContainer(
+                    duration: const Duration(milliseconds: 160),
+                    padding: const EdgeInsets.symmetric(horizontal: 16),
+                    decoration: BoxDecoration(
+                      color: p.surface,
+                      borderRadius: BorderRadius.circular(24),
+                      border: Border.all(
+                        color: on
+                            ? p.accent.withValues(alpha: .85)
+                            : p.line(.10),
+                        width: on ? 1.2 : 1,
+                      ),
+                      boxShadow: on
+                          ? [
+                              BoxShadow(
+                                color: p.accent.withValues(alpha: .16),
+                                blurRadius: 12,
+                                offset: const Offset(0, 2),
+                              ),
+                            ]
+                          : null,
+                    ),
+                    child: TextField(
+                      controller: _field,
+                      focusNode: _focus,
+                      readOnly: widget.preview,
+                      textInputAction: TextInputAction.send,
+                      onSubmitted: (_) => _send(),
+                      style: TextStyle(fontSize: 13.5, color: p.text),
+                      decoration: InputDecoration(
+                        isDense: true,
+                        border: InputBorder.none,
+                        hintText: t('اكتب رسالة…'),
+                        hintStyle: TextStyle(fontSize: 13, color: p.dim),
+                        contentPadding: const EdgeInsets.symmetric(
+                          vertical: 13,
+                        ),
+                      ),
+                    ),
                   ),
-                  boxShadow: on
-                      ? [
-                          BoxShadow(
-                            color: p.accent.withValues(alpha: .16),
-                            blurRadius: 12,
-                            offset: const Offset(0, 2),
+                ),
+                const SizedBox(width: 9),
+                // The tap that sends, and the only one: the field keeps what he
+                // wrote until the server has it.
+                GestureDetector(
+                  onTap: _send,
+                  behavior: HitTestBehavior.opaque,
+                  child: Container(
+                    width: 46,
+                    height: 46,
+                    decoration: BoxDecoration(
+                      shape: BoxShape.circle,
+                      gradient: LinearGradient(
+                        begin: AlignmentDirectional.topStart,
+                        end: AlignmentDirectional.bottomEnd,
+                        colors: <Color>[
+                          p.accent,
+                          Color.lerp(p.accent, p.bg, .18)!,
+                        ],
+                      ),
+                      boxShadow: [
+                        BoxShadow(
+                          color: p.accent.withValues(alpha: .22),
+                          blurRadius: 12,
+                          offset: const Offset(0, 3),
+                        ),
+                      ],
+                    ),
+                    child: _sending
+                        ? SizedBox(
+                            width: 18,
+                            height: 18,
+                            child: CircularProgressIndicator(
+                              strokeWidth: 2,
+                              color: p.onAccent,
+                            ),
+                          )
+                        : Icon(
+                            Icons.near_me_rounded,
+                            size: 20,
+                            color: p.onAccent,
                           ),
-                        ]
-                      : null,
-                ),
-                child: TextField(
-                  controller: _field,
-                  focusNode: _focus,
-                  readOnly: widget.preview,
-                  style: TextStyle(fontSize: 13.5, color: p.text),
-                  decoration: InputDecoration(
-                    isDense: true,
-                    border: InputBorder.none,
-                    hintText: t('اكتب رسالة…'),
-                    hintStyle: TextStyle(fontSize: 13, color: p.dim),
-                    contentPadding: const EdgeInsets.symmetric(vertical: 13),
                   ),
                 ),
-              ),
+              ],
             ),
-            const SizedBox(width: 9),
-            Container(
-              width: 46,
-              height: 46,
-              decoration: BoxDecoration(
-                shape: BoxShape.circle,
-                gradient: LinearGradient(
-                  begin: AlignmentDirectional.topStart,
-                  end: AlignmentDirectional.bottomEnd,
-                  colors: <Color>[p.accent, Color.lerp(p.accent, p.bg, .18)!],
+            if (widget.live && _sendErr.isNotEmpty)
+              Padding(
+                padding: const EdgeInsets.only(top: 7, left: 4, right: 4),
+                child: Text(
+                  _sendErr,
+                  style: TextStyle(fontSize: 11, color: p.dim),
                 ),
-                boxShadow: [
-                  BoxShadow(
-                    color: p.accent.withValues(alpha: .22),
-                    blurRadius: 12,
-                    offset: const Offset(0, 3),
-                  ),
-                ],
               ),
-              child: Icon(Icons.near_me_rounded, size: 20, color: p.onAccent),
-            ),
           ],
         ),
       ),

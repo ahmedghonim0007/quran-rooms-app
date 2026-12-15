@@ -111,8 +111,11 @@ class _ChatPeoplePageState extends State<ChatPeoplePage> {
         gender: feed.gender,
         onTap: () => Navigator.of(context).push(
           MaterialPageRoute(
-            builder: (_) =>
-                ChatThreadPage(person: feed.people[i], gender: feed.gender),
+            builder: (_) => ChatThreadPage(
+              person: feed.people[i],
+              gender: feed.gender,
+              live: true,
+            ),
           ),
         ),
       ),
