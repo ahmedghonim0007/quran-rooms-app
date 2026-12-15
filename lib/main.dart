@@ -20,6 +20,7 @@ import 'api.dart';
 import 'audio_cache.dart';
 import 'call_cards.dart';
 import 'chat_page.dart';
+import 'social_tab.dart';
 import 'chat_people.dart';
 import 'challenges_page.dart';
 import 'coins_pill.dart';
@@ -2462,7 +2463,7 @@ class _ShellState extends State<Shell> {
         data: buildTheme(kPalettes[themeIdx.value]),
         child: MushafTab(onExit: () => _select(0)),
       ),
-      const ChatPeoplePage(),
+      const SocialTab(),
       ReelsPage(active: tab == 3, refreshSignal: _reelsBump),
       const ProfilePage(),
     ];

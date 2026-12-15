@@ -14,11 +14,15 @@ import 'theme.dart';
 /// account, and answers with people of that gender only. There is no switch
 /// here that could show anyone else, because the phone is never asked.
 class ChatPeoplePage extends StatefulWidget {
-  const ChatPeoplePage({super.key, this.preview});
+  const ChatPeoplePage({super.key, this.preview, this.chrome = true});
 
   /// Renders this list instead of asking the server. Used by the shot tests so
   /// the design can be looked at without a Google session.
   final ChatFeed? preview;
+
+  /// Whether the page draws its own title. Inside [SocialTab] the switch above
+  /// already names the two halves, so the title would be the second one.
+  final bool chrome;
 
   @override
   State<ChatPeoplePage> createState() => _ChatPeoplePageState();
@@ -67,21 +71,22 @@ class _ChatPeoplePageState extends State<ChatPeoplePage> {
     final feed = _feed;
     return Column(
       children: [
-        Padding(
-          padding: const EdgeInsets.fromLTRB(20, 14, 20, 6),
-          child: Row(
-            children: [
-              Text(
-                t('دردشات'),
-                style: TextStyle(
-                  fontSize: 21,
-                  fontWeight: FontWeight.w800,
-                  color: p.text,
+        if (widget.chrome)
+          Padding(
+            padding: const EdgeInsets.fromLTRB(20, 14, 20, 6),
+            child: Row(
+              children: [
+                Text(
+                  t('دردشات'),
+                  style: TextStyle(
+                    fontSize: 21,
+                    fontWeight: FontWeight.w800,
+                    color: p.text,
+                  ),
                 ),
-              ),
-            ],
+              ],
+            ),
           ),
-        ),
         Expanded(
           child: feed == null
               ? const Center(

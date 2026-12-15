@@ -1,9 +1,33 @@
+import 'dart:async';
+import 'dart:convert';
+import 'dart:io';
+
 import 'package:flutter/material.dart';
+import 'package:image_picker/image_picker.dart';
+import 'package:just_audio/just_audio.dart';
+import 'package:path_provider/path_provider.dart';
+import 'package:record/record.dart';
+import 'package:video_player/video_player.dart';
 
 import 'chat_people.dart' show ChatPerson;
 import 'i18n.dart';
+import 'main.dart'
+    show countryCodeOf, prefs, userBio, userCountry, userName, userPhoto;
 import 'posts.dart';
+import 'posts_net.dart';
 import 'theme.dart';
+
+/// The person writing, as the composer draws him: the profile on this phone.
+ChatPerson myPostPerson() => ChatPerson(
+  id: '',
+  name: userName.isEmpty ? '؟' : userName,
+  country: userCountry,
+  cc: countryCodeOf(userCountry),
+  bio: userBio,
+  photo: userPhoto.isNotEmpty,
+  updated: 0,
+  age: prefs?.getInt('age') ?? 0,
+);
 
 /// المنشورات: the wall, and the screen that writes to it.
 ///
@@ -12,36 +36,95 @@ import 'theme.dart';
 /// picture, video or voice note in a frame, and the reactions along the bottom.
 /// Holding a card brings the four reactions up over it.
 class PostsPage extends StatefulWidget {
-  const PostsPage({super.key, this.preview, this.onCompose});
+  const PostsPage({super.key, this.preview, this.onCompose, this.live = false});
 
   /// Posts to draw instead of reading them. Only a shot test sets it.
   final List<Post>? preview;
 
-  /// Opens the composer. Null while the wall has nothing to publish to.
+  /// Opens the composer. Null when the wall is only being looked at.
   final VoidCallback? onCompose;
+
+  /// The real wall: read from the server, and kept up to date while open.
+  final bool live;
 
   @override
   State<PostsPage> createState() => _PostsPageState();
 }
 
 class _PostsPageState extends State<PostsPage> {
-  late List<Post> _posts = widget.preview ?? const <Post>[];
+  List<Post> _posts = const <Post>[];
+  Timer? _beat;
+  bool _loading = false;
+  String _err = '';
+  int _lastAt = 0;
 
   /// Which post has its reaction bar open, by id. One at a time.
   String _open = '';
 
-  void _react(Post post, String id) {
+  @override
+  void initState() {
+    super.initState();
+    _posts = widget.preview ?? const <Post>[];
+    if (widget.live) {
+      _loading = true;
+      _load();
+      // The wall is not a conversation: a slower beat is enough, and the page
+      // asks only for what was written after the newest post it has.
+      _beat = Timer.periodic(
+        const Duration(seconds: 20),
+        (_) => _load(since: true),
+      );
+    }
+  }
+
+  @override
+  void dispose() {
+    _beat?.cancel();
+    super.dispose();
+  }
+
+  Future<void> _load({bool since = false}) async {
+    if (!widget.live) return;
+    final feed = await fetchWall(since: since ? _lastAt : 0);
+    if (!mounted) return;
+    if (!feed.ok) {
+      setState(() {
+        _loading = false;
+        if (_posts.isEmpty) _err = feed.error;
+      });
+      return;
+    }
+    setState(() {
+      _loading = false;
+      _err = '';
+      if (since) {
+        final have = _posts.map((p) => p.id).toSet();
+        final fresh = feed.posts.where((p) => !have.contains(p.id)).toList();
+        _posts = [...fresh, ..._posts];
+      } else {
+        _posts = feed.posts;
+      }
+      for (final p in _posts) {
+        if (p.at > _lastAt) _lastAt = p.at;
+      }
+    });
+  }
+
+  Future<void> _react(Post post, String id) async {
+    // The tap answers at once, then the server's own count replaces it. A
+    // failed reaction is put back the way it was.
+    final before = post;
     final reactions = <String, int>{...post.reactions};
     final was = post.myReaction;
+    String now;
     if (was == id) {
-      // The same face again takes it back off.
       final n = (reactions[id] ?? 1) - 1;
       if (n <= 0) {
         reactions.remove(id);
       } else {
         reactions[id] = n;
       }
-      _replace(post.copyWith(reactions: reactions, myReaction: ''));
+      now = '';
     } else {
       if (was.isNotEmpty) {
         final n = (reactions[was] ?? 1) - 1;
@@ -52,90 +135,119 @@ class _PostsPageState extends State<PostsPage> {
         }
       }
       reactions[id] = (reactions[id] ?? 0) + 1;
-      _replace(post.copyWith(reactions: reactions, myReaction: id));
+      now = id;
     }
-    setState(() => _open = '');
+    setState(() {
+      _open = '';
+      _posts = [
+        for (final p in _posts)
+          p.id == post.id
+              ? p.copyWith(reactions: reactions, myReaction: now)
+              : p,
+      ];
+    });
+    if (!widget.live) return;
+    final res = await reactToPost(post.id, id);
+    if (!mounted) return;
+    if (res == null) {
+      setState(() {
+        _posts = [for (final p in _posts) p.id == before.id ? before : p];
+      });
+      return;
+    }
+    setState(() {
+      _posts = [
+        for (final p in _posts)
+          p.id == post.id
+              ? p.copyWith(reactions: res.counts, myReaction: res.mine)
+              : p,
+      ];
+    });
   }
 
-  void _replace(Post post) {
-    setState(() {
-      _posts = [for (final p in _posts) p.id == post.id ? post : p];
-    });
+  Future<void> _compose() async {
+    final made = await Navigator.of(context).push<bool>(
+      MaterialPageRoute(
+        builder: (_) => PostComposerPage(person: myPostPerson()),
+      ),
+    );
+    if (made == true && widget.live) await _load();
   }
 
   @override
   Widget build(BuildContext context) {
     final p = context.p;
-    return Stack(
+    final compose = widget.onCompose ?? (widget.live ? _compose : null);
+    return Column(
       children: [
-        Column(
-          children: [
-            Padding(
-              padding: const EdgeInsets.fromLTRB(20, 14, 14, 8),
-              child: Row(
-                children: [
-                  Expanded(
-                    child: Text(
-                      t('المنشورات'),
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: TextStyle(
-                        fontSize: 21,
-                        fontWeight: FontWeight.w800,
-                        color: p.text,
-                      ),
-                    ),
+        Padding(
+          padding: const EdgeInsets.fromLTRB(20, 14, 14, 8),
+          child: Row(
+            children: [
+              Expanded(
+                child: Text(
+                  t('المنشورات'),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    fontSize: 21,
+                    fontWeight: FontWeight.w800,
+                    color: p.text,
                   ),
-                  if (widget.onCompose != null) ...[
-                    const SizedBox(width: 8),
-                    _composeButton(p),
-                  ],
-                ],
+                ),
               ),
-            ),
-            Expanded(
-              child: _posts.isEmpty
-                  ? _empty(p)
-                  : ListView.builder(
-                      padding: const EdgeInsets.fromLTRB(14, 2, 14, 24),
-                      itemCount: _posts.length,
-                      itemBuilder: (_, i) {
-                        final post = _posts[i];
-                        final open = _open == post.id;
-                        return Column(
-                          crossAxisAlignment: CrossAxisAlignment.stretch,
-                          children: [
-                            if (open)
-                              Padding(
-                                padding: const EdgeInsets.only(bottom: 6),
-                                child: Center(
-                                  child: ReactionBar(
-                                    current: post.myReaction,
-                                    onPick: (id) => _react(post, id),
-                                  ),
+              if (compose != null) ...[
+                const SizedBox(width: 8),
+                _composeButton(p, compose),
+              ],
+            ],
+          ),
+        ),
+        Expanded(
+          child: _posts.isEmpty
+              ? _empty(p)
+              : RefreshIndicator(
+                  color: p.accent,
+                  onRefresh: () => _load(),
+                  child: ListView.builder(
+                    padding: const EdgeInsets.fromLTRB(14, 2, 14, 24),
+                    itemCount: _posts.length,
+                    itemBuilder: (_, i) {
+                      final post = _posts[i];
+                      final open = _open == post.id;
+                      return Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          if (open)
+                            Padding(
+                              padding: const EdgeInsets.only(bottom: 6),
+                              child: Center(
+                                child: ReactionBar(
+                                  current: post.myReaction,
+                                  onPick: (id) => _react(post, id),
                                 ),
                               ),
-                            PostCard(
-                              post: post,
-                              onLongPress: () =>
-                                  setState(() => _open = open ? '' : post.id),
-                              onReact: (id) => _react(post, id),
                             ),
-                          ],
-                        );
-                      },
-                    ),
-            ),
-          ],
+                          PostCard(
+                            post: post,
+                            onLongPress: () =>
+                                setState(() => _open = open ? '' : post.id),
+                            onReact: (id) => _react(post, id),
+                          ),
+                        ],
+                      );
+                    },
+                  ),
+                ),
         ),
       ],
     );
   }
 
-  Widget _composeButton(Pal p) {
+  Widget _composeButton(Pal p, VoidCallback onTap) {
     final gold = p.gold?.first ?? p.accent;
     return GestureDetector(
-      onTap: widget.onCompose,
+      onTap: onTap,
       behavior: HitTestBehavior.opaque,
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 8),
@@ -166,36 +278,62 @@ class _PostsPageState extends State<PostsPage> {
     );
   }
 
-  Widget _empty(Pal p) => Center(
-    child: Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 34),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Icon(Icons.article_outlined, size: 28, color: p.dim),
-          const SizedBox(height: 10),
-          Text(
-            t('مفيش منشورات لسه'),
-            style: TextStyle(
-              fontSize: 13.5,
-              fontWeight: FontWeight.w700,
-              color: p.text,
-            ),
-          ),
-          const SizedBox(height: 4),
-          Text(
-            t('أول منشور في الصفحة يبان لكل اللي في الدردشات'),
-            textAlign: TextAlign.center,
-            style: TextStyle(fontSize: 11.5, height: 1.6, color: p.dim),
-          ),
-        ],
+  Widget _empty(Pal p) {
+    final line = switch (_err) {
+      'no_token' => t('مش قادرين نتأكد من حساب جوجل، سجّل دخول تاني'),
+      'no_gender' => t('جنسك مش متسجل عندنا، كمّل بروفايلك الأول'),
+      'offline' => t('مش قادرين نجيب المنشورات دلوقتي، جرب تاني'),
+      _ => '',
+    };
+    return Center(
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 34),
+        child: _loading
+            ? SizedBox(
+                width: 22,
+                height: 22,
+                child: CircularProgressIndicator(
+                  strokeWidth: 2,
+                  color: p.accent.withValues(alpha: .7),
+                ),
+              )
+            : Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Icon(Icons.article_outlined, size: 28, color: p.dim),
+                  const SizedBox(height: 10),
+                  Text(
+                    line.isNotEmpty ? line : t('مفيش منشورات لسه'),
+                    textAlign: TextAlign.center,
+                    style: TextStyle(
+                      fontSize: 13,
+                      height: 1.6,
+                      fontWeight: FontWeight.w700,
+                      color: line.isNotEmpty ? p.dim : p.text,
+                    ),
+                  ),
+                  if (line.isEmpty) ...[
+                    const SizedBox(height: 4),
+                    Text(
+                      t('أول منشور في الصفحة يبان لكل اللي في الدردشات'),
+                      textAlign: TextAlign.center,
+                      style: TextStyle(
+                        fontSize: 11.5,
+                        height: 1.6,
+                        color: p.dim,
+                      ),
+                    ),
+                  ],
+                ],
+              ),
       ),
-    ),
-  );
+    );
+  }
 }
 
 /// The screen that writes a post: the words, and one picture, video or voice
-/// note under them.
+/// note under them. The post is only offered to the server once there is
+/// something to say, and the server's answer decides whether it appears.
 class PostComposerPage extends StatefulWidget {
   const PostComposerPage({
     super.key,
@@ -215,11 +353,159 @@ class PostComposerPage extends StatefulWidget {
 class _PostComposerPageState extends State<PostComposerPage> {
   final _field = TextEditingController();
   PostKind _kind = PostKind.text;
+  String _media = '';
+  String _picked = '';
+  int _seconds = 0;
+  bool _busy = false;
+  String _why = '';
+
+  // The recorder, kept while a voice note is being taken.
+  AudioRecorder? _rec;
+  Timer? _tick;
+  String _path = '';
 
   @override
   void dispose() {
+    _tick?.cancel();
+    _rec?.dispose();
     _field.dispose();
     super.dispose();
+  }
+
+  Future<void> _pickImage() async {
+    final f = await ImagePicker().pickImage(
+      source: ImageSource.gallery,
+      maxWidth: 1280,
+      imageQuality: 80,
+    );
+    if (f == null) return;
+    final bytes = await f.readAsBytes();
+    if (!mounted) return;
+    setState(() {
+      _kind = PostKind.image;
+      _media = base64Encode(bytes);
+      _picked = f.name;
+      _why = '';
+    });
+  }
+
+  Future<void> _pickVideo() async {
+    final f = await ImagePicker().pickVideo(source: ImageSource.gallery);
+    if (f == null) return;
+    final size = await f.length();
+    if (!mounted) return;
+    if (size > 4400000) {
+      setState(() => _why = t('الفيديو كبير أوي، خليه أقل من ٤ ميجا'));
+      return;
+    }
+    final bytes = await f.readAsBytes();
+    if (!mounted) return;
+    setState(() {
+      _kind = PostKind.video;
+      _media = base64Encode(bytes);
+      _picked = f.name;
+      _seconds = 0;
+      _why = '';
+    });
+  }
+
+  Future<void> _toggleRecord() async {
+    if (_rec != null) {
+      // Stopping: the file is on the phone, read it and let go of the mic.
+      final rec = _rec!;
+      _tick?.cancel();
+      _rec = null;
+      final path = await rec.stop();
+      await rec.dispose();
+      if (!mounted) return;
+      setState(() => _busy = true);
+      try {
+        final f = File(path ?? _path);
+        final bytes = await f.readAsBytes();
+        if (!mounted) return;
+        if (bytes.length > 2000000) {
+          setState(() {
+            _busy = false;
+            _why = t('التسجيل طويل أوي، خليه أقل من دقيقتين');
+          });
+          return;
+        }
+        setState(() {
+          _busy = false;
+          _kind = PostKind.voice;
+          _media = base64Encode(bytes);
+          _picked = '';
+          _why = '';
+        });
+      } catch (_) {
+        if (!mounted) return;
+        setState(() {
+          _busy = false;
+          _why = t('التسجيل مافيش معانا، جرب تاني');
+        });
+      }
+      return;
+    }
+    // Starting.
+    final rec = AudioRecorder();
+    if (!await rec.hasPermission()) {
+      await rec.dispose();
+      if (!mounted) return;
+      setState(() => _why = t('محتاجين إذن المايك عشان تسجل فويس'));
+      return;
+    }
+    final dir = await getTemporaryDirectory();
+    final path =
+        '${dir.path}/post_${DateTime.now().millisecondsSinceEpoch}.m4a';
+    await rec.start(const RecordConfig(), path: path);
+    if (!mounted) return;
+    setState(() {
+      _rec = rec;
+      _path = path;
+      _seconds = 0;
+      _why = '';
+    });
+    _tick = Timer.periodic(const Duration(seconds: 1), (_) {
+      if (!mounted) return;
+      setState(() => _seconds++);
+      // Two minutes is the ceiling the server accepts; stop there rather than
+      // let him record something that will be refused.
+      if (_seconds >= 120) _toggleRecord();
+    });
+  }
+
+  Future<void> _publish() async {
+    final text = _field.text.trim();
+    if (text.isEmpty && _media.isEmpty) {
+      setState(() => _why = t('اكتب حاجة أو ضيف صورة الأول'));
+      return;
+    }
+    setState(() {
+      _busy = true;
+      _why = '';
+    });
+    final res = await sendPost(
+      text: text,
+      kind: _kind,
+      media: _media,
+      seconds: _seconds,
+    );
+    if (!mounted) return;
+    if (res.ok) {
+      Navigator.of(context).pop(true);
+      return;
+    }
+    setState(() {
+      _busy = false;
+      _why = switch (res.error) {
+        'blocked' => t('المنشور فيه كلام ممنوع، شيله وجرب تاني'),
+        'too_big' => t('المرفق كبير أوي'),
+        'too_long' => t('النص طويل أوي، خليه أقل من ١٠٠٠ حرف'),
+        'empty' => t('اكتب حاجة أو ضيف صورة الأول'),
+        'no_token' => t('مش قادرين نتأكد من حساب جوجل، سجّل دخول تاني'),
+        _ => t('المنشور ماطلعش، جرب تاني'),
+      };
+    });
   }
 
   @override
@@ -250,27 +536,30 @@ class _PostComposerPageState extends State<PostComposerPage> {
                   ),
                   const Spacer(),
                   GestureDetector(
-                    onTap: widget.preview ? null : () {},
+                    onTap: widget.preview || _busy ? null : _publish,
                     behavior: HitTestBehavior.opaque,
-                    child: Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 18,
-                        vertical: 8,
-                      ),
-                      decoration: BoxDecoration(
-                        borderRadius: BorderRadius.circular(24),
-                        gradient: LinearGradient(
-                          begin: Alignment.topCenter,
-                          end: Alignment.bottomCenter,
-                          colors: [const Color(0xFFF3DCA4), gold],
+                    child: Opacity(
+                      opacity: _busy ? .5 : 1,
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 18,
+                          vertical: 8,
                         ),
-                      ),
-                      child: Text(
-                        t('نشر'),
-                        style: const TextStyle(
-                          fontSize: 12.5,
-                          fontWeight: FontWeight.w900,
-                          color: Color(0xFF2A1B00),
+                        decoration: BoxDecoration(
+                          borderRadius: BorderRadius.circular(24),
+                          gradient: LinearGradient(
+                            begin: Alignment.topCenter,
+                            end: Alignment.bottomCenter,
+                            colors: [const Color(0xFFF3DCA4), gold],
+                          ),
+                        ),
+                        child: Text(
+                          t('نشر'),
+                          style: const TextStyle(
+                            fontSize: 12.5,
+                            fontWeight: FontWeight.w900,
+                            color: Color(0xFF2A1B00),
+                          ),
                         ),
                       ),
                     ),
@@ -310,6 +599,7 @@ class _PostComposerPageState extends State<PostComposerPage> {
                       readOnly: widget.preview,
                       maxLines: 6,
                       minLines: 4,
+                      maxLength: 1000,
                       style: TextStyle(
                         fontSize: 14,
                         height: 1.7,
@@ -318,12 +608,13 @@ class _PostComposerPageState extends State<PostComposerPage> {
                       decoration: InputDecoration(
                         isDense: true,
                         border: InputBorder.none,
+                        counterStyle: TextStyle(fontSize: 10, color: p.dim),
                         hintText: t('اكتب حاجة…'),
                         hintStyle: TextStyle(fontSize: 14, color: p.dim),
                       ),
                     ),
                   ),
-                  const SizedBox(height: 14),
+                  const SizedBox(height: 10),
                   Text(
                     t('مرفق واحد مع المنشور'),
                     style: TextStyle(
@@ -340,6 +631,7 @@ class _PostComposerPageState extends State<PostComposerPage> {
                         PostKind.image,
                         'صورة',
                         Icons.image_outlined,
+                        _pickImage,
                       ),
                       const SizedBox(width: 8),
                       _kindChip(
@@ -347,6 +639,7 @@ class _PostComposerPageState extends State<PostComposerPage> {
                         PostKind.video,
                         'فيديو',
                         Icons.videocam_outlined,
+                        _pickVideo,
                       ),
                       const SizedBox(width: 8),
                       _kindChip(
@@ -354,12 +647,24 @@ class _PostComposerPageState extends State<PostComposerPage> {
                         PostKind.voice,
                         'فويس',
                         Icons.mic_none_rounded,
+                        _toggleRecord,
                       ),
                     ],
                   ),
-                  if (_kind != PostKind.text) ...[
+                  if (_media.isNotEmpty || _rec != null) ...[
                     const SizedBox(height: 12),
-                    _picked(p),
+                    _pickedView(p, gold),
+                  ],
+                  if (_why.isNotEmpty) ...[
+                    const SizedBox(height: 12),
+                    Text(
+                      _why,
+                      style: TextStyle(
+                        fontSize: 11.5,
+                        height: 1.5,
+                        color: p.dim,
+                      ),
+                    ),
                   ],
                   const SizedBox(height: 16),
                   Row(
@@ -389,34 +694,45 @@ class _PostComposerPageState extends State<PostComposerPage> {
     );
   }
 
-  Widget _kindChip(Pal p, PostKind kind, String label, IconData icon) {
+  Widget _kindChip(
+    Pal p,
+    PostKind kind,
+    String label,
+    IconData icon,
+    VoidCallback onTap,
+  ) {
     final gold = p.gold?.first ?? p.accent;
-    final on = _kind == kind;
+    final on = _kind == kind && (_media.isNotEmpty || _rec != null);
+    final recording = _rec != null && kind == PostKind.voice;
     return Expanded(
       child: GestureDetector(
-        onTap: widget.preview
-            ? null
-            : () => setState(() => _kind = on ? PostKind.text : kind),
+        onTap: widget.preview ? null : onTap,
         behavior: HitTestBehavior.opaque,
         child: Container(
           padding: const EdgeInsets.symmetric(vertical: 11),
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(14),
-            color: on ? gold.withValues(alpha: .14) : p.surface,
+            color: on || recording ? gold.withValues(alpha: .14) : p.surface,
             border: Border.all(
-              color: on ? gold.withValues(alpha: .6) : p.line(.10),
+              color: on || recording ? gold.withValues(alpha: .6) : p.line(.10),
             ),
           ),
           child: Column(
             children: [
-              Icon(icon, size: 19, color: on ? gold : p.dim),
+              Icon(
+                recording ? Icons.stop_rounded : icon,
+                size: 19,
+                color: on || recording ? gold : p.dim,
+              ),
               const SizedBox(height: 5),
               Text(
-                t(label),
+                recording ? postLength(_seconds) : t(label),
                 style: TextStyle(
                   fontSize: 11.5,
-                  fontWeight: on ? FontWeight.w800 : FontWeight.w600,
-                  color: on ? p.text : p.dim,
+                  fontWeight: on || recording
+                      ? FontWeight.w800
+                      : FontWeight.w600,
+                  color: on || recording ? p.text : p.dim,
                 ),
               ),
             ],
@@ -426,33 +742,50 @@ class _PostComposerPageState extends State<PostComposerPage> {
     );
   }
 
-  /// The slot the picture, the video or the voice note lands in.
-  Widget _picked(Pal p) {
-    final gold = p.gold?.first ?? p.accent;
+  /// What was picked, drawn back so he sees it before it goes up.
+  Widget _pickedView(Pal p, Color gold) {
+    if (_kind == PostKind.image && _media.isNotEmpty) {
+      return ClipRRect(
+        borderRadius: BorderRadius.circular(16),
+        child: AspectRatio(
+          aspectRatio: 4 / 3,
+          child: Image.memory(
+            base64Decode(_media),
+            fit: BoxFit.cover,
+            errorBuilder: (_, _, _) => Container(color: p.surface),
+          ),
+        ),
+      );
+    }
     return Container(
-      height: 96,
-      alignment: Alignment.center,
+      height: 64,
+      padding: const EdgeInsets.symmetric(horizontal: 14),
       decoration: BoxDecoration(
         borderRadius: BorderRadius.circular(16),
         color: p.surface,
         border: Border.all(color: gold.withValues(alpha: .35)),
       ),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
+      child: Row(
         children: [
           Icon(
-            _kind == PostKind.image
-                ? Icons.add_photo_alternate_outlined
-                : _kind == PostKind.video
-                ? Icons.video_call_outlined
-                : Icons.mic_rounded,
-            size: 24,
+            _kind == PostKind.voice
+                ? Icons.mic_rounded
+                : Icons.videocam_rounded,
+            size: 20,
             color: gold,
           ),
-          const SizedBox(height: 6),
-          Text(
-            _kind == PostKind.voice ? t('اضغط وسجّل') : t('اختار من التليفون'),
-            style: TextStyle(fontSize: 11.5, color: p.dim),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Text(
+              _rec != null
+                  ? t('بنسجل… دوس تاني عشان تخلص')
+                  : _kind == PostKind.voice
+                  ? postLength(_seconds)
+                  : _picked,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(fontSize: 12, color: p.text),
+            ),
           ),
         ],
       ),
