@@ -6,6 +6,8 @@ import 'coins_pill.dart';
 import 'helps.dart';
 import 'i18n.dart';
 import 'icon3d.dart' show tileGround;
+import 'duel.dart';
+import 'duel_pages.dart';
 import 'helps_store_page.dart';
 import 'leaderboard_page.dart';
 import 'main.dart' show Backdrop;
@@ -54,6 +56,19 @@ class _ChallengesPageState extends State<ChallengesPage> {
       ScaffoldMessenger.of(
         context,
       ).showSnackBar(SnackBar(content: Text(t('أسئلة القسم ده لسه ما وصلتش'))));
+      return;
+    }
+    // Alone or against a friend. A duel opens a room and waits inside it;
+    // the solo round starts straight away.
+    final how = await showPlayChoice(context, c);
+    if (!mounted || how == null) return;
+    if (how == 'duel') {
+      Navigator.push(
+        context,
+        MaterialPageRoute(
+          builder: (_) => DuelRoomPage(category: c, code: newDuelCode()),
+        ),
+      );
       return;
     }
     Navigator.push(
