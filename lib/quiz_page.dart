@@ -81,7 +81,7 @@ class _QuizGround extends StatelessWidget {
   }
 }
 
-/// One round: a question at a time, four answers, twenty seconds each.
+/// One round: a question at a time, four answers, ten seconds each.
 ///
 /// The round has no length. Questions come from the bank in a fresh random
 /// order, and when the bank runs out it is shuffled again and they keep coming;

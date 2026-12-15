@@ -103,7 +103,7 @@ const int kPointsPerRight = 30;
 const int kCoinsPerRight = 10;
 
 /// How long a question gets, and how many a round holds.
-const int kQuestionSeconds = 20;
+const int kQuestionSeconds = 10;
 const int kRoundQuestions = 10;
 
 /// Reads the score off the device. Called once, before the first round.
