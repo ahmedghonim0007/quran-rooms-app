@@ -13,8 +13,43 @@ import 'theme.dart';
 /// It opens from التحديات and from nowhere else — there is no store tab and no
 /// store on the home screen. Buying adds to the same counts the strip shows, so
 /// a help bought here is in the round on the next tap.
-class HelpsStorePage extends StatelessWidget {
-  const HelpsStorePage({super.key});
+class HelpsStorePage extends StatefulWidget {
+  const HelpsStorePage({super.key, this.poolOverride});
+
+  /// A pool to show instead of reading one. Only a render sets it; the app
+  /// always reads the real counter from the server.
+  final CardPoolState? poolOverride;
+
+  @override
+  State<HelpsStorePage> createState() => _HelpsStorePageState();
+}
+
+class _HelpsStorePageState extends State<HelpsStorePage> {
+  /// The app's own allowance of call minutes this month, read from the server
+  /// when the store opens. Null until it arrives, or when it cannot be read.
+  CardPoolState? _pool;
+  bool _asked = false;
+
+  @override
+  void initState() {
+    super.initState();
+    final fixed = widget.poolOverride;
+    if (fixed != null) {
+      _pool = fixed;
+      _asked = true;
+      return;
+    }
+    _readPool();
+  }
+
+  Future<void> _readPool() async {
+    final pool = await fetchCardPool();
+    if (!mounted) return;
+    setState(() {
+      _pool = pool;
+      _asked = true;
+    });
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -31,10 +66,15 @@ class HelpsStorePage extends StatelessWidget {
                   padding: const EdgeInsets.fromLTRB(14, 6, 14, 24),
                   children: [
                     _Section(t('كروت المكالمات')),
+                    _PoolLine(pool: _pool, asked: _asked, onRetry: _readPool),
                     // The longest card at the top, the five-minute one at the
                     // bottom: the list reads as a ladder.
                     for (final tier in kCallCards.reversed) ...[
-                      _CallCardTile(tier: tier),
+                      _CallCardTile(
+                        tier: tier,
+                        pool: _pool,
+                        onBought: _readPool,
+                      ),
                       const SizedBox(height: 10),
                     ],
                     ValueListenableBuilder<List<OwnedCard>>(
@@ -151,124 +191,248 @@ class _Section extends StatelessWidget {
   }
 }
 
+/// The line above the cards: when they renew, and whether they are open now.
+class _PoolLine extends StatelessWidget {
+  const _PoolLine({
+    required this.pool,
+    required this.asked,
+    required this.onRetry,
+  });
+
+  final CardPoolState? pool;
+  final bool asked;
+  final VoidCallback onRetry;
+
+  static const List<String> _months = <String>[
+    'يناير',
+    'فبراير',
+    'مارس',
+    'أبريل',
+    'مايو',
+    'يونيو',
+    'يوليو',
+    'أغسطس',
+    'سبتمبر',
+    'أكتوبر',
+    'نوفمبر',
+    'ديسمبر',
+  ];
+
+  static String _date(DateTime d) =>
+      '${arDigits(d.day)} ${_months[d.month - 1]} ${arDigits(d.year)}';
+
+  @override
+  Widget build(BuildContext context) {
+    final p = context.p;
+    final gold = p.gold?.first ?? const Color(0xFFD9C08A);
+    final open = pool != null && pool!.left > 0;
+    final tone = open ? gold : const Color(0xFFE86A5F);
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(4, 0, 4, 10),
+      child: Row(
+        children: [
+          Icon(
+            open ? Icons.autorenew_rounded : Icons.hourglass_disabled_rounded,
+            size: 15,
+            color: tone.withValues(alpha: .8),
+          ),
+          const SizedBox(width: 6),
+          Expanded(
+            child: Text(
+              !asked
+                  ? t('بنجيب حالة الكروت…')
+                  : pool == null
+                  ? t('مش قادرين نوصل للكروت دلوقتي')
+                  : open
+                  ? '${t('تجديد الكروت يوم')} ${_date(pool!.renewsAt)}'
+                  : '${t('الكروت مقفولة دلوقتي — استنى شوية')} · '
+                        '${t('تجديد الكروت يوم')} ${_date(pool!.renewsAt)}',
+              style: TextStyle(
+                fontSize: 11.5,
+                height: 1.4,
+                fontWeight: FontWeight.w700,
+                color: p.text.withValues(alpha: .65),
+              ),
+            ),
+          ),
+          if (pool == null && asked)
+            GestureDetector(
+              onTap: onRetry,
+              behavior: HitTestBehavior.opaque,
+              child: Text(
+                t('جرب تاني'),
+                style: TextStyle(
+                  fontSize: 11.5,
+                  fontWeight: FontWeight.w800,
+                  color: gold,
+                ),
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+}
+
 /// One call card on the shelf: its minutes, its colour, its price and a way to
 /// buy it. Buying makes a code, and the code goes to his cards.
 class _CallCardTile extends StatelessWidget {
-  const _CallCardTile({required this.tier});
+  const _CallCardTile({
+    required this.tier,
+    required this.pool,
+    required this.onBought,
+  });
   final CallCard tier;
+  final CardPoolState? pool;
+  final VoidCallback onBought;
 
-  void _buy(BuildContext context) {
-    final made = buyCallCard(tier, prefs: prefs);
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        duration: const Duration(seconds: 3),
-        content: Text(
-          made == null
-              ? t('الكوينز مش كفاية')
-              : '${t('اتعمل كارت')} · ${made.code}',
-        ),
-      ),
+  bool get _open => pool != null && pool!.left >= tier.minutes;
+
+  Future<void> _buy(BuildContext context) async {
+    final messenger = ScaffoldMessenger.of(context);
+    void say(String line) => messenger.showSnackBar(
+      SnackBar(duration: const Duration(seconds: 3), content: Text(line)),
     );
+    if (coinBalance.value < tier.price) {
+      say(t('الكوينز مش كفاية'));
+      return;
+    }
+    if (!_open) {
+      say(t('استنى شوية'));
+      return;
+    }
+    // The minutes come out of the app's pool on the server; the code that
+    // comes back is the card.
+    final code = await issueCardCode(tier.minutes);
+    if (code == null) {
+      say(t('استنى شوية'));
+      onBought();
+      return;
+    }
+    final made = addIssuedCard(tier, code, prefs: prefs);
+    say(
+      made == null
+          ? t('الكوينز مش كفاية')
+          : '${t('اتعمل كارت')} · ${made.code}',
+    );
+    onBought();
   }
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.fromLTRB(16, 14, 16, 14),
-      decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(20),
-        gradient: LinearGradient(
-          begin: AlignmentDirectional.topStart,
-          end: AlignmentDirectional.bottomEnd,
-          colors: [tier.top, tier.bottom],
-        ),
-        border: Border.all(color: tier.ink.withValues(alpha: .35)),
-      ),
-      child: Row(
-        children: [
-          Container(
-            width: 46,
-            height: 46,
-            decoration: BoxDecoration(
-              shape: BoxShape.circle,
-              color: tier.ink.withValues(alpha: .14),
-              border: Border.all(color: tier.ink.withValues(alpha: .45)),
-            ),
-            child: Icon(Icons.call_rounded, size: 22, color: tier.ink),
+    final open = _open;
+    return Opacity(
+      opacity: open ? 1 : .55,
+      child: Container(
+        padding: const EdgeInsets.fromLTRB(16, 14, 16, 14),
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(20),
+          gradient: LinearGradient(
+            begin: AlignmentDirectional.topStart,
+            end: AlignmentDirectional.bottomEnd,
+            colors: [tier.top, tier.bottom],
           ),
-          const SizedBox(width: 12),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  t(tier.name),
-                  style: TextStyle(
-                    fontSize: 17,
-                    fontWeight: FontWeight.w900,
-                    color: tier.ink,
+          border: Border.all(color: tier.ink.withValues(alpha: .35)),
+        ),
+        child: Row(
+          children: [
+            Container(
+              width: 46,
+              height: 46,
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                color: tier.ink.withValues(alpha: .14),
+                border: Border.all(color: tier.ink.withValues(alpha: .45)),
+              ),
+              child: Icon(Icons.call_rounded, size: 22, color: tier.ink),
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    t(tier.name),
+                    style: TextStyle(
+                      fontSize: 17,
+                      fontWeight: FontWeight.w900,
+                      color: tier.ink,
+                    ),
                   ),
-                ),
-                const SizedBox(height: 3),
-                ValueListenableBuilder<List<OwnedCard>>(
-                  valueListenable: callCards,
-                  builder: (c, mine, _) {
-                    final have = mine.where((e) => e.id == tier.id).length;
-                    return Text(
-                      have == 0
-                          ? t('مكالمة صوتية بالدقايق')
-                          : '${t('عندك')} ${arDigits(have)}',
-                      style: TextStyle(
-                        fontSize: 11.5,
-                        fontWeight: FontWeight.w700,
-                        color: tier.ink.withValues(alpha: .72),
+                  const SizedBox(height: 3),
+                  ValueListenableBuilder<List<OwnedCard>>(
+                    valueListenable: callCards,
+                    builder: (c, mine, _) {
+                      final have = mine.where((e) => e.id == tier.id).length;
+                      return Text(
+                        have == 0
+                            ? t('مكالمة صوتية بالدقايق')
+                            : '${t('عندك')} ${arDigits(have)}',
+                        style: TextStyle(
+                          fontSize: 11.5,
+                          fontWeight: FontWeight.w700,
+                          color: tier.ink.withValues(alpha: .72),
+                        ),
+                      );
+                    },
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(width: 8),
+            Column(
+              crossAxisAlignment: CrossAxisAlignment.end,
+              children: [
+                CoinPrice(coins: tier.price, height: 22),
+                const SizedBox(height: 6),
+                ValueListenableBuilder<int>(
+                  valueListenable: coinBalance,
+                  builder: (c, coins, _) {
+                    final enough = coins >= tier.price && _open;
+                    return GestureDetector(
+                      onTap: () => _buy(context),
+                      behavior: HitTestBehavior.opaque,
+                      child: Opacity(
+                        opacity: enough ? 1 : .5,
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 16,
+                            vertical: 7,
+                          ),
+                          decoration: BoxDecoration(
+                            borderRadius: BorderRadius.circular(20),
+                            color: tier.ink,
+                          ),
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              if (!open) ...[
+                                Icon(
+                                  Icons.lock_outline_rounded,
+                                  size: 13,
+                                  color: tier.bottom,
+                                ),
+                                const SizedBox(width: 4),
+                              ],
+                              Text(
+                                open ? t('شراء') : t('مقفول'),
+                                style: TextStyle(
+                                  fontSize: 12,
+                                  fontWeight: FontWeight.w900,
+                                  color: tier.bottom,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
                       ),
                     );
                   },
                 ),
               ],
             ),
-          ),
-          const SizedBox(width: 8),
-          Column(
-            crossAxisAlignment: CrossAxisAlignment.end,
-            children: [
-              CoinPrice(coins: tier.price, height: 22),
-              const SizedBox(height: 6),
-              ValueListenableBuilder<int>(
-                valueListenable: coinBalance,
-                builder: (c, coins, _) {
-                  final enough = coins >= tier.price;
-                  return GestureDetector(
-                    onTap: () => _buy(context),
-                    behavior: HitTestBehavior.opaque,
-                    child: Opacity(
-                      opacity: enough ? 1 : .5,
-                      child: Container(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 16,
-                          vertical: 7,
-                        ),
-                        decoration: BoxDecoration(
-                          borderRadius: BorderRadius.circular(20),
-                          color: tier.ink,
-                        ),
-                        child: Text(
-                          t('شراء'),
-                          style: TextStyle(
-                            fontSize: 12,
-                            fontWeight: FontWeight.w900,
-                            color: tier.bottom,
-                          ),
-                        ),
-                      ),
-                    ),
-                  );
-                },
-              ),
-            ],
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }

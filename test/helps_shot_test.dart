@@ -115,12 +115,41 @@ void main() {
     ];
     await _open(
       tester,
-      const HelpsStorePage(),
+      HelpsStorePage(
+        poolOverride: CardPoolState(
+          left: 120,
+          total: 300,
+          renewsAt: DateTime(2027, 1, 1),
+        ),
+      ),
       pal,
       const Size(360, 1400),
       key,
     );
     await _shot(tester, key, 'store_cards');
+    await tester.pumpWidget(const SizedBox());
+    await tester.pump(const Duration(seconds: 1));
+  });
+
+  // The pool is empty: the cards are closed, and the line says when they come
+  // back.
+  testWidgets('the cards closed when the pool is empty', (tester) async {
+    final key = GlobalKey();
+    callCards.value = <OwnedCard>[];
+    await _open(
+      tester,
+      HelpsStorePage(
+        poolOverride: CardPoolState(
+          left: 0,
+          total: 300,
+          renewsAt: DateTime(2027, 1, 1),
+        ),
+      ),
+      pal,
+      const Size(360, 900),
+      key,
+    );
+    await _shot(tester, key, 'store_cards_closed');
     await tester.pumpWidget(const SizedBox());
     await tester.pump(const Duration(seconds: 1));
   });

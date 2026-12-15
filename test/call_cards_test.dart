@@ -29,7 +29,7 @@ void main() {
 
   test('a purchase takes the coins and hands back a code', () {
     coinBalance.value = 400;
-    final card = buyCallCard(callCardById('m5')!);
+    final card = addIssuedCard(callCardById('m5')!, 'K7QM-2XPD');
     expect(card, isNotNull);
     expect(card!.left, 5);
     expect(card.minutes, 5);
@@ -41,7 +41,7 @@ void main() {
     expect(callCards.value.length, 1);
 
     // Not enough coins: nothing bought, nothing taken.
-    final none = buyCallCard(callCardById('m120')!);
+    final none = addIssuedCard(callCardById('m120')!, 'AAAA-BBBB');
     expect(none, isNull);
     expect(coinBalance.value, 100);
     expect(callCards.value.length, 1);
@@ -49,7 +49,7 @@ void main() {
 
   test('minutes come off the card, and the card goes when they run out', () {
     coinBalance.value = 1000;
-    final card = buyCallCard(callCardById('m15')!)!;
+    final card = addIssuedCard(callCardById('m15')!, 'R4TN-9BWH')!;
     spendCallMinutes(card.code, 10);
     expect(callCards.value.single.left, 5);
     spendCallMinutes(card.code, 5);
@@ -59,7 +59,7 @@ void main() {
   test('a card survives a reload with its code and minutes', () async {
     final prefs = await SharedPreferences.getInstance();
     coinBalance.value = 5000;
-    final card = buyCallCard(callCardById('m30')!, prefs: prefs)!;
+    final card = addIssuedCard(callCardById('m30')!, 'ZZZZ-2222', prefs: prefs)!;
     spendCallMinutes(card.code, 12, prefs: prefs);
 
     callCards.value = <OwnedCard>[];

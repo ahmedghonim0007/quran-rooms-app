@@ -1,9 +1,11 @@
 import 'dart:convert';
+import 'dart:io';
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 
 import 'coins_pill.dart';
+import 'duel_net.dart' show DuelNet;
 
 /// Call cards: minutes he can spend on a call, bought with coins.
 ///
@@ -200,13 +202,76 @@ void saveCallCards(dynamic prefs) {
   } catch (_) {}
 }
 
-/// Buys a card with coins and puts it in his account. Returns the card it made,
-/// or null when the coins are not enough.
-OwnedCard? buyCallCard(CallCard tier, {dynamic prefs, math.Random? rng}) {
+/// What is left of the app's own allowance of call minutes this month, and
+/// when it resets. Comes from the server, never from the phone.
+class CardPoolState {
+  const CardPoolState({
+    required this.left,
+    required this.total,
+    required this.renewsAt,
+  });
+
+  final int left;
+  final int total;
+  final DateTime renewsAt;
+}
+
+/// Reads the pool. Null when the server cannot be reached, and the store then
+/// says so instead of selling a card it cannot honour.
+Future<CardPoolState?> fetchCardPool() async {
+  final client = HttpClient();
+  try {
+    final req = await client.getUrl(
+      Uri.parse('${DuelNet.base}/api/cards/pool'),
+    );
+    final res = await req.close();
+    if (res.statusCode != 200) return null;
+    final body = await res.transform(utf8.decoder).join();
+    final m = jsonDecode(body) as Map;
+    final renews = DateTime.tryParse('${m['renewsAt'] ?? ''}');
+    return CardPoolState(
+      left: (m['left'] as num?)?.toInt() ?? 0,
+      total: (m['total'] as num?)?.toInt() ?? 0,
+      renewsAt: (renews ?? DateTime.now()).toLocal(),
+    );
+  } catch (_) {
+    return null;
+  } finally {
+    client.close();
+  }
+}
+
+/// Asks the server for a card code. The pool is checked and the minutes are
+/// taken there; the code that comes back is the card. Null means no card: the
+/// pool is empty, or the server could not be reached.
+Future<String?> issueCardCode(int minutes) async {
+  final client = HttpClient();
+  try {
+    final req = await client.postUrl(
+      Uri.parse('${DuelNet.base}/api/cards/issue'),
+    );
+    req.headers.contentType = ContentType.json;
+    req.write(jsonEncode({'minutes': minutes}));
+    final res = await req.close();
+    final body = await res.transform(utf8.decoder).join();
+    if (res.statusCode != 200) return null;
+    final issued = (jsonDecode(body) as Map)['issued'];
+    final code = issued is Map ? '${issued['code'] ?? ''}' : '';
+    return code.isEmpty ? null : code;
+  } catch (_) {
+    return null;
+  } finally {
+    client.close();
+  }
+}
+
+/// Puts a card the server issued into his own list, and takes its coins. The
+/// coins only move once the server has said yes.
+OwnedCard? addIssuedCard(CallCard tier, String code, {dynamic prefs}) {
   if (coinBalance.value < tier.price) return null;
   coinBalance.value -= tier.price;
   final card = OwnedCard(
-    code: newCardCode(rng),
+    code: code,
     id: tier.id,
     minutes: tier.minutes,
     left: tier.minutes,
