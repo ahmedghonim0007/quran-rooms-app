@@ -2857,42 +2857,41 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
     String? sub,
     int lines = 2,
   }) => Expanded(
-    child: Column(
-      children: [
-        InkWell(
-          onTap: onTap,
-          borderRadius: BorderRadius.circular(22),
-          // The picture is the tile: it sits straight on the ground with the
-          // name right under it, so every tile in the row lines up.
-          child: Padding(
-            padding: const EdgeInsets.symmetric(vertical: 2),
-            child: art,
-          ),
-        ),
-        const SizedBox(height: 8),
-        Text(
-          label,
-          textAlign: TextAlign.center,
-          maxLines: lines,
-          overflow: TextOverflow.ellipsis,
-          style: TextStyle(
-            fontSize: 12.5,
-            fontWeight: FontWeight.w800,
-            height: 1.5,
-            color: p.text,
-          ),
-        ),
-        if (sub != null) ...[
-          const SizedBox(height: 2),
+    // The whole tile answers the tap, picture and word together: the picture
+    // alone was too small a target, and the word under it did nothing.
+    child: InkWell(
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(22),
+      child: Column(
+        children: [
+          // The picture sits straight on the ground with the name right under
+          // it, so every tile in the row lines up.
+          Padding(padding: const EdgeInsets.symmetric(vertical: 2), child: art),
+          const SizedBox(height: 8),
           Text(
-            sub,
+            label,
             textAlign: TextAlign.center,
-            maxLines: 1,
+            maxLines: lines,
             overflow: TextOverflow.ellipsis,
-            style: TextStyle(fontSize: 12, color: p.text2),
+            style: TextStyle(
+              fontSize: 12.5,
+              fontWeight: FontWeight.w800,
+              height: 1.5,
+              color: p.text,
+            ),
           ),
+          if (sub != null) ...[
+            const SizedBox(height: 2),
+            Text(
+              sub,
+              textAlign: TextAlign.center,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(fontSize: 12, color: p.text2),
+            ),
+          ],
         ],
-      ],
+      ),
     ),
   );
 

@@ -65,16 +65,10 @@ void main() {
     for (var i = 0; i < 8; i++) {
       await tester.pump(const Duration(milliseconds: 120));
     }
+    // The word itself is the tap target now, not just the picture above it.
     final label = find.text('متجر');
     expect(label, findsOneWidget);
-    // The picture is the tap target; the word under it is a label.
-    final tile = find
-        .descendant(
-          of: find.ancestor(of: label, matching: find.byType(Column)).first,
-          matching: find.byType(InkWell),
-        )
-        .first;
-    await tester.tap(tile);
+    await tester.tap(label);
     await tester.pump();
     for (var i = 0; i < 8; i++) {
       await tester.pump(const Duration(milliseconds: 120));
