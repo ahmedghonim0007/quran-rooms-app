@@ -46,6 +46,7 @@ import 'prophets_view.dart';
 import 'haram_recitations.dart';
 import 'reels.dart';
 import 'hadith.dart';
+import 'helps.dart';
 import 'tasbih.dart';
 import 'theme.dart';
 import 'tajweed_view.dart';
@@ -405,6 +406,10 @@ Future<void> main() async {
     // The coin pill shows its own stored balance. The quiz adds to it as it is
     // played, and the store spends from the same number.
     coinBalance.value = prefs?.getInt('coins_balance') ?? 0;
+    // The helps and the cosmetics are the player's own: read once here, and
+    // saved the moment they change.
+    loadHelps(prefs);
+    helps.addListener(() => saveHelps(prefs));
     // The balance is saved the moment it changes, so a purchase never has to
     // remember to do it.
     coinBalance.addListener(() => prefs?.setInt('coins_balance', coinBalance.value));

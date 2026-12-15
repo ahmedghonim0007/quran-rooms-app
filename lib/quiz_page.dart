@@ -4,6 +4,7 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 
 import 'coins_pill.dart';
+import 'helps.dart';
 import 'i18n.dart';
 import 'main.dart' show IconBox;
 import 'quiz_data.dart';
@@ -119,6 +120,11 @@ class _QuizRoundPageState extends State<QuizRoundPage> {
   int _right = 0;
   int _wrong = 0;
   int _missed = 0;
+
+  /// The helps at work in this round: doubled points, and the answers 50:50
+  /// took off the board.
+  bool _double = false;
+  final Set<int> _gone = <int>{};
   Timer? _clock;
 
   @override
@@ -153,6 +159,7 @@ class _QuizRoundPageState extends State<QuizRoundPage> {
   void _next() {
     setState(() {
       _q = _deal();
+      _gone.clear();
       _start();
     });
   }
@@ -198,7 +205,7 @@ class _QuizRoundPageState extends State<QuizRoundPage> {
     });
     if (ok) {
       UiSound.i.complete();
-      addQuizScore(kPointsPerRight);
+      addQuizScore(_double ? kPointsPerRight * 2 : kPointsPerRight);
       coinBalance.value += kCoinsPerRight;
     } else {
       UiSound.i.tick();
@@ -207,6 +214,34 @@ class _QuizRoundPageState extends State<QuizRoundPage> {
       if (!mounted) return;
       _next();
     });
+  }
+
+  /// Uses one of the helps he owns, here in the round. Each is spent as it is
+  /// used; the ticket is not a round help, it opens the big competition.
+  void _useHelp(String id) {
+    if (!spendHelp(id)) {
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text(t('مش معاك من ده'))));
+      return;
+    }
+    switch (id) {
+      case 'double':
+        setState(() => _double = true);
+        break;
+      case 'time':
+        setState(() => _left += 10);
+        break;
+      case 'fifty':
+        final wrong = <int>[
+          for (var i = 0; i < _q.answers.length; i++)
+            if (i != _q.right) i,
+        ]..shuffle(_rng);
+        setState(() => _gone.addAll(wrong.take(2)));
+        break;
+      case 'skip':
+        _next();
+        break;
+    }
   }
 
   void _finish() {
@@ -245,20 +280,79 @@ class _QuizRoundPageState extends State<QuizRoundPage> {
                     IconBox(icon: Icons.close_rounded, onTap: _finish),
                     const SizedBox(width: 12),
                     Expanded(
-                      child: Text(
-                        t(widget.category.name),
-                        style: TextStyle(
-                          fontSize: 15,
-                          fontWeight: FontWeight.w800,
-                          color: p.text,
-                        ),
+                      child: Row(
+                        children: [
+                          Text(
+                            t(widget.category.name),
+                            style: const TextStyle(
+                              fontSize: 15,
+                              fontWeight: FontWeight.w800,
+                              color: kQuizCream,
+                            ),
+                          ),
+                          if (_double) ...[
+                            const SizedBox(width: 8),
+                            Container(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 8,
+                                vertical: 2,
+                              ),
+                              decoration: BoxDecoration(
+                                borderRadius: BorderRadius.circular(20),
+                                color: kQuizGold.withValues(alpha: .18),
+                                border: Border.all(
+                                  color: kQuizGold.withValues(alpha: .55),
+                                ),
+                              ),
+                              child: const Text(
+                                '×٢',
+                                style: TextStyle(
+                                  fontSize: 11.5,
+                                  fontWeight: FontWeight.w800,
+                                  color: kQuizGold,
+                                ),
+                              ),
+                            ),
+                          ],
+                        ],
                       ),
                     ),
                     _Clock(left: _left, of: widget.seconds),
                   ],
                 ),
               ),
-              const SizedBox(height: 18),
+              const SizedBox(height: 12),
+              // The four that are used in a round, as small chips with what he
+              // holds left of each. The ticket is not here: it opens the big
+              // competition, not a round.
+              ValueListenableBuilder<Map<String, int>>(
+                valueListenable: helps,
+                builder: (c, mine, _) => SizedBox(
+                  height: 30,
+                  child: ListView(
+                    scrollDirection: Axis.horizontal,
+                    padding: const EdgeInsets.symmetric(horizontal: 16),
+                    children: [
+                      for (final id in const [
+                        'double',
+                        'fifty',
+                        'time',
+                        'skip',
+                      ])
+                        Padding(
+                          padding: const EdgeInsetsDirectional.only(end: 6),
+                          child: HelpChip(
+                            help: helpById(id)!,
+                            count: mine[id] ?? 0,
+                            size: 28,
+                            onTap: () => _useHelp(id),
+                          ),
+                        ),
+                    ],
+                  ),
+                ),
+              ),
+              const SizedBox(height: 14),
               Expanded(
                 // Centred in the screen when it fits, and scrolling when a long
                 // question needs the room.
@@ -276,17 +370,20 @@ class _QuizRoundPageState extends State<QuizRoundPage> {
                           _QuestionCard(text: q.q),
                           const SizedBox(height: 14),
                           for (int i = 0; i < q.answers.length; i++) ...[
-                            _Answer(
-                              text: q.answers[i],
-                              state: !_shown
-                                  ? _AnswerState.idle
-                                  : i == q.right
-                                  ? _AnswerState.right
-                                  : i == _picked
-                                  ? _AnswerState.wrong
-                                  : _AnswerState.dim,
-                              onTap: _shown ? null : () => _answer(i),
-                            ),
+                            if (_gone.contains(i))
+                              const SizedBox.shrink()
+                            else
+                              _Answer(
+                                text: q.answers[i],
+                                state: !_shown
+                                    ? _AnswerState.idle
+                                    : i == q.right
+                                    ? _AnswerState.right
+                                    : i == _picked
+                                    ? _AnswerState.wrong
+                                    : _AnswerState.dim,
+                                onTap: _shown ? null : () => _answer(i),
+                              ),
                             const SizedBox(height: 10),
                           ],
                         ],

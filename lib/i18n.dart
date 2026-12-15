@@ -660,4 +660,12 @@ const Map<String, String> kEn = <String, String>{
   'الجزائر': 'Algeria',
   'تونس': 'Tunisia',
   'لجنة رؤية الهلال': 'Moonsighting Committee',
+  'الكوينز مش كفاية': 'Not enough coins',
+  'مش معاك من ده': "You don't have this help",
+  'مضاعف النقاط': 'Double points',
+  'وقت إضافي': 'Extra time',
+  '٥٠:٥٠': '50:50',
+  'تخطي سؤال': 'Skip question',
+  'تذكرة المسابقة الكبيرة': 'Big contest ticket',
+  'مساعدات': 'Helps',
 };

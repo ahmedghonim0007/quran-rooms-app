@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 
 import 'coins_pill.dart';
+import 'helps.dart';
 import 'i18n.dart';
 import 'icon3d.dart' show tileGround;
 import 'leaderboard_page.dart';
@@ -197,6 +198,119 @@ class _ChallengesPageState extends State<ChallengesPage> {
   }
 }
 
+/// The buy card for one help: what it does, what it costs, and how many he
+/// holds. Buying happens here, inside التحديات — there is no store screen.
+void _openHelp(BuildContext context, Help h) {
+  final p = context.p;
+  final gold = p.gold?.first ?? const Color(0xFFD9C08A);
+  showModalBottomSheet<void>(
+    context: context,
+    backgroundColor: Colors.transparent,
+    builder: (c) => Container(
+      margin: const EdgeInsets.all(12),
+      padding: const EdgeInsets.fromLTRB(18, 18, 18, 16),
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(22),
+        color: Color.alphaBlend(gold.withValues(alpha: .06), p.bg),
+        border: Border.all(color: gold.withValues(alpha: .45)),
+      ),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              SizedBox(
+                width: 44,
+                height: 44,
+                child: Image.asset(
+                  'assets/helps/${h.id}.png',
+                  fit: BoxFit.contain,
+                  errorBuilder: (c, e, st) => Center(
+                    child: Container(
+                      width: 32,
+                      height: 32,
+                      decoration: BoxDecoration(
+                        shape: BoxShape.circle,
+                        color: gold.withValues(alpha: .18),
+                        border: Border.all(color: gold.withValues(alpha: .40)),
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Text(
+                  t(h.name),
+                  style: TextStyle(
+                    fontSize: 16,
+                    fontWeight: FontWeight.w800,
+                    color: p.text,
+                  ),
+                ),
+              ),
+              ValueListenableBuilder<Map<String, int>>(
+                valueListenable: helps,
+                builder: (c, mine, _) => Text(
+                  '×${(mine[h.id] ?? 0).toString().replaceAllMapped(RegExp(r'[0-9]'), (m) => '٠١٢٣٤٥٦٧٨٩'[int.parse(m[0]!)])}',
+                  style: TextStyle(
+                    fontSize: 14,
+                    fontWeight: FontWeight.w800,
+                    color: gold,
+                  ),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 10),
+          Text(
+            t(h.line),
+            style: TextStyle(fontSize: 12.5, height: 1.6, color: p.text2),
+          ),
+          const SizedBox(height: 14),
+          Row(
+            children: [
+              CoinPrice(coins: h.price, height: 26),
+              const Spacer(),
+              GestureDetector(
+                onTap: () {
+                  if (buyHelp(h)) {
+                    Navigator.pop(c);
+                  } else {
+                    ScaffoldMessenger.of(c).showSnackBar(
+                      SnackBar(content: Text(t('الكوينز مش كفاية'))),
+                    );
+                  }
+                },
+                behavior: HitTestBehavior.opaque,
+                child: Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 22,
+                    vertical: 11,
+                  ),
+                  decoration: BoxDecoration(
+                    borderRadius: BorderRadius.circular(14),
+                    color: gold,
+                  ),
+                  child: Text(
+                    t('شراء'),
+                    style: const TextStyle(
+                      fontSize: 13.5,
+                      fontWeight: FontWeight.w800,
+                      color: Color(0xFF2A1B00),
+                    ),
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ],
+      ),
+    ),
+  );
+}
+
 class _TileSpec {
   const _TileSpec({
     required this.name,
@@ -295,6 +409,29 @@ class _Header extends StatelessWidget {
               const SizedBox(width: 8),
               const _ScoreCup(),
             ],
+          ),
+        ),
+        const SizedBox(height: 10),
+        // What he owns, as a small row: the ticket first, then the four that
+        // are used inside a round. A tap buys one or shows what it does.
+        ValueListenableBuilder<Map<String, int>>(
+          valueListenable: helps,
+          builder: (c, mine, _) => SizedBox(
+            height: 36,
+            child: ListView.separated(
+              scrollDirection: Axis.horizontal,
+              padding: const EdgeInsets.symmetric(horizontal: 12),
+              itemCount: kHelps.length,
+              separatorBuilder: (c, i) => const SizedBox(width: 6),
+              // Read right to left like everything else, so the ticket is the
+              // first chip on the right.
+              itemBuilder: (c, i) => HelpChip(
+                size: 32,
+                help: kHelps[kHelps.length - 1 - i],
+                count: mine[kHelps[kHelps.length - 1 - i].id] ?? 0,
+                onTap: () => _openHelp(context, kHelps[kHelps.length - 1 - i]),
+              ),
+            ),
           ),
         ),
         const SizedBox(height: 9),

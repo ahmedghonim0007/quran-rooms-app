@@ -108,6 +108,7 @@ flutter:
   assets:
     - assets/cities.json
     - assets/coin_stack.png
+    - assets/helps/
     - assets/library/
     - assets/library/11728/
     - assets/library/158/
