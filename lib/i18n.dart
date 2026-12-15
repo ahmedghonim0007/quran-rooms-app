@@ -687,6 +687,7 @@ const Map<String, String> kEn = <String, String>{
   'اللينك اتنسخ': 'Link copied',
   'الغرفة اتقفلت': 'The room is closed',
   'الغرفة هتقفل بعد': 'The room closes in',
+  'الغرفة مفتوحة': 'The room is open',
   'تحدي في سكون': 'A challenge on Sakoun',
   'انت': 'You',
   'صاحبك': 'Your friend',

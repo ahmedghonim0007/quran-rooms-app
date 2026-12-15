@@ -64,6 +64,25 @@ class DuelNet {
     }
   }
 
+  /// When the room closes, in milliseconds since the epoch, straight from the
+  /// room itself. Null when the room cannot be reached: the screen then falls
+  /// back to its own countdown rather than showing nothing.
+  static Future<int?> expiresAt(String code) async {
+    final client = HttpClient();
+    try {
+      final req = await client.getUrl(Uri.parse('$base/api/duel/$code/state'));
+      final res = await req.close();
+      if (res.statusCode != 200) return null;
+      final body = await res.transform(utf8.decoder).join();
+      final ms = (jsonDecode(body) as Map)['expiresAt'];
+      return ms is num && ms > 0 ? ms.toInt() : null;
+    } catch (_) {
+      return null;
+    } finally {
+      client.close();
+    }
+  }
+
   /// Sits down in a room. [role] is host or guest; the same call reconnects.
   static Future<DuelNet> join({
     required String code,

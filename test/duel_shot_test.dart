@@ -6,6 +6,7 @@ import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:quran_rooms/duel_pages.dart';
+import 'package:quran_rooms/helps.dart';
 import 'package:quran_rooms/i18n.dart' as i18n;
 import 'package:quran_rooms/main.dart' as app;
 import 'package:quran_rooms/quiz_data.dart';
@@ -96,6 +97,8 @@ void main() {
   });
 
   testWidgets('the duel itself', (tester) async {
+    // One 50:50 in hand, so the render shows the chip he would actually see.
+    helps.value = <String, int>{'fifty': 1};
     final key = GlobalKey();
     tester.view.physicalSize = const Size(360 * 3, 800 * 3);
     tester.view.devicePixelRatio = 3;
@@ -167,6 +170,73 @@ void main() {
     );
     await tester.pump(const Duration(milliseconds: 300));
     await _shot(tester, key, 'duel_room');
+    await tester.pumpWidget(const SizedBox());
+    await tester.pump(const Duration(seconds: 1));
+  });
+
+  // The bug he hit: the round sat on one question because nothing moved it.
+  // The clock alone must carry it to the next question.
+  testWidgets('the round moves on with no answer and no word from the room', (
+    tester,
+  ) async {
+    final qs = <QuizQuestion>[
+      for (var i = 0; i < 10; i++)
+        QuizQuestion('سؤال رقم ${i + 1}', ['أ', 'ب', 'ج', 'د'], 0),
+    ];
+    var now = DateTime.now();
+    await tester.pumpWidget(
+      _app(
+        DuelRoundPage(
+          categoryName: 'القرآن الكريم',
+          questions: qs,
+          startAt: now,
+          myName: 'أحمد',
+          rivalName: 'سلمى',
+          clock: () => now,
+        ),
+        pal,
+      ),
+    );
+    await tester.pump(const Duration(milliseconds: 300));
+    expect(find.text('سؤال رقم 1'), findsOneWidget);
+    for (var i = 0; i < 12; i++) {
+      now = now.add(const Duration(seconds: 1));
+      await tester.pump(const Duration(seconds: 1));
+    }
+    expect(find.text('سؤال رقم 2'), findsOneWidget);
+    expect(find.text('سؤال رقم 1'), findsNothing);
+    for (var i = 0; i < 10; i++) {
+      now = now.add(const Duration(seconds: 1));
+      await tester.pump(const Duration(seconds: 1));
+    }
+    expect(find.text('سؤال رقم 3'), findsOneWidget);
+    await tester.pumpWidget(const SizedBox());
+    await tester.pump(const Duration(seconds: 1));
+  });
+
+  // The countdown has to be readable on the way down too, not only at the
+  // start: a minute left, then closed.
+  testWidgets('the room counting down', (tester) async {
+    final key = GlobalKey();
+    tester.view.physicalSize = const Size(360 * 3, 800 * 3);
+    tester.view.devicePixelRatio = 3;
+    await tester.pumpWidget(
+      RepaintBoundary(
+        key: key,
+        child: _app(
+          DuelRoomPage(category: kQuizCategories.first, code: 'K7QM2X'),
+          pal,
+        ),
+      ),
+    );
+    for (var i = 0; i < 240; i++) {
+      await tester.pump(const Duration(seconds: 1));
+    }
+    await _shot(tester, key, 'duel_room_tick');
+    for (var i = 0; i < 60; i++) {
+      await tester.pump(const Duration(seconds: 1));
+    }
+    await _shot(tester, key, 'duel_room_closed');
     await tester.pumpWidget(const SizedBox());
     await tester.pump(const Duration(seconds: 1));
   });

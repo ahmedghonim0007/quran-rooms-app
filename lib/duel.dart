@@ -14,8 +14,11 @@ const int kDuelSeconds = 10;
 /// kDuelSeconds, and it is the clock, not the players, that ends it.
 const int kDuelQuestions = 10;
 
-/// How long a room waits for the friend before it closes.
-const int kDuelWaitSeconds = 10 * 60;
+/// How long a room waits for the friend before it closes. The room server holds
+/// the same five minutes (ROOM_WAIT_MS in profile-worker/worker.js) and hands
+/// the exact end back over /state, so the countdown on the screen is the room's
+/// own clock and not a guess.
+const int kDuelWaitSeconds = 5 * 60;
 
 /// How long a seat is held when a player drops in the middle of the round.
 const int kDuelGraceSeconds = 60;

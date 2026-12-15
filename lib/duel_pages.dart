@@ -6,11 +6,13 @@ import 'package:share_plus/share_plus.dart';
 
 import 'duel.dart';
 import 'duel_net.dart';
+import 'helps.dart';
 import 'i18n.dart';
 import 'main.dart' show userPhotoWidget, userName;
 import 'profile_link.dart' show kProfileBase, publicProfileId;
 import 'quiz_page.dart' show kQuizCream;
 import 'quiz_data.dart' show QuizCategory, QuizQuestion;
+import 'ui_sound.dart';
 import 'quran_text.dart' show arDigits;
 import 'theme.dart';
 
@@ -187,15 +189,38 @@ class _WaitingRoom extends StatefulWidget {
 
 class _WaitingRoomState extends State<_WaitingRoom> {
   late int _left = kDuelWaitSeconds;
+
+  /// The room's own closing time, once it has told us. Until then the screen
+  /// counts down from kDuelWaitSeconds so it is never blank.
+  int _endMs = 0;
   Timer? _tick;
 
   @override
   void initState() {
     super.initState();
+    _syncClock();
     _tick = Timer.periodic(const Duration(seconds: 1), (t) {
       if (!mounted) return;
-      setState(() => _left--);
+      setState(_step);
       if (_left <= 0) t.cancel();
+    });
+  }
+
+  void _step() {
+    if (_endMs > 0) {
+      final ms = _endMs - DateTime.now().millisecondsSinceEpoch;
+      _left = ms <= 0 ? 0 : (ms / 1000).ceil();
+    } else if (_left > 0) {
+      _left--;
+    }
+  }
+
+  Future<void> _syncClock() async {
+    final ms = await DuelNet.expiresAt(widget.code);
+    if (!mounted || ms == null) return;
+    setState(() {
+      _endMs = ms;
+      _step();
     });
   }
 
@@ -220,18 +245,23 @@ class _WaitingRoomState extends State<_WaitingRoom> {
     );
   }
 
+  /// MM:SS, every digit kept. Going through int.parse here ate a leading zero
+  /// and turned five minutes into ٥٠:٠ on the screen.
   String get _clock {
-    final m = (_left ~/ 60).toString().padLeft(2, '0');
-    final s = (_left % 60).toString().padLeft(2, '0');
-    return arDigits(int.parse('$m$s'))
-        .replaceAllMapped(RegExp(r'^(..)'), (mm) => '${mm[1]}:');
+    String two(int n) => n
+        .toString()
+        .padLeft(2, '0')
+        .replaceAllMapped(
+          RegExp(r'[0-9]'),
+          (m) => '٠١٢٣٤٥٦٧٨٩'[int.parse(m[0]!)],
+        );
+    return '${two(_left < 0 ? 0 : _left ~/ 60)}:${two(_left < 0 ? 0 : _left % 60)}';
   }
 
   @override
   Widget build(BuildContext context) {
     final p = context.p;
     final gold = p.gold?.first ?? const Color(0xFFD9C08A);
-    final closed = _left <= 0;
     return Scaffold(
       backgroundColor: p.bg,
       body: SafeArea(
@@ -303,6 +333,8 @@ class _WaitingRoomState extends State<_WaitingRoom> {
                 ),
               ),
               const SizedBox(height: 14),
+              _RoomClock(left: _left, total: kDuelWaitSeconds, clock: _clock),
+              const SizedBox(height: 14),
               Text(
                 widget.note ??
                     t('ابعت الكود أو اللينك لصاحبك، وأول ما يدخل تبدأ الجولة'),
@@ -335,21 +367,101 @@ class _WaitingRoomState extends State<_WaitingRoom> {
                 ],
               ),
               const Spacer(),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// How long the room stays open, big enough to read at a glance and counting
+/// down while he watches. It sits under the code, not at the bottom of the
+/// screen, because it is the one thing that decides whether the friend still
+/// has time to join.
+class _RoomClock extends StatelessWidget {
+  const _RoomClock({
+    required this.left,
+    required this.total,
+    required this.clock,
+  });
+
+  final int left;
+  final int total;
+  final String clock;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = context.p;
+    final gold = p.gold?.first ?? const Color(0xFFD9C08A);
+    final closed = left <= 0;
+    final tint = closed ? const Color(0xFFE86A5F) : gold;
+    final frac = total <= 0 ? 0.0 : (left / total).clamp(0.0, 1.0);
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.fromLTRB(16, 12, 16, 14),
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(18),
+        color: tint.withValues(alpha: .07),
+        border: Border.all(color: tint.withValues(alpha: closed ? .45 : .30)),
+      ),
+      child: Column(
+        children: [
+          Row(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Icon(
+                closed ? Icons.lock_outline_rounded : Icons.timer_outlined,
+                size: 16,
+                color: tint.withValues(alpha: .85),
+              ),
+              const SizedBox(width: 6),
               Text(
-                closed
-                    ? t('الغرفة اتقفلت')
-                    : '${t('الغرفة هتقفل بعد')} $_clock',
+                closed ? t('الغرفة اتقفلت') : t('الغرفة مفتوحة'),
                 style: TextStyle(
-                  fontSize: 12.5,
-                  fontWeight: FontWeight.w700,
-                  color: closed
-                      ? const Color(0xFFE86A5F)
-                      : p.text.withValues(alpha: .55),
+                  fontSize: 13,
+                  fontWeight: FontWeight.w800,
+                  color: closed ? tint : p.text.withValues(alpha: .72),
                 ),
               ),
             ],
           ),
-        ),
+          if (!closed) ...[
+            const SizedBox(height: 2),
+            // Left to right, so the minutes never swap places with the
+            // seconds on a screen that is otherwise right to left.
+            Directionality(
+              textDirection: TextDirection.ltr,
+              child: Text(
+                clock,
+                style: TextStyle(
+                  fontSize: 30,
+                  height: 1.15,
+                  fontWeight: FontWeight.w900,
+                  letterSpacing: 1,
+                  color: tint,
+                  fontFeatures: const [FontFeature.tabularFigures()],
+                ),
+              ),
+            ),
+            const SizedBox(height: 8),
+            ClipRRect(
+              borderRadius: BorderRadius.circular(4),
+              child: Stack(
+                children: [
+                  Container(height: 5, color: gold.withValues(alpha: .16)),
+                  FractionallySizedBox(
+                    widthFactor: frac,
+                    child: Container(
+                      height: 5,
+                      color: gold.withValues(alpha: .85),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ],
       ),
     );
   }
@@ -428,6 +540,7 @@ class DuelRoundPage extends StatefulWidget {
     this.rivalPhoto = '',
     this.rivalScore = 0,
     this.onAnswer,
+    this.clock = DateTime.now,
   });
 
   final String categoryName;
@@ -443,6 +556,10 @@ class DuelRoundPage extends StatefulWidget {
   /// nothing on this screen decides a score.
   final void Function(int index, int choice)? onAnswer;
 
+  /// Where this screen reads the time. The real clock in the app; a test hands
+  /// in its own so a hundred seconds of round can be played in a millisecond.
+  final DateTime Function() clock;
+
   @override
   State<DuelRoundPage> createState() => _DuelRoundPageState();
 }
@@ -453,6 +570,10 @@ class _DuelRoundPageState extends State<DuelRoundPage> {
   int _slotLeft = kDuelSeconds;
   int _picked = -1;
   bool _done = false;
+
+  /// Answers a help has taken off this question. Cleared when the clock moves
+  /// to the next one.
+  final Set<int> _gone = <int>{};
 
   @override
   void initState() {
@@ -469,7 +590,7 @@ class _DuelRoundPageState extends State<DuelRoundPage> {
 
   void _step() {
     if (!mounted || _done) return;
-    final ms = DateTime.now().difference(widget.startAt).inMilliseconds;
+    final ms = widget.clock().difference(widget.startAt).inMilliseconds;
     final i = ms < 0 ? 0 : ms ~/ (kDuelSeconds * 1000);
     if (i >= widget.questions.length) {
       // The clock is the only thing that ends it. The room sends the result;
@@ -480,14 +601,35 @@ class _DuelRoundPageState extends State<DuelRoundPage> {
     }
     final left = kDuelSeconds - ((ms % (kDuelSeconds * 1000)) ~/ 1000);
     if (i != _index) {
+      // The clock moved the round on. Nothing else can: an answer, or an
+      // answer that never reached the room, has no say in this.
       setState(() {
         _index = i;
         _slotLeft = left;
         _picked = -1;
+        _gone.clear();
       });
     } else if (left != _slotLeft) {
       setState(() => _slotLeft = left);
+      if (left <= 5 && left > 0) UiSound.i.tick();
     }
+  }
+
+  /// 50:50 in a duel: the two wrong answers go, here on this phone. The room
+  /// still grades, and the other player still sees his own four.
+  void _fifty() {
+    if (_picked != -1 || _index < 0) return;
+    if (!spendHelp('fifty')) {
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text(t('مش معاك من ده'))));
+      return;
+    }
+    final q = widget.questions[_index];
+    final wrong = <int>[
+      for (var i = 0; i < q.answers.length; i++)
+        if (i != q.right) i,
+    ]..shuffle();
+    setState(() => _gone.addAll(wrong.take(2)));
   }
 
   void _answer(int choice) {
@@ -572,7 +714,30 @@ class _DuelRoundPageState extends State<DuelRoundPage> {
                 ],
               ),
             ),
-            const SizedBox(height: 12),
+            // The one help that makes sense on a shared clock: it takes answers
+            // off this phone only, and the room still grades what is left. It
+            // only takes room on the screen when he actually holds one.
+            ValueListenableBuilder<Map<String, int>>(
+              valueListenable: helps,
+              builder: (c, mine, _) {
+                final n = mine['fifty'] ?? 0;
+                if (n <= 0) return const SizedBox.shrink();
+                return Padding(
+                  padding: const EdgeInsets.only(top: 10),
+                  child: Row(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      HelpChip(
+                        help: helpById('fifty')!,
+                        count: n,
+                        size: 28,
+                        onTap: _fifty,
+                      ),
+                    ],
+                  ),
+                );
+              },
+            ),
             Expanded(
               child: Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 16),
@@ -599,13 +764,16 @@ class _DuelRoundPageState extends State<DuelRoundPage> {
                     ),
                     const SizedBox(height: 16),
                     for (var i = 0; i < q.answers.length; i++) ...[
-                      _DuelAnswer(
-                        text: q.answers[i],
-                        picked: _picked == i,
-                        right: _picked != -1 && i == q.right,
-                        wrong: _picked == i && i != q.right,
-                        onTap: () => _answer(i),
-                      ),
+                      if (_gone.contains(i))
+                        const SizedBox.shrink()
+                      else
+                        _DuelAnswer(
+                          text: q.answers[i],
+                          picked: _picked == i,
+                          right: _picked != -1 && i == q.right,
+                          wrong: _picked == i && i != q.right,
+                          onTap: () => _answer(i),
+                        ),
                       const SizedBox(height: 10),
                     ],
                   ],
@@ -1057,6 +1225,15 @@ class _DuelPlayPageState extends State<DuelPlayPage> {
     }
   }
 
+  /// The room's start, turned into this phone's own clock the moment the
+  /// message arrives. A phone whose clock is minutes off still gets the same
+  /// schedule as the other one, because only the gap between the room's two
+  /// numbers is used, never the phone's wall clock against the server's.
+  DateTime _localStart(int at, Object? now) {
+    final n = (now as num?)?.toInt() ?? (at - 3000);
+    return DateTime.now().add(Duration(milliseconds: at - n));
+  }
+
   void _onEvent(Map<String, dynamic> m) {
     if (!mounted) return;
     switch (m['t']) {
@@ -1074,6 +1251,13 @@ class _DuelPlayPageState extends State<DuelPlayPage> {
                 ], (q['right'] as num).toInt()),
             ];
           }
+          final at = (m['startAt'] as num?)?.toInt() ?? 0;
+          if (at > 0 && '${m['state']}' == 'playing') {
+            // Dropped and came back in the middle of a round: pick the clock
+            // up from the room, not from this phone's own idea of the time.
+            _startAt = _localStart(at, m['now']);
+            _phase = 'playing';
+          }
           final h = m['host'];
           final g = m['guest'];
           final other = _isGuest ? h : g;
@@ -1087,7 +1271,7 @@ class _DuelPlayPageState extends State<DuelPlayPage> {
         final at = (m['at'] as num?)?.toInt() ?? 0;
         if (at <= 0) return;
         setState(() {
-          _startAt = DateTime.fromMillisecondsSinceEpoch(at);
+          _startAt = _localStart(at, m['now']);
           _phase = 'playing';
         });
         break;
@@ -1137,7 +1321,13 @@ class _DuelPlayPageState extends State<DuelPlayPage> {
           rivalName: _rivalName,
           rivalPhoto: _rivalPhoto,
           rivalScore: _theirs,
-          onAnswer: (i, c) => _net?.answer(i, c),
+          onAnswer: (i, c) {
+            // His own number moves on the tap; the room's score corrects it a
+            // moment later if the answer was wrong or never arrived.
+            final q = i >= 0 && i < _qs.length ? _qs[i] : null;
+            if (q != null && c == q.right) setState(() => _mine += 30);
+            _net?.answer(i, c);
+          },
         );
       case 'ended':
         return DuelResultPage(
