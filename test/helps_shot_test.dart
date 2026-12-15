@@ -6,6 +6,7 @@ import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:quran_rooms/challenges_page.dart';
+import 'package:quran_rooms/call_cards.dart';
 import 'package:quran_rooms/coins_pill.dart';
 import 'package:quran_rooms/helps.dart';
 import 'package:quran_rooms/helps_store_page.dart';
@@ -100,6 +101,26 @@ void main() {
     final key = GlobalKey();
     await _open(tester, const HelpsStorePage(), pal, const Size(360, 800), key);
     await _shot(tester, key, 'helps_store');
+    await tester.pumpWidget(const SizedBox());
+    await tester.pump(const Duration(seconds: 1));
+  });
+
+  // The call cards, with two already bought, so the codes and the minutes left
+  // are on the same screen as the shelf.
+  testWidgets('the call cards in the store', (tester) async {
+    final key = GlobalKey();
+    callCards.value = <OwnedCard>[
+      OwnedCard(code: 'K7QM-2XPD', id: 'm30', minutes: 30, left: 22, at: 1),
+      OwnedCard(code: 'R4TN-9BWH', id: 'm10', minutes: 10, left: 10, at: 2),
+    ];
+    await _open(
+      tester,
+      const HelpsStorePage(),
+      pal,
+      const Size(360, 1400),
+      key,
+    );
+    await _shot(tester, key, 'store_cards');
     await tester.pumpWidget(const SizedBox());
     await tester.pump(const Duration(seconds: 1));
   });
