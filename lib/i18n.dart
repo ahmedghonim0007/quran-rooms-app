@@ -321,8 +321,6 @@ const Map<String, String> kEn = <String, String>{
       "No inappropriate photos. Your photo is checked before sign-up completes; if it isn't suitable we'll ask for another normal photo.",
   'الاسم': 'Name',
   'النوع': 'Gender',
-  'ذكر': 'Male',
-  'أنثى': 'Female',
   'السن والجنس مش هيتغيروا بعد التسجيل.': "Age and gender can't be changed after sign-up.",
   'الدولة': 'Country',
   'اختر الدولة': 'Choose your country',
@@ -676,6 +674,18 @@ const Map<String, String> kEn = <String, String>{
   'مش قادرين نوصل للكروت دلوقتي': 'Cannot reach the cards right now',
   'استنى شوية': 'Wait a bit',
   'مقفول': 'Closed',
+  'دردشات': 'Chats',
+  'الشات': 'Chat',
+  'مش قادرين نتأكد من حساب جوجل، سجّل دخول تاني':
+      "We couldn't confirm your Google account, sign in again",
+  'جنسك مش متسجل عندنا، كمّل بروفايلك الأول':
+      'Your gender is not on our side yet, finish your profile first',
+  'الجنس المسجل على حسابك غير اللي في البروفايل':
+      'The gender on your account is not the one in your profile',
+  'مش قادرين نجيب الناس دلوقتي، جرب تاني':
+      "We couldn't reach people right now, try again",
+  'ذكر': 'Male',
+  'أنثى': 'Female',
   'تذاكر': 'Tickets',
   'مفيش كروت عندك': 'You have no cards',
   'مكالمة': 'call',

@@ -107,6 +107,9 @@ flutter:
 
   assets:
     - assets/cities.json
+    # Country flags for the chat's people cards, at 40 px. Free to use, one
+    # small picture per country instead of relying on the phone's emoji font.
+    - assets/flags/
     - assets/coin_stack.png
     - assets/helps/
     - assets/library/

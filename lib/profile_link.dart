@@ -22,7 +22,10 @@ const String _kSent = 'public_sent';
 
 String _random(String alphabet, int n) {
   final r = Random.secure();
-  return List<String>.generate(n, (_) => alphabet[r.nextInt(alphabet.length)]).join();
+  return List<String>.generate(
+    n,
+    (_) => alphabet[r.nextInt(alphabet.length)],
+  ).join();
 }
 
 Future<SharedPreferences> _prefs() => SharedPreferences.getInstance();
@@ -38,7 +41,8 @@ Future<String> publicProfileId() async {
   return id;
 }
 
-Future<String> publicProfileUrl() async => '$kProfileBase/u/${await publicProfileId()}';
+Future<String> publicProfileUrl() async =>
+    '$kProfileBase/u/${await publicProfileId()}';
 
 Future<String> _secret() async {
   final p = await _prefs();
@@ -75,6 +79,8 @@ Future<bool> publishPublicProfile({
   String cc = '',
   String bio = '',
   String photoB64 = '',
+  String gender = '',
+  String token = '',
 }) async {
   final clean = name.trim();
   if (clean.isEmpty) return false;
@@ -90,14 +96,23 @@ Future<bool> publishPublicProfile({
     // key out keeps whatever is already there.
     'photo': photo.isEmpty ? null : photo,
     'photoType': 'jpeg',
+    // The chat's rule hangs on these two: the gender is stored against the
+    // verified Google account, and the worker refuses a record whose gender
+    // disagrees with the binding. The public page still shows name, country
+    // and picture only.
+    if (gender.isNotEmpty) 'gender': gender,
+    if (token.isNotEmpty) 'token': token,
   });
   final p = await _prefs();
   final stamp = '${body.hashCode}';
   if (p.getString(_kSent) == stamp) return true; // nothing new to say
   try {
     final r = await http
-        .post(Uri.parse(kProfileWrite),
-            headers: <String, String>{'content-type': 'application/json'}, body: body)
+        .post(
+          Uri.parse(kProfileWrite),
+          headers: <String, String>{'content-type': 'application/json'},
+          body: body,
+        )
         .timeout(const Duration(seconds: 15));
     if (r.statusCode == 200) {
       await p.setString(_kSent, stamp);
@@ -112,8 +127,7 @@ Future<bool> publishPublicProfile({
 Future<void> sharePublicProfile({required String name, String? subject}) async {
   final url = await publicProfileUrl();
   final who = name.trim().isEmpty ? '' : '${name.trim()} على سكون\n';
-  await SharePlus.instance.share(ShareParams(
-    text: '$who$url',
-    subject: subject ?? 'بروفايلي على سكون',
-  ));
+  await SharePlus.instance.share(
+    ShareParams(text: '$who$url', subject: subject ?? 'بروفايلي على سكون'),
+  );
 }

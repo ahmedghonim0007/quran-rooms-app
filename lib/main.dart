@@ -19,6 +19,8 @@ import 'adhkar.dart';
 import 'api.dart';
 import 'audio_cache.dart';
 import 'call_cards.dart';
+import 'chat_page.dart';
+import 'chat_people.dart';
 import 'challenges_page.dart';
 import 'coins_pill.dart';
 import 'gold_wordmark.dart';
@@ -394,16 +396,21 @@ Future<void> saveProfileForAccount() async {
 /// source of truth, so this is fired and forgotten: it never blocks a save and
 /// never shows an error.
 void publishPublicCopy() {
-  // Exactly what Ahmed asked the page to show: name, country, picture. The
-  // bio and the rest of the profile stay on the phone.
-  unawaited(
-    publishPublicProfile(
+  // The page itself still shows name, country and picture only. The bio is
+  // published for the chat's own card, and the gender goes with the Google
+  // token so the worker can bind it to the verified account.
+  unawaited(() async {
+    final token = await googleIdToken();
+    await publishPublicProfile(
       name: userName,
       country: userCountry,
       cc: countryCodeOf(userCountry),
+      bio: userBio,
       photoB64: userPhotoB64,
-    ),
-  );
+      gender: canonicalGender(userGender),
+      token: token ?? '',
+    );
+  }());
 }
 
 /// Switches the device to [email]'s profile. Data is only cleared when the
@@ -1221,6 +1228,9 @@ class _GoogleGatePageState extends State<GoogleGatePage> {
           await prefs?.remove('del_at');
         }
       }
+      // The token Google just minted is the only thing that proves this
+      // account to the server, so it is kept for the chat.
+      await keepIdToken(account.authentication.idToken ?? '');
       // Swap the device to this account's profile, keeping any data that
       // belongs to it.
       var keep = await applyAccountProfile(email);
@@ -2408,7 +2418,8 @@ class _ShellState extends State<Shell> {
         data: buildTheme(kPalettes[themeIdx.value]),
         child: MushafTab(onExit: () => _select(0)),
       ),
-      ReelsPage(active: tab == 2, refreshSignal: _reelsBump),
+      const ChatPeoplePage(),
+      ReelsPage(active: tab == 3, refreshSignal: _reelsBump),
       const ProfilePage(),
     ];
     // Back out of any tab lands on the app's home instead of closing it, and
@@ -2478,7 +2489,7 @@ class _ShellState extends State<Shell> {
   }
 
   void _select(int i) {
-    if (i == 2 && tab == 2) {
+    if (i == 3 && tab == 3) {
       _reelsBump.value++;
       return;
     }
@@ -6873,40 +6884,48 @@ class AppNavBar extends StatelessWidget {
           children: [
             _item(Icons.home_rounded, 'الرئيسية', 0),
             _item(Icons.menu_book_rounded, 'القرآن', 1),
-            _item(Icons.play_circle_outline_rounded, 'ريلز', 2),
-            _item(Icons.person_rounded, 'حسابي', 3),
+            // الدردشات sits in the middle, a touch bigger than the rest so the
+            // eye lands on it first.
+            _item(Icons.forum_rounded, 'دردشات', 2, big: true),
+            _item(Icons.play_circle_outline_rounded, 'ريلز', 3),
+            _item(Icons.person_rounded, 'حسابي', 4),
           ],
         ),
       ),
     ),
   );
 
-  Widget _item(IconData icon, String label, int i) => Expanded(
-    child: InkWell(
-      onTap: () => onTap(i),
-      child: ConstrainedBox(
-        constraints: const BoxConstraints(minHeight: 48),
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            Icon(icon, size: 20, color: i == tab ? p.icon : p.dim),
-            const SizedBox(height: 2),
-            Text(
-              t(label),
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: TextStyle(
-                fontSize: 11,
-                height: 1.0,
-                color: i == tab ? p.icon : p.dim,
-                fontWeight: i == tab ? FontWeight.w800 : FontWeight.w500,
-              ),
+  Widget _item(IconData icon, String label, int i, {bool big = false}) =>
+      Expanded(
+        child: InkWell(
+          onTap: () => onTap(i),
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(minHeight: 48),
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                Icon(
+                  icon,
+                  size: big ? 25 : 20,
+                  color: i == tab ? p.icon : p.dim,
+                ),
+                const SizedBox(height: 2),
+                Text(
+                  t(label),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    fontSize: 11,
+                    height: 1.0,
+                    color: i == tab ? p.icon : p.dim,
+                    fontWeight: i == tab ? FontWeight.w800 : FontWeight.w500,
+                  ),
+                ),
+              ],
             ),
-          ],
+          ),
         ),
-      ),
-    ),
-  );
+      );
 }
 
 /// The prayer tile's orb, drawn from the hour's own light.
