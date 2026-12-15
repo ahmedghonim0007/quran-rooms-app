@@ -118,6 +118,8 @@ void main() {
       await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 150)));
       await tester.pump(const Duration(milliseconds: 80));
     }
+    // let the page transition finish, or the shot catches it half faded
+    await tester.pump(const Duration(milliseconds: 700));
     expect(find.byType(QuizRoundPage), findsOneWidget);
     await _shot(tester, key, 'flow_round');
 
@@ -156,6 +158,28 @@ void main() {
         'result=${find.byType(QuizResultPage).evaluate().length}');
     expect(find.byType(QuizResultPage), findsOneWidget);
     await _shot(tester, key, 'flow_result');
+    await tester.pumpWidget(const SizedBox());
+    await tester.pump(const Duration(seconds: 1));
+  });
+
+  testWidgets('the clock running out ends the round at once', (tester) async {
+    final key = GlobalKey();
+    final bank = (await tester.runAsync(loadQuizBank))!;
+    await _open(
+      tester,
+      QuizRoundPage(category: kQuizCategories.first, bank: bank['quran']!),
+      pal,
+      const Size(360, 800),
+      key,
+    );
+    expect(find.byType(QuizRoundPage), findsOneWidget);
+    // twenty seconds pass with no answer: the round is over, not moved on
+    for (var i = 0; i < 21; i++) {
+      await tester.pump(const Duration(seconds: 1));
+    }
+    await tester.pump(const Duration(milliseconds: 400));
+    await tester.pump(const Duration(milliseconds: 400));
+    expect(find.byType(QuizResultPage), findsOneWidget);
     await tester.pumpWidget(const SizedBox());
     await tester.pump(const Duration(seconds: 1));
   });
