@@ -245,17 +245,16 @@ class _WaitingRoomState extends State<_WaitingRoom> {
     );
   }
 
-  /// MM:SS, every digit kept. Going through int.parse here ate a leading zero
-  /// and turned five minutes into ٥٠:٠ on the screen.
+  /// M:SS — one digit for the minutes, two for the seconds, in the same
+  /// Arabic-Indic figures the rest of the app uses. No leading zero: ٥:٠٠ is
+  /// one circle and two dots and reads like a dash, ٤:٣٢ reads like a clock.
   String get _clock {
-    String two(int n) => n
-        .toString()
-        .padLeft(2, '0')
-        .replaceAllMapped(
-          RegExp(r'[0-9]'),
-          (m) => '٠١٢٣٤٥٦٧٨٩'[int.parse(m[0]!)],
-        );
-    return '${two(_left < 0 ? 0 : _left ~/ 60)}:${two(_left < 0 ? 0 : _left % 60)}';
+    final n = _left < 0 ? 0 : _left;
+    String fig(int v) => '$v'.replaceAllMapped(
+      RegExp(r'[0-9]'),
+      (m) => '٠١٢٣٤٥٦٧٨٩'[int.parse(m[0]!)],
+    );
+    return '${fig(n ~/ 60)}:${fig(n % 60).padLeft(2, '٠')}';
   }
 
   @override
@@ -435,7 +434,7 @@ class _RoomClock extends StatelessWidget {
               child: Text(
                 clock,
                 style: TextStyle(
-                  fontSize: 30,
+                  fontSize: 36,
                   height: 1.15,
                   fontWeight: FontWeight.w900,
                   letterSpacing: 1,

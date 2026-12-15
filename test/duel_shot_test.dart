@@ -214,6 +214,38 @@ void main() {
     await tester.pump(const Duration(seconds: 1));
   });
 
+  // Exactly 4:32 left, and the string on the screen printed out with its code
+  // points, so nobody has to guess what it says from a picture.
+  testWidgets('the room at four thirty-two', (tester) async {
+    final key = GlobalKey();
+    tester.view.physicalSize = const Size(360 * 3, 800 * 3);
+    tester.view.devicePixelRatio = 3;
+    await tester.pumpWidget(
+      RepaintBoundary(
+        key: key,
+        child: _app(
+          DuelRoomPage(category: kQuizCategories.first, code: 'K7QM2X'),
+          pal,
+        ),
+      ),
+    );
+    for (var i = 0; i < 28; i++) {
+      await tester.pump(const Duration(seconds: 1));
+    }
+    final shown = tester
+        .widgetList<Text>(find.byType(Text))
+        .map((w) => w.data ?? '')
+        .where((s) => s.contains(':'))
+        .toList();
+    // ignore: avoid_print
+    print(
+      'CLOCK ${shown.map((s) => '[$s] ' + s.runes.map((r) => r.toRadixString(16)).join(' ')).join(' | ')}',
+    );
+    await _shot(tester, key, 'duel_room_432');
+    await tester.pumpWidget(const SizedBox());
+    await tester.pump(const Duration(seconds: 1));
+  });
+
   // The countdown has to be readable on the way down too, not only at the
   // start: a minute left, then closed.
   testWidgets('the room counting down', (tester) async {
