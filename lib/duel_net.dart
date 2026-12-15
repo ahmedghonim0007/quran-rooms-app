@@ -26,8 +26,12 @@ class DuelNet {
   static const String socketBase = 'wss://ghonim-dml.pages.dev';
 
   /// Everything the room told us, in order. The page listens to this.
+  /// Buffered on purpose, not broadcast: the room's first word (hello, with
+  /// the questions in it) can arrive before the screen subscribes, and a
+  /// broadcast stream would drop it. One listener per room, which is all
+  /// there has ever been.
   final StreamController<Map<String, dynamic>> events =
-      StreamController<Map<String, dynamic>>.broadcast();
+      StreamController<Map<String, dynamic>>();
 
   /// Makes a room and hands it the questions, so both phones play the same ten
   /// in the same order.

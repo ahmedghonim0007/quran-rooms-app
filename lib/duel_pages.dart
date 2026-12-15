@@ -539,6 +539,7 @@ class DuelRoundPage extends StatefulWidget {
     this.rivalPhoto = '',
     this.rivalScore = 0,
     this.onAnswer,
+    this.onRoundOver,
     this.clock = DateTime.now,
   });
 
@@ -558,6 +559,10 @@ class DuelRoundPage extends StatefulWidget {
   /// Where this screen reads the time. The real clock in the app; a test hands
   /// in its own so a hundred seconds of round can be played in a millisecond.
   final DateTime Function() clock;
+
+  /// The clock ran out. The room's own result follows a moment later; this is
+  /// so the screen never sits on the last question waiting for it.
+  final VoidCallback? onRoundOver;
 
   @override
   State<DuelRoundPage> createState() => _DuelRoundPageState();
@@ -593,9 +598,11 @@ class _DuelRoundPageState extends State<DuelRoundPage> {
     final i = ms < 0 ? 0 : ms ~/ (kDuelSeconds * 1000);
     if (i >= widget.questions.length) {
       // The clock is the only thing that ends it. The room sends the result;
-      // this screen just stops asking.
+      // this screen stops asking and says so, so nobody waits on a message
+      // that may never come.
       _done = true;
       _tick?.cancel();
+      widget.onRoundOver?.call();
       return;
     }
     final left = kDuelSeconds - ((ms % (kDuelSeconds * 1000)) ~/ 1000);
@@ -1320,6 +1327,9 @@ class _DuelPlayPageState extends State<DuelPlayPage> {
           rivalName: _rivalName,
           rivalPhoto: _rivalPhoto,
           rivalScore: _theirs,
+          onRoundOver: () {
+            if (mounted && _phase == 'playing') setState(() => _phase = 'over');
+          },
           onAnswer: (i, c) {
             // His own number moves on the tap; the room's score corrects it a
             // moment later if the answer was wrong or never arrived.
@@ -1342,6 +1352,8 @@ class _DuelPlayPageState extends State<DuelPlayPage> {
           category: _cat,
           note: t('مستنيين صاحبك يدخل، أول ما يدخل تبدأ الجولة على طول'),
         );
+      case 'over':
+        return _TimeUp(mine: _mine, theirs: _theirs, rivalName: _rivalName);
       case 'closed':
       case 'lost':
         return _Trouble(closed: _phase == 'closed', why: _why);
@@ -1351,6 +1363,58 @@ class _DuelPlayPageState extends State<DuelPlayPage> {
           body: const Center(child: CircularProgressIndicator()),
         );
     }
+  }
+}
+
+/// The round's clock ran out. The room's verdict is a moment away; until it
+/// lands this says the time is up and shows where the two of them stand.
+class _TimeUp extends StatelessWidget {
+  const _TimeUp({
+    required this.mine,
+    required this.theirs,
+    required this.rivalName,
+  });
+
+  final int mine;
+  final int theirs;
+  final String rivalName;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = context.p;
+    final gold = p.gold?.first ?? const Color(0xFFD9C08A);
+    return Scaffold(
+      backgroundColor: p.bg,
+      body: SafeArea(
+        child: Center(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Icon(Icons.timer_off_outlined, size: 34, color: gold),
+              const SizedBox(height: 12),
+              Text(
+                t('خلص الوقت'),
+                style: TextStyle(
+                  fontSize: 18,
+                  fontWeight: FontWeight.w900,
+                  color: p.text,
+                ),
+              ),
+              const SizedBox(height: 8),
+              Text(
+                '${arDigits(mine)} — ${arDigits(theirs)}'
+                '${rivalName.isEmpty ? '' : ' · $rivalName'}',
+                style: TextStyle(
+                  fontSize: 15,
+                  fontWeight: FontWeight.w800,
+                  color: gold,
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
   }
 }
 
