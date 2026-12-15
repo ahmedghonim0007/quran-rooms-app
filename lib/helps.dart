@@ -3,8 +3,10 @@ import 'package:flutter/material.dart';
 import 'coins_pill.dart';
 
 /// The helps a player buys with the coins the quiz pays and keeps. They live
-/// inside التحديات: the strip at the top of that screen shows what he owns, and
-/// a help is used inside a round. There is no store screen for them.
+/// inside التحديات: the strip at the top of that screen shows what he owns, a
+/// help is used inside a round, and التحديات's own store sells them. The ticket
+/// for the big competition is not one of them: it is sold in the store on the
+/// home screen, with the call cards.
 class Help {
   const Help(this.id, this.name, this.price, this.line);
   final String id;
@@ -15,19 +17,27 @@ class Help {
   final String line;
 }
 
-/// The ticket first, then the four that are used inside a round.
-const List<Help> kHelps = <Help>[
-  Help(
-    'ticket',
-    'تذكرة المسابقة الكبيرة',
-    1000,
-    'تدخلك المسابقة الكبيرة لما تفتح',
-  ),
+/// The four that are used inside a round. These are what التحديات sells, and
+/// what the strip at the top of that screen counts.
+const List<Help> kRoundHelps = <Help>[
   Help('double', 'مضاعف النقاط', 500, 'نقاطك تتضاعف ٦٠ ثانية'),
   Help('fifty', '50:50', 400, 'يشيل إجابتين غلط من السؤال'),
   Help('time', 'وقت إضافي', 300, '١٠ ثواني زيادة للسؤال'),
   Help('skip', 'تخطي سؤال', 200, 'يعدّي السؤال من غير خسارة'),
 ];
+
+/// The ticket for the big competition. It is sold in the store on the home
+/// screen, where the call cards are, not inside التحديات: one ticket, one place
+/// to buy it.
+const Help kTicketHelp = Help(
+  'ticket',
+  'تذكرة المسابقة الكبيرة',
+  1000,
+  'تدخلك المسابقة الكبيرة لما تفتح',
+);
+
+/// Everything that can be bought, the ticket first.
+final List<Help> kHelps = <Help>[kTicketHelp, ...kRoundHelps];
 
 Help? helpById(String id) {
   for (final h in kHelps) {

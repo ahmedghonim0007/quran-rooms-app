@@ -10,12 +10,13 @@ import 'theme.dart';
 
 /// The store, in two places.
 ///
-/// [MainStorePage] is the one he reaches from the coin pill on the home screen:
-/// call cards in a grid, and under them the tickets for the big competition.
-/// Nothing else — the helps are not sold here.
+/// [MainStorePage] is the one he reaches from the coin pill on the home screen
+/// and from the store tile: call cards in a grid, and under them the ticket for
+/// the big competition. Nothing else — the round helps are not sold here.
 ///
-/// [HelpsStorePage] is the one inside التحديات: the five helps, and nothing
-/// else. Each store holds only what belongs to the place it opens from.
+/// [HelpsStorePage] is the one inside التحديات: the four round helps, and
+/// nothing else. Each store holds only what belongs to the place it opens
+/// from, so there is exactly one place to buy a ticket.
 class MainStorePage extends StatefulWidget {
   const MainStorePage({super.key, this.poolOverride});
 
@@ -60,7 +61,7 @@ class _MainStorePageState extends State<MainStorePage> {
         child: SafeArea(
           child: Column(
             children: [
-              const _Top(),
+              _Top(title: t('المتجر')),
               Expanded(
                 child: ListView(
                   padding: const EdgeInsets.fromLTRB(14, 6, 14, 24),
@@ -89,9 +90,8 @@ class _MainStorePageState extends State<MainStorePage> {
                     ),
                     const SizedBox(height: 6),
                     _Section(t('تذاكر')),
-                    for (final help in kHelps.where(
-                      (h) => h.id == 'ticket',
-                    )) ...[_HelpCard(help: help), const SizedBox(height: 10)],
+                    _HelpCard(help: kTicketHelp),
+                    const SizedBox(height: 10),
                   ],
                 ),
               ),
@@ -116,13 +116,15 @@ class HelpsStorePage extends StatelessWidget {
         child: SafeArea(
           child: Column(
             children: [
-              const _Top(),
+              _Top(title: t('المساعدات')),
               Expanded(
                 child: ListView(
                   padding: const EdgeInsets.fromLTRB(14, 6, 14, 24),
                   children: [
-                    _Section(t('المساعدات')),
-                    for (final help in kHelps) ...[
+                    // The title already says المساعدات, so the list starts
+                    // straight away instead of repeating it.
+                    const SizedBox(height: 6),
+                    for (final help in kRoundHelps) ...[
                       _HelpCard(help: help),
                       const SizedBox(height: 10),
                     ],
@@ -151,7 +153,7 @@ class MyCardsPage extends StatelessWidget {
         child: SafeArea(
           child: Column(
             children: [
-              const _Top(),
+              _Top(title: t('كروتك')),
               Expanded(
                 child: ValueListenableBuilder<List<OwnedCard>>(
                   valueListenable: callCards,
@@ -439,7 +441,9 @@ class _CallTile extends StatelessWidget {
 }
 
 class _Top extends StatelessWidget {
-  const _Top();
+  const _Top({required this.title});
+
+  final String title;
 
   @override
   Widget build(BuildContext context) {
@@ -466,7 +470,7 @@ class _Top extends StatelessWidget {
           const SizedBox(width: 12),
           Expanded(
             child: Text(
-              t('المتجر'),
+              title,
               style: TextStyle(
                 fontSize: 20,
                 fontWeight: FontWeight.w900,

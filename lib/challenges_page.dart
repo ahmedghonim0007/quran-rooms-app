@@ -325,11 +325,12 @@ class _Header extends StatelessWidget {
                 ),
               ),
               const SizedBox(width: 8),
-              // The way to spend coins. It lives here and nowhere else: there
-              // is no store tab and nothing on the home screen.
+              // The way to spend coins on the round helps. The ticket for the
+              // big competition is not sold here: it is in the store on the
+              // home screen, with the call cards, so the app has one store.
               _Pill(
                 icon: Icons.storefront_rounded,
-                label: t('المتجر'),
+                label: t('المساعدات'),
                 solid: true,
                 onTap: () => Navigator.push(
                   context,
@@ -342,8 +343,8 @@ class _Header extends StatelessWidget {
           ),
         ),
         const SizedBox(height: 10),
-        // What he owns, as a small row: the ticket first, then the four that
-        // are used inside a round. A tap buys one or shows what it does.
+        // What he owns, as a small row: the four that are used inside a round.
+        // The ticket is bought in the home store, so it is not counted here.
         ValueListenableBuilder<Map<String, int>>(
           valueListenable: helps,
           builder: (c, mine, _) => SizedBox(
@@ -351,14 +352,14 @@ class _Header extends StatelessWidget {
             child: ListView.separated(
               scrollDirection: Axis.horizontal,
               padding: const EdgeInsets.symmetric(horizontal: 12),
-              itemCount: kHelps.length,
+              itemCount: kRoundHelps.length,
               separatorBuilder: (c, i) => const SizedBox(width: 6),
-              // Read right to left like everything else, so the ticket is the
-              // first chip on the right.
+              // Read right to left like everything else, so the first help is
+              // the first chip on the right.
               itemBuilder: (c, i) => HelpChip(
                 size: 32,
-                help: kHelps[kHelps.length - 1 - i],
-                count: mine[kHelps[kHelps.length - 1 - i].id] ?? 0,
+                help: kRoundHelps[kRoundHelps.length - 1 - i],
+                count: mine[kRoundHelps[kRoundHelps.length - 1 - i].id] ?? 0,
                 onTap: () => Navigator.push(
                   context,
                   MaterialPageRoute(builder: (_) => const HelpsStorePage()),
