@@ -3,6 +3,7 @@
 library;
 
 import 'dart:convert';
+import 'dart:math' as math;
 import 'dart:io';
 
 import 'package:flutter/material.dart';
@@ -16,12 +17,12 @@ import 'quran_text.dart' show QuranText, arDigits;
 import 'tajweed.dart';
 import 'theme.dart';
 
-/// The annotated text of one surah, kept once it has been fetched.
+/// The annotated text of one surah, kept once it has been fetched: the markup
+/// as it arrives, laid over the app's own text when a page is drawn.
 class TajweedText {
-  static final Map<int, Map<String, List<TajweedRun>>> _memory =
-      <int, Map<String, List<TajweedRun>>>{};
+  static final Map<int, Map<String, String>> _memory = <int, Map<String, String>>{};
 
-  static Future<Map<String, List<TajweedRun>>> surah(int surah) async {
+  static Future<Map<String, String>> surah(int surah) async {
     final kept = _memory[surah];
     if (kept != null) return kept;
     final fromDisk = await _read(surah);
@@ -33,7 +34,7 @@ class TajweedText {
         .get(Uri.parse(
             'https://api.quran.com/api/v4/quran/verses/uthmani_tajweed?chapter_number=$surah'))
         .timeout(const Duration(seconds: 25));
-    if (r.statusCode != 200) return const <String, List<TajweedRun>>{};
+    if (r.statusCode != 200) return const <String, String>{};
     final body = utf8.decode(r.bodyBytes, allowMalformed: true);
     final parsed = _parse(body);
     _memory[surah] = parsed;
@@ -41,8 +42,8 @@ class TajweedText {
     return parsed;
   }
 
-  static Map<String, List<TajweedRun>> _parse(String body) {
-    final out = <String, List<TajweedRun>>{};
+  static Map<String, String> _parse(String body) {
+    final out = <String, String>{};
     final j = jsonDecode(body);
     final verses = (j is Map ? j['verses'] : null) as List?;
     if (verses == null) return out;
@@ -50,7 +51,7 @@ class TajweedText {
       final key = v['verse_key'] as String?;
       final text = v['text_uthmani_tajweed'] as String?;
       if (key == null || text == null) continue;
-      out[key] = parseTajweed(text);
+      out[key] = text;
     }
     return out;
   }
@@ -66,7 +67,7 @@ class TajweedText {
     }
   }
 
-  static Future<Map<String, List<TajweedRun>>?> _read(int surah) async {
+  static Future<Map<String, String>?> _read(int surah) async {
     try {
       final f = await _file(surah);
       if (f == null || !await f.exists() || await f.length() < 100) return null;
@@ -90,18 +91,85 @@ class TajweedPage extends StatefulWidget {
   final int? startPage;
   final MushafLook? look;
 
-  /// Annotated text handed in, so a render needs no network.
-  final Map<String, List<TajweedRun>>? runs;
+  /// Annotated markup handed in, so a render needs no network.
+  final Map<String, String>? runs;
 
   @override
   State<TajweedPage> createState() => _TajweedPageState();
+}
+
+/// The end of an ayah: its number inside a small rosette, the way a printed
+/// page closes an ayah.
+class _Rosette extends StatelessWidget {
+  const _Rosette({required this.number, required this.ink});
+
+  final int number;
+  final Color ink;
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 7),
+      child: SizedBox(
+        width: 46,
+        height: 46,
+        child: CustomPaint(
+          painter: _RosettePainter(ink),
+          child: Center(
+            child: Text(
+              arDigits(number),
+              style: TextStyle(
+                fontFamily: 'Cairo',
+                fontSize: 13,
+                height: 1.0,
+                fontWeight: FontWeight.w700,
+                color: ink,
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _RosettePainter extends CustomPainter {
+  _RosettePainter(this.ink);
+  final Color ink;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final c = size.center(Offset.zero);
+    final petal = size.width * .052;
+    final outer = size.width * .345;
+    final inner = size.width * .265;
+    final stroke = Paint()
+      ..color = ink.withValues(alpha: .72)
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = size.width * .032;
+    for (var i = 0; i < 8; i++) {
+      final a = i * 3.1415926535 / 4 + 3.1415926535 / 8;
+      canvas.drawCircle(
+        c + Offset(outer * _cos(a), outer * _sin(a)),
+        petal,
+        stroke,
+      );
+    }
+    canvas.drawCircle(c, inner, stroke);
+  }
+
+  double _cos(double a) => math.cos(a);
+  double _sin(double a) => math.sin(a);
+
+  @override
+  bool shouldRepaint(_RosettePainter old) => old.ink != ink;
 }
 
 class _TajweedPageState extends State<TajweedPage> {
   int page = 1;
   bool loading = true;
   MushafLook _look = kMushafLooks.first;
-  Map<String, List<TajweedRun>> _runs = <String, List<TajweedRun>>{};
+  Map<String, String> _markup = <String, String>{};
 
   static const Color _ink = Color(0xFF231F20);
 
@@ -123,7 +191,7 @@ class _TajweedPageState extends State<TajweedPage> {
     final given = widget.runs;
     if (given != null) {
       setState(() {
-        _runs = given;
+        _markup = given;
         loading = false;
       });
       return;
@@ -135,13 +203,13 @@ class _TajweedPageState extends State<TajweedPage> {
     }
     final ayahs = q.page(page);
     final surahs = <int>{for (final a in ayahs) a.surah};
-    final runs = <String, List<TajweedRun>>{};
+    final markup = <String, String>{};
     for (final s in surahs) {
-      runs.addAll(await TajweedText.surah(s));
+      markup.addAll(await TajweedText.surah(s));
     }
     if (!mounted) return;
     setState(() {
-      _runs = runs;
+      _markup = markup;
       loading = false;
     });
   }
@@ -186,7 +254,7 @@ class _TajweedPageState extends State<TajweedPage> {
                   Text(
                     arDigits(page),
                     style: const TextStyle(
-                      fontSize: 14,
+                      fontSize: 13,
                       fontWeight: FontWeight.w800,
                       color: _ink,
                     ),
@@ -268,10 +336,15 @@ class _TajweedPageState extends State<TajweedPage> {
 
   Widget _ayah(dynamic a, Color paper) {
     final key = '${a.surah}:${a.number}';
-    final runs = _runs[key];
-    final text = runs == null || runs.isEmpty
-        ? a.text as String
-        : null;
+    // Two small marks the typeface cannot anchor: the shaper drops them onto
+    // its dotted placeholder instead of on the letter, which reads as a black
+    // dot in the line. The print keeps them; a text page leaves them out.
+    final own = (a.text as String).replaceAll(RegExp('[\u06DF\u06E2]'), '');
+    final markup = _markup[key];
+    final runs = markup == null || markup.isEmpty
+        ? <TajweedRun>[TajweedRun(own, null)]
+        : alignTajweed(markup, own);
+    final ink = Color.alphaBlend(Colors.black.withValues(alpha: .78), paper);
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 6),
       child: Directionality(
@@ -279,34 +352,24 @@ class _TajweedPageState extends State<TajweedPage> {
         child: Text.rich(
           TextSpan(
             children: [
-              if (runs == null || runs.isEmpty)
-                TextSpan(text: text, style: const TextStyle(color: _ink))
-              else
-                for (final r in runs)
-                  TextSpan(
-                    text: r.text,
-                    style: TextStyle(color: r.rule?.colour ?? _ink),
-                  ),
-              TextSpan(
-                // The ayah number, in the page's own digits, set small after
-                // the ayah instead of an ornament glyph the typeface lacks.
-                text: ' \u06DD${arDigits(a.number as int)}',
-                style: TextStyle(
-                  color: Color.alphaBlend(
-                    Colors.black.withValues(alpha: .55),
-                    paper,
-                  ),
-                  fontSize: 15,
+              for (final r in runs)
+                TextSpan(
+                  text: r.text,
+                  style: TextStyle(color: r.rule?.colour ?? ink),
                 ),
+              // The ayah's end: its number inside the mushaf's rosette, drawn
+              // in the page's own ink.
+              WidgetSpan(
+                alignment: PlaceholderAlignment.middle,
+                child: _Rosette(number: a.number as int, ink: ink),
               ),
             ],
           ),
-          textAlign: TextAlign.justify,
+          textAlign: TextAlign.right,
           style: const TextStyle(
             fontFamily: 'KFGQPCHafs',
-            fontSize: 24,
-            height: 2.0,
-            color: _ink,
+            fontSize: 25,
+            height: 1.95,
           ),
         ),
       ),

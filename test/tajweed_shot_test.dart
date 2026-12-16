@@ -53,14 +53,13 @@ void main() {
 
     // The annotated text of the surahs on the page, read from the same markup
     // the app fetches.
-    final runs = <String, List<TajweedRun>>{};
-    for (final f in const ['/tmp/taj1.json', '/tmp/taj2.json']) {
+    final runs = <String, String>{};
+    for (final f in const ['/tmp/taj5.json', '/tmp/taj6.json']) {
       final file = File(f);
       if (!file.existsSync()) return;
       final j = jsonDecode(file.readAsStringSync());
       for (final v in (j['verses'] as List).whereType<Map<String, dynamic>>()) {
-        runs[v['verse_key'] as String] =
-            parseTajweed(v['text_uthmani_tajweed'] as String);
+        runs[v['verse_key'] as String] = v['text_uthmani_tajweed'] as String;
       }
     }
     expect(runs, isNotEmpty);
