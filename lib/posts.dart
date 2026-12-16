@@ -318,15 +318,13 @@ const List<({String id, String asset, String label})> kReactions = [
   (id: 'angry', asset: 'assets/emoji/1f621.png', label: 'أغضبني'),
 ];
 
-/// The purple the like carries, as he asked for it.
+/// The purple the like carries, as he asked for it: the word «لايك» and its
+/// mark, with the 👍 itself staying a real emoji. It is lighter on the dark
+/// themes, where the deep one goes dim.
 const Color kLikePurple = Color(0xFF6C4BD1);
+const Color kLikePurpleLight = Color(0xFF9B7BFF);
 
-/// Which way «اللايك بالبنفسجي» is drawn: the word and its mark, or the face
-/// itself. Both are rendered for him to choose between; one of them stays and
-/// this switch goes.
-enum LikeTint { word, face }
-
-LikeTint likeTint = LikeTint.word;
+Color likePurple(Pal p) => p.dark ? kLikePurpleLight : kLikePurple;
 
 String reactionAsset(String id) {
   for (final r in kReactions) {
@@ -1368,20 +1366,12 @@ class PostCard extends StatelessWidget {
           _action(
             p,
             icon: Icons.thumb_up_outlined,
-            // His own reaction is a real face; with none, the purple reading
-            // decides whether the mark is a purple face or a purple thumb.
-            leading: mine.isNotEmpty
-                ? ReactionFace(id: mine, size: 18)
-                : likeTint == LikeTint.face
-                    ? const ReactionFace(
-                        id: 'like',
-                        size: 18,
-                        tint: kLikePurple,
-                      )
-                    : null,
+            // His own reaction is the real face; with none, the mark is the
+            // purple thumb.
+            leading: mine.isNotEmpty ? ReactionFace(id: mine, size: 18) : null,
             label: 'لايك',
             on: mine.isNotEmpty,
-            colour: kLikePurple,
+            colour: likePurple(p),
             onTap: () => onReact?.call(mine.isEmpty ? 'like' : mine),
           ),
           _action(
