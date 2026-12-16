@@ -101,6 +101,10 @@ class TajweedPage extends StatefulWidget {
 class _TajweedPageState extends State<TajweedPage> {
   int page = 1;
   bool loading = true;
+
+  /// True when the mushaf itself could not be read: the page then says so
+  /// instead of turning a spinner for ever.
+  bool _failed = false;
   MushafLook _look = kMushafLooks.first;
   Map<String, String> _markup = <String, String>{};
 
@@ -120,7 +124,10 @@ class _TajweedPageState extends State<TajweedPage> {
   }
 
   Future<void> _load() async {
-    setState(() => loading = true);
+    setState(() {
+      loading = true;
+      _failed = false;
+    });
     final given = widget.runs;
     if (given != null) {
       setState(() {
@@ -129,21 +136,44 @@ class _TajweedPageState extends State<TajweedPage> {
       });
       return;
     }
-    final q = QuranText.instance;
+    // The page can be opened before anything else has read the mushaf, so it
+    // fetches it itself instead of spinning on an empty singleton for ever.
+    var q = QuranText.instance;
     if (q == null) {
-      setState(() => loading = false);
+      try {
+        q = await QuranText.load();
+      } catch (e) {
+        debugPrint('tajweed: quran load failed: $e');
+      }
+    }
+    if (q == null) {
+      if (!mounted) return;
+      setState(() {
+        loading = false;
+        _failed = true;
+      });
       return;
     }
     final ayahs = q.page(page);
     final surahs = <int>{for (final a in ayahs) a.surah};
     final markup = <String, String>{};
+    var failed = false;
     for (final s in surahs) {
-      markup.addAll(await TajweedText.surah(s));
+      try {
+        markup.addAll(await TajweedText.surah(s));
+      } catch (e) {
+        // A surah that could not be fetched must not leave the page turning a
+        // spinner for ever: the load ends either way, and the page says so when
+        // nothing arrived.
+        debugPrint('tajweed: surah $s failed: $e');
+        failed = true;
+      }
     }
     if (!mounted) return;
     setState(() {
       _markup = markup;
       loading = false;
+      _failed = failed && markup.isEmpty;
     });
   }
 
@@ -202,7 +232,18 @@ class _TajweedPageState extends State<TajweedPage> {
                   if (v.abs() < 120) return;
                   _turn(v > 0 ? -1 : 1);
                 },
-                child: loading || q == null
+                child: _failed
+                    ? Center(
+                        child: Padding(
+                          padding: const EdgeInsets.all(24),
+                          child: Text(
+                            t('مش قادرين نحمّل الصفحة دلوقتي'),
+                            textAlign: TextAlign.center,
+                            style: TextStyle(fontSize: 13, color: _ink),
+                          ),
+                        ),
+                      )
+                    : loading || q == null
                     ? Center(child: CircularProgressIndicator(color: p.accent))
                     : LayoutBuilder(
                         builder: (c, cons) => FittedBox(

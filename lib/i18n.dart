@@ -1086,4 +1086,5 @@ const Map<String, String> kEn = <String, String>{
   'موافق': 'Accept',
   'لا': 'Decline',
   'انضم للمكالمة': 'Join the call',
+  'مش قادرين نحمّل الصفحة دلوقتي': 'We cannot load the page right now',
 };
