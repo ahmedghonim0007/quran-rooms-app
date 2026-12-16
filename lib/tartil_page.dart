@@ -16,6 +16,7 @@ import 'i18n.dart';
 import 'mushaf_pages.dart';
 import 'mushaf_view.dart';
 import 'quran_text.dart';
+import 'device_ear.dart';
 import 'tartil.dart';
 import 'tartil_text.dart';
 import 'theme.dart';
@@ -29,6 +30,11 @@ class TartilPage extends StatefulWidget {
 
 class _TartilPageState extends State<TartilPage> {
   final TartilEngine _tartil = TartilEngine();
+  final DeviceEar _ear = DeviceEar();
+
+  /// Which ear is listening: the on-device model, or the phone's own Arabic
+  /// recognition when the model cannot hear.
+  bool _online = false;
   QuranText? quran;
   int page = 1;
 
@@ -63,6 +69,7 @@ class _TartilPageState extends State<TartilPage> {
   @override
   void dispose() {
     _tartil.dispose();
+    _ear.dispose();
     super.dispose();
   }
 
@@ -100,10 +107,25 @@ class _TartilPageState extends State<TartilPage> {
     });
     _loadWords();
     _tartil.onHeard = (heard) {
+      if (!mounted || !_on || _online) return;
+      setState(() {
+        _heard = heard.length;
+        _grade = tartilGrade(heard: heard, page: _words);
+      });
+    };
+    _ear.onHeard = (heard) {
       if (!mounted || !_on) return;
       setState(() {
         _heard = heard.length;
         _grade = tartilGrade(heard: heard, page: _words);
+      });
+    };
+    _ear.onError = (why) {
+      if (!mounted) return;
+      setState(() {
+        _on = false;
+        _online = false;
+        _note = t('مفيش تعرف عربي على الجهاز ده');
       });
     };
     _tartil.onError = (why) {
@@ -148,6 +170,19 @@ class _TartilPageState extends State<TartilPage> {
           });
         }
       });
+      // Six seconds of audio with not one word back: the model is not hearing
+      // him on this phone. The phone's own Arabic recognition takes over, and
+      // he is told which ear is listening.
+      Timer(const Duration(seconds: 9), () async {
+        if (!mounted || !_on || _online) return;
+        if (_tartil.blocks == 0 || _heard > 0) return;
+        final swapped = await _switchOnline();
+        if (!swapped && mounted) {
+          setState(() {
+            _note = t('الموديل مش سامع على الجهاز ده، ومفيش تعرف عربي أونلاين');
+          });
+        }
+      });
     }
     if (!mounted) return;
     setState(() {
@@ -163,9 +198,16 @@ class _TartilPageState extends State<TartilPage> {
   Future<void> _stop() async {
     if (!_on) return;
     setState(() => _on = false);
-    await _tartil.stop();
+    if (_online) {
+      await _ear.stop();
+    } else {
+      await _tartil.stop();
+    }
     if (!mounted) return;
-    final g = tartilGrade(heard: _tartil.heard, page: _words);
+    final g = tartilGrade(
+      heard: _online ? _ear.heard : _tartil.heard,
+      page: _words,
+    );
     setState(() {
       _grade = g;
       _note = g.correct == 0
@@ -175,6 +217,23 @@ class _TartilPageState extends State<TartilPage> {
               'total': arDigits(g.total),
             });
     });
+  }
+
+  /// The phone's own ear takes over from the model.
+  Future<bool> _switchOnline() async {
+    await _tartil.stop();
+    final ok = await _ear.start();
+    if (!mounted) return ok;
+    if (ok) {
+      setState(() {
+        _online = true;
+        _on = true;
+        _heard = 0;
+        _grade = TartilGrade.empty;
+        _note = '';
+      });
+    }
+    return ok;
   }
 
   @override
@@ -257,6 +316,7 @@ class _TartilPageState extends State<TartilPage> {
                               note: _note,
                               heard: _heard,
                               stage: _stage,
+                              online: _online,
                               onStart: _start,
                               onStop: _stop,
                             ),

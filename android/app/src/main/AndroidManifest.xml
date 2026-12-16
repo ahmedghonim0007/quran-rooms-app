@@ -117,5 +117,10 @@
             <action android:name="android.intent.action.PROCESS_TEXT"/>
             <data android:mimeType="text/plain"/>
         </intent>
+        <!-- تسميع: the phone's own speech recognition, so the app can see it on
+             Android 11 and later. Without this the recogniser looks absent. -->
+        <intent>
+            <action android:name="android.speech.RecognitionService"/>
+        </intent>
     </queries>
 </manifest>
