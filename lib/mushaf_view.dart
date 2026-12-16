@@ -18,6 +18,8 @@ import 'i18n.dart';
 import 'main.dart' as app;
 import 'mushaf_pages.dart';
 import 'mushaf_quarters.dart';
+import 'tartil.dart';
+import 'tartil_text.dart';
 import 'prophets.dart';
 import 'prophets_view.dart';
 import 'quran_text.dart';
@@ -987,6 +989,9 @@ class _MushafPainter extends CustomPainter {
     this.playAt,
     this.accent = const Color(0xFF3F8F6B),
     this.redWords = const <String>{},
+    this.saidWords = const <String>{},
+    this.saidColour = const Color(0xFF2F8A5F),
+    this.flagColour = const Color(0xFFC08A22),
     this.hideWords = false,
     this.revealed = const <String>{},
   }) : super(repaint: playAt);
@@ -1023,10 +1028,17 @@ class _MushafPainter extends CustomPainter {
 
   final Color accent;
 
-  /// Words تسميع heard wrong, as 'ayah#position'. They are drawn in red in
+  /// Words ترتيل heard wrong, as 'ayah#position'. They are drawn in amber in
   /// place, so he sees the one word he missed and the rest of the line stays as
-  /// printed.
+  /// printed. Amber and not red: a word the model misheard is a word to say
+  /// again, not a mistake of his.
   final Set<String> redWords;
+
+  /// The words ترتيل heard right, in green, so the page fills up as he recites.
+  final Set<String> saidWords;
+
+  /// The two colours, given by the sheet so they read on paper and at night.
+  final Color saidColour, flagColour;
 
   /// True while تسميع is listening with the page hidden: the letters go, the
   /// ayah marks and the surah's name stay, so he recites from memory.
@@ -1036,11 +1048,12 @@ class _MushafPainter extends CustomPainter {
   /// and the rest stay dashes, so the page follows his voice.
   final Set<String> revealed;
 
-  /// The red painter for a word, shaped once per word and size.
+  /// The coloured painter for a word ترتيل has judged, shaped once per word,
+  /// size and colour.
   static final Map<String, TextPainter> _redCache = <String, TextPainter>{};
 
-  static TextPainter _red(String word, double size) {
-    final key = '$word|${size.toStringAsFixed(2)}';
+  static TextPainter _red(String word, double size, Color colour) {
+    final key = '$word|${size.toStringAsFixed(2)}|${colour.toARGB32()}';
     final hit = _redCache[key];
     if (hit != null) return hit;
     final tp = TextPainter(
@@ -1050,7 +1063,7 @@ class _MushafPainter extends CustomPainter {
           fontFamily: mushafFont,
           fontSize: size,
           height: 1.0,
-          color: const Color(0xFFE0483C),
+          color: colour,
         ),
       ),
       textDirection: TextDirection.rtl,
@@ -1392,8 +1405,11 @@ class _MushafPainter extends CustomPainter {
             // the same stripped painter the mark used to hang from, so the
             // advance is the printed one and no word on the page moves.
             stripped.paint(canvas, Offset(x - stripped.width, y - stripped.height / 2));
+          } else if (saidWords.contains('${t.ref}#$idx')) {
+            final g = _red(t.word, layout.size, saidColour);
+            g.paint(canvas, Offset(x - g.width, y - g.height / 2));
           } else if (redWords.contains('${t.ref}#$idx')) {
-            final r = _red(t.word, layout.size);
+            final r = _red(t.word, layout.size, flagColour);
             r.paint(canvas, Offset(x - r.width, y - r.height / 2));
           } else if (omit == null) {
             tp.paint(canvas, Offset(x - tp.width, y - tp.height / 2));
@@ -1767,6 +1783,7 @@ class MushafSheet extends StatelessWidget {
     this.onAyahLongPress,
     this.endRef,
     this.redWords = const <String>{},
+    this.saidWords = const <String>{},
     this.hideWords = false,
     this.revealed = const <String>{},
   });
@@ -1799,8 +1816,11 @@ class MushafSheet extends StatelessWidget {
   /// The page at night, near-black paper and cream ink. Paper is the default.
   final bool night;
 
-  /// تسميع: the words it heard wrong, as 'ayah#position', drawn in red.
+  /// ترتيل: the words it heard wrong, as 'ayah#position', drawn in amber.
   final Set<String> redWords;
+
+  /// ترتيل: the words it heard right, as 'ayah#position', drawn in green.
+  final Set<String> saidWords;
 
   /// تسميع with the page hidden: letters gone, ayah marks and the surah's name
   /// kept, so he recites from memory.
@@ -2149,6 +2169,13 @@ class MushafSheet extends StatelessWidget {
                               playAt: playAt,
                               accent: p.accent,
                               redWords: redWords,
+                              saidWords: saidWords,
+                              saidColour: night
+                                  ? const Color(0xFF7FC79B)
+                                  : const Color(0xFF2F8A5F),
+                              flagColour: night
+                                  ? const Color(0xFFE0B45E)
+                                  : const Color(0xFFC08A22),
                               hideWords: hideWords,
                               revealed: revealed,
                             ),
@@ -3110,6 +3137,15 @@ class MushafTab extends StatefulWidget {
 
 class _MushafTabState extends State<MushafTab> {
   final GlobalKey<ScaffoldState> _scaf = GlobalKey<ScaffoldState>();
+
+  /// ترتيل: the ear, the words of the page it is listening against, and what it
+  /// has judged so far.
+  final TartilEngine _tartil = TartilEngine();
+  List<TartilWord> _tartilWords = const <TartilWord>[];
+  TartilGrade _grade = TartilGrade.empty;
+  bool _tartilOn = false;
+  bool _tartilOpening = false;
+  String _tartilNote = '';
   QuranText? quran;
   int page = 1;
   /// The per-ayah edition the reading page plays. The picker offers nothing
@@ -3264,6 +3300,7 @@ class _MushafTabState extends State<MushafTab> {
 
   @override
   void dispose() {
+    _tartil.dispose();
     _tick.dispose();
     app.audio.removeListener(_voiceTick);
     _sounding.dispose();
@@ -3601,6 +3638,8 @@ class _MushafTabState extends State<MushafTab> {
                 rangeEnds: _rangeEnds(),
                 playAt: _voice,
                 onAyahLongPress: _openAyah,
+                saidWords: _grade.said,
+                redWords: _grade.flagged,
               ),
             );
           },
@@ -3672,6 +3711,73 @@ class _MushafTabState extends State<MushafTab> {
     final next = page >= kPageCount ? 1 : page + 1;
     _goTo(next);
     AyahAudio.i.playPageOnward(reciter, next, q);
+  }
+
+  /// ترتيل: the words of the page he is on, in the page's own order, keyed the
+  /// way the page draws them.
+  void _tartilLoadPage() {
+    final q = quran;
+    if (q == null) return;
+    _tartilWords = tartilPageWords(<({String ref, String text})>[
+      for (final a in q.page(page))
+        (ref: '${a.surah}:${a.number}', text: a.text),
+    ]);
+  }
+
+  Future<void> _tartilStart() async {
+    if (_tartilOpening || _tartilOn) return;
+    setState(() {
+      _tartilOpening = true;
+      _tartilNote = '';
+      _grade = TartilGrade.empty;
+    });
+    _tartilLoadPage();
+    _tartil.onHeard = (heard) {
+      if (!mounted || !_tartilOn) return;
+      setState(() {
+        _grade = tartilGrade(heard: heard, page: _tartilWords);
+      });
+    };
+    _tartil.onError = (why) {
+      if (!mounted) return;
+      setState(() {
+        _tartilOn = false;
+        _tartilNote = why == 'microphone'
+            ? t('محتاجين إذن المايك للترتيل')
+            : t('الترتيل وقف، جرب تاني');
+      });
+    };
+    bool ok;
+    try {
+      ok = await _tartil.start();
+    } catch (_) {
+      ok = false;
+    }
+    if (!mounted) return;
+    setState(() {
+      _tartilOpening = false;
+      _tartilOn = ok;
+      if (!ok && _tartilNote.isEmpty) {
+        _tartilNote = t('الترتيل مش شغال على الجهاز ده');
+      }
+    });
+  }
+
+  Future<void> _tartilStop() async {
+    if (!_tartilOn) return;
+    setState(() => _tartilOn = false);
+    await _tartil.stop();
+    if (!mounted) return;
+    final g = tartilGrade(heard: _tartil.heard, page: _tartilWords);
+    setState(() {
+      _grade = g;
+      _tartilNote = g.correct == 0
+          ? t('ماسمعتش حاجة، جرب تاني')
+          : tp('{correct} من {total} كلمة سليمة', <String, String>{
+              'correct': arDigits(g.correct),
+              'total': arDigits(g.total),
+            });
+    });
   }
 
   @override
@@ -3911,6 +4017,22 @@ class _MushafTabState extends State<MushafTab> {
                       ),
                     ),
                   ),
+                Positioned(
+                  left: 0,
+                  right: 0,
+                  bottom: 6,
+                  child: Center(
+                    child: _TartilBar(
+                      p: p,
+                      on: _tartilOn,
+                      opening: _tartilOpening,
+                      grade: _grade,
+                      note: _tartilNote,
+                      onStart: _tartilStart,
+                      onStop: _tartilStop,
+                    ),
+                  ),
+                ),
               ],
             ),
           ),
@@ -3956,6 +4078,127 @@ class _MushafTabState extends State<MushafTab> {
         ),
       ),
       ),
+    );
+  }
+}
+
+/// ترتيل: one button on the page. Press it and recite; the words he says come
+/// back green, the ones the model heard wrong go amber, and the pill says how
+/// many of the page's words are right so far.
+class _TartilBar extends StatelessWidget {
+  const _TartilBar({
+    required this.p,
+    required this.on,
+    required this.opening,
+    required this.grade,
+    required this.note,
+    required this.onStart,
+    required this.onStop,
+  });
+
+  final Pal p;
+  final bool on;
+  final bool opening;
+  final TartilGrade grade;
+  final String note;
+  final VoidCallback onStart;
+  final VoidCallback onStop;
+
+  @override
+  Widget build(BuildContext context) {
+    final said = grade.said.length;
+    final flagged = grade.flagged.length;
+    final label = on
+        ? t('بسمع…')
+        : opening
+            ? t('بجهز…')
+            : t('ترتيل');
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Material(
+          color: Colors.transparent,
+          child: InkWell(
+            borderRadius: BorderRadius.circular(24),
+            onTap: opening ? null : (on ? onStop : onStart),
+            child: Container(
+              padding: const EdgeInsetsDirectional.fromSTEB(12, 6, 9, 6),
+              decoration: BoxDecoration(
+                borderRadius: BorderRadius.circular(24),
+                color: Color.alphaBlend(
+                  p.accent.withValues(alpha: on ? .22 : .12),
+                  p.bg,
+                ),
+                border: Border.all(
+                  color: p.accent.withValues(alpha: on ? .85 : .45),
+                ),
+                boxShadow: [
+                  BoxShadow(
+                    color: Colors.black.withValues(alpha: .10),
+                    blurRadius: 10,
+                    offset: const Offset(0, 3),
+                  ),
+                ],
+              ),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  if (opening)
+                    SizedBox(
+                      width: 18,
+                      height: 18,
+                      child: CircularProgressIndicator(
+                        strokeWidth: 2,
+                        color: p.accent,
+                      ),
+                    )
+                  else
+                    Icon(
+                      on ? Icons.stop_circle_rounded : Icons.mic_rounded,
+                      size: 18,
+                      color: p.accent,
+                    ),
+                  const SizedBox(width: 7),
+                  Text(
+                    label,
+                    style: TextStyle(
+                      fontSize: 12.5,
+                      fontWeight: FontWeight.w800,
+                      color: p.accent,
+                    ),
+                  ),
+                  if (on || said > 0 || flagged > 0) ...[
+                    const SizedBox(width: 9),
+                    Text(
+                      tp('{said} من {total}', <String, String>{
+                        'said': arDigits(said),
+                        'total': arDigits(grade.total),
+                      }),
+                      style: TextStyle(
+                        fontSize: 12,
+                        fontWeight: FontWeight.w700,
+                        color: p.text,
+                      ),
+                    ),
+                  ],
+                ],
+              ),
+            ),
+          ),
+        ),
+        if (note.isNotEmpty && !on)
+          Padding(
+            padding: const EdgeInsets.only(top: 6),
+            child: Text(
+              note,
+              style: TextStyle(
+                fontSize: 11.5,
+                fontWeight: FontWeight.w600,
+                color: p.text2,
+              ),
+            ),
+          ),
+      ],
     );
   }
 }

@@ -1,0 +1,252 @@
+/// ترتيل: what the reciter said, put against what the page says.
+///
+/// The model writes bare Uthmani letters with no harakat, and it can be wrong
+/// on a letter or a word. The page is written with every mark the print carries.
+/// Comparing the two directly would fail on the writing, not on the recitation,
+/// so both sides are folded to the same skeleton first: the harakat, the waqf
+/// marks and the hamza seats go, and the letters the two write differently are
+/// brought together. The mushaf on screen is never touched; this copy is only
+/// for comparison.
+library;
+
+/// The letters that stand for one another when the two sides are compared.
+const Map<int, int> _fold = <int, int>{
+  0x0622: 0x0627, // آ
+  0x0623: 0x0627, // أ
+  0x0625: 0x0627, // إ
+  0x0671: 0x0627, // ٱ
+  0x0672: 0x0627,
+  0x0673: 0x0627,
+  0x0649: 0x064A, // ى
+  0x0626: 0x064A, // ئ
+  0x0624: 0x0648, // ؤ
+  0x0629: 0x0647, // ة
+};
+
+/// Marks that carry nothing for the comparison: the harakat, the tanween, the
+/// shadda, the sukun, the small high letters, and the whole block of Quranic
+/// annotation signs (the waqf marks, the sajdah, the small meem).
+bool _isMark(int c) =>
+    (c >= 0x0610 && c <= 0x061A) ||
+    (c >= 0x064B && c <= 0x065F) ||
+    c == 0x0670 ||
+    c == 0x0640 ||
+    (c >= 0x06D6 && c <= 0x06ED) ||
+    (c >= 0x08D3 && c <= 0x08FF) ||
+    c == 0x0653 ||
+    c == 0x0654 ||
+    c == 0x0655 ||
+    c == 0x0621; // a bare hamza stands for nothing once the seats are folded
+
+/// The skeleton of a word: the letters only, folded together.
+String tartilNormalize(String word) {
+  final out = StringBuffer();
+  for (final c in word.runes) {
+    if (_isMark(c)) continue;
+    if (c == 0x2581 || c == 0x20) continue; // the model's word boundary
+    final f = _fold[c];
+    final r = f ?? c;
+    // Anything that is not an Arabic letter or digit is dropped: a stray
+    // comma or a Latin character from the model must not stand in a word.
+    if (r >= 0x0621 && r <= 0x06FF || (r >= 0x0660 && r <= 0x0669)) {
+      out.writeCharCode(r);
+    }
+  }
+  return out.toString();
+}
+
+/// One word of the page, with the key the page draws it under: the ayah as
+/// '2:255' and the word's place inside that ayah, from zero.
+class TartilWord {
+  const TartilWord(this.key, this.word);
+
+  final String key;
+  final String word;
+
+  String get skeleton => tartilNormalize(word);
+}
+
+/// The words of a page in reading order, keyed the way the page keys them.
+List<TartilWord> tartilPageWords(List<({String ref, String text})> ayahs) {
+  final out = <TartilWord>[];
+  for (final a in ayahs) {
+    final words = a.text.split(RegExp(r'\s+')).where((w) => w.isNotEmpty);
+    var i = 0;
+    for (final w in words) {
+      out.add(TartilWord('${a.ref}#$i', w));
+      i++;
+    }
+  }
+  return out;
+}
+
+/// How close two skeletons are, 0 to 1.
+double tartilClose(String a, String b) {
+  if (a.isEmpty || b.isEmpty) return 0;
+  if (a == b) return 1;
+  final d = tartilDistance(a, b);
+  final longest = a.length > b.length ? a.length : b.length;
+  return 1 - d / longest;
+}
+
+/// Levenshtein distance, one character at a time.
+int tartilDistance(String a, String b) {
+  if (a == b) return 0;
+  if (a.isEmpty) return b.length;
+  if (b.isEmpty) return a.length;
+  var prev = List<int>.generate(b.length + 1, (i) => i);
+  var cur = List<int>.filled(b.length + 1, 0);
+  for (var i = 0; i < a.length; i++) {
+    cur[0] = i + 1;
+    for (var j = 0; j < b.length; j++) {
+      final cost = a.codeUnitAt(i) == b.codeUnitAt(j) ? 0 : 1;
+      final del = prev[j + 1] + 1;
+      final ins = cur[j] + 1;
+      final sub = prev[j] + cost;
+      var best = del < ins ? del : ins;
+      if (sub < best) best = sub;
+      cur[j + 1] = best;
+    }
+    final swap = prev;
+    prev = cur;
+    cur = swap;
+  }
+  return prev[b.length];
+}
+
+/// What one pass of listening came to.
+class TartilGrade {
+  const TartilGrade({
+    required this.said,
+    required this.flagged,
+    required this.correct,
+    required this.total,
+    required this.reached,
+  });
+
+  /// The words he said right, and the ones the model heard wrong, both as the
+  /// page's own keys.
+  final Set<String> said;
+  final Set<String> flagged;
+
+  /// How many of the words he has said so far came out right, and how many
+  /// words the page holds.
+  final int correct;
+  final int total;
+
+  /// How far along the page his voice has got: the number of the last word the
+  /// model placed, so the rest stay untouched instead of counting as wrong.
+  final int reached;
+
+  static const TartilGrade empty = TartilGrade(
+    said: <String>{},
+    flagged: <String>{},
+    correct: 0,
+    total: 0,
+    reached: 0,
+  );
+}
+
+/// Aligns what was heard with the words of the page, in order, allowing for a
+/// skipped word, a repeated one, and a word heard wrong. A word is called right
+/// when the two skeletons are close enough to be the same word; otherwise it is
+/// flagged, and a word the voice never reached is left alone.
+///
+/// [startAt] is the index of the page word he began at, so a man who starts
+/// from the middle of the page does not get the words before it marked wrong.
+TartilGrade tartilGrade({
+  required List<String> heard,
+  required List<TartilWord> page,
+  int startAt = 0,
+}) {
+  if (page.isEmpty || heard.isEmpty) {
+    return TartilGrade(
+      said: const <String>{},
+      flagged: const <String>{},
+      correct: 0,
+      total: page.length,
+      reached: startAt,
+    );
+  }
+  final n = heard.length;
+  final m = page.length;
+  final skel = <String>[for (final w in page) w.skeleton];
+  final heardSkel = <String>[for (final h in heard) tartilNormalize(h)];
+
+  // A word matches when the two are the same skeleton, or close enough that the
+  // difference is one letter of the model's, not a different word.
+  const double same = 0.62;
+  double score(int i, int j) {
+    final c = tartilClose(heardSkel[i], skel[j]);
+    if (c >= 0.999) return 3.0;
+    if (c >= same) return 1.0 + c;
+    return -1.2;
+  }
+
+  const double gap = -0.9;
+  final dp = List<List<double>>.generate(
+    n + 1,
+    (_) => List<double>.filled(m + 1, 0),
+  );
+  for (var i = 1; i <= n; i++) {
+    dp[i][0] = dp[i - 1][0] + gap;
+  }
+  for (var j = 1; j <= m; j++) {
+    dp[0][j] = dp[0][j - 1] + gap;
+  }
+  for (var i = 1; i <= n; i++) {
+    for (var j = 1; j <= m; j++) {
+      final diag = dp[i - 1][j - 1] + score(i - 1, j - 1);
+      final up = dp[i - 1][j] + gap;
+      final left = dp[i][j - 1] + gap;
+      var best = diag;
+      if (up > best) best = up;
+      if (left > best) best = left;
+      dp[i][j] = best;
+    }
+  }
+
+  final said = <String>{};
+  final flagged = <String>{};
+  var i = n;
+  var j = m;
+  var lastWord = startAt;
+  var correct = 0;
+  while (i > 0 && j > 0) {
+    final c = tartilClose(heardSkel[i - 1], skel[j - 1]);
+    final diag = dp[i - 1][j - 1] + score(i - 1, j - 1);
+    if (dp[i][j] == diag) {
+      final key = page[j - 1].key;
+      if (c >= same) {
+        said.add(key);
+        correct++;
+      } else {
+        flagged.add(key);
+      }
+      if (j > lastWord) lastWord = j;
+      i--;
+      j--;
+    } else if (dp[i][j] == dp[i - 1][j] + gap) {
+      i--; // a word heard that the page does not have there
+    } else {
+      j--; // a word of the page the voice has not reached
+    }
+  }
+  // Only the words up to where his voice actually got are judged.
+  said.removeWhere((k) {
+    final idx = page.indexWhere((w) => w.key == k);
+    return idx >= lastWord;
+  });
+  flagged.removeWhere((k) {
+    final idx = page.indexWhere((w) => w.key == k);
+    return idx >= lastWord;
+  });
+  correct = said.length;
+  return TartilGrade(
+    said: said,
+    flagged: flagged,
+    correct: correct,
+    total: page.length,
+    reached: lastWord,
+  );
+}

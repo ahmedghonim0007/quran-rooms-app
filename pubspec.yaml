@@ -16,7 +16,7 @@ publish_to: 'none' # Remove this line if you wish to publish to pub.dev
 # https://developer.apple.com/library/archive/documentation/General/Reference/InfoPlistKeyReference/Articles/CoreFoundationKeys.html
 # In Windows, build-name is used as the major, minor, and patch parts
 # of the product and file versions while build-number is used as the build suffix.
-version: 1.0.286+2286
+version: 1.0.287+2287
 
 environment:
   sdk: ^3.14.2
@@ -112,6 +112,7 @@ flutter:
     - assets/flags/
     - assets/coin_stack.png
     - assets/emoji/
+    - assets/tartil/
     - assets/helps/
     - assets/library/
     - assets/library/11728/
