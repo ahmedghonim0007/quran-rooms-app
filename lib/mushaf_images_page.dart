@@ -11,6 +11,7 @@
 library;
 
 import 'dart:async';
+import 'dart:convert';
 import 'dart:io';
 import 'dart:typed_data';
 
@@ -20,6 +21,9 @@ import 'package:path_provider/path_provider.dart';
 
 import 'i18n.dart';
 import 'mushaf_pages.dart';
+import 'mushaf_print.dart';
+import 'mushaf_print_page.dart';
+import 'mushaf_svg.dart';
 import 'quran_text.dart' show arDigits;
 import 'theme.dart';
 
@@ -34,12 +38,167 @@ String mushafPageUrl(int page, {bool night = false}) =>
 /// A page as bytes, or null when it could not be had.
 typedef MushafPageFetcher = Future<Uint8List?> Function(int page, bool night);
 
+/// Every page the app shows comes through here: it hands back the picture for
+/// one page of one print, from the phone if it is already there and otherwise
+/// from the source, keeping what it fetched so the page is instant next time.
+class MushafPageStore {
+  MushafPageStore({MushafPageFetcher? fetchPage}) : _fetch = fetchPage;
+
+  /// Left out in the app; a test hands its own so a render needs no network.
+  final MushafPageFetcher? _fetch;
+
+  /// The pages already drawn in this sitting, newest last. A vector page is
+  /// drawn from its artwork, so the drawing is kept here and a turn back to a
+  /// page he just read costs nothing.
+  static const int _keepDrawn = 8;
+  final Map<int, Uint8List> _drawn = <int, Uint8List>{};
+  final List<int> _drawnOrder = <int>[];
+  String _drawnFor = '';
+
+  Future<Directory> folder() async {
+    final dir = await getApplicationSupportDirectory();
+    final f = Directory('${dir.path}/mushaf_pages');
+    if (!await f.exists()) await f.create(recursive: true);
+    return f;
+  }
+
+  /// The file that holds one page. The Madinah PNG pages are kept as they come,
+  /// one file per mode; a vector print keeps the page's artwork compressed and
+  /// draws it when it is shown.
+  String fileName(MushafPrint print, int page, bool night) => print.vector
+      ? '${print.key}_$page.svg.gz'
+      : '${night ? 'd' : 'l'}$page.png';
+
+  bool _remember(int page, Uint8List bytes, String printKey) {
+    if (_drawnFor != printKey) {
+      _drawn.clear();
+      _drawnOrder.clear();
+      _drawnFor = printKey;
+    }
+    _drawn[page] = bytes;
+    _drawnOrder.remove(page);
+    _drawnOrder.add(page);
+    while (_drawnOrder.length > _keepDrawn) {
+      _drawn.remove(_drawnOrder.removeAt(0));
+    }
+    return true;
+  }
+
+  /// The picture for one page of one print, from the phone or from the source.
+  Future<Uint8List?> page(int p, MushafPrint print, {required bool night}) async {
+    if (p < 1 || p > kPageCount) return null;
+    final fetch = _fetch;
+    if (fetch != null) return fetch(p, night);
+    if (print.vector) {
+      final drawn = _drawn[p];
+      if (drawn != null && _drawnFor == print.key) return drawn;
+    }
+    try {
+      final dir = await folder();
+      final file = File('${dir.path}/${fileName(print, p, night)}');
+      if (!print.vector &&
+          await file.exists() &&
+          await file.length() > 1000) {
+        return await file.readAsBytes();
+      }
+      final bytes = print.vector
+          ? await _vector(p, print, file)
+          : await _png(p, night);
+      if (bytes == null) return null;
+      if (!print.vector) await file.writeAsBytes(bytes, flush: true);
+      if (print.vector) _remember(p, bytes, print.key);
+      return bytes;
+    } catch (_) {
+      return null;
+    }
+  }
+
+  /// The Madinah PNG page the app has always read.
+  Future<Uint8List?> _png(int p, bool night) async {
+    final r = await http
+        .get(Uri.parse(mushafPageUrl(p, night: night)))
+        .timeout(const Duration(seconds: 25));
+    if (r.statusCode != 200 || r.bodyBytes.length < 1000) return null;
+    return r.bodyBytes;
+  }
+
+  /// A vector print: the page arrives as artwork, is kept compressed on the
+  /// phone, and is drawn here into the picture the screen shows.
+  Future<Uint8List?> _vector(int p, MushafPrint print, File kept) async {
+    final svg = await svgFor(p, print, kept);
+    if (svg == null) return null;
+    return renderMushafPage(svg);
+  }
+
+  /// The page's artwork: from the phone when it was kept, otherwise from the
+  /// source, and kept from then on.
+  Future<String?> svgFor(int p, MushafPrint print, [File? kept]) async {
+    final file = kept ?? File('${(await folder()).path}/${fileName(print, p, false)}');
+    if (await file.exists() && await file.length() > 500) {
+      try {
+        final gz = await file.readAsBytes();
+        return utf8.decode(gzip.decode(gz), allowMalformed: true);
+      } catch (_) {
+        // A half-written file is not worth keeping.
+        try {
+          await file.delete();
+        } catch (_) {}
+      }
+    }
+    final r = await http
+        .get(Uri.parse(mushafSvgUrl(print.edition!, p)))
+        .timeout(const Duration(seconds: 30));
+    if (r.statusCode != 200 || r.bodyBytes.length < 500) return null;
+    final text = utf8.decode(r.bodyBytes, allowMalformed: true);
+    try {
+      await file.writeAsBytes(gzip.encode(utf8.encode(text)), flush: true);
+    } catch (_) {}
+    return text;
+  }
+
+  /// How many pages of a print are already on the phone, and how many bytes
+  /// they take.
+  Future<({int pages, int bytes})> have(MushafPrint print) async {
+    try {
+      final dir = await folder();
+      var pages = 0;
+      var bytes = 0;
+      final legacy = RegExp(r'^[ld]\d+\.png$');
+      await for (final e in dir.list()) {
+        if (e is! File) continue;
+        final name = e.uri.pathSegments.last;
+        final mine = print.vector
+            ? name.startsWith('${print.key}_') && name.endsWith('.svg.gz')
+            : legacy.hasMatch(name);
+        if (!mine) continue;
+        pages += 1;
+        bytes += await e.length();
+      }
+      return (pages: pages, bytes: bytes);
+    } catch (_) {
+      return (pages: 0, bytes: 0);
+    }
+  }
+}
+
 class MushafPagesPage extends StatefulWidget {
-  const MushafPagesPage({super.key, this.fetchPage, this.startPage});
+  const MushafPagesPage({
+    super.key,
+    this.fetchPage,
+    this.startPage,
+    this.print,
+    this.store,
+  });
 
   /// Left out in the app; a test hands its own so a render needs no network.
   final MushafPageFetcher? fetchPage;
   final int? startPage;
+
+  /// The print to open with; the saved one is used when this is left out.
+  final MushafPrint? print;
+
+  /// The page store, so the picker and this page share what is on the phone.
+  final MushafPageStore? store;
 
   @override
   State<MushafPagesPage> createState() => _MushafPagesPageState();
@@ -50,6 +209,8 @@ class _MushafPagesPageState extends State<MushafPagesPage> {
   bool night = false;
   bool loading = true;
   String why = '';
+  late MushafPrint _print;
+  late MushafPageStore _store;
 
   final Map<String, Uint8List?> _memory = <String, Uint8List?>{};
   final TransformationController _zoom = TransformationController();
@@ -58,7 +219,19 @@ class _MushafPagesPageState extends State<MushafPagesPage> {
   void initState() {
     super.initState();
     page = (widget.startPage ?? 1).clamp(1, kPageCount);
+    _print = widget.print ?? kMushafPrints.first;
+    _store = widget.store ?? MushafPageStore(fetchPage: widget.fetchPage);
     _open();
+    if (widget.print == null) {
+      loadMushafPrint().then((saved) {
+        if (!mounted || saved.key == _print.key) return;
+        setState(() {
+          _print = saved;
+          _memory.clear();
+        });
+        _open();
+      });
+    }
   }
 
   @override
@@ -67,7 +240,7 @@ class _MushafPagesPageState extends State<MushafPagesPage> {
     super.dispose();
   }
 
-  String _key(int p) => '${night ? 'd' : 'l'}$p';
+  String _key(int p) => '${_print.key}-${night ? 'd' : 'l'}-$p';
 
   Future<void> _open() async {
     setState(() {
@@ -89,36 +262,9 @@ class _MushafPagesPageState extends State<MushafPagesPage> {
     if (p < 1 || p > kPageCount) return null;
     final key = _key(p);
     if (_memory.containsKey(key)) return _memory[key];
-    final fetch = widget.fetchPage;
-    Uint8List? bytes;
-    if (fetch != null) {
-      bytes = await fetch(p, night);
-    } else {
-      bytes = await _cached(p);
-    }
+    final bytes = await _store.page(p, _print, night: night);
     _memory[key] = bytes;
     return bytes;
-  }
-
-  /// The page on the phone if it is already there, otherwise one download.
-  Future<Uint8List?> _cached(int p) async {
-    try {
-      final dir = await getApplicationSupportDirectory();
-      final folder = Directory('${dir.path}/mushaf_pages');
-      if (!await folder.exists()) await folder.create(recursive: true);
-      final file = File('${folder.path}/${night ? 'd' : 'l'}$p.png');
-      if (await file.exists() && await file.length() > 1000) {
-        return await file.readAsBytes();
-      }
-      final r = await http
-          .get(Uri.parse(mushafPageUrl(p, night: night)))
-          .timeout(const Duration(seconds: 25));
-      if (r.statusCode != 200 || r.bodyBytes.length < 1000) return null;
-      await file.writeAsBytes(r.bodyBytes, flush: true);
-      return r.bodyBytes;
-    } catch (_) {
-      return null;
-    }
   }
 
   void _turn(int by) {
@@ -133,6 +279,37 @@ class _MushafPagesPageState extends State<MushafPagesPage> {
 
   void _flipNight() {
     setState(() => night = !night);
+    _open();
+  }
+
+  /// The page itself. A vector print carries one picture for both modes, so at
+  /// night its ink and paper are swapped on the way to the screen instead of
+  /// asking him to download a second set of pages.
+  Widget _printed(Uint8List bytes, Pal p) {
+    final img = Image.memory(
+      bytes,
+      width: double.infinity,
+      height: double.infinity,
+      fit: BoxFit.contain,
+      gaplessPlayback: true,
+      filterQuality: FilterQuality.medium,
+    );
+    if (!night || !_print.vector) return img;
+    return ColorFiltered(colorFilter: kNightPage, child: img);
+  }
+
+  Future<void> _pickPrint() async {
+    final picked = await Navigator.of(context).push<MushafPrint>(
+      MaterialPageRoute<MushafPrint>(
+        builder: (_) => MushafPrintPage(active: _print, store: _store),
+      ),
+    );
+    if (!mounted || picked == null || picked.key == _print.key) return;
+    await saveMushafPrint(picked);
+    setState(() {
+      _print = picked;
+      _memory.clear();
+    });
     _open();
   }
 
@@ -157,13 +334,21 @@ class _MushafPagesPageState extends State<MushafPagesPage> {
                   ),
                   Expanded(
                     child: Text(
-                      t('المصحف'),
+                      _print.key == 'hafs'
+                          ? t('المصحف')
+                          : t(_print.name),
                       style: TextStyle(
                         fontSize: 17,
                         fontWeight: FontWeight.w800,
                         color: p.text,
                       ),
                     ),
+                  ),
+                  IconButton(
+                    onPressed: _pickPrint,
+                    icon: Icon(Icons.layers_rounded, color: p.icon),
+                    tooltip: t('الطبعات'),
+                    visualDensity: VisualDensity.compact,
                   ),
                   IconButton(
                     onPressed: _flipNight,
@@ -226,14 +411,7 @@ class _MushafPagesPageState extends State<MushafPagesPage> {
                         transformationController: _zoom,
                         minScale: 1,
                         maxScale: 4,
-                        child: Image.memory(
-                          bytes,
-                          width: double.infinity,
-                          height: double.infinity,
-                          fit: BoxFit.contain,
-                          gaplessPlayback: true,
-                          filterQuality: FilterQuality.medium,
-                        ),
+                        child: _printed(bytes, p),
                       ),
               ),
             ),
