@@ -114,7 +114,11 @@ const String kWebClientId =
     '329144194054-n1v52j43ho4mvn19tjdb0u2sef9g44ov.apps.googleusercontent.com';
 String get gEmail => (prefs?.getString('g_email') ?? '').trim();
 int get gBuild => prefs?.getInt('g_build') ?? 0;
-bool get gSignedIn => gEmail.isNotEmpty && gBuild == kBuildCode;
+/// Signed in means one thing: an account is stored on this phone. It is not
+/// tied to the build any more. Tying it there dropped the session on every
+/// update and landed him on the sign-in page again, which is exactly what he
+/// does not want: once he has signed in, the app opens on his home screen.
+bool get gSignedIn => gEmail.isNotEmpty;
 String get userCountry => (prefs?.getString('country') ?? '').trim();
 
 /// Country names are stored in Arabic; show them in English when the app is.
@@ -1195,8 +1199,9 @@ class EmptyNote extends StatelessWidget {
 }
 
 // ---------------- 0. بوابة تسجيل الدخول بجوجل ----------------
-/// No page of the app is reachable without a Google account. The session is
-/// tied to the build code, so updating the app drops it and lands here again.
+/// No page of the app is reachable without a Google account. Once an account
+/// is on the phone this page is never shown again, not on a restart and not on
+/// an update; signing out is the only thing that brings it back.
 class GoogleGatePage extends StatefulWidget {
   const GoogleGatePage({super.key});
   @override
