@@ -1,5 +1,20 @@
 # سكون
 
+## 1.0.295
+- **The reciter picker carries faces and countries.** 29 of the 34 reciters
+  now show a photograph: 21 from Wikimedia Commons under their own licences,
+  and 8 from the reciters' own channels. Every picture has a credit line, and
+  «مصادر الصور» in the picker lists them all. Reciters with no usable picture
+  keep the drawn gold portrait rather than a logo or a stranger's face.
+- Countries appear as flag plus name where a source states one; four reciters
+  still show none because no source does.
+- **The whole card selects.** A tap on a chip opens that edition (مرتل، تجويد،
+  معلم); a tap on the photo, the name or the card itself opens مرتل.
+- **The tajweed lesson player offers the qualities the episode really has**,
+  read from the player itself, and switching one keeps the place in the lesson.
+- The tajweed section was checked in the app's own day and night palettes: it
+  has no look of its own.
+
 ## 1.0.294
 - **التجويد: the page is the mushaf's own hand.** The tajweed page is drawn in
   Amiri Quran, the font the rest of the mushaf uses, so a noon with a shadda
