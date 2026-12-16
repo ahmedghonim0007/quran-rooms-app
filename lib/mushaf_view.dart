@@ -1417,7 +1417,11 @@ class _MushafPainter extends CustomPainter {
             final r = _red(t.word, layout.size, missedColour);
             r.paint(canvas, Offset(x - r.width, y - r.height / 2));
           } else if (redWords.contains('${t.ref}#$idx')) {
-            final r = _red(t.word, layout.size, flagColour);
+            // A word heard wrong is written in the page's own ink: he asked
+            // what the brown was for, and a colour nobody can name is worse
+            // than no colour at all. What he said right is green, what he
+            // skipped is red, and everything else reads as the print does.
+            final r = _red(t.word, layout.size, text);
             r.paint(canvas, Offset(x - r.width, y - r.height / 2));
           } else if (omit == null) {
             tp.paint(canvas, Offset(x - tp.width, y - tp.height / 2));

@@ -174,85 +174,57 @@ TartilGrade tartilGrade({
       reached: startAt,
     );
   }
-  final n = heard.length;
-  final m = page.length;
-  final skel = <String>[for (final w in page) w.skeleton];
-  final heardSkel = <String>[for (final h in heard) tartilNormalize(h)];
 
-  // A word matches when the two are the same skeleton, or close enough that the
-  // difference is one letter of the model's, not a different word.
+  // One word at a time, in the order he recites, from the slot the page is
+  // waiting at: a word can only land in its own place, or in one of the two
+  // after it, so the page never lights up a word further down the line and
+  // then pulls it back when the next word arrives.
   const double same = 0.62;
-  double score(int i, int j) {
-    final c = tartilClose(heardSkel[i], skel[j]);
-    if (c >= 0.999) return 3.0;
-    if (c >= same) return 1.0 + c;
-    return -1.2;
-  }
-
-  const double gap = -0.9;
-  final dp = List<List<double>>.generate(
-    n + 1,
-    (_) => List<double>.filled(m + 1, 0),
-  );
-  for (var i = 1; i <= n; i++) {
-    dp[i][0] = dp[i - 1][0] + gap;
-  }
-  for (var j = 1; j <= m; j++) {
-    dp[0][j] = dp[0][j - 1] + gap;
-  }
-  for (var i = 1; i <= n; i++) {
-    for (var j = 1; j <= m; j++) {
-      final diag = dp[i - 1][j - 1] + score(i - 1, j - 1);
-      final up = dp[i - 1][j] + gap;
-      final left = dp[i][j - 1] + gap;
-      var best = diag;
-      if (up > best) best = up;
-      if (left > best) best = left;
-      dp[i][j] = best;
-    }
-  }
+  const int window = 3;
 
   final said = <String>{};
   final flagged = <String>{};
-  var i = n;
-  var j = m;
-  var lastWord = startAt;
+  var pos = startAt.clamp(0, page.length);
   var correct = 0;
-  while (i > 0 && j > 0) {
-    final c = tartilClose(heardSkel[i - 1], skel[j - 1]);
-    final diag = dp[i - 1][j - 1] + score(i - 1, j - 1);
-    if (dp[i][j] == diag) {
-      final key = page[j - 1].key;
-      if (c >= same) {
-        said.add(key);
-        correct++;
-      } else {
-        flagged.add(key);
+
+  for (final h in heard) {
+    if (pos >= page.length) break;
+    final hs = tartilNormalize(h);
+    if (hs.isEmpty) continue;
+
+    // A word said twice: the slot behind him already holds it, so nothing on
+    // the page moves.
+    if (pos > startAt && tartilClose(hs, page[pos - 1].skeleton) >= 0.999) {
+      continue;
+    }
+
+    var bestJ = -1;
+    var best = 0.0;
+    for (var j = pos; j < pos + window && j < page.length; j++) {
+      final c = tartilClose(hs, page[j].skeleton);
+      if (c > best) {
+        best = c;
+        bestJ = j;
       }
-      if (j > lastWord) lastWord = j;
-      i--;
-      j--;
-    } else if (dp[i][j] == dp[i - 1][j] + gap) {
-      i--; // a word heard that the page does not have there
+    }
+    if (bestJ >= 0 && best >= same) {
+      said.add(page[bestJ].key);
+      correct++;
+      pos = bestJ + 1;
     } else {
-      j--; // a word of the page the voice has not reached
+      // He said something the page does not have at this slot: the slot is
+      // marked as heard wrong, and the page moves on to the next one.
+      flagged.add(page[pos].key);
+      pos++;
     }
   }
-  // Only the words up to where his voice actually got are judged.
-  said.removeWhere((k) {
-    final idx = page.indexWhere((w) => w.key == k);
-    return idx >= lastWord;
-  });
-  flagged.removeWhere((k) {
-    final idx = page.indexWhere((w) => w.key == k);
-    return idx >= lastWord;
-  });
-  correct = said.length;
+
+  final reached = pos;
   // Everything he has passed over without a word of it being heard is a word he
   // did not say, and that is red, not plain: the page has to tell him what he
   // missed as plainly as it tells him what he got right.
   final missed = <String>{};
-  for (var k = startAt; k < lastWord && k < page.length; k++) {
+  for (var k = startAt.clamp(0, page.length); k < reached && k < page.length; k++) {
     final key = page[k].key;
     if (said.contains(key) || flagged.contains(key)) continue;
     missed.add(key);
@@ -263,6 +235,7 @@ TartilGrade tartilGrade({
     missed: missed,
     correct: correct,
     total: page.length,
-    reached: lastWord,
+    reached: reached,
   );
+
 }

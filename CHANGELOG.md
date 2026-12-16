@@ -1,5 +1,16 @@
 # سكون
 
+## 1.0.301
+- **A word heard in تسميع can only appear in its own slot.** The words were
+  matched by re-solving the whole page against everything heard so far, so a
+  word could land far down the page and then jump back when the next one
+  arrived. The match now runs one word at a time from the slot the page is
+  waiting at, never more than a couple of words ahead, so a word appears where
+  it belongs and stays there.
+- **The unexplained brown is gone.** A word heard wrong was drawn in a brown
+  that named nothing; it is now written in the page's own ink. Green is what he
+  said right, red is what he skipped, and the rest reads as the print does.
+
 ## 1.0.300
 - **The printed mushaf goes down, not sideways.** The page no longer turns on a
   sideways flick: the pages run one after another down the screen and he keeps
