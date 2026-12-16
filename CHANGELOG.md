@@ -1,5 +1,16 @@
 # سكون
 
+## 1.0.306
+- **The phone's own Arabic recognition is back as the first ear, exactly as it
+  worked:** five minutes at a stretch, dictation, partial results, no offline
+  requirement — so Google's online Arabic is used when the phone has no offline
+  pack, which is the case on his phone.
+- **The model inside the app is the fallback**, and it now actually answers:
+  its words were being sent to a port nobody read (fixed in 1.0.305), so the
+  offline path is real rather than a decoration.
+- Neither path ends the sitting on its own, and the line under the microphone
+  still says what the ear is doing when nothing is coming back.
+
 ## 1.0.305
 - **The words the model wrote were being thrown away.** Each stretch of audio
   was sent to the model's worker with the request's own reply port left out, so

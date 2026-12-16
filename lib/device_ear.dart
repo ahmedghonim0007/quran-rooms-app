@@ -114,7 +114,7 @@ class DeviceEar {
         listenMode: ListenMode.dictation,
         partialResults: true,
         cancelOnError: false,
-        listenFor: const Duration(minutes: 30),
+        listenFor: const Duration(minutes: 5),
         pauseFor: const Duration(seconds: 6),
         onResult: _onResult,
       );

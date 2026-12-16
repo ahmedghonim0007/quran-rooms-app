@@ -193,9 +193,32 @@ class _TartilPageState extends State<TartilPage> {
     _loadWords();
     _wireEars();
 
-    // One: the model that ships inside the app. It runs on the phone, needs no
-    // internet and costs nothing, so it is the ear the screen leans on; the
-    // phone's own recogniser is only a fallback for a phone that cannot run it.
+    // One: the phone's own Arabic recogniser, which is the ear that worked and
+    // is kept exactly as it was — five minutes at a time, no offline demand, so
+    // Google's online Arabic is used when the phone has no offline pack.
+    if (!mounted) return;
+    setState(() => _stage = t('بفتح المايك…'));
+    var ok = false;
+    try {
+      ok = await _ear.start();
+    } catch (_) {
+      ok = false;
+    }
+    if (!mounted) return;
+    if (ok) {
+      setState(() {
+        _opening = false;
+        _on = true;
+        _online = true;
+        _stage = '';
+        _note = '';
+      });
+      _watchTheEar();
+      return;
+    }
+
+    // Two: the model that ships inside the app, which hears with no internet
+    // and costs nothing, for a phone whose recogniser will not answer.
     if (!mounted) return;
     setState(() => _stage = t('بجهز الموديل…'));
     var modelOk = false;
@@ -206,37 +229,18 @@ class _TartilPageState extends State<TartilPage> {
       modelOk = false;
     }
     if (!mounted) return;
-    if (modelOk) {
-      setState(() {
-        _opening = false;
-        _on = true;
-        _online = false;
-        _stage = '';
-        _note = '';
-      });
-      _watchTheEar();
-      return;
-    }
-
-    // Two: the phone's own Arabic recogniser, for a phone whose processor will
-    // not run the model.
-    if (!mounted) return;
-    setState(() => _stage = t('بفتح المايك…'));
-    var ok = false;
-    try {
-      ok = await _ear.start();
-    } catch (_) {
-      ok = false;
-    }
-    if (!mounted) return;
     setState(() {
       _opening = false;
-      _on = ok;
-      _online = ok;
+      _on = modelOk;
+      _online = false;
       _stage = '';
-      _note = ok ? '' : t('مفيش تعرف عربي على الجهاز ده، ومش قادر أسمعك');
+      if (modelOk) {
+        _note = '';
+      } else {
+        _note = t('مفيش تعرف عربي على الجهاز ده، ومش قادر أسمعك');
+      }
     });
-    if (ok) _watchTheEar();
+    if (modelOk) _watchTheEar();
   }
 
   /// Tells him plainly what the ear is doing when it is doing nothing: a
