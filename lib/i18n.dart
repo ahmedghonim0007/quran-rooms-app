@@ -1076,4 +1076,6 @@ const Map<String, String> kEn = <String, String>{
   'تشغيل الكاميرا': 'Camera on',
   'إيقاف الكاميرا': 'Camera off',
   'إنهاء': 'End',
+  'مكالمة شغالة — اضغط للانضمام': 'A call is open — tap to join',
+  '{n} بيكلمك — اضغط للانضمام': '{n} is calling — tap to join',
 };

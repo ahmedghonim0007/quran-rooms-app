@@ -1,5 +1,10 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 
+import 'call_page.dart';
+import 'call_cards.dart';
+import 'calls_net.dart';
 import 'chat_people.dart';
 import 'friends_net.dart';
 import 'chat_thread_page.dart';
@@ -33,6 +38,12 @@ class _ChatPeoplePageState extends State<ChatPeoplePage> {
   ChatFeed? _feed;
   bool _busy = false;
 
+  /// The calls waiting for him: rooms a friend opened and put him in. Asked for
+  /// every twenty seconds while this page is open, so a call is never missed
+  /// because nobody sent a link.
+  List<WaitingCall> _waiting = const <WaitingCall>[];
+  Timer? _waitTimer;
+
   @override
   void initState() {
     super.initState();
@@ -40,7 +51,40 @@ class _ChatPeoplePageState extends State<ChatPeoplePage> {
       _feed = widget.preview;
     } else {
       _load();
+      _pollCalls();
+      _waitTimer = Timer.periodic(const Duration(seconds: 20), (_) => _pollCalls());
     }
+  }
+
+  Future<void> _pollCalls() async {
+    if (widget.preview != null) return;
+    final list = await callsMine();
+    if (!mounted) return;
+    setState(() => _waiting = list);
+  }
+
+  Future<void> _join(WaitingCall c) async {
+    final card = callCards.value.isEmpty ? null : callCards.value.first;
+    final entry = await callToken(c.id);
+    if (!mounted) return;
+    if (entry == null) return;
+    await Navigator.of(context).push(MaterialPageRoute(
+      builder: (_) => CallPage(
+        roomId: c.id,
+        kind: c.kind,
+        title: c.ownerName.isEmpty ? t('مكالمة') : c.ownerName,
+        isOwner: c.mine,
+        cardCode: c.mine ? card?.code : null,
+        entry: entry,
+      ),
+    ));
+    _pollCalls();
+  }
+
+  @override
+  void dispose() {
+    _waitTimer?.cancel();
+    super.dispose();
   }
 
   Future<void> _load() async {
@@ -93,6 +137,40 @@ class _ChatPeoplePageState extends State<ChatPeoplePage> {
     final feed = _feed;
     return Column(
       children: [
+        for (final c in _waiting)
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
+            child: InkWell(
+              onTap: () => _join(c),
+              borderRadius: BorderRadius.circular(14),
+              child: Container(
+                padding: const EdgeInsets.fromLTRB(14, 10, 14, 10),
+                decoration: BoxDecoration(
+                  color: p.raised,
+                  borderRadius: BorderRadius.circular(14),
+                  border: Border.all(color: p.accent),
+                ),
+                child: Row(
+                  children: [
+                    Icon(c.kind == CallKind.video ? Icons.videocam_rounded : Icons.call_rounded,
+                        size: 18, color: p.icon),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: Text(
+                        c.ownerName.isEmpty
+                            ? t('مكالمة شغالة — اضغط للانضمام')
+                            : tp('{n} بيكلمك — اضغط للانضمام', {'n': c.ownerName}),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(fontSize: 12.5, color: p.text),
+                      ),
+                    ),
+                    Text(arDigits(c.count), style: TextStyle(fontSize: 12, color: p.dim)),
+                  ],
+                ),
+              ),
+            ),
+          ),
         if (widget.chrome)
           Padding(
             padding: const EdgeInsets.fromLTRB(20, 14, 20, 6),

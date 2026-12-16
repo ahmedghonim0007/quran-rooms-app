@@ -17,6 +17,7 @@ const String kCallsNew = '$kProfileBase/api/calls/new';
 const String kCallsAdd = '$kProfileBase/api/calls/add';
 const String kCallsToken = '$kProfileBase/api/calls/token';
 const String kCallsEnd = '$kProfileBase/api/calls/end';
+const String kCallsMine = '$kProfileBase/api/calls/mine';
 
 /// The most people one call can hold.
 const int kCallMax = 8;
@@ -131,4 +132,53 @@ Future<CallEntry?> callToken(String id) async {
 Future<bool> callEnd(String id, int seconds) async {
   final m = await _send(kCallsEnd, <String, dynamic>{'id': id, 'seconds': seconds});
   return m != null;
+}
+
+/// A room this phone was put in and can still join.
+class WaitingCall {
+  const WaitingCall({
+    required this.id,
+    required this.kind,
+    required this.ownerName,
+    required this.count,
+    required this.mine,
+  });
+
+  final String id;
+  final CallKind kind;
+  final String ownerName;
+  final int count;
+
+  /// True when this phone opened the room, so it pays for it.
+  final bool mine;
+}
+
+/// The open rooms this phone is a member of. Empty when there is nothing
+/// waiting, which is the normal answer.
+Future<List<WaitingCall>> callsMine() async {
+  final token = await googleIdToken();
+  if (token == null || token.isEmpty) return const <WaitingCall>[];
+  try {
+    final res = await http.get(
+      Uri.parse(kCallsMine),
+      headers: <String, String>{'authorization': 'Bearer $token'},
+    );
+    if (res.statusCode != 200) return const <WaitingCall>[];
+    final m = jsonDecode(res.body);
+    final list = (m is Map ? m['calls'] : null) as List? ?? const [];
+    return <WaitingCall>[
+      for (final e in list)
+        if (e is Map)
+          WaitingCall(
+            id: '${e['id'] ?? ''}',
+            kind: '${e['kind'] ?? ''}' == 'video' ? CallKind.video : CallKind.voice,
+            ownerName: '${e['ownerName'] ?? ''}',
+            count: (e['count'] as num?)?.toInt() ?? 0,
+            mine: e['mine'] == true,
+          ),
+    ];
+  } catch (e) {
+    debugPrint('calls mine: $e');
+    return const <WaitingCall>[];
+  }
 }
