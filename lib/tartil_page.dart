@@ -247,7 +247,14 @@ class _TartilPageState extends State<TartilPage> {
       if (!mounted || !_on) return;
       if (!_online && _tartil.blocks == 0) {
         setState(() => _note = t('المايك فتح بس مفيش صوت واصل منه'));
+        return;
       }
+      // Sound is arriving and no word has come back: show what the engine says
+      // about itself, so the next test says where it stops.
+      Timer(const Duration(seconds: 10), () {
+        if (!mounted || !_on || _online) return;
+        if (_heard == 0) setState(() => _stage = _tartil.diagnostic);
+      });
     });
   }
 

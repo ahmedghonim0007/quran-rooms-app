@@ -87,6 +87,25 @@ class TartilEngine {
   /// Called when something stopped the listening; the text is his to show.
   void Function(String why)? onError;
 
+  /// What the engine can say about itself, for the line under the microphone
+  /// when no words are coming: the model file, whether it opened, how much
+  /// sound has arrived and what the last failure was.
+  String get diagnostic {
+    final parts = <String>[
+      'model ${_ready ? 'open' : 'closed'}',
+      if (_modelBytes > 0) '${(_modelBytes / 1024 / 1024).round()}MB',
+      'audio ${(_blocks * _block / kTartilRate).round()}s',
+      'decodes $_decodes',
+      'words ${_heard.length}',
+      if (_lastError.isNotEmpty) 'err $_lastError',
+    ];
+    return parts.join(' · ');
+  }
+
+  int _modelBytes = 0;
+  String _lastError = '';
+  int _decodes = 0;
+
   /// Loads the model once. Safe to call more than once.
   Future<void> load() {
     if (_ready) return Future<void>.value();
@@ -136,6 +155,7 @@ class TartilEngine {
     final target = File('${dir.path}/$name');
     final data = await rootBundle.load(asset);
     final want = data.lengthInBytes;
+    if (asset.endsWith('.onnx')) _modelBytes = want;
     if (await target.exists() && await target.length() == want) {
       return target.path;
     }
@@ -272,6 +292,7 @@ class TartilEngine {
       return;
     }
     _busy = true;
+    _decodes++;
     try {
       var piece = samples;
       while (true) {
@@ -306,13 +327,24 @@ class TartilEngine {
       if (msg is String && !done.isCompleted) done.complete(msg);
     });
     final f32 = Float32List.fromList(samples);
-    to.send(TransferableTypedData.fromList(<TypedData>[f32]));
-    final text = await done.future.timeout(
+    // The words come back on this request's own port: the worker answers where
+    // it is told to, so two stretches in a row cannot be mistaken for each
+    // other and no answer is ever dropped.
+    to.send(<Object?>[
+      reply.sendPort,
+      TransferableTypedData.fromList(<TypedData>[f32]),
+    ]);
+    var text = await done.future.timeout(
       const Duration(seconds: 20),
       onTimeout: () => '',
     );
     await sub.cancel();
     reply.close();
+    if (text.startsWith('ERR ')) {
+      _lastError = text.substring(4);
+      onError?.call('model');
+      text = '';
+    }
     return text;
   }
 
@@ -344,8 +376,10 @@ Future<void> _workerMain(List<Object?> args) async {
   reply.send(inbox.sendPort);
   await for (final msg in inbox) {
     if (msg is String && msg == 'stop') break;
-    if (msg is TransferableTypedData) {
-      final samples = msg.materialize().asFloat32List();
+    if (msg is List) {
+      final to = msg[0] as SendPort;
+      final samples =
+          (msg[1] as TransferableTypedData).materialize().asFloat32List();
       var text = '';
       try {
         final stream = rec.createStream();
@@ -353,10 +387,12 @@ Future<void> _workerMain(List<Object?> args) async {
         rec.decode(stream);
         text = rec.getResult(stream).text;
         stream.free();
-      } catch (_) {
-        text = '';
+      } catch (e) {
+        // Say it out loud rather than going quiet: the page shows this line.
+        to.send('ERR $e');
+        continue;
       }
-      reply.send(text);
+      to.send(text);
     }
   }
   inbox.close();

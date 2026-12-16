@@ -1,5 +1,15 @@
 # سكون
 
+## 1.0.305
+- **The words the model wrote were being thrown away.** Each stretch of audio
+  was sent to the model's worker with the request's own reply port left out, so
+  the worker answered on a port nobody read and every decode came back empty
+  after its timeout. The port now travels with the request, so the words land on
+  the page.
+- **The screen says where the ear is** when no word arrives: the model open or
+  closed, its size, how many seconds of sound have arrived, how many times it
+  has decoded, and the last error. That line is what tells us what to fix next.
+
 ## 1.0.304
 - **تسميع leans on the model inside the app, not the phone's recogniser.** The
   screen tried Android's Arabic recogniser first; on a phone without it the
