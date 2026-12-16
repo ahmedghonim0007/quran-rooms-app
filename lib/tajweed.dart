@@ -40,8 +40,8 @@ const List<TajweedRule> kTajweedRules = <TajweedRule>[
   TajweedRule(key: 'qalaqah', name: 'قلقلة', colour: Color(0xFFC0281F),
       also: <String>['qalqalah']),
   TajweedRule(key: 'madda', name: 'مدود', colour: Color(0xFFC18200)),
-  TajweedRule(key: 'ham_wasl', name: 'همزة وصل', colour: Color(0xFF55606B)),
-  TajweedRule(key: 'laam_shamsiyah', name: 'لام شمسية', colour: Color(0xFF8A5A2B)),
+  TajweedRule(key: 'ham_wasl', name: 'همزة وصل', colour: Color(0xFF2A5CA8)),
+  TajweedRule(key: 'laam_shamsiyah', name: 'لام شمسية', colour: Color(0xFFA9601A)),
 ];
 
 /// The rule a class from the annotated text belongs to, or null when the class
@@ -221,6 +221,46 @@ List<TajweedRun> alignTajweed(String markup, String own) {
       i++;
     } else {
       j++;
+    }
+  }
+
+  // The annotated text marks لام شمسية only in some of the words that carry
+  // it, so the silent laam is read from the text itself: ٱل followed by one of
+  // the sun letters is a laam the reader does not say, and the letter after it
+  // carries the shadda. Every one of them is coloured, not just the marked few.
+  const sun = 'تثدذرزسشصضطظلن';
+  final hamRule = kTajweedRules.firstWhere((r) => r.key == 'ham_wasl');
+  for (var k = 0; k < own.length; k++) {
+    if (own.codeUnitAt(k) == 0x0671) ownRule[k] = hamRule;
+  }
+  final laamRule =
+      kTajweedRules.firstWhere((r) => r.key == 'laam_shamsiyah');
+  int? letterBefore(int at) {
+    for (var k = at - 1; k >= 0; k--) {
+      final c = own.codeUnitAt(k);
+      if (_isMark(c)) continue;
+      return c;
+    }
+    return null;
+  }
+
+  int? letterAfter(int at) {
+    for (var k = at + 1; k < own.length; k++) {
+      final c = own.codeUnitAt(k);
+      if (_isMark(c)) continue;
+      return c;
+    }
+    return null;
+  }
+
+  for (var k = 0; k < own.length; k++) {
+    if (own.codeUnitAt(k) != 0x0644) continue;
+    final before = letterBefore(k);
+    if (before != 0x0671 && before != 0x0627) continue;
+    final after = letterAfter(k);
+    if (after == null) continue;
+    if (sun.contains(String.fromCharCode(after))) {
+      ownRule[k] = laamRule;
     }
   }
 

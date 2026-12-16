@@ -484,7 +484,6 @@ class _MushafBlock extends StatelessWidget {
           }
           final ordered = lines.reversed.toList();
 
-          var kashidaCount = 0;
           final rows = <Widget>[];
           for (var li = 0; li < ordered.length; li++) {
             final line = ordered[li];
@@ -516,7 +515,6 @@ class _MushafBlock extends StatelessWidget {
                     _unkashida(words[i], at);
                   } else {
                     done = true;
-                    kashidaCount++;
                   }
                   break;
                 }
@@ -546,8 +544,6 @@ class _MushafBlock extends StatelessWidget {
               ),
             ));
           }
-          // ignore: avoid_print
-          print('KASHIDA_TOTAL $kashidaCount lines=${ordered.length}');
           return Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: rows,

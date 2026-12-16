@@ -4359,9 +4359,10 @@ class _AyahSheetState extends State<_AyahSheet> {
   String? _trans;
   bool _transBusy = true;
 
-  /// Reading the English meaning for this visit when the app's own language
-  /// has no published translation. Never saved, never automatic.
-  bool _transEnglish = false;
+  /// The language the translation is shown in. It opens on the app's own
+  /// language when that language has a published meaning, and on English
+  /// otherwise, so the tab always has text in it.
+  String? _transIso;
 
   @override
   void initState() {
@@ -4381,12 +4382,15 @@ class _AyahSheetState extends State<_AyahSheet> {
     });
   }
 
+  String get _iso =>
+      _transIso ??
+      (Translations.i.current == Translations.none
+          ? 'en'
+          : Translations.i.current);
+
   Future<void> _loadTrans() async {
-    final iso = _transEnglish ? 'en' : Translations.i.current;
-    if (iso == Translations.none) {
-      if (mounted) setState(() => _transBusy = false);
-      return;
-    }
+    final iso = _iso;
+    if (mounted) setState(() => _transBusy = true);
     await Translations.i.ensure(iso);
     if (!mounted) return;
     setState(() {
@@ -4621,8 +4625,8 @@ class _AyahSheetState extends State<_AyahSheet> {
   Widget _reading(Pal c) {
     final busy = tab == 'tafsir' ? _tafsirBusy : _transBusy;
     final body = tab == 'tafsir' ? _tafsir : _trans;
-    final iso = _transEnglish ? 'en' : Translations.i.current;
-    final none = tab == 'trans' && iso == Translations.none;
+    final iso = _iso;
+    final none = tab == 'trans' && Translations.i.editionOf(iso) == null && !_transBusy;
     final ed = Translations.i.editionOf(iso);
     final dir = tab == 'trans' && !(ed?.isRtl ?? false)
         ? TextDirection.ltr
@@ -4642,16 +4646,13 @@ class _AyahSheetState extends State<_AyahSheet> {
           mainAxisSize: MainAxisSize.min,
           children: [
             Text(
-              t('الترجمة غير متاحة للغة التطبيق'),
+              t('تعذّر الاتصال بالإنترنت'),
               textAlign: TextAlign.center,
               style: TextStyle(fontSize: 12, height: 1.6, color: c.dim),
             ),
-            const SizedBox(height: 8),
+            const SizedBox(height: 6),
             InkWell(
-              onTap: () {
-                setState(() => _transEnglish = true);
-                _loadTrans();
-              },
+              onTap: _loadTrans,
               borderRadius: BorderRadius.circular(10),
               child: Container(
                 padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
@@ -4660,7 +4661,7 @@ class _AyahSheetState extends State<_AyahSheet> {
                   borderRadius: BorderRadius.circular(10),
                 ),
                 child: Text(
-                  'English',
+                  t('المحاولة مرة أخرى'),
                   style: TextStyle(
                     fontSize: 11.5,
                     fontWeight: FontWeight.w700,
@@ -4708,7 +4709,7 @@ class _AyahSheetState extends State<_AyahSheet> {
         ),
       );
     } else {
-      inside = ShaderMask(
+      final pane = ShaderMask(
         shaderCallback: (r) => const LinearGradient(
           begin: Alignment.topCenter,
           end: Alignment.bottomCenter,
@@ -4726,6 +4727,16 @@ class _AyahSheetState extends State<_AyahSheet> {
           ),
         ),
       );
+      inside = tab == 'trans'
+          ? Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                _langPicker(c, ed),
+                const SizedBox(height: 6),
+                Expanded(child: pane),
+              ],
+            )
+          : pane;
     }
     return Container(
       height: 152,
@@ -4738,6 +4749,72 @@ class _AyahSheetState extends State<_AyahSheet> {
       child: inside,
     );
   }
+
+  /// Which language the meaning is read in, inside the tab itself.
+  Widget _langPicker(Pal c, TranslationEdition? ed) => Row(
+    children: [
+      PopupMenuButton<String>(
+        initialValue: _iso,
+        onSelected: (iso) {
+          setState(() {
+            _transIso = iso;
+            _trans = null;
+          });
+          _loadTrans();
+        },
+        position: PopupMenuPosition.under,
+        color: c.surface,
+        itemBuilder: (_) => [
+          for (final iso in Translations.isos)
+            PopupMenuItem<String>(
+              value: iso,
+              child: Text(
+                Translations.nativeName[iso] ?? iso,
+                style: TextStyle(
+                  fontSize: 12.5,
+                  color: iso == _iso ? c.text : c.text2,
+                  fontWeight: iso == _iso ? FontWeight.w700 : FontWeight.w400,
+                ),
+              ),
+            ),
+        ],
+        child: Container(
+          padding: const EdgeInsets.fromLTRB(9, 4, 7, 4),
+          decoration: BoxDecoration(
+            color: c.raised,
+            borderRadius: BorderRadius.circular(9),
+            border: Border.all(color: c.line(.10)),
+          ),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text(
+                Translations.nativeName[_iso] ?? _iso,
+                style: TextStyle(
+                  fontSize: 11,
+                  fontWeight: FontWeight.w700,
+                  color: c.text,
+                ),
+              ),
+              const SizedBox(width: 3),
+              Icon(Icons.keyboard_arrow_down_rounded, size: 15, color: c.dim),
+            ],
+          ),
+        ),
+      ),
+      const Spacer(),
+      if (ed != null)
+        Flexible(
+          child: Text(
+            ed.translator,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            textAlign: TextAlign.left,
+            style: TextStyle(fontSize: 9.5, color: c.dim),
+          ),
+        ),
+    ],
+  );
 
   /// How many times the ayah plays before it stops.
   Widget _repeatRow(Pal c) => Row(
