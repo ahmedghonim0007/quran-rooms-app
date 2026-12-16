@@ -541,6 +541,7 @@ class PostCard extends StatelessWidget {
     this.onComment,
     this.onCommentVoice,
     this.onPickCommentReaction,
+    this.onDeleteComment,
     this.commentsOpen = false,
     this.onToggleComments,
     this.onShare,
@@ -577,6 +578,10 @@ class PostCard extends StatelessWidget {
   /// A reaction on one comment: the face he picked from that comment's own
   /// bar, or a like when he taps the comment's mark.
   final void Function(String commentId, String reaction)? onPickCommentReaction;
+
+  /// Takes one comment off the post: his own, or any comment when the post is
+  /// his.
+  final ValueChanged<String>? onDeleteComment;
 
   final bool commentsOpen;
   final VoidCallback? onToggleComments;
@@ -1465,6 +1470,7 @@ class PostCard extends StatelessWidget {
         onComment: onComment,
         onCommentVoice: onCommentVoice,
         onPickCommentReaction: onPickCommentReaction,
+        onDeleteComment: onDeleteComment,
       );
 }
 
@@ -1478,6 +1484,7 @@ class _CommentThread extends StatefulWidget {
     this.onComment,
     this.onCommentVoice,
     this.onPickCommentReaction,
+    this.onDeleteComment,
   });
 
   final Pal p;
@@ -1487,6 +1494,9 @@ class _CommentThread extends StatefulWidget {
 
   /// The face he picked on one comment, and the comment it belongs to.
   final void Function(String commentId, String reaction)? onPickCommentReaction;
+
+  /// A comment taken off: his own, or any comment on his own post.
+  final ValueChanged<String>? onDeleteComment;
 
   @override
   State<_CommentThread> createState() => _CommentThreadState();
@@ -1606,6 +1616,8 @@ class _CommentThreadState extends State<_CommentThread> {
               c.myReaction.isEmpty ? 'like' : c.myReaction,
             ),
             onLongPress: () => setState(() => _barFor = open ? '' : c.id),
+            canDelete: c.mine || post.mine,
+            onDelete: () => widget.onDeleteComment?.call(c.id),
           ),
           if (open)
             Padding(
@@ -1659,6 +1671,8 @@ class _CommentRow extends StatelessWidget {
     this.onReply,
     this.onLike,
     this.onLongPress,
+    this.canDelete = false,
+    this.onDelete,
   });
 
   final Pal p;
@@ -1675,6 +1689,11 @@ class _CommentRow extends StatelessWidget {
   /// A press that stays down on this comment: the faces open for it, and the
   /// post's own bar is left alone.
   final VoidCallback? onLongPress;
+
+  /// His own comment, or any comment on his own post: the three dots take it
+  /// off.
+  final bool canDelete;
+  final VoidCallback? onDelete;
 
   @override
   Widget build(BuildContext context) {
@@ -1758,6 +1777,24 @@ class _CommentRow extends StatelessWidget {
                             postAgo(c.at),
                             style: TextStyle(fontSize: 9.5, color: muted),
                           ),
+                          if (canDelete) ...[
+                            const SizedBox(width: 2),
+                            GestureDetector(
+                              onTap: onDelete,
+                              behavior: HitTestBehavior.opaque,
+                              child: Padding(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 4,
+                                  vertical: 2,
+                                ),
+                                child: Icon(
+                                  Icons.more_horiz_rounded,
+                                  size: 15,
+                                  color: muted,
+                                ),
+                              ),
+                            ),
+                          ],
                         ],
                       ),
                       if (isReply && replyName.isNotEmpty)
@@ -2205,6 +2242,27 @@ class _CommentFieldState extends State<CommentField> {
     super.dispose();
   }
 
+  /// The recording is dropped before it is sent: the mic stops and the file
+  /// goes, so nothing is attached to the comment.
+  Future<void> _cancelRecord() async {
+    final rec = _rec;
+    if (rec == null) return;
+    _tick?.cancel();
+    await _amp?.cancel();
+    _amp = null;
+    _rec = null;
+    final path = await rec.stop();
+    await rec.dispose();
+    try {
+      if (path != null) await File(path).delete();
+    } catch (_) {}
+    if (!mounted) return;
+    setState(() {
+      _seconds = 0;
+      _levels.clear();
+    });
+  }
+
   Future<void> _toggleRecord() async {
     final p = widget.p;
     if (_rec != null) {
@@ -2318,6 +2376,19 @@ class _CommentFieldState extends State<CommentField> {
           ),
         ),
         const SizedBox(width: 6),
+        if (recording)
+          GestureDetector(
+            onTap: _busy ? null : _cancelRecord,
+            behavior: HitTestBehavior.opaque,
+            child: Padding(
+              padding: const EdgeInsets.all(4),
+              child: Icon(
+                Icons.delete_outline_rounded,
+                size: 18,
+                color: socialMuted(p),
+              ),
+            ),
+          ),
         GestureDetector(
           onTap: _busy ? null : _toggleRecord,
           behavior: HitTestBehavior.opaque,

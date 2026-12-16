@@ -21,6 +21,7 @@ const String kPostsDelete = '$kProfileBase/api/posts/delete';
 const String kPostsEdit = '$kProfileBase/api/posts/edit';
 const String kPostsPrivacy = '$kProfileBase/api/posts/privacy';
 const String kPostsCommentLike = '$kProfileBase/api/posts/clike';
+const String kPostsCommentDelete = '$kProfileBase/api/posts/cdelete';
 
 /// The two calls, as fields so a test can answer them without the network.
 Future<http.Response> Function(Uri url, Map<String, String> headers)?
@@ -529,6 +530,25 @@ Future<Post?> sendShare(String post, String text) async {
     return body is Map ? _postFromJson(body['post'], token) : null;
   } catch (_) {
     return null;
+  }
+}
+
+/// Takes one comment off a post: his own, or any comment on his own post.
+Future<bool> deleteComment(String post, String comment) async {
+  final token = await googleIdToken();
+  if (token == null || token.isEmpty) return false;
+  try {
+    final r = await _post(
+      Uri.parse(kPostsCommentDelete),
+      <String, String>{
+        'content-type': 'application/json',
+        'authorization': 'Bearer $token',
+      },
+      jsonEncode(<String, dynamic>{'post': post, 'comment': comment}),
+    ).timeout(const Duration(seconds: 20));
+    return r.statusCode == 200;
+  } catch (_) {
+    return false;
   }
 }
 

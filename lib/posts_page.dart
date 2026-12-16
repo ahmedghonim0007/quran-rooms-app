@@ -602,6 +602,49 @@ class _PostsPageState extends State<PostsPage> {
     });
   }
 
+  /// One comment taken off the post, after asking once: his own comment, or
+  /// any comment when the post is his.
+  Future<void> _deleteComment(Post post, String commentId) async {
+    final yes = await showDialog<bool>(
+      context: context,
+      builder: (c) => AlertDialog(
+        title: Text(t('حذف التعليق؟')),
+        content: Text(t('التعليق هيتشال من المنشور ومش هيرجع.')),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(c, false),
+            child: Text(t('إلغاء')),
+          ),
+          TextButton(
+            onPressed: () => Navigator.pop(c, true),
+            child: Text(t('حذف')),
+          ),
+        ],
+      ),
+    );
+    if (yes != true || !mounted) return;
+    final ok = await deleteComment(post.id, commentId);
+    if (!mounted) return;
+    if (!ok) {
+      _say(t('مش قادر أمسح التعليق دلوقتي'));
+      return;
+    }
+    setState(() {
+      _posts = [
+        for (final p in _posts)
+          p.id == post.id
+              ? p.copyWith(
+                  comments: [
+                    for (final c in p.comments)
+                      if (c.id != commentId) c,
+                  ],
+                  commentCount: (p.commentCount - 1).clamp(0, 1 << 30),
+                )
+              : p,
+      ];
+    });
+  }
+
   @override
   Widget build(BuildContext context) {
     final p = context.p;
@@ -672,6 +715,7 @@ class _PostsPageState extends State<PostsPage> {
                       onComment: (text, reply) => _comment(post, text, reply),
                       onCommentVoice: (media, seconds, reply) =>
                           _commentVoice(post, media, seconds, reply),
+                      onDeleteComment: (id) => _deleteComment(post, id),
                       onPickCommentReaction: (id, reaction) =>
                           _likeComment(post, id, reaction),
                       onShare: () => _share(post),
@@ -906,6 +950,30 @@ class _PostComposerPageState extends State<PostComposerPage> {
   /// The note reached the ceiling: stop it and send the post with it.
   Future<void> _finishRecording() async {
     await _toggleRecord(autoPublish: true);
+  }
+
+  /// A recording he does not want: the microphone stops, the file goes, and
+  /// nothing is attached. The way out of a note he started by mistake.
+  Future<void> _cancelRecord() async {
+    final rec = _rec;
+    if (rec == null) return;
+    _tick?.cancel();
+    await _amp?.cancel();
+    _amp = null;
+    _rec = null;
+    final path = await rec.stop();
+    await rec.dispose();
+    try {
+      if (path != null) await File(path).delete();
+      await File(_path).delete();
+    } catch (_) {}
+    if (!mounted) return;
+    setState(() {
+      _seconds = 0;
+      _levels.clear();
+      _busy = false;
+      if (_kind == PostKind.voice && _media.isEmpty) _kind = PostKind.text;
+    });
   }
 
   Future<void> _toggleRecord({bool autoPublish = false}) async {
@@ -1295,10 +1363,33 @@ class _PostComposerPageState extends State<PostComposerPage> {
                         color: socialCard(p).first,
                         border: Border.all(color: gold.withValues(alpha: .45)),
                       ),
-                      child: RecordingWave(
-                        p: p,
-                        levels: List<double>.from(_levels),
-                        seconds: _seconds,
+                      child: Row(
+                        children: [
+                          Expanded(
+                            child: RecordingWave(
+                              p: p,
+                              levels: List<double>.from(_levels),
+                              seconds: _seconds,
+                            ),
+                          ),
+                          const SizedBox(width: 8),
+                          GestureDetector(
+                            onTap: _cancelRecord,
+                            behavior: HitTestBehavior.opaque,
+                            child: Container(
+                              padding: const EdgeInsets.all(6),
+                              decoration: BoxDecoration(
+                                shape: BoxShape.circle,
+                                color: gold.withValues(alpha: .12),
+                              ),
+                              child: Icon(
+                                Icons.delete_outline_rounded,
+                                size: 18,
+                                color: socialMuted(p),
+                              ),
+                            ),
+                          ),
+                        ],
                       ),
                     ),
                   ],

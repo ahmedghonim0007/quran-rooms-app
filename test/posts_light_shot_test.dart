@@ -157,6 +157,15 @@ List<Post> _wall() {
           author: 'khaledq7',
           reply: 'c2',
         ),
+        // His own comment: the three dots that take it off sit beside it.
+        PostComment(
+          id: 'c4',
+          name: 'أحمد غنيم',
+          text: 'مسجد النبي في المدينة',
+          at: now - 40 * 60 * 1000,
+          author: 'ahmedg',
+          mine: true,
+        ),
       ],
     ),
     Post(
