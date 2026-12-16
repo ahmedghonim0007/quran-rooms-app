@@ -23,6 +23,7 @@ import 'i18n.dart';
 import 'mushaf_pages.dart';
 import 'mushaf_print.dart';
 import 'mushaf_print_page.dart';
+import 'mushaf_view.dart';
 import 'mushaf_svg.dart';
 import 'quran_text.dart' show arDigits;
 import 'theme.dart';
@@ -188,6 +189,7 @@ class MushafPagesPage extends StatefulWidget {
     this.startPage,
     this.print,
     this.store,
+    this.embedded = false,
   });
 
   /// Left out in the app; a test hands its own so a render needs no network.
@@ -199,6 +201,10 @@ class MushafPagesPage extends StatefulWidget {
 
   /// The page store, so the picker and this page share what is on the phone.
   final MushafPageStore? store;
+
+  /// True when the page is the app's own mushaf tab: no way out at the top, and
+  /// the app's bars stay where they are.
+  final bool embedded;
 
   @override
   State<MushafPagesPage> createState() => _MushafPagesPageState();
@@ -326,12 +332,24 @@ class _MushafPagesPageState extends State<MushafPagesPage> {
               padding: const EdgeInsets.fromLTRB(6, 6, 8, 2),
               child: Row(
                 children: [
-                  IconButton(
-                    onPressed: () => Navigator.maybePop(context),
-                    icon: Icon(Icons.arrow_back_rounded, color: p.icon),
-                    tooltip: t('رجوع'),
-                    visualDensity: VisualDensity.compact,
-                  ),
+                  if (widget.embedded)
+                    IconButton(
+                      onPressed: () => Navigator.of(context).push(
+                        MaterialPageRoute(
+                          builder: (_) => MushafTab(onExit: () => Navigator.maybePop(context)),
+                        ),
+                      ),
+                      icon: Icon(Icons.menu_book_rounded, color: p.icon),
+                      tooltip: t('المصحف بالنص'),
+                      visualDensity: VisualDensity.compact,
+                    )
+                  else
+                    IconButton(
+                      onPressed: () => Navigator.maybePop(context),
+                      icon: Icon(Icons.arrow_back_rounded, color: p.icon),
+                      tooltip: t('رجوع'),
+                      visualDensity: VisualDensity.compact,
+                    ),
                   Expanded(
                     child: Text(
                       _print.key == 'hafs'

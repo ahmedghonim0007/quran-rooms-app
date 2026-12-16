@@ -2474,11 +2474,11 @@ class _ShellState extends State<Shell> {
     final p = context.p;
     final pages = [
       HomePage(go: (i) => _select(i)),
-      // The mushaf keeps the printed sheet it has today: the app's own light
-      // never touches the paper the ayahs are set on.
+      // The printed Madinah mushaf stands in the mushaf's own place in the
+      // bar, and the text mushaf he had is one tap away inside it.
       Theme(
         data: buildTheme(kPalettes[themeIdx.value]),
-        child: MushafTab(onExit: () => _select(0)),
+        child: const MushafPagesPage(embedded: true),
       ),
       const SocialTab(),
       ReelsPage(active: tab == 3, refreshSignal: _reelsBump),
@@ -2563,8 +2563,8 @@ class _ShellState extends State<Shell> {
       StoryPlaces.save(audio.track, audio.livePosition);
       audio.pause();
     }
-    // Entering the mushaf starts bare: no bar over the page until he taps.
-    if (i == 1) mushafImmersive.value = true;
+    // The printed page keeps the app's bars: they take their own room under
+    // it, so the page is never covered and there is always a way back.
     setState(() => tab = i);
   }
 }
@@ -3088,45 +3088,6 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
                 ],
               ),
             ),
-            // تسميع: تايل لوحده في صفه، بنفس عرض التايلات اللي فوقه، بيفتح
-            // شاشته هو — مصحف بالصفحة المطبوعة وسماع التلاوة فيها.
-            Padding(
-              padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
-              child: Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  _tile(
-                    p,
-                    icon3d('book', art, p),
-                    t('المصحف'),
-                    () => Navigator.push(
-                      context,
-                      MaterialPageRoute(
-                        builder: (_) => const MushafPagesPage(),
-                      ),
-                    ),
-                    height: 138,
-                    sub: t('الصفحة المطبوعة'),
-                  ),
-                  const SizedBox(width: 8),
-                  _tile(
-                    p,
-                    icon3d('misbaha', art, p),
-                    t('تسميع'),
-                    () => Navigator.push(
-                      context,
-                      MaterialPageRoute(builder: (_) => const TartilPage()),
-                    ),
-                    height: 138,
-                    sub: t('اقرأ وأنا أتابعك'),
-                  ),
-                  const SizedBox(width: 8),
-                  const Expanded(child: SizedBox()),
-                  const SizedBox(width: 8),
-                  const Expanded(child: SizedBox()),
-                ],
-              ),
-            ),
             // الأذكار والقصص: صف واحد تحت الأربعة، كل تايل بنفس عرض الواحد منهم،
             // والقصص جنب الأذكار مباشرة زي ما طلب.
             Padding(
@@ -3251,6 +3212,45 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
                     height: 138,
                     lines: 2,
                   ),
+                ],
+              ),
+            ),
+            // تسميع: تايل لوحده في صفه، بنفس عرض التايلات اللي فوقه، بيفتح
+            // شاشته هو — مصحف بالصفحة المطبوعة وسماع التلاوة فيها.
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  _tile(
+                    p,
+                    icon3d('mushaf', art, p),
+                    t('المصحف'),
+                    () => Navigator.push(
+                      context,
+                      MaterialPageRoute(
+                        builder: (_) => const MushafPagesPage(),
+                      ),
+                    ),
+                    height: 138,
+                    sub: t('الصفحة المطبوعة'),
+                  ),
+                  const SizedBox(width: 8),
+                  _tile(
+                    p,
+                    icon3d('radio', art, p),
+                    t('تسميع'),
+                    () => Navigator.push(
+                      context,
+                      MaterialPageRoute(builder: (_) => const TartilPage()),
+                    ),
+                    height: 138,
+                    sub: t('اقرأ وأنا أتابعك'),
+                  ),
+                  const SizedBox(width: 8),
+                  const Expanded(child: SizedBox()),
+                  const SizedBox(width: 8),
+                  const Expanded(child: SizedBox()),
                 ],
               ),
             ),
