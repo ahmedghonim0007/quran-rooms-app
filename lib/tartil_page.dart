@@ -193,64 +193,69 @@ class _TartilPageState extends State<TartilPage> {
     _loadWords();
     _wireEars();
 
-    // One: the phone's own recogniser.
+    // One: the model that ships inside the app. It runs on the phone, needs no
+    // internet and costs nothing, so it is the ear the screen leans on; the
+    // phone's own recogniser is only a fallback for a phone that cannot run it.
+    if (!mounted) return;
+    setState(() => _stage = t('بجهز الموديل…'));
+    var modelOk = false;
+    try {
+      await _tartil.load();
+      modelOk = await _tartil.start();
+    } catch (_) {
+      modelOk = false;
+    }
+    if (!mounted) return;
+    if (modelOk) {
+      setState(() {
+        _opening = false;
+        _on = true;
+        _online = false;
+        _stage = '';
+        _note = '';
+      });
+      _watchTheEar();
+      return;
+    }
+
+    // Two: the phone's own Arabic recogniser, for a phone whose processor will
+    // not run the model.
+    if (!mounted) return;
+    setState(() => _stage = t('بفتح المايك…'));
     var ok = false;
     try {
       ok = await _ear.start();
     } catch (_) {
       ok = false;
     }
-    if (ok) {
-      if (!mounted) return;
-      setState(() {
-        _opening = false;
-        _on = true;
-        _online = true;
-        _stage = '';
-      });
-      return;
-    }
-
-    // Two: the model that runs on the phone itself.
-    if (!mounted) return;
-    setState(() => _stage = t('بجهز الموديل…'));
-    try {
-      await _tartil.load();
-    } catch (_) {
-      if (!mounted) return;
-      setState(() {
-        _opening = false;
-        _stage = '';
-        _note = t('مفيش تعرف عربي على الجهاز ده، والموديل مفتحش');
-      });
-      return;
-    }
-    var modelOk = false;
-    try {
-      modelOk = await _tartil.start();
-    } catch (_) {
-      modelOk = false;
-    }
     if (!mounted) return;
     setState(() {
       _opening = false;
-      _on = modelOk;
-      _online = false;
+      _on = ok;
+      _online = ok;
       _stage = '';
-      if (!modelOk) {
-        _note = t('مفيش تعرف عربي على الجهاز ده، ومش قادر أسمعك');
-      }
+      _note = ok ? '' : t('مفيش تعرف عربي على الجهاز ده، ومش قادر أسمعك');
     });
-    if (modelOk) {
-      Timer(const Duration(seconds: 5), () {
+    if (ok) _watchTheEar();
+  }
+
+  /// Tells him plainly what the ear is doing when it is doing nothing: a
+  /// microphone that hands over no sound, or a model that hears sound but
+  /// writes no words.
+  void _watchTheEar() {
+    Timer(const Duration(seconds: 6), () {
+      if (!mounted || !_on) return;
+      if (!_online && _tartil.blocks == 0) {
+        setState(() => _note = t('المايك فتح بس مفيش صوت واصل منه'));
+        return;
+      }
+      Timer(const Duration(seconds: 8), () {
         if (!mounted || !_on) return;
-        if (_tartil.blocks == 0) {
-          setState(() {
-            _note = t('المايك فتح بس مفيش صوت واصل منه');
-          });
+        if (_heard == 0 && _stage.isEmpty) {
+          setState(() => _note = t('سمعت صوت بس مش لاقي كلام، قرب من المايك'));
         }
       });
-    }
+    });
   }
 
   /// Both ears feed the same grading and the same colours.
@@ -263,8 +268,19 @@ class _TartilPageState extends State<TartilPage> {
       if (!mounted || !_on || !_online) return;
       _regrade(heard);
     };
+    _tartil.onError = (why) {
+      if (!mounted) return;
+      setState(() {
+        _on = false;
+        _note = why == 'microphone' || why == 'stream'
+            ? t('المايك مقفول للتطبيق، افتحه من إعدادات التليفون')
+            : t('السمع وقف، جرب تاني');
+      });
+    };
     _ear.onError = (why) {
       if (!mounted) return;
+      // Only a phone with no Arabic recognition at all ends the sitting; the
+      // recogniser's own stumbles are retried inside the ear.
       setState(() {
         _on = false;
         _online = false;
@@ -350,10 +366,14 @@ class _TartilPageState extends State<TartilPage> {
                             // A light flick turns the page the way a paper
                             // mushaf is turned: from the right in a
                             // right-to-left book. No tap target at the top.
+                            // The pages go in the mushaf's own order: the next
+                            // one comes from the right and travels left, so a
+                            // drag to the left carries him on, and a drag to the
+                            // right takes him back.
                             onHorizontalDragEnd: (d) {
                               final v = d.primaryVelocity ?? 0;
                               if (v.abs() < 120) return;
-                              _turn(v > 0 ? -1 : 1);
+                              _turn(v < 0 ? 1 : -1);
                             },
                             child: LayoutBuilder(
                               builder: (_, cons) {

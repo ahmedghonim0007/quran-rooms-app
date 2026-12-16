@@ -1,5 +1,21 @@
 # سكون
 
+## 1.0.304
+- **تسميع leans on the model inside the app, not the phone's recogniser.** The
+  screen tried Android's Arabic recogniser first; on a phone without it the
+  sitting never started and the note said the recogniser had stopped. The
+  bundled offline model is now the first and normal ear, the device recogniser
+  is only a fallback, and the note no longer reports a failure that is not the
+  one in the way.
+- **The ear says what is wrong instead of going quiet:** no sound reaching the
+  microphone, or sound arriving with no words, now reads as exactly that.
+- **Pages turn in the mushaf's own order:** the next page comes from the right
+  and travels left, so a drag to the left carries him on and a drag to the
+  right takes him back.
+- **The listening never ends by itself:** recogniser stumbles (no match, a
+  pause, a busy or unreachable service) are retried instead of ending the
+  sitting.
+
 ## 1.0.303
 - **A page can no longer come up empty.** A page left half-written (the app
   killed mid-download) was a file that read as a page and drew as nothing; it is

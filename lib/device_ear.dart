@@ -41,10 +41,26 @@ class DeviceEar {
     try {
       _ready = await _stt.initialize(
         onError: (e) {
-          if (e.errorMsg == 'error_no_match' || e.errorMsg == 'error_speech_timeout') {
+          final why = e.errorMsg;
+          // A mistake, a pause, a busy server, a dropped packet: none of these
+          // ends the sitting. He asked that the ear runs until he stops it
+          // himself, so anything that can be recovered from is recovered from
+          // and the listening goes on.
+          if (why == 'error_no_match' ||
+              why == 'error_speech_timeout' ||
+              why == 'error_busy' ||
+              why == 'error_recognizer_busy' ||
+              why == 'error_audio' ||
+              why == 'error_client' ||
+              why == 'error_network' ||
+              why == 'error_server' ||
+              why == 'error_too_many_requests' ||
+              why == 'error_language_not_supported' ||
+              why == 'error_language_unavailable') {
+            _retry();
             return;
           }
-          onError?.call(e.errorMsg);
+          onError?.call(why);
         },
         onStatus: (s) {
           // The recogniser ends an utterance on its own at a pause; start it
@@ -103,7 +119,15 @@ class DeviceEar {
         onResult: _onResult,
       );
     } catch (_) {
-      onError?.call('listen');
+      // The recogniser refused this one attempt: try again rather than ending
+      // the sitting.
+      _fails++;
+      if (_fails >= 5) {
+        onError?.call('listen');
+        _want = false;
+      } else {
+        unawaited(_retry());
+      }
     }
   }
 
@@ -111,6 +135,31 @@ class DeviceEar {
     final locale = await _locale();
     if (locale == null || !_want) return;
     await _listen(locale);
+  }
+
+  /// Started again after the recogniser gave up on its own, one at a time and
+  /// with a moment between tries, so a failing service cannot spin the phone.
+  bool _retrying = false;
+  int _fails = 0;
+
+  Future<void> _retry() async {
+    if (!_want || _retrying) return;
+    _retrying = true;
+    try {
+      // Give the recogniser a breath before asking again.
+      await Future<void>.delayed(const Duration(milliseconds: 600));
+      if (!_want) return;
+      await _restart();
+      _fails = 0;
+    } catch (_) {
+      _fails++;
+      if (_fails >= 5) {
+        onError?.call('listen');
+        _want = false;
+      }
+    } finally {
+      _retrying = false;
+    }
   }
 
   void _onResult(SpeechRecognitionResult r) {
