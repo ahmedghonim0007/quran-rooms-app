@@ -1387,11 +1387,11 @@ class _MushafPainter extends CustomPainter {
           final tp = _tps[i][k];
           final omit = _omitted[t.word];
           final low = _meem[t.word];
-          if (hideWords && !revealed.contains('${t.ref}#$idx')) {
-            // تسميع, from memory: the letters go, but each word leaves a faint
-            // dash of its own width in its own place. The page keeps the shape
-            // of a page, the ayah marks sit at the ends of the ayahs where they
-            // belong, and his eye can still walk the line he is reciting.
+          // تسميع, from memory: the letters go, but each word keeps a faint
+          // dash of its own width in its own place. The rule is drawn under
+          // every word of the page, the ones that have come back included, so
+          // a word he said is written on its line instead of floating above it.
+          if (hideWords) {
             final w = tp.width;
             final h = (layout.size * 0.05).clamp(1.0, 2.4);
             canvas.drawRRect(
@@ -1401,6 +1401,9 @@ class _MushafPainter extends CustomPainter {
               ),
               Paint()..color = text.withValues(alpha: .17),
             );
+          }
+          if (hideWords && !revealed.contains('${t.ref}#$idx')) {
+            // The rule above is all this word shows for now.
           } else if (low != null) {
             final (stripped, _) = low;
             // The small low meem - the waqf mark of the obligatory stop - is
@@ -1411,17 +1414,17 @@ class _MushafPainter extends CustomPainter {
             // advance is the printed one and no word on the page moves.
             stripped.paint(canvas, Offset(x - stripped.width, y - stripped.height / 2));
           } else if (saidWords.contains('${t.ref}#$idx')) {
-            final g = _red(t.word, layout.size, saidColour);
+            // What he said right is written in the print's own ink, the way the
+            // paper writes it: no colour of its own.
+            final g = _red(t.word, layout.size, text);
             g.paint(canvas, Offset(x - g.width, y - g.height / 2));
           } else if (missedWords.contains('${t.ref}#$idx')) {
             final r = _red(t.word, layout.size, missedColour);
             r.paint(canvas, Offset(x - r.width, y - r.height / 2));
           } else if (redWords.contains('${t.ref}#$idx')) {
-            // A word heard wrong is written in the page's own ink: he asked
-            // what the brown was for, and a colour nobody can name is worse
-            // than no colour at all. What he said right is green, what he
-            // skipped is red, and everything else reads as the print does.
-            final r = _red(t.word, layout.size, text);
+            // A word heard wrong is red: red for a wrong word, ink for
+            // everything else, and nothing in between.
+            final r = _red(t.word, layout.size, missedColour);
             r.paint(canvas, Offset(x - r.width, y - r.height / 2));
           } else if (omit == null) {
             tp.paint(canvas, Offset(x - tp.width, y - tp.height / 2));

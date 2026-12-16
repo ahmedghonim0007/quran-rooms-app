@@ -102,4 +102,56 @@ void main() {
       ),
     );
   });
+
+  // Exactly what he saw at 10:26pm: one word heard, the page still hidden.
+  testWidgets('one word heard on the hidden page', (tester) async {
+    i18n.gLang = 'ar';
+    await fonts();
+    await tester.runAsync(() async {
+      await QuranText.load();
+      await MushafLines.ensure();
+    });
+    SharedPreferences.setMockInitialValues(<String, Object>{'ms_page': 16});
+    await SharedPreferences.getInstance();
+    final q = QuranText.instance!;
+    const page = 16;
+    final words = tartilPageWords(<({String ref, String text})>[
+      for (final a in q.page(page)) (ref: '${a.surah}:${a.number}', text: a.text),
+    ]);
+    tester.view.physicalSize = const Size(393 * 3, 852 * 3);
+    tester.view.devicePixelRatio = 3;
+    final pal = kPalettes.firstWhere((p) => p.key == 'calm');
+    await tester.pumpWidget(RepaintBoundary(
+      key: key,
+      child: MaterialApp(
+        debugShowCheckedModeBanner: false,
+        theme: buildTheme(pal).copyWith(
+          textTheme: buildTheme(pal).textTheme.apply(fontFamily: 'Cairo'),
+        ),
+        home: Material(
+          color: pal.bg,
+          child: SafeArea(
+            child: MushafSheet(
+              page: page,
+              quran: q,
+              saidWords: <String>{words.first.key},
+              hideWords: true,
+              revealed: <String>{words.first.key},
+            ),
+          ),
+        ),
+        builder: (c, w) => Directionality(textDirection: TextDirection.rtl, child: w!),
+      ),
+    ));
+    for (var i = 0; i < 26; i++) {
+      await tester.pump(const Duration(milliseconds: 30));
+    }
+    await tester.runAsync(() async {
+      final b = key.currentContext!.findRenderObject()! as RenderRepaintBoundary;
+      final img = await b.toImage(pixelRatio: 2);
+      final png = await img.toByteData(format: ui.ImageByteFormat.png);
+      File('/downloads/tartil_one_word.png').writeAsBytesSync(png!.buffer.asUint8List());
+    });
+    expect(find.byType(MushafSheet), findsOneWidget);
+  });
 }
