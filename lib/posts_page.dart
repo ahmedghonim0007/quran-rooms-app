@@ -208,6 +208,8 @@ class _PostsPageState extends State<PostsPage> {
       at: DateTime.now().millisecondsSinceEpoch,
       gender: 'male',
       mine: true,
+      vis: draft.vis,
+      audience: draft.audience,
       sending: 0,
       draft: draft,
       localBytes: draft.bytes,
@@ -223,6 +225,8 @@ class _PostsPageState extends State<PostsPage> {
       media: draft.media,
       seconds: draft.seconds,
       mentions: draft.mentions,
+      vis: draft.vis,
+      audience: draft.audience,
       onProgress: (done) {
         if (!mounted) return;
         setState(() {
@@ -338,6 +342,131 @@ class _PostsPageState extends State<PostsPage> {
   }
 
   /// Putting someone else's post on his own page, with his word on it.
+  /// Takes his own post off the wall, after asking once.
+  Future<void> _delete(Post post) async {
+    final yes = await showDialog<bool>(
+      context: context,
+      builder: (c) => AlertDialog(
+        backgroundColor: c.p.surface,
+        title: Text(t('حذف المنشور؟'), style: TextStyle(color: c.p.text)),
+        content: Text(
+          t('المنشور هيتشال من عندك ومن عند أي حد شايفه.'),
+          style: TextStyle(fontSize: 13, color: c.p.text2),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(c).pop(false),
+            child: Text(t('إلغاء')),
+          ),
+          TextButton(
+            onPressed: () => Navigator.of(c).pop(true),
+            child: Text(
+              t('حذف'),
+              style: const TextStyle(color: Color(0xFFB4543A)),
+            ),
+          ),
+        ],
+      ),
+    );
+    if (yes != true) return;
+    final done = await deletePost(post.id);
+    if (!mounted) return;
+    if (!done) {
+      _say(t('مش قادر أمسح المنشور دلوقتي'));
+      return;
+    }
+    setState(() => _posts = [for (final p in _posts) if (p.id != post.id) p]);
+  }
+
+  /// His own words, corrected. The server stamps the change and the card says
+  /// «تم التعديل» beside the time.
+  Future<void> _edit(Post post) async {
+    final field = TextEditingController(text: post.text);
+    final text = await showDialog<String>(
+      context: context,
+      builder: (c) => AlertDialog(
+        backgroundColor: c.p.surface,
+        title: Text(t('تعديل المنشور'), style: TextStyle(color: c.p.text)),
+        content: TextField(
+          controller: field,
+          maxLines: 6,
+          minLines: 3,
+          maxLength: 1000,
+          autofocus: true,
+          style: TextStyle(fontSize: 14, height: 1.6, color: c.p.text),
+          decoration: InputDecoration(
+            counterText: '',
+            hintText: t('اكتب اللي عايز تقوله'),
+            hintStyle: TextStyle(fontSize: 14, color: c.p.dim),
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(c).pop(null),
+            child: Text(t('إلغاء')),
+          ),
+          TextButton(
+            onPressed: () => Navigator.of(c).pop(field.text.trim()),
+            child: Text(t('حفظ')),
+          ),
+        ],
+      ),
+    );
+    if (text == null) return;
+    if (text == post.text) return;
+    final one = await editPost(post.id, text);
+    if (!mounted) return;
+    if (one == null) {
+      _say(t('مش قادر أعدل المنشور دلوقتي'));
+      return;
+    }
+    setState(() {
+      _posts = [
+        for (final p in _posts)
+          p.id == post.id ? p.copyWith(edited: one.edited) : p,
+      ];
+    });
+  }
+
+  /// Who sees it: everyone, him alone, or only the people he ticks.
+  Future<void> _privacy(Post post) async {
+    final picked = await showModalBottomSheet<({String vis, List<String> to})>(
+      context: context,
+      backgroundColor: Colors.transparent,
+      isScrollControlled: true,
+      builder: (c) => _PrivacySheet(
+        pal: c.p,
+        vis: post.vis,
+        audience: post.audience,
+      ),
+    );
+    if (picked == null) return;
+    final done = await setPostPrivacy(
+      post.id,
+      picked.vis,
+      audience: picked.to,
+    );
+    if (!mounted) return;
+    if (!done) {
+      _say(t('مش قادر أغير الخصوصية دلوقتي'));
+      return;
+    }
+    setState(() {
+      _posts = [
+        for (final p in _posts)
+          p.id == post.id
+              ? p.copyWith(vis: picked.vis, audience: picked.to)
+              : p,
+      ];
+    });
+  }
+
+  void _say(String line) {
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(duration: const Duration(seconds: 3), content: Text(line)),
+    );
+  }
+
   Future<void> _share(Post post) async {
     final ok = await showDialog<bool>(
       context: context,
@@ -484,6 +613,9 @@ class _PostsPageState extends State<PostsPage> {
                           _commentVoice(post, media, seconds),
                       onShare: () => _share(post),
                       onRetry: post.sendFailed ? () => _retry(post) : null,
+                      onDelete: post.mine ? () => _delete(post) : null,
+                      onEdit: post.mine ? () => _edit(post) : null,
+                      onPrivacy: post.mine ? () => _privacy(post) : null,
                     ),
                   ],
                 );
@@ -581,6 +713,8 @@ class _PostComposerPageState extends State<PostComposerPage> {
   int _seconds = 0;
   bool _busy = false;
   String _why = '';
+  String _vis = 'all';
+  List<String> _audience = const <String>[];
 
   /// Who the post names, and who can be named: friends first, then everyone
   /// else in the chat, own gender only.
@@ -815,6 +949,8 @@ class _PostComposerPageState extends State<PostComposerPage> {
         seconds: _seconds,
         mentions: _mentions.map((m) => m.id).toList(),
         bytes: bytes,
+        vis: _vis,
+        audience: _audience,
       ),
     );
   }
@@ -929,6 +1065,76 @@ class _PostComposerPageState extends State<PostComposerPage> {
                     ),
                   ),
                   if (_asking.isNotEmpty) _mentionList(p),
+                  const SizedBox(height: 10),
+                  // Who sees it, before what is in it: one row, and the sheet
+                  // behind it is the same one the wall uses.
+                  GestureDetector(
+                    onTap: () async {
+                      final picked =
+                          await showModalBottomSheet<
+                            ({String vis, List<String> to})
+                          >(
+                            context: context,
+                            backgroundColor: Colors.transparent,
+                            isScrollControlled: true,
+                            builder: (c) => _PrivacySheet(
+                              pal: c.p,
+                              vis: _vis,
+                              audience: _audience,
+                            ),
+                          );
+                      if (picked == null || !mounted) return;
+                      setState(() {
+                        _vis = picked.vis;
+                        _audience = picked.to;
+                      });
+                    },
+                    behavior: HitTestBehavior.opaque,
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 12,
+                        vertical: 9,
+                      ),
+                      decoration: BoxDecoration(
+                        borderRadius: BorderRadius.circular(12),
+                        color: socialCard(p).first,
+                        border: Border.all(color: socialEdge(p, .14)),
+                      ),
+                      child: Row(
+                        children: [
+                          Icon(
+                            _vis == 'me'
+                                ? Icons.lock_rounded
+                                : _vis == 'only'
+                                    ? Icons.people_alt_rounded
+                                    : Icons.public_rounded,
+                            size: 15,
+                            color: socialGold(p),
+                          ),
+                          const SizedBox(width: 8),
+                          Expanded(
+                            child: Text(
+                              _vis == 'me'
+                                  ? t('أنا فقط')
+                                  : _vis == 'only'
+                                      ? t('استثناء')
+                                      : t('للجميع'),
+                              style: TextStyle(
+                                fontSize: 12,
+                                fontWeight: FontWeight.w700,
+                                color: p.text,
+                              ),
+                            ),
+                          ),
+                          Icon(
+                            Icons.expand_more_rounded,
+                            size: 17,
+                            color: socialMuted(p),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
                   const SizedBox(height: 10),
                   Text(
                     t('مرفق واحد مع المنشور'),
@@ -1169,6 +1375,238 @@ class _PostComposerPageState extends State<PostComposerPage> {
             ),
           ),
         ],
+      ),
+    );
+  }
+}
+
+/// Who sees the post. Three choices, and for «استثناء» the people themselves:
+/// the ones he ticks are the only ones who see it, and nobody else.
+class _PrivacySheet extends StatefulWidget {
+  const _PrivacySheet({
+    required this.pal,
+    required this.vis,
+    required this.audience,
+  });
+
+  final Pal pal;
+  final String vis;
+  final List<String> audience;
+
+  @override
+  State<_PrivacySheet> createState() => _PrivacySheetState();
+}
+
+class _PrivacySheetState extends State<_PrivacySheet> {
+  late String _vis = widget.vis;
+  late final Set<String> _to = <String>{...widget.audience};
+  List<ChatPerson> _people = const <ChatPerson>[];
+  bool _loading = true;
+
+  @override
+  void initState() {
+    super.initState();
+    _load();
+  }
+
+  Future<void> _load() async {
+    try {
+      final feed = await fetchChatPeople();
+      if (!mounted) return;
+      setState(() {
+        _people = feed.people;
+        _loading = false;
+      });
+    } catch (_) {
+      if (mounted) setState(() => _loading = false);
+    }
+  }
+
+  Widget _choice(String id, IconData icon, String label) {
+    final p = widget.pal;
+    final on = _vis == id;
+    return GestureDetector(
+      onTap: () => setState(() => _vis = id),
+      behavior: HitTestBehavior.opaque,
+      child: Container(
+        margin: const EdgeInsets.only(bottom: 8),
+        padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(14),
+          color: socialCard(p).first,
+          border: Border.all(
+            color: on ? socialGold(p) : socialEdge(p, .14),
+            width: on ? 1.6 : 1,
+          ),
+        ),
+        child: Row(
+          children: [
+            Icon(icon, size: 18, color: on ? socialGold(p) : socialMuted(p)),
+            const SizedBox(width: 10),
+            Expanded(
+              child: Text(
+                t(label),
+                style: TextStyle(
+                  fontSize: 13.5,
+                  fontWeight: on ? FontWeight.w800 : FontWeight.w600,
+                  color: p.text,
+                ),
+              ),
+            ),
+            if (on)
+              Icon(Icons.check_circle_rounded, size: 18, color: socialGold(p)),
+          ],
+        ),
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final p = widget.pal;
+    final gold = socialGold(p);
+    return Container(
+      decoration: BoxDecoration(
+        color: p.bg,
+        borderRadius: const BorderRadius.vertical(top: Radius.circular(22)),
+      ),
+      padding: const EdgeInsets.fromLTRB(16, 10, 16, 16),
+      child: SafeArea(
+        top: false,
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Container(
+              width: 38,
+              height: 4,
+              margin: const EdgeInsets.only(bottom: 12),
+              decoration: BoxDecoration(
+                borderRadius: BorderRadius.circular(2),
+                color: socialEdge(p, .3),
+              ),
+            ),
+            Row(
+              children: [
+                Text(
+                  t('مين يشوف المنشور؟'),
+                  style: TextStyle(
+                    fontSize: 15,
+                    fontWeight: FontWeight.w800,
+                    color: p.text,
+                  ),
+                ),
+                const Spacer(),
+                GestureDetector(
+                  onTap: () => Navigator.of(context).pop(),
+                  child: Icon(Icons.close_rounded, size: 20, color: p.icon),
+                ),
+              ],
+            ),
+            const SizedBox(height: 12),
+            _choice('all', Icons.public_rounded, 'للجميع'),
+            _choice('me', Icons.lock_rounded, 'أنا فقط'),
+            _choice('only', Icons.people_alt_rounded, 'استثناء'),
+            if (_vis == 'only') ...[
+              const SizedBox(height: 4),
+              Align(
+                alignment: AlignmentDirectional.centerStart,
+                child: Text(
+                  t('اللي تختارهم هما بس اللي يشوفوه'),
+                  style: TextStyle(fontSize: 11.5, color: socialMuted(p)),
+                ),
+              ),
+              const SizedBox(height: 8),
+              if (_loading)
+                Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 18),
+                  child: Text(
+                    t('بنجيب الناس…'),
+                    style: TextStyle(fontSize: 12, color: socialMuted(p)),
+                  ),
+                )
+              else
+                ConstrainedBox(
+                  constraints: const BoxConstraints(maxHeight: 260),
+                  child: SingleChildScrollView(
+                    child: Column(
+                      children: [
+                        for (final one in _people)
+                          GestureDetector(
+                            onTap: () => setState(() {
+                              if (!_to.remove(one.id)) _to.add(one.id);
+                            }),
+                            behavior: HitTestBehavior.opaque,
+                            child: Padding(
+                              padding: const EdgeInsets.symmetric(vertical: 6),
+                              child: Row(
+                                children: [
+                                  PostFace(person: one, p: p, size: 28),
+                                  const SizedBox(width: 9),
+                                  Expanded(
+                                    child: Text(
+                                      one.name,
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: TextStyle(
+                                        fontSize: 12.5,
+                                        color: p.text,
+                                      ),
+                                    ),
+                                  ),
+                                  Icon(
+                                    _to.contains(one.id)
+                                        ? Icons.check_box_rounded
+                                        : Icons.check_box_outline_blank_rounded,
+                                    size: 20,
+                                    color: _to.contains(one.id)
+                                        ? gold
+                                        : socialMuted(p),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ),
+                      ],
+                    ),
+                  ),
+                ),
+            ],
+            const SizedBox(height: 12),
+            GestureDetector(
+              onTap: () {
+                if (_vis == 'only' && _to.isEmpty) return;
+                Navigator.of(context).pop((
+                  vis: _vis,
+                  to: _vis == 'only' ? _to.toList() : <String>[],
+                ));
+              },
+              behavior: HitTestBehavior.opaque,
+              child: Opacity(
+                opacity: _vis == 'only' && _to.isEmpty ? .5 : 1,
+                child: Container(
+                  height: 46,
+                  alignment: Alignment.center,
+                  decoration: BoxDecoration(
+                    borderRadius: BorderRadius.circular(14),
+                    gradient: LinearGradient(
+                      begin: Alignment.topCenter,
+                      end: Alignment.bottomCenter,
+                      colors: [const Color(0xFFF3DCA4), gold],
+                    ),
+                  ),
+                  child: Text(
+                    t('حفظ'),
+                    style: const TextStyle(
+                      fontSize: 14,
+                      fontWeight: FontWeight.w900,
+                      color: Color(0xFF2A1B00),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }

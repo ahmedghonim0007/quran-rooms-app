@@ -154,6 +154,19 @@ List<Post> _wall() {
       at: now - 8 * 3600 * 1000,
       reactions: <String, int>{'like': 4},
     ),
+    // His own, narrowed to him alone and corrected once, so the card shows the
+    // lock and «تم التعديل» beside the time.
+    Post(
+      id: 'p4',
+      person: _me,
+      text: 'كلام كتبته وعدلته بعدها',
+      kind: PostKind.text,
+      at: now - 30 * 60 * 1000,
+      mine: true,
+      vis: 'me',
+      edited: now - 5 * 60 * 1000,
+      reactions: <String, int>{'like': 2},
+    ),
   ];
 }
 

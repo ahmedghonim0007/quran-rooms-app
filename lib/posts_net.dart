@@ -17,6 +17,9 @@ const String kPostsNew = '$kProfileBase/api/posts/new';
 const String kPostsReact = '$kProfileBase/api/posts/react';
 const String kPostsComment = '$kProfileBase/api/posts/comment';
 const String kPostsShare = '$kProfileBase/api/posts/share';
+const String kPostsDelete = '$kProfileBase/api/posts/delete';
+const String kPostsEdit = '$kProfileBase/api/posts/edit';
+const String kPostsPrivacy = '$kProfileBase/api/posts/privacy';
 
 /// The two calls, as fields so a test can answer them without the network.
 Future<http.Response> Function(Uri url, Map<String, String> headers)?
@@ -109,6 +112,12 @@ Post? _postFromJson(Object? raw, [String token = '']) {
     mediaUrl: media.isEmpty ? '' : postMediaUrl(media, token),
     seconds: raw['seconds'] is int ? raw['seconds'] as int : 0,
     mine: raw['mine'] == true,
+    vis: (raw['vis'] ?? 'all').toString(),
+    audience: <String>[
+      for (final one in (raw['to'] is List ? raw['to'] as List : const []))
+        one.toString(),
+    ],
+    edited: raw['edited'] is int ? raw['edited'] as int : 0,
     reactions: reactions,
     myReaction: (raw['myReaction'] ?? '').toString(),
     commentCount: raw['commentCount'] is int ? raw['commentCount'] as int : 0,
@@ -249,6 +258,8 @@ Future<PostResult> sendPost({
   String media = '',
   int seconds = 0,
   List<String> mentions = const <String>[],
+  String vis = 'all',
+  List<String> audience = const <String>[],
   void Function(double done)? onProgress,
 }) async {
   final token = await googleIdToken();
@@ -261,6 +272,8 @@ Future<PostResult> sendPost({
       'media': media,
       'seconds': seconds,
       'mentions': mentions,
+      'vis': vis,
+      'to': audience,
       'id': await publicProfileId(),
     });
     final r = await _upload(
@@ -284,6 +297,86 @@ Future<PostResult> sendPost({
     return const PostResult(error: 'offline');
   } catch (_) {
     return const PostResult(error: 'offline');
+  }
+}
+
+/// One POST with the caller's token, answered as JSON when the server says ok.
+Future<Map<String, dynamic>?> _json(
+  String url,
+  Map<String, String> headers,
+  Map<String, dynamic> body,
+) async {
+  final hook = postsHttpPost;
+  final res = hook != null
+      ? await hook(Uri.parse(url), headers, jsonEncode(body))
+      : await http
+          .post(
+            Uri.parse(url),
+            headers: <String, String>{
+              'content-type': 'application/json',
+              ...headers,
+            },
+            body: jsonEncode(body),
+          )
+          .timeout(const Duration(seconds: 30));
+  if (res.statusCode != 200) return null;
+  final one = jsonDecode(res.body);
+  return one is Map ? Map<String, dynamic>.from(one) : null;
+}
+
+/// Takes his own post off the wall. The server checks the writer, so a wrong
+/// id or someone else's post is refused there, not here.
+Future<bool> deletePost(String id) async {
+  final token = await googleIdToken();
+  if (token == null || token.isEmpty) return false;
+  try {
+    final r = await _json(
+      kPostsDelete,
+      <String, String>{'authorization': 'Bearer $token'},
+      <String, dynamic>{'post': id},
+    );
+    return r != null && r['ok'] == true;
+  } catch (_) {
+    return false;
+  }
+}
+
+/// Corrects the words of his own post. The server keeps the time it was
+/// written and stamps the change.
+Future<Post?> editPost(String id, String text) async {
+  final token = await googleIdToken();
+  if (token == null || token.isEmpty) return null;
+  try {
+    final r = await _json(
+      kPostsEdit,
+      <String, String>{'authorization': 'Bearer $token'},
+      <String, dynamic>{'post': id, 'text': text},
+    );
+    if (r == null) return null;
+    return _postFromJson(r['post'], token);
+  } catch (_) {
+    return null;
+  }
+}
+
+/// Narrows or opens his own post: everyone, him alone, or only the people he
+/// ticks. The audience is decided and enforced on the server.
+Future<bool> setPostPrivacy(
+  String id,
+  String vis, {
+  List<String> audience = const <String>[],
+}) async {
+  final token = await googleIdToken();
+  if (token == null || token.isEmpty) return false;
+  try {
+    final r = await _json(
+      kPostsPrivacy,
+      <String, String>{'authorization': 'Bearer $token'},
+      <String, dynamic>{'post': id, 'vis': vis, 'to': audience},
+    );
+    return r != null && r['ok'] == true;
+  } catch (_) {
+    return false;
   }
 }
 

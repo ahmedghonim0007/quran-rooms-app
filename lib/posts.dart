@@ -127,6 +127,8 @@ class PostDraft {
     this.seconds = 0,
     this.mentions = const <String>[],
     this.bytes,
+    this.vis = 'all',
+    this.audience = const <String>[],
   });
 
   final String text;
@@ -140,6 +142,10 @@ class PostDraft {
   /// The same media as it sits on the phone, so the card can show it while it
   /// is still going up.
   final Uint8List? bytes;
+
+  /// Who sees it: everyone, him alone, or only the people in [audience].
+  final String vis;
+  final List<String> audience;
 }
 
 class Post {
@@ -164,6 +170,9 @@ class Post {
     this.sendFailed = false,
     this.draft,
     this.localBytes,
+    this.vis = 'all',
+    this.audience = const <String>[],
+    this.edited = 0,
   });
 
   final String id;
@@ -185,6 +194,14 @@ class Post {
   final int seconds;
 
   final bool mine;
+
+  /// Who sees it: everyone on the wall, him alone, or only the people in
+  /// [audience].
+  final String vis;
+  final List<String> audience;
+
+  /// When he last changed the words, in milliseconds, or 0 if he never did.
+  final int edited;
 
   /// How much of this post has left the phone, 0 to 1, while it is going up.
   /// -1 once it has settled, and -2 for the moment it has just landed.
@@ -226,6 +243,9 @@ class Post {
     String? myReaction,
     List<PostComment>? comments,
     int? commentCount,
+    String? vis,
+    List<String>? audience,
+    int? edited,
     double? sending,
     bool? sendFailed,
     String? id,
@@ -248,6 +268,9 @@ class Post {
     reactors: reactors,
     shares: shares,
     shared: shared,
+    vis: vis ?? this.vis,
+    audience: audience ?? this.audience,
+    edited: edited ?? this.edited,
     sending: sending ?? this.sending,
     sendFailed: sendFailed ?? this.sendFailed,
     draft: draft ?? this.draft,
@@ -427,6 +450,9 @@ class PostCard extends StatelessWidget {
     this.onShare,
     this.bar,
     this.onRetry,
+    this.onDelete,
+    this.onEdit,
+    this.onPrivacy,
   });
 
   final Post post;
@@ -455,6 +481,12 @@ class PostCard extends StatelessWidget {
   final bool commentsOpen;
   final VoidCallback? onToggleComments;
   final VoidCallback? onShare;
+
+  /// His own post: take it off the wall, change its words, or change who sees
+  /// it. Only drawn on a post that is his.
+  final VoidCallback? onDelete;
+  final VoidCallback? onEdit;
+  final VoidCallback? onPrivacy;
 
   /// The reaction bar, drawn over the card just above the actions while a press
   /// is held: on the post itself, the way a feed does it.
@@ -613,11 +645,30 @@ class PostCard extends StatelessWidget {
                       postAgo(post.at),
                       style: TextStyle(fontSize: 11, color: socialMuted(p)),
                     ),
+                    if (post.edited > 0) ...[
+                      Text(' · ', style: TextStyle(fontSize: 11, color: socialMuted(p))),
+                      Text(
+                        t('تم التعديل'),
+                        style: TextStyle(fontSize: 11, color: socialMuted(p)),
+                      ),
+                    ],
                     Text(' · ', style: TextStyle(fontSize: 11, color: socialMuted(p))),
-                    Icon(Icons.public_rounded, size: 11, color: socialMuted(p)),
+                    Icon(
+                      post.vis == 'me'
+                          ? Icons.lock_rounded
+                          : post.vis == 'only'
+                              ? Icons.people_alt_rounded
+                              : Icons.public_rounded,
+                      size: 11,
+                      color: socialMuted(p),
+                    ),
                     const SizedBox(width: 4),
                     Text(
-                      t('للجميع'),
+                      post.vis == 'me'
+                          ? t('أنا فقط')
+                          : post.vis == 'only'
+                              ? t('استثناء')
+                              : t('للجميع'),
                       style: TextStyle(fontSize: 11, color: socialMuted(p)),
                     ),
                   ],
@@ -649,9 +700,64 @@ class PostCard extends StatelessWidget {
           Clipboard.setData(ClipboardData(text: post.text));
         } else if (v == 'share') {
           onShare?.call();
+        } else if (v == 'edit') {
+          onEdit?.call();
+        } else if (v == 'privacy') {
+          onPrivacy?.call();
+        } else if (v == 'delete') {
+          onDelete?.call();
         }
       },
       itemBuilder: (c) => <PopupMenuEntry<String>>[
+        if (post.mine && onEdit != null)
+          PopupMenuItem<String>(
+            value: 'edit',
+            child: Row(
+              children: [
+                Icon(Icons.edit_outlined, size: 16, color: socialMuted(p)),
+                const SizedBox(width: 8),
+                Text(
+                  t('تعديل المنشور'),
+                  style: TextStyle(fontSize: 12.5, color: p.text),
+                ),
+              ],
+            ),
+          ),
+        if (post.mine && onPrivacy != null)
+          PopupMenuItem<String>(
+            value: 'privacy',
+            child: Row(
+              children: [
+                Icon(Icons.lock_outline_rounded, size: 16, color: socialMuted(p)),
+                const SizedBox(width: 8),
+                Text(
+                  t('تعديل الخصوصية'),
+                  style: TextStyle(fontSize: 12.5, color: p.text),
+                ),
+              ],
+            ),
+          ),
+        if (post.mine && onDelete != null)
+          PopupMenuItem<String>(
+            value: 'delete',
+            child: Row(
+              children: [
+                const Icon(
+                  Icons.delete_outline_rounded,
+                  size: 16,
+                  color: Color(0xFFB4543A),
+                ),
+                const SizedBox(width: 8),
+                Text(
+                  t('حذف المنشور'),
+                  style: const TextStyle(
+                    fontSize: 12.5,
+                    color: Color(0xFFB4543A),
+                  ),
+                ),
+              ],
+            ),
+          ),
         if (post.text.trim().isNotEmpty)
           PopupMenuItem<String>(
             value: 'copy',
