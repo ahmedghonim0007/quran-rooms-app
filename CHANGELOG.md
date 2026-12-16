@@ -1,5 +1,17 @@
 # سكون
 
+## 1.0.296
+- **مكالمات**: voice and video calls with a friend, opened from the chat, up to
+  eight people. Every person has his own tile with his own microphone state, and
+  each one mutes and unmutes himself. A friend sees the call waiting in his
+  chats and joins from there; nobody joins a room he was not put in.
+- The room's owner pays: the seconds a call lasts come off his own minutes card
+  to the second, never a rounded minute, and the call stops when the card is
+  empty. A guest is not charged even if he holds cards of his own.
+- **Sign-in stays.** The session was tied to the build code, so every update
+  landed him on the sign-in page again. An account on the phone is now enough,
+  and signing out is the only thing that brings the page back.
+
 ## 1.0.295
 - **The reciter picker carries faces and countries.** 29 of the 34 reciters
   now show a photograph: 21 from Wikimedia Commons under their own licences,
