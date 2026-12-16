@@ -334,7 +334,10 @@ class _PrayerTimesPageState extends State<PrayerTimesPage>
   /// is, how warm the low sun is, and how far along the day we are.
   SkyLight get _light {
     final t = today;
-    if (t == null) return SkyLight(day: 0, warm: 0, arc: 0, at: now);
+    // No place yet means no times to light the screen by. A light theme then
+    // stays paper instead of turning to the night skin over a chooser that has
+    // nothing to do with the dark; a dark theme keeps its own look either way.
+    if (t == null) return SkyLight(day: 1, warm: 0, arc: .3, at: now);
     return lightAt(now, t, tomorrow: tomorrow);
   }
 

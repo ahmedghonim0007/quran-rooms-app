@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:quran_rooms/call_cards.dart';
 import 'package:quran_rooms/challenges_page.dart';
 import 'package:quran_rooms/hadith.dart';
 import 'package:quran_rooms/helps_store_page.dart';
@@ -89,6 +90,13 @@ void main() {
 
   final screens = <String, Widget>{
     'store': const MainStorePage(),
+    'store_cards': MainStorePage(
+      poolOverride: CardPoolState(
+        left: 900,
+        total: 1200,
+        renewsAt: DateTime(2027, 1, 1),
+      ),
+    ),
     'challenges': const ChallengesPage(),
     'settings': const app.SettingsPage(),
     'tasbih': const TasbihPage(),

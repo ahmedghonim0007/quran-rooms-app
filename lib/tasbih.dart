@@ -257,7 +257,7 @@ class _TasbihPageState extends State<TasbihPage> with SingleTickerProviderStateM
                               ),
                               const SizedBox(height: 8),
                               Text(
-                                free ? t('حر') : '${t('الهدف')}: ${arDigits('$_target')}',
+                                free ? t('حر') : '${t('الهدف')} ${arDigits('$_target')}',
                                 style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: p.text2),
                               ),
                               if (_rounds > 0) ...[
@@ -306,8 +306,16 @@ class _TasbihPageState extends State<TasbihPage> with SingleTickerProviderStateM
         child: Row(mainAxisSize: MainAxisSize.min, children: [
           Icon(Icons.blur_circular_rounded, size: 15, color: p.accent),
           const SizedBox(width: 7),
-          Text('${t('المجموع الكلي')}: ${_grouped(_total)}',
-              style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: p.text)),
+          Text(t('المجموع الكلي'),
+              style: TextStyle(
+                  fontSize: 12,
+                  fontWeight: FontWeight.w700,
+                  color: p.text.withValues(alpha: .72))),
+          const SizedBox(width: 6),
+          // The number stands on its own, so a lone Arabic zero is never read
+          // as a stray mark after a colon.
+          Text(_grouped(_total),
+              style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w900, color: p.text)),
         ]),
       );
 
