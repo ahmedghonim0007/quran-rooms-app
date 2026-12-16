@@ -66,7 +66,6 @@ const List<TajweedRule> kTajweedRules = <TajweedRule>[
       name: 'مد لازم ٦',
       harakat: 6,
       colour: Color(0xFF5A2E00)),
-  TajweedRule(key: 'ham_wasl', name: 'همزة وصل', colour: Color(0xFF2A5CA8)),
 ];
 
 /// The rule a class from the annotated text belongs to, or null when the class
