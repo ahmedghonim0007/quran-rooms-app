@@ -338,6 +338,20 @@ void main() {
     await tester.pump(const Duration(seconds: 1));
   });
 
+  testWidgets('the share sheet on paper', (tester) async {
+    final key = GlobalKey();
+    await _open(
+      tester,
+      Scaffold(backgroundColor: pal.bg, body: ShareSheet(pal: pal)),
+      pal,
+      const Size(360, 420),
+      key,
+    );
+    await _shot(tester, key, 'posts_light_share');
+    await tester.pumpWidget(const SizedBox());
+    await tester.pump(const Duration(seconds: 1));
+  });
+
   testWidgets('the switch on paper', (tester) async {
     final key = GlobalKey();
     await _open(

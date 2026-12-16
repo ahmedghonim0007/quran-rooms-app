@@ -299,6 +299,11 @@ IconData reactionIcon(String id) {
   return Icons.thumb_up_rounded;
 }
 
+/// The link to one post: the app page, with the post named. Opening it brings
+/// the app to that post; pasting it into a message shows where it lives.
+String postLink(String id) =>
+    'https://ghonim-dml.pages.dev/app?a=quran-rooms&post=$id';
+
 /// How long ago, in the words the wall uses.
 String postAgo(int at) {
   if (at <= 0) return '';
@@ -1201,28 +1206,37 @@ class PostCard extends StatelessWidget {
                 ),
               ],
               const Spacer(),
-              if (post.commentCount > 0) ...[
-                GestureDetector(
-                  onTap: onToggleComments,
-                  behavior: HitTestBehavior.opaque,
-                  child: Text(
-                    _tidy(post.commentCount),
+              // The three counts, always: a post with no comments still says
+              // صفر, the way the feed he is copying does.
+              GestureDetector(
+                onTap: onToggleComments,
+                behavior: HitTestBehavior.opaque,
+                child: Row(
+                  children: [
+                    Text(
+                      _tidy(post.commentCount),
+                      style: TextStyle(fontSize: 11.5, color: socialMuted(p)),
+                    ),
+                    const SizedBox(width: 4),
+                    Icon(
+                      Icons.mode_comment_outlined,
+                      size: 13,
+                      color: socialMuted(p),
+                    ),
+                    const SizedBox(width: 12),
+                  ],
+                ),
+              ),
+              Row(
+                children: [
+                  Text(
+                    _tidy(post.shares),
                     style: TextStyle(fontSize: 11.5, color: socialMuted(p)),
                   ),
-                ),
-                const SizedBox(width: 4),
-                Icon(Icons.mode_comment_outlined, size: 13, color: socialMuted(p)),
-                const SizedBox(width: 12),
-              ],
-              if (post.shares > 0) ...[
-                Text(
-                  _tidy(post.shares),
-                  style: TextStyle(fontSize: 11.5, color: socialMuted(p)),
-                ),
-                const SizedBox(width: 4),
-                Icon(Icons.repeat_rounded, size: 14, color: socialMuted(p)),
-                const SizedBox(width: 12),
-              ],
+                  const SizedBox(width: 4),
+                  Icon(Icons.repeat_rounded, size: 14, color: socialMuted(p)),
+                ],
+              ),
             ],
           ),
         ),

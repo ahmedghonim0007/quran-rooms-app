@@ -3,12 +3,14 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:record/record.dart';
 
 import 'chat_people.dart' show ChatPerson, fetchChatPeople;
 import 'friends_net.dart';
+import 'package:url_launcher/url_launcher.dart';
 import 'i18n.dart';
 import 'main.dart'
     show countryCodeOf, prefs, userBio, userCountry, userName, userPhoto;
@@ -467,37 +469,52 @@ class _PostsPageState extends State<PostsPage> {
     );
   }
 
+  /// مشاركة: a sheet with the three things a share really is — the post put on
+  /// his own wall, the post sent to someone on WhatsApp, or its link copied.
   Future<void> _share(Post post) async {
-    final ok = await showDialog<bool>(
+    final pick = await showModalBottomSheet<String>(
       context: context,
-      builder: (c) => AlertDialog(
-        backgroundColor: context.p.raised,
-        title: Text(
-          t('مشاركة المنشور على صفحتك؟'),
-          style: TextStyle(fontSize: 15, color: context.p.text),
+      backgroundColor: Colors.transparent,
+      builder: (c) => ShareSheet(pal: c.p),
+    );
+    if (pick == null || !mounted) return;
+
+    if (pick == 'copy') {
+      await Clipboard.setData(ClipboardData(text: postLink(post.id)));
+      if (!mounted) return;
+      _say(t('اتنسخ رابط المنشور'));
+      return;
+    }
+    if (pick == 'whatsapp') {
+      final line = '${post.person.name}: ${post.text}\n${postLink(post.id)}';
+      final url = Uri.parse('https://wa.me/?text=${Uri.encodeComponent(line)}');
+      try {
+        await launchUrl(url, mode: LaunchMode.externalApplication);
+      } catch (_) {
+        if (mounted) _say(t('مش قادر أفتح واتساب دلوقتي'));
+      }
+      return;
+    }
+
+    // مشاركة المنشور: the composer opens with the post inside it, he writes
+    // above it, and publishing puts both on his wall.
+    final draft = await Navigator.of(context).push<PostDraft>(
+      MaterialPageRoute<PostDraft>(
+        builder: (_) => PostComposerPage(
+          person: myPostPerson(),
+          shareOf: post,
         ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(c).pop(false),
-            child: Text(t('إلغاء')),
-          ),
-          TextButton(
-            onPressed: () => Navigator.of(c).pop(true),
-            child: Text(t('مشاركة')),
-          ),
-        ],
       ),
     );
-    if (ok != true || !mounted) return;
-    final made = await sendShare(post.id, '');
-    if (!mounted || made == null) return;
+    if (draft == null || !mounted) return;
+    final made = await sendShare(post.id, draft.text);
+    if (!mounted) return;
+    if (made == null) {
+      _say(t('المنشور ماطلعش، جرب تاني'));
+      return;
+    }
     setState(() => _posts = [made, ..._posts]);
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        duration: const Duration(seconds: 2),
-        content: Text(t('اتشارك على صفحتك')),
-      ),
-    );
+    _say(t('اتشارك على صفحتك'));
   }
 
   /// Opening the comments reads them; closing them forgets the open state and
@@ -686,11 +703,16 @@ class _PostsPageState extends State<PostsPage> {
 /// something to say, and the server's answer decides whether it appears.
 class PostComposerPage extends StatefulWidget {
   const PostComposerPage({
+    this.shareOf,
     super.key,
     required this.person,
     this.preview = false,
     this.startWith,
   });
+  /// The post this one carries, when he is sharing someone else's post: the
+  /// composer shows it under his words, and publishing puts it on his wall.
+  final Post? shareOf;
+
 
   final ChatPerson person;
 
@@ -1034,6 +1056,52 @@ class _PostComposerPageState extends State<PostComposerPage> {
                       ),
                     ],
                   ),
+                  if (widget.shareOf != null) ...[
+                    const SizedBox(height: 10),
+                    Container(
+                      padding: const EdgeInsets.fromLTRB(12, 10, 12, 10),
+                      decoration: BoxDecoration(
+                        borderRadius: BorderRadius.circular(14),
+                        color: socialCard(p).first,
+                        border: Border.all(color: socialEdge(p, .16)),
+                      ),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Row(
+                            children: [
+                              Icon(
+                                Icons.repeat_rounded,
+                                size: 13,
+                                color: socialGold(p),
+                              ),
+                              const SizedBox(width: 5),
+                              Text(
+                                tp('مشارك منشور {name}', {
+                                  'name': widget.shareOf!.person.name,
+                                }),
+                                style: TextStyle(
+                                  fontSize: 11.5,
+                                  color: socialMuted(p),
+                                ),
+                              ),
+                            ],
+                          ),
+                          const SizedBox(height: 6),
+                          Text(
+                            widget.shareOf!.text,
+                            maxLines: 3,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(
+                              fontSize: 12.5,
+                              height: 1.6,
+                              color: p.text2,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
                   const SizedBox(height: 12),
                   Container(
                     padding: const EdgeInsets.fromLTRB(4, 2, 4, 2),
@@ -1605,6 +1673,111 @@ class _PrivacySheetState extends State<_PrivacySheet> {
                 ),
               ),
             ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+
+/// The three ways to share a post, in a sheet that closes when he picks one.
+class ShareSheet extends StatelessWidget {
+  const ShareSheet({required this.pal});
+
+  final Pal pal;
+
+  Widget _row(
+    BuildContext context,
+    IconData icon,
+    String label,
+    String value, {
+    bool gold = false,
+  }) {
+    final p = pal;
+    return GestureDetector(
+      onTap: () => Navigator.of(context).pop(value),
+      behavior: HitTestBehavior.opaque,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(vertical: 12),
+        child: Row(
+          children: [
+            Container(
+              width: 34,
+              height: 34,
+              alignment: Alignment.center,
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                color: (gold ? socialGold(p) : p.accent).withValues(alpha: .14),
+              ),
+              child: Icon(
+                icon,
+                size: 18,
+                color: gold ? socialGold(p) : p.accent,
+              ),
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Text(
+                label,
+                style: TextStyle(
+                  fontSize: 13.5,
+                  fontWeight: FontWeight.w700,
+                  color: p.text,
+                ),
+              ),
+            ),
+            Icon(Icons.chevron_left_rounded, size: 18, color: p.dim),
+          ],
+        ),
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final p = pal;
+    return Container(
+      decoration: BoxDecoration(
+        color: p.bg,
+        borderRadius: const BorderRadius.vertical(top: Radius.circular(22)),
+      ),
+      padding: const EdgeInsets.fromLTRB(16, 10, 16, 12),
+      child: SafeArea(
+        top: false,
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Container(
+              width: 38,
+              height: 4,
+              margin: const EdgeInsets.only(bottom: 12),
+              decoration: BoxDecoration(
+                borderRadius: BorderRadius.circular(2),
+                color: socialEdge(p, .3),
+              ),
+            ),
+            Align(
+              alignment: AlignmentDirectional.centerStart,
+              child: Text(
+                t('مشاركة'),
+                style: TextStyle(
+                  fontSize: 15,
+                  fontWeight: FontWeight.w800,
+                  color: p.text,
+                ),
+              ),
+            ),
+            const SizedBox(height: 4),
+            _row(
+              context,
+              Icons.repeat_rounded,
+              t('مشاركة المنشور'),
+              'share',
+              gold: true,
+            ),
+            _row(context, Icons.chat_rounded, t('إرسال على واتساب'), 'whatsapp'),
+            _row(context, Icons.link_rounded, t('نسخ الرابط'), 'copy'),
           ],
         ),
       ),
