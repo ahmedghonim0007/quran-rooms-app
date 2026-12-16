@@ -23,6 +23,7 @@ import 'i18n.dart';
 import 'mushaf_pages.dart';
 import 'mushaf_print.dart';
 import 'mushaf_look.dart';
+import 'mushaf_view.dart' show mushafNight;
 import 'mushaf_print_page.dart';
 import 'mushaf_settings_page.dart';
 import 'tajweed_page.dart';
@@ -215,7 +216,10 @@ class MushafPagesPage extends StatefulWidget {
 
 class _MushafPagesPageState extends State<MushafPagesPage> {
   int page = 1;
-  bool night = false;
+
+  /// Night is the whole screen, not the frame around it: the page starts in
+  /// whatever mode the mushaf is already in, and the toggle moves both.
+  bool night = mushafNight.value;
   bool loading = true;
   String why = '';
   late MushafPrint _print;
@@ -299,6 +303,7 @@ class _MushafPagesPageState extends State<MushafPagesPage> {
 
   void _flipNight() {
     setState(() => night = !night);
+    mushafNight.value = night;
     _open();
   }
 
