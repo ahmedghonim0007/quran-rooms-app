@@ -80,7 +80,7 @@ AyahReciter('أحمد بن علي العجمي', 'مرتل', 'Ahmed_ibn_Ali_al-A
   AyahReciter('محمد جبريل', 'مرتل', 'Muhammad_Jibreel_128kbps', country: 'مصر', photo: 'jibreel', credit: 'ويكيميديا كومنز · CC BY 3.0'),
   AyahReciter('محمد صديق المنشاوي', 'مرتل', 'Minshawy_Murattal_128kbps', country: 'مصر', photo: 'minshawi', credit: 'ويكيميديا كومنز · ملكية عامة'),
   AyahReciter('محمد صديق المنشاوي', 'تجويد', 'Minshawy_Mujawwad_192kbps', country: 'مصر', photo: 'minshawi', credit: 'ويكيميديا كومنز · ملكية عامة'),
-  AyahReciter('محمد عبدالكريم', 'مرتل', 'Muhammad_AbdulKareem_128kbps', country: 'السودان'),
+  AyahReciter('محمد عبدالكريم', 'مرتل', 'Muhammad_AbdulKareem_128kbps', country: 'السودان', photo: 'abdulkarim', credit: 'طريق الإسلام'),
   AyahReciter('محمود خليل الحصري', 'مرتل', 'Husary_128kbps', country: 'مصر', photo: 'hussary', credit: 'ويكيميديا كومنز · ملكية عامة'),
   AyahReciter('محمود خليل الحصري', 'تجويد', 'Husary_128kbps_Mujawwad', country: 'مصر', photo: 'hussary', credit: 'ويكيميديا كومنز · ملكية عامة'),
   AyahReciter('محمود خليل الحصري', 'معلم', 'Husary_Muallim_128kbps', country: 'مصر', photo: 'hussary', credit: 'ويكيميديا كومنز · ملكية عامة'),
