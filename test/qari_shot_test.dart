@@ -39,7 +39,9 @@ void main() {
       key: key,
       child: MaterialApp(
         debugShowCheckedModeBanner: false,
-        theme: buildTheme(pal),
+        theme: buildTheme(pal).copyWith(
+          textTheme: buildTheme(pal).textTheme.apply(fontFamily: 'Cairo'),
+        ),
         home: Material(
           color: pal.bg,
           child: DefaultTextStyle(
