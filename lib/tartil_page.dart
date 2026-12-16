@@ -1,0 +1,232 @@
+/// تسميع: its own screen, with its own mushaf inside it.
+///
+/// The reading page stays the reading page: nothing of تسميع sits in it. This
+/// screen opens from the home screen, carries the same printed page, and
+/// listens to him recite it. The words he says come back green, a word the
+/// model heard wrong goes amber to say again, and the rest of the print stays
+/// exactly as it is.
+library;
+
+import 'dart:async';
+
+import 'package:flutter/material.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+import 'i18n.dart';
+import 'mushaf_pages.dart';
+import 'mushaf_view.dart';
+import 'quran_text.dart';
+import 'tartil.dart';
+import 'tartil_text.dart';
+import 'theme.dart';
+
+class TartilPage extends StatefulWidget {
+  const TartilPage({super.key});
+
+  @override
+  State<TartilPage> createState() => _TartilPageState();
+}
+
+class _TartilPageState extends State<TartilPage> {
+  final TartilEngine _tartil = TartilEngine();
+  QuranText? quran;
+  int page = 1;
+
+  List<TartilWord> _words = const <TartilWord>[];
+  TartilGrade _grade = TartilGrade.empty;
+  bool _on = false;
+  bool _opening = false;
+  String _note = '';
+
+  @override
+  void initState() {
+    super.initState();
+    _boot();
+  }
+
+  Future<void> _boot() async {
+    final q = await QuranText.load();
+    final sp = await SharedPreferences.getInstance();
+    if (!mounted) return;
+    setState(() {
+      quran = q;
+      page = (sp.getInt('ts_page') ?? 1).clamp(1, kPageCount);
+    });
+    _loadWords();
+  }
+
+  @override
+  void dispose() {
+    _tartil.dispose();
+    super.dispose();
+  }
+
+  /// The words of the page he is on, in the page's own order and keys.
+  void _loadWords() {
+    final q = quran;
+    if (q == null) return;
+    _words = tartilPageWords(<({String ref, String text})>[
+      for (final a in q.page(page))
+        (ref: '${a.surah}:${a.number}', text: a.text),
+    ]);
+  }
+
+  void _turn(int by) {
+    if (_on) _stop();
+    final next = (page + by).clamp(1, kPageCount);
+    if (next == page) return;
+    setState(() {
+      page = next;
+      _grade = TartilGrade.empty;
+      _note = '';
+    });
+    _loadWords();
+    SharedPreferences.getInstance().then((sp) => sp.setInt('ts_page', page));
+  }
+
+  Future<void> _start() async {
+    if (_opening || _on) return;
+    setState(() {
+      _opening = true;
+      _note = '';
+      _grade = TartilGrade.empty;
+    });
+    _loadWords();
+    _tartil.onHeard = (heard) {
+      if (!mounted || !_on) return;
+      setState(() => _grade = tartilGrade(heard: heard, page: _words));
+    };
+    _tartil.onError = (why) {
+      if (!mounted) return;
+      setState(() {
+        _on = false;
+        _note = why == 'microphone'
+            ? t('محتاجين إذن المايك للترتيل')
+            : t('الترتيل وقف، جرب تاني');
+      });
+    };
+    var ok = false;
+    try {
+      ok = await _tartil.start();
+    } catch (_) {
+      ok = false;
+    }
+    if (!mounted) return;
+    setState(() {
+      _opening = false;
+      _on = ok;
+      if (!ok && _note.isEmpty) {
+        _note = t('الترتيل مش شغال على الجهاز ده');
+      }
+    });
+  }
+
+  Future<void> _stop() async {
+    if (!_on) return;
+    setState(() => _on = false);
+    await _tartil.stop();
+    if (!mounted) return;
+    final g = tartilGrade(heard: _tartil.heard, page: _words);
+    setState(() {
+      _grade = g;
+      _note = g.correct == 0
+          ? t('ماسمعتش حاجة، جرب تاني')
+          : tp('{correct} من {total} كلمة سليمة', <String, String>{
+              'correct': arDigits(g.correct),
+              'total': arDigits(g.total),
+            });
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final p = context.p;
+    final q = quran;
+    return Scaffold(
+      backgroundColor: p.bg,
+      body: SafeArea(
+        child: Column(
+          children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(6, 6, 10, 2),
+              child: Row(
+                children: [
+                  IconButton(
+                    onPressed: () => Navigator.maybePop(context),
+                    icon: Icon(Icons.arrow_back_rounded, color: p.icon),
+                    tooltip: t('رجوع'),
+                    visualDensity: VisualDensity.compact,
+                  ),
+                  Expanded(
+                    child: Text(
+                      t('تسميع'),
+                      style: TextStyle(
+                        fontSize: 17,
+                        fontWeight: FontWeight.w800,
+                        color: p.text,
+                      ),
+                    ),
+                  ),
+                  IconButton(
+                    onPressed: () => _turn(-1),
+                    icon: Icon(Icons.chevron_right_rounded, color: p.icon),
+                    tooltip: t('الصفحة السابقة'),
+                    visualDensity: VisualDensity.compact,
+                  ),
+                  Text(
+                    arDigits(page),
+                    style: TextStyle(
+                      fontSize: 14,
+                      fontWeight: FontWeight.w800,
+                      color: p.icon,
+                    ),
+                  ),
+                  IconButton(
+                    onPressed: () => _turn(1),
+                    icon: Icon(Icons.chevron_left_rounded, color: p.icon),
+                    tooltip: t('الصفحة التالية'),
+                    visualDensity: VisualDensity.compact,
+                  ),
+                ],
+              ),
+            ),
+            Expanded(
+              child: q == null
+                  ? Center(
+                      child: CircularProgressIndicator(color: p.accent),
+                    )
+                  : Stack(
+                      children: [
+                        Positioned.fill(
+                          child: MushafSheet(
+                            page: page,
+                            quran: q,
+                            saidWords: _grade.said,
+                            redWords: _grade.flagged,
+                          ),
+                        ),
+                        Positioned(
+                          left: 0,
+                          right: 0,
+                          bottom: 6,
+                          child: Center(
+                            child: TartilBar(
+                              p: p,
+                              on: _on,
+                              opening: _opening,
+                              grade: _grade,
+                              note: _note,
+                              onStart: _start,
+                              onStop: _stop,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}

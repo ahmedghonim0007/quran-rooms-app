@@ -18,8 +18,7 @@ import 'i18n.dart';
 import 'main.dart' as app;
 import 'mushaf_pages.dart';
 import 'mushaf_quarters.dart';
-import 'tartil.dart';
-import 'tartil_text.dart';
+import 'tartil_text.dart' show TartilGrade;
 import 'prophets.dart';
 import 'prophets_view.dart';
 import 'quran_text.dart';
@@ -3139,14 +3138,6 @@ class MushafTab extends StatefulWidget {
 class _MushafTabState extends State<MushafTab> {
   final GlobalKey<ScaffoldState> _scaf = GlobalKey<ScaffoldState>();
 
-  /// ترتيل: the ear, the words of the page it is listening against, and what it
-  /// has judged so far.
-  final TartilEngine _tartil = TartilEngine();
-  List<TartilWord> _tartilWords = const <TartilWord>[];
-  TartilGrade _grade = TartilGrade.empty;
-  bool _tartilOn = false;
-  bool _tartilOpening = false;
-  String _tartilNote = '';
   QuranText? quran;
   int page = 1;
   /// The per-ayah edition the reading page plays. The picker offers nothing
@@ -3301,7 +3292,6 @@ class _MushafTabState extends State<MushafTab> {
 
   @override
   void dispose() {
-    _tartil.dispose();
     _tick.dispose();
     app.audio.removeListener(_voiceTick);
     _sounding.dispose();
@@ -3639,8 +3629,6 @@ class _MushafTabState extends State<MushafTab> {
                 rangeEnds: _rangeEnds(),
                 playAt: _voice,
                 onAyahLongPress: _openAyah,
-                saidWords: _grade.said,
-                redWords: _grade.flagged,
               ),
             );
           },
@@ -3712,73 +3700,6 @@ class _MushafTabState extends State<MushafTab> {
     final next = page >= kPageCount ? 1 : page + 1;
     _goTo(next);
     AyahAudio.i.playPageOnward(reciter, next, q);
-  }
-
-  /// ترتيل: the words of the page he is on, in the page's own order, keyed the
-  /// way the page draws them.
-  void _tartilLoadPage() {
-    final q = quran;
-    if (q == null) return;
-    _tartilWords = tartilPageWords(<({String ref, String text})>[
-      for (final a in q.page(page))
-        (ref: '${a.surah}:${a.number}', text: a.text),
-    ]);
-  }
-
-  Future<void> _tartilStart() async {
-    if (_tartilOpening || _tartilOn) return;
-    setState(() {
-      _tartilOpening = true;
-      _tartilNote = '';
-      _grade = TartilGrade.empty;
-    });
-    _tartilLoadPage();
-    _tartil.onHeard = (heard) {
-      if (!mounted || !_tartilOn) return;
-      setState(() {
-        _grade = tartilGrade(heard: heard, page: _tartilWords);
-      });
-    };
-    _tartil.onError = (why) {
-      if (!mounted) return;
-      setState(() {
-        _tartilOn = false;
-        _tartilNote = why == 'microphone'
-            ? t('محتاجين إذن المايك للترتيل')
-            : t('الترتيل وقف، جرب تاني');
-      });
-    };
-    bool ok;
-    try {
-      ok = await _tartil.start();
-    } catch (_) {
-      ok = false;
-    }
-    if (!mounted) return;
-    setState(() {
-      _tartilOpening = false;
-      _tartilOn = ok;
-      if (!ok && _tartilNote.isEmpty) {
-        _tartilNote = t('الترتيل مش شغال على الجهاز ده');
-      }
-    });
-  }
-
-  Future<void> _tartilStop() async {
-    if (!_tartilOn) return;
-    setState(() => _tartilOn = false);
-    await _tartil.stop();
-    if (!mounted) return;
-    final g = tartilGrade(heard: _tartil.heard, page: _tartilWords);
-    setState(() {
-      _grade = g;
-      _tartilNote = g.correct == 0
-          ? t('ماسمعتش حاجة، جرب تاني')
-          : tp('{correct} من {total} كلمة سليمة', <String, String>{
-              'correct': arDigits(g.correct),
-              'total': arDigits(g.total),
-            });
-    });
   }
 
   @override
@@ -4018,22 +3939,6 @@ class _MushafTabState extends State<MushafTab> {
                       ),
                     ),
                   ),
-                Positioned(
-                  left: 0,
-                  right: 0,
-                  bottom: 6,
-                  child: Center(
-                    child: _TartilBar(
-                      p: p,
-                      on: _tartilOn,
-                      opening: _tartilOpening,
-                      grade: _grade,
-                      note: _tartilNote,
-                      onStart: _tartilStart,
-                      onStop: _tartilStop,
-                    ),
-                  ),
-                ),
               ],
             ),
           ),
@@ -4086,8 +3991,9 @@ class _MushafTabState extends State<MushafTab> {
 /// ترتيل: one button on the page. Press it and recite; the words he says come
 /// back green, the ones the model heard wrong go amber, and the pill says how
 /// many of the page's words are right so far.
-class _TartilBar extends StatelessWidget {
-  const _TartilBar({
+class TartilBar extends StatelessWidget {
+  const TartilBar({
+    super.key,
     required this.p,
     required this.on,
     required this.opening,
@@ -4113,7 +4019,7 @@ class _TartilBar extends StatelessWidget {
         ? t('بسمع…')
         : opening
             ? t('بجهز…')
-            : t('ترتيل');
+            : t('تسميع');
     return Column(
       mainAxisSize: MainAxisSize.min,
       children: [

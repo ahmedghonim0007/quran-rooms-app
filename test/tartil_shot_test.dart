@@ -8,6 +8,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:quran_rooms/i18n.dart' as i18n;
 import 'package:quran_rooms/mushaf_flow.dart';
 import 'package:quran_rooms/mushaf_view.dart';
+import 'package:quran_rooms/tartil_page.dart';
 import 'package:quran_rooms/quran_text.dart';
 import 'package:quran_rooms/tartil_text.dart';
 import 'package:quran_rooms/theme.dart';
@@ -94,7 +95,7 @@ void main() {
     expect(said.length, 6);
   });
 
-  testWidgets('the button on the page', (tester) async {
+  testWidgets('the mushaf page carries no تسميع', (tester) async {
     i18n.gLang = 'ar';
     await fonts();
     await tester.runAsync(() async {
@@ -110,9 +111,7 @@ void main() {
       key: key,
       child: MaterialApp(
         debugShowCheckedModeBanner: false,
-        theme: buildTheme(pal).copyWith(
-          textTheme: buildTheme(pal).textTheme.apply(fontFamily: 'Cairo'),
-        ),
+        theme: buildTheme(pal),
         home: Material(color: pal.bg, child: const SafeArea(child: MushafTab())),
         builder: (c, w) => Directionality(textDirection: TextDirection.rtl, child: w!),
       ),
@@ -120,12 +119,39 @@ void main() {
     for (var i = 0; i < 26; i++) {
       await tester.pump(const Duration(milliseconds: 30));
     }
-    expect(find.text('ترتيل'), findsOneWidget);
+    // The reading page is the print and nothing else: no mic, no pill.
+    expect(find.text('ترتيل'), findsNothing);
+    expect(find.text('بسمع…'), findsNothing);
+    expect(find.byIcon(Icons.mic_rounded), findsNothing);
+  });
+
+  testWidgets('the تسميع screen', (tester) async {
+    i18n.gLang = 'ar';
+    await fonts();
+    SharedPreferences.setMockInitialValues(<String, Object>{'ts_page': 106});
+    tester.view.physicalSize = const Size(393 * 3, 852 * 3);
+    tester.view.devicePixelRatio = 3;
+    final pal = kPalettes.firstWhere((p) => p.key == 'calm');
+    await tester.pumpWidget(RepaintBoundary(
+      key: key,
+      child: MaterialApp(
+        debugShowCheckedModeBanner: false,
+        theme: buildTheme(pal).copyWith(
+          textTheme: buildTheme(pal).textTheme.apply(fontFamily: 'Cairo'),
+        ),
+        home: const TartilPage(),
+        builder: (c, w) => Directionality(textDirection: TextDirection.rtl, child: w!),
+      ),
+    ));
+    for (var i = 0; i < 30; i++) {
+      await tester.pump(const Duration(milliseconds: 30));
+    }
+    expect(find.text('تسميع'), findsWidgets);
     await tester.runAsync(() async {
       final b = key.currentContext!.findRenderObject()! as RenderRepaintBoundary;
       final img = await b.toImage(pixelRatio: 3);
       final png = await img.toByteData(format: ui.ImageByteFormat.png);
-      File('/downloads/tartil_button.png').writeAsBytesSync(png!.buffer.asUint8List());
+      File('/downloads/tartil_screen.png').writeAsBytesSync(png!.buffer.asUint8List());
     });
   });
 }

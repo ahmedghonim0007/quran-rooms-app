@@ -54,6 +54,7 @@ import 'hadith.dart';
 import 'helps.dart';
 import 'helps_store_page.dart' show MainStorePage, MyCardsPage;
 import 'tasbih.dart';
+import 'tartil_page.dart';
 import 'theme.dart';
 import 'tajweed_view.dart';
 import 'auto_place.dart';
@@ -3083,6 +3084,33 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
                     height: 138,
                     lines: 2,
                   ),
+                ],
+              ),
+            ),
+            // تسميع: تايل لوحده في صفه، بنفس عرض التايلات اللي فوقه، بيفتح
+            // شاشته هو — مصحف بالصفحة المطبوعة وسماع التلاوة فيها.
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  _tile(
+                    p,
+                    icon3d('book', art, p),
+                    t('تسميع'),
+                    () => Navigator.push(
+                      context,
+                      MaterialPageRoute(builder: (_) => const TartilPage()),
+                    ),
+                    height: 138,
+                    sub: t('اقرأ وأنا أتابعك'),
+                  ),
+                  const SizedBox(width: 8),
+                  const Expanded(child: SizedBox()),
+                  const SizedBox(width: 8),
+                  const Expanded(child: SizedBox()),
+                  const SizedBox(width: 8),
+                  const Expanded(child: SizedBox()),
                 ],
               ),
             ),
