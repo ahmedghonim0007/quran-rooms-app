@@ -125,8 +125,8 @@ class _MushafSettingsPageState extends State<MushafSettingsPage> {
                           ),
                           const SizedBox(height: 12),
                           Wrap(
-                            alignment: WrapAlignment.start,
-                            spacing: 10,
+                            alignment: WrapAlignment.spaceBetween,
+                            spacing: 6,
                             runSpacing: 10,
                             children: [
                               for (final look in kMushafLooks)
@@ -224,8 +224,8 @@ class _MushafSettingsPageState extends State<MushafSettingsPage> {
         mainAxisSize: MainAxisSize.min,
         children: [
           Container(
-            width: 54,
-            height: 54,
+            width: 42,
+            height: 46,
             decoration: BoxDecoration(
               color: paperFor(look),
               borderRadius: BorderRadius.circular(14),
@@ -242,7 +242,7 @@ class _MushafSettingsPageState extends State<MushafSettingsPage> {
           Text(
             t(look.name),
             style: TextStyle(
-              fontSize: 10.5,
+              fontSize: 10,
               fontWeight: on ? FontWeight.w800 : FontWeight.w600,
               color: on ? p.accent : p.text2,
             ),

@@ -49,6 +49,7 @@ void main() {
           print: kMushafPrints[1],
           look: kMushafLooks[1],
           store: MushafPageStore(fetchPage: (p, n) async => null),
+          onTajweed: () {},
         ),
         builder: (c, w) => Directionality(textDirection: TextDirection.rtl, child: w!),
       ),
@@ -60,6 +61,7 @@ void main() {
     expect(find.text('لون الصفحة'), findsOneWidget);
     expect(find.text('كريمي'), findsOneWidget);
     expect(find.text('ورش'), findsOneWidget);
+    expect(find.text('المصحف المجوّد'), findsOneWidget);
     await tester.runAsync(() async {
       final b = key.currentContext!.findRenderObject()! as RenderRepaintBoundary;
       final img = await b.toImage(pixelRatio: 2);
