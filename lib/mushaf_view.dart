@@ -3461,9 +3461,12 @@ class _MushafTabState extends State<MushafTab> {
   Future<int?> _showAyah(int s, int a, {int? from0, int? to0}) async {
     final q = quran;
     if (q == null) return null;
+    // The sheet takes the page's colours: paper when the mushaf is paper,
+    // night when the mushaf is at night.
+    final sheet = _night ? nightPaperPal(context.p) : paperPal(context.p);
     final res = await showModalBottomSheet<int>(
       context: context,
-      backgroundColor: context.p.surface,
+      backgroundColor: sheet.surface,
       isScrollControlled: true,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(22)),
@@ -3474,6 +3477,7 @@ class _MushafTabState extends State<MushafTab> {
         page: q.pageOf(s, a),
         quran: q,
         reciter: reciter,
+        pal: sheet,
         from0: from0,
         to0: to0,
       ),
@@ -4318,11 +4322,17 @@ class _AyahSheet extends StatefulWidget {
     required this.page,
     required this.quran,
     required this.reciter,
+    required this.pal,
     this.from0,
     this.to0,
   });
 
   final int surah, ayah, page;
+
+  /// The colours of the page he is reading on, so the sheet is paper when the
+  /// mushaf is paper and night when it is night. It never borrows the app's
+  /// theme: the sheet sits on the mushaf, and it should look like it.
+  final Pal pal;
 
   /// A range already picked off the page, shown filled in.
   final int? from0, to0;
@@ -4335,8 +4345,13 @@ class _AyahSheet extends StatefulWidget {
 
 class _AyahSheetState extends State<_AyahSheet> {
 
+  /// The ayah in hand. The arrows move it without closing the sheet.
+  late int _ayah = widget.ayah;
   late int from = widget.from0 ?? widget.ayah;
   late int to = widget.to0 ?? widget.ayah;
+
+  /// Scrolls the ayah card when the ayah is longer than the card.
+  final ScrollController _ayahScroll = ScrollController();
   int repeat = 1;
   bool pageRepeat = false;
   bool onward = false;
@@ -4374,7 +4389,7 @@ class _AyahSheetState extends State<_AyahSheet> {
 
   Future<void> _loadTafsir() async {
     if (mounted) setState(() => _tafsirBusy = true);
-    final text = await Tafsir.i.get(_s, widget.ayah);
+    final text = await Tafsir.i.get(_s, _ayah);
     if (!mounted) return;
     setState(() {
       _tafsir = text;
@@ -4394,7 +4409,7 @@ class _AyahSheetState extends State<_AyahSheet> {
     await Translations.i.ensure(iso);
     if (!mounted) return;
     setState(() {
-      _trans = Translations.i.editionOf(iso)?.text('$_s:${widget.ayah}');
+      _trans = Translations.i.editionOf(iso)?.text('$_s:$_ayah');
       _transBusy = false;
     });
   }
@@ -4402,6 +4417,7 @@ class _AyahSheetState extends State<_AyahSheet> {
   @override
   void dispose() {
     AyahMarks.i.tick.removeListener(_onMarks);
+    _ayahScroll.dispose();
     super.dispose();
   }
 
@@ -4418,7 +4434,7 @@ class _AyahSheetState extends State<_AyahSheet> {
       case 'surah':
         AyahAudio.i.playSurah(widget.reciter, _s, widget.quran);
       default:
-        AyahAudio.i.playAyah(widget.reciter, _s, widget.ayah, repeat: repeat);
+        AyahAudio.i.playAyah(widget.reciter, _s, _ayah, repeat: repeat);
     }
     // Playback starts and the sheet gets out of the way: the page is where he
     // wants to watch the recitation.
@@ -4438,8 +4454,8 @@ class _AyahSheetState extends State<_AyahSheet> {
 
   @override
   Widget build(BuildContext context) {
-    final c = context.p;
-    final mark = AyahMarks.i.of(_s, widget.ayah);
+    final c = widget.pal;
+    final mark = AyahMarks.i.of(_s, _ayah);
     return SafeArea(
       child: Directionality(
         textDirection: TextDirection.rtl,
@@ -4505,7 +4521,7 @@ class _AyahSheetState extends State<_AyahSheet> {
       Text(t('الآية'), style: TextStyle(fontSize: 11, color: c.dim)),
       const SizedBox(width: 6),
       Text(
-        '${arDigits(_s)}:${arDigits(widget.ayah)}',
+        '${arDigits(_s)}:${arDigits(_ayah)}',
         style: TextStyle(
           fontSize: 17,
           fontWeight: FontWeight.w800,
@@ -4521,11 +4537,17 @@ class _AyahSheetState extends State<_AyahSheet> {
           border: Border.all(color: c.line(.09)),
         ),
         child: Text(
-          '${t('صفحة')} ${arDigits(widget.page)}',
+          '${t('صفحة')} ${arDigits(widget.quran.pageOf(_s, _ayah))}',
           style: TextStyle(fontSize: 10, color: c.text2),
         ),
       ),
       const Spacer(),
+      _arrow(c, Icons.chevron_right_rounded, () => _step(-1),
+          on: _ayah > 1),
+      const SizedBox(width: 6),
+      _arrow(c, Icons.chevron_left_rounded, () => _step(1),
+          on: _ayah < widget.quran.ayahCount(_s)),
+      const SizedBox(width: 8),
       InkWell(
         onTap: () => Navigator.pop(context),
         customBorder: const CircleBorder(),
@@ -4544,25 +4566,53 @@ class _AyahSheetState extends State<_AyahSheet> {
     ],
   );
 
-  /// The ayah itself, set in the mushaf's own hand, on a card of its own.
+  Widget _arrow(Pal c, IconData icon, VoidCallback tap, {required bool on}) =>
+      InkWell(
+        onTap: on ? tap : null,
+        customBorder: const CircleBorder(),
+        child: Container(
+          width: 30,
+          height: 30,
+          alignment: Alignment.center,
+          decoration: BoxDecoration(
+            color: c.raised,
+            shape: BoxShape.circle,
+            border: Border.all(color: c.line(.08)),
+          ),
+          child: Icon(icon, size: 19, color: on ? c.icon : c.line(.35)),
+        ),
+      );
+
+  /// The ayah itself, set in the mushaf's own hand, on a card of its own. The
+  /// whole ayah is here: when it is longer than the card it scrolls inside it,
+  /// and the scrollbar says there is more.
   Widget _ayahBox(Pal c) => Container(
-    padding: const EdgeInsets.fromLTRB(14, 10, 14, 10),
+    constraints: const BoxConstraints(maxHeight: 157),
+    padding: const EdgeInsets.fromLTRB(14, 6, 14, 6),
     decoration: BoxDecoration(
       color: c.raised,
       borderRadius: BorderRadius.circular(18),
       border: Border.all(color: c.line(.09)),
     ),
-    child: Text(
-      widget.quran.ayah(_s, widget.ayah),
-      textAlign: TextAlign.center,
-      textDirection: TextDirection.rtl,
-      maxLines: 3,
-      overflow: TextOverflow.ellipsis,
-      style: TextStyle(
-        fontFamily: mushafFont,
-        fontSize: 17.5,
-        height: 1.95,
-        color: c.text,
+    child: Scrollbar(
+      controller: _ayahScroll,
+      thumbVisibility: true,
+      thickness: 3,
+      radius: const Radius.circular(2),
+      child: SingleChildScrollView(
+        controller: _ayahScroll,
+        padding: const EdgeInsets.fromLTRB(0, 4, 0, 4),
+        child: Text(
+          widget.quran.ayah(_s, _ayah),
+          textAlign: TextAlign.center,
+          textDirection: TextDirection.rtl,
+          style: TextStyle(
+            fontFamily: mushafFont,
+            fontSize: 17.5,
+            height: 1.95,
+            color: c.text,
+          ),
+        ),
       ),
     ),
   );
@@ -4816,6 +4866,24 @@ class _AyahSheetState extends State<_AyahSheet> {
     ],
   );
 
+  /// One ayah back or forward, inside the same surah, without closing the
+  /// sheet: the tafsir and the meaning follow the ayah.
+  void _step(int d) {
+    final last = widget.quran.ayahCount(_s);
+    final next = _ayah + d;
+    if (next < 1 || next > last) return;
+    setState(() {
+      _ayah = next;
+      _tafsir = null;
+      _trans = null;
+      _tafsirBusy = true;
+      _transBusy = true;
+    });
+    if (_ayahScroll.hasClients) _ayahScroll.jumpTo(0);
+    _loadTafsir();
+    _loadTrans();
+  }
+
   /// How many times the ayah plays before it stops.
   Widget _repeatRow(Pal c) => Row(
     children: [
@@ -4899,7 +4967,7 @@ class _AyahSheetState extends State<_AyahSheet> {
             const Spacer(),
             if (mark != null)
               InkWell(
-                onTap: () => AyahMarks.i.remove(_s, widget.ayah),
+                onTap: () => AyahMarks.i.remove(_s, _ayah),
                 borderRadius: BorderRadius.circular(8),
                 child: Padding(
                   padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
@@ -4918,7 +4986,7 @@ class _AyahSheetState extends State<_AyahSheet> {
           children: [
             for (var i = 0; i < kAyahColours.length; i++)
               InkWell(
-                onTap: () => AyahMarks.i.save(_s, widget.ayah, i),
+                onTap: () => AyahMarks.i.save(_s, _ayah, i),
                 customBorder: const CircleBorder(),
                 child: Container(
                   width: 26,
@@ -5293,6 +5361,7 @@ class _AyahSheetState extends State<_AyahSheet> {
 @visibleForTesting
 Widget ayahSheetForShot({
   required QuranText quran,
+  required Pal pal,
   int surah = 4,
   int ayah = 176,
   int page = 106,
@@ -5303,6 +5372,7 @@ Widget ayahSheetForShot({
       page: page,
       quran: quran,
       reciter: kAyahReciters.first,
+      pal: pal,
     );
 
 /// The surah sheet on its own, for the render harness: it is private, and the

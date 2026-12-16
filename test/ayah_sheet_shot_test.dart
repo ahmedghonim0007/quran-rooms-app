@@ -18,12 +18,12 @@ import 'package:shared_preferences/shared_preferences.dart';
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
-  testWidgets('the ayah sheet', (tester) async {
-    await shot(tester, 'calm', '/downloads/ayah_sheet.png');
+  testWidgets('the ayah sheet at night', (tester) async {
+    await shot(tester, 'calm', '/downloads/ayah_sheet.png', night: true);
   });
 
-  testWidgets('the ayah sheet on a light page', (tester) async {
-    await shot(tester, 'ivory', '/downloads/ayah_sheet_light.png', all: false);
+  testWidgets('the ayah sheet on paper', (tester) async {
+    await shot(tester, 'ivory', '/downloads/ayah_sheet_light.png', night: false);
   });
 }
 
@@ -32,6 +32,7 @@ Future<void> shot(
   String palKey,
   String out, {
   bool all = true,
+  bool night = false,
 }) async {
   final key = GlobalKey();
   i18n.gLang = 'ar';
@@ -56,7 +57,9 @@ Future<void> shot(
 
   tester.view.physicalSize = const Size(393 * 3, 852 * 3);
   tester.view.devicePixelRatio = 3;
-  final pal = kPalettes.firstWhere((p) => p.key == palKey);
+  final app = kPalettes.firstWhere((p) => p.key == palKey);
+  // The sheet wears the mushaf's colours, not the app's.
+  final pal = night ? nightPaperPal(app) : paperPal(app);
   final theme = buildTheme(pal).copyWith(
     textTheme: buildTheme(pal).textTheme.apply(fontFamily: 'Cairo'),
   );
@@ -74,7 +77,7 @@ Future<void> shot(
               color: pal.surface,
               borderRadius: const BorderRadius.vertical(top: Radius.circular(22)),
             ),
-            child: ayahSheetForShot(quran: quran),
+            child: ayahSheetForShot(quran: quran, pal: pal),
           ),
         ),
       ),
