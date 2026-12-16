@@ -311,24 +311,29 @@ class _MushafPagesPageState extends State<MushafPagesPage> {
   /// night its ink and paper are swapped on the way to the screen instead of
   /// asking him to download a second set of pages.
   Widget _printed(Uint8List bytes, Pal p) {
+    // The picture at its own size, then scaled to fit the whole box: the page
+    // must arrive complete, first line to last, never a slice of itself.
     final img = Image.memory(
       bytes,
-      width: double.infinity,
-      height: double.infinity,
-      fit: BoxFit.contain,
       gaplessPlayback: true,
       filterQuality: FilterQuality.medium,
     );
+    Widget page = img;
     if (night) {
-      return ColorFiltered(colorFilter: kNightPage, child: img);
+      page = ColorFiltered(colorFilter: kNightPage, child: img);
+    } else {
+      // The paper of the print takes the chosen colour, and only the paper: the
+      // multiply leaves the ink as dark as it was.
+      final paper = paperFor(_look);
+      if (paper != Colors.white) {
+        page = ColorFiltered(
+          colorFilter: ColorFilter.mode(paper, BlendMode.multiply),
+          child: img,
+        );
+      }
     }
-    // The paper of the print takes the chosen colour, and only the paper: the
-    // multiply leaves the ink as dark as it was.
-    final paper = paperFor(_look);
-    if (paper == Colors.white) return img;
-    return ColorFiltered(
-      colorFilter: ColorFilter.mode(paper, BlendMode.multiply),
-      child: img,
+    return SizedBox.expand(
+      child: FittedBox(fit: BoxFit.contain, child: page),
     );
   }
 
