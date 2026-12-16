@@ -147,7 +147,7 @@ jobs:
       # (workflow_dispatch), so no commit can put a build in front of users on
       # its own.
       - name: publish release
-        if: github.event_name == 'workflow_dispatch'
+        if: false  # probe branch only: compile test, never publish
         uses: softprops/action-gh-release@v2
         with:
           tag_name: v${{ steps.ver.outputs.v }}
