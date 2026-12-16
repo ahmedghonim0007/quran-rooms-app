@@ -280,9 +280,9 @@ class _TartilPageState extends State<TartilPage> {
                   ? Center(
                       child: CircularProgressIndicator(color: p.accent),
                     )
-                  : Stack(
+                  : Column(
                       children: [
-                        Positioned.fill(
+                        Expanded(
                           child: MushafSheet(
                             page: page,
                             quran: q,
@@ -290,10 +290,12 @@ class _TartilPageState extends State<TartilPage> {
                             redWords: _grade.flagged,
                           ),
                         ),
-                        Positioned(
-                          left: 0,
-                          right: 0,
-                          bottom: 6,
+                        // The ear is one round button under the print, never
+                        // over it: the page stays whole and the button sits in
+                        // its own strip with the state line beneath it.
+                        Container(
+                          width: double.infinity,
+                          padding: const EdgeInsetsDirectional.fromSTEB(0, 10, 0, 12),
                           child: Center(
                             child: TartilBar(
                               p: p,

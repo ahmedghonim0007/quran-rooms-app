@@ -4022,88 +4022,100 @@ class TartilBar extends StatelessWidget {
   Widget build(BuildContext context) {
     final said = grade.said.length;
     final flagged = grade.flagged.length;
-    final label = on
-        // Where the ear comes from is ours to know, not his to read: the pill
-        // says it is listening and nothing else.
+    // The control is one round button with a mic in it: tap to open the ear,
+    // tap again to close it. Where the ear comes from is ours to know, not
+    // his to read, so the button carries no name and no source.
+    final state = on
         ? t('بسمع…')
         : opening
             ? t('بجهز…')
-            : t('تسميع');
+            : said > 0 || flagged > 0
+                ? tp('{said} من {total}', <String, String>{
+                    'said': arDigits(said),
+                    'total': arDigits(grade.total),
+                  })
+                : t('تسميع');
+    final count = on
+        ? tp('سمعت {n}', <String, String>{'n': arDigits(heard)})
+        : '';
     return Column(
       mainAxisSize: MainAxisSize.min,
       children: [
-        Material(
-          color: Colors.transparent,
-          child: InkWell(
-            borderRadius: BorderRadius.circular(24),
-            onTap: opening ? null : (on ? onStop : onStart),
-            child: Container(
-              padding: const EdgeInsetsDirectional.fromSTEB(12, 6, 9, 6),
-              decoration: BoxDecoration(
-                borderRadius: BorderRadius.circular(24),
-                color: Color.alphaBlend(
-                  p.accent.withValues(alpha: on ? .22 : .12),
-                  p.bg,
-                ),
-                border: Border.all(
-                  color: p.accent.withValues(alpha: on ? .85 : .45),
-                ),
-                boxShadow: [
-                  BoxShadow(
-                    color: Colors.black.withValues(alpha: .10),
-                    blurRadius: 10,
-                    offset: const Offset(0, 3),
+        Semantics(
+          button: true,
+          label: state,
+          child: Material(
+            color: Colors.transparent,
+            shape: const CircleBorder(),
+            child: InkWell(
+              customBorder: const CircleBorder(),
+              onTap: opening ? null : (on ? onStop : onStart),
+              child: Container(
+                width: 56,
+                height: 56,
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  color: Color.alphaBlend(
+                    p.accent.withValues(alpha: on ? .20 : .10),
+                    p.bg,
                   ),
-                ],
-              ),
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  if (opening)
-                    SizedBox(
-                      width: 18,
-                      height: 18,
-                      child: CircularProgressIndicator(
-                        strokeWidth: 2,
-                        color: p.accent,
-                      ),
-                    )
-                  else
-                    Icon(
-                      on ? Icons.stop_circle_rounded : Icons.mic_rounded,
-                      size: 18,
-                      color: p.accent,
-                    ),
-                  const SizedBox(width: 7),
-                  Text(
-                    label,
-                    style: TextStyle(
-                      fontSize: 12.5,
-                      fontWeight: FontWeight.w800,
-                      color: p.accent,
-                    ),
+                  border: Border.all(
+                    width: on ? 1.6 : 1,
+                    color: p.accent.withValues(alpha: on ? .85 : .40),
                   ),
-                  if (on || said > 0 || flagged > 0) ...[
-                    const SizedBox(width: 9),
-                    Text(
-                      on
-                          ? tp('سمعت {n}', <String, String>{
-                              'n': arDigits(heard),
-                            })
-                          : tp('{said} من {total}', <String, String>{
-                              'said': arDigits(said),
-                              'total': arDigits(grade.total),
-                            }),
-                      style: TextStyle(
-                        fontSize: 12,
-                        fontWeight: FontWeight.w700,
-                        color: p.text,
-                      ),
+                  boxShadow: [
+                    BoxShadow(
+                      color: Colors.black.withValues(alpha: .12),
+                      blurRadius: 12,
+                      offset: const Offset(0, 3),
                     ),
                   ],
-                ],
+                ),
+                child: Center(
+                  child: opening
+                      ? SizedBox(
+                          width: 22,
+                          height: 22,
+                          child: CircularProgressIndicator(
+                            strokeWidth: 2.2,
+                            color: p.accent,
+                          ),
+                        )
+                      : Icon(
+                          on ? Icons.stop_rounded : Icons.mic_rounded,
+                          size: 26,
+                          color: p.accent,
+                        ),
+                ),
               ),
             ),
+          ),
+        ),
+        Padding(
+          padding: const EdgeInsets.only(top: 8),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text(
+                state,
+                style: TextStyle(
+                  fontSize: 12.5,
+                  fontWeight: FontWeight.w800,
+                  color: on || opening ? p.accent : p.text2,
+                ),
+              ),
+              if (count.isNotEmpty) ...[
+                const SizedBox(width: 8),
+                Text(
+                  count,
+                  style: TextStyle(
+                    fontSize: 12,
+                    fontWeight: FontWeight.w700,
+                    color: p.text,
+                  ),
+                ),
+              ],
+            ],
           ),
         ),
         if (stage.isNotEmpty)
