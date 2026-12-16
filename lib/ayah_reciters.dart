@@ -6,7 +6,13 @@
 /// labels it, so المنشاوي مرتل and المنشاوي تجويد are two rows and الحصري
 /// carries three.
 class AyahReciter {
-  const AyahReciter(this.name, this.edition, this.folder);
+  const AyahReciter(
+    this.name,
+    this.edition,
+    this.folder, {
+    this.country = '',
+    this.photo,
+  });
 
   /// The reciter, as the library spells him.
   final String name;
@@ -16,6 +22,18 @@ class AyahReciter {
 
   /// The folder at everyayah.com that holds his per-ayah files.
   final String folder;
+
+  /// The country he is from, in Arabic, as a source states it. Empty when no
+  /// source said so: a guess here would put the wrong flag beside his name.
+  final String country;
+
+  /// The key of his portrait in assets/reciters, or null when no openly
+  /// licensed photograph of him could be found. The list then draws the gold
+  /// portrait instead of a face, never a photograph lifted from another app.
+  final String? photo;
+
+  /// His portrait asset, when there is one.
+  String? get photoAsset => photo == null ? null : 'assets/reciters/$photo.jpg';
 
   /// One ayah of one surah, zero-padded to three digits each.
   String url(int surah, int ayah) =>
@@ -30,42 +48,42 @@ class AyahReciter {
 /// ayahs (1:1, 2:255, 3:176, 114:6); two folders failed that check and are not
 /// here: Ibrahim Akhdar (every ayah 404) and Mustafa Ismail (3:176 404).
 const List<AyahReciter> kAyahReciters = <AyahReciter>[
-AyahReciter('أحمد بن علي العجمي', 'مرتل', 'Ahmed_ibn_Ali_al-Ajamy_128kbps_ketaballah.net'),
-  AyahReciter('أحمد نعينع', 'مرتل', 'Ahmed_Neana_128kbps'),
+AyahReciter('أحمد بن علي العجمي', 'مرتل', 'Ahmed_ibn_Ali_al-Ajamy_128kbps_ketaballah.net', country: 'السعودية', photo: 'ajmi'),
+  AyahReciter('أحمد نعينع', 'مرتل', 'Ahmed_Neana_128kbps', country: 'مصر'),
   AyahReciter('أكرم العلاقمي', 'مرتل', 'Akram_AlAlaqimy_128kbps'),
-  AyahReciter('أيمن رشدي سويد', 'مرتل', 'Ayman_Sowaid_64kbps'),
+  AyahReciter('أيمن رشدي سويد', 'مرتل', 'Ayman_Sowaid_64kbps', country: 'سوريا'),
   AyahReciter('خالد القحطاني', 'مرتل', 'Khaalid_Abdullaah_al-Qahtaanee_192kbps'),
   AyahReciter('خليفة الطنيجي', 'مرتل', 'khalefa_al_tunaiji_64kbps'),
-  AyahReciter('سعد الغامدي', 'مرتل', 'Ghamadi_40kbps'),
-  AyahReciter('سعود الشريم', 'مرتل', 'Saood_ash-Shuraym_128kbps'),
-  AyahReciter('سهل ياسين', 'مرتل', 'Sahl_Yassin_128kbps'),
-  AyahReciter('شيخ أبو بكر الشاطري', 'مرتل', 'Abu_Bakr_Ash-Shaatree_128kbps'),
-  AyahReciter('صلاح البدير', 'مرتل', 'Salah_Al_Budair_128kbps'),
-  AyahReciter('عبدالباسط عبدالصمد', 'مرتل', 'Abdul_Basit_Murattal_192kbps'),
-  AyahReciter('عبدالباسط عبدالصمد', 'تجويد', 'Abdul_Basit_Mujawwad_128kbps'),
-  AyahReciter('عبدالرحمن السديس', 'مرتل', 'Abdurrahmaan_As-Sudais_192kbps'),
-  AyahReciter('عبدالله المطرود', 'مرتل', 'Abdullah_Matroud_128kbps'),
-  AyahReciter('عبدالله بصفر', 'مرتل', 'Abdullah_Basfar_192kbps'),
-  AyahReciter('عبدالله عواد الجهني', 'مرتل', 'Abdullaah_3awwaad_Al-Juhaynee_128kbps'),
-  AyahReciter('عبدالمحسن القاسم', 'مرتل', 'Muhsin_Al_Qasim_192kbps'),
-  AyahReciter('علي بن عبدالرحمن الحذيفي', 'مرتل', 'Hudhaify_128kbps'),
-  AyahReciter('علي جابر', 'مرتل', 'Ali_Jaber_64kbps'),
-  AyahReciter('علي حجاج السويسي', 'مرتل', 'Ali_Hajjaj_AlSuesy_128kbps'),
-  AyahReciter('فارس عباد', 'مرتل', 'Fares_Abbad_64kbps'),
-  AyahReciter('ماهر المعيقلي', 'مرتل', 'MaherAlMuaiqly128kbps'),
-  AyahReciter('محمد أيوب', 'مرتل', 'Muhammad_Ayyoub_128kbps'),
-  AyahReciter('محمد الطبلاوي', 'مرتل', 'Mohammad_al_Tablaway_128kbps'),
-  AyahReciter('محمد جبريل', 'مرتل', 'Muhammad_Jibreel_128kbps'),
-  AyahReciter('محمد صديق المنشاوي', 'مرتل', 'Minshawy_Murattal_128kbps'),
-  AyahReciter('محمد صديق المنشاوي', 'تجويد', 'Minshawy_Mujawwad_192kbps'),
+  AyahReciter('سعد الغامدي', 'مرتل', 'Ghamadi_40kbps', country: 'السعودية', photo: 'ghamdi'),
+  AyahReciter('سعود الشريم', 'مرتل', 'Saood_ash-Shuraym_128kbps', country: 'السعودية', photo: 'shuraim'),
+  AyahReciter('سهل ياسين', 'مرتل', 'Sahl_Yassin_128kbps', country: 'السعودية'),
+  AyahReciter('شيخ أبو بكر الشاطري', 'مرتل', 'Abu_Bakr_Ash-Shaatree_128kbps', country: 'اليمن'),
+  AyahReciter('صلاح البدير', 'مرتل', 'Salah_Al_Budair_128kbps', country: 'السعودية'),
+  AyahReciter('عبدالباسط عبدالصمد', 'مرتل', 'Abdul_Basit_Murattal_192kbps', country: 'مصر', photo: 'basit'),
+  AyahReciter('عبدالباسط عبدالصمد', 'تجويد', 'Abdul_Basit_Mujawwad_128kbps', country: 'مصر', photo: 'basit'),
+  AyahReciter('عبدالرحمن السديس', 'مرتل', 'Abdurrahmaan_As-Sudais_192kbps', country: 'السعودية'),
+  AyahReciter('عبدالله المطرود', 'مرتل', 'Abdullah_Matroud_128kbps', country: 'السعودية', photo: 'matroud'),
+  AyahReciter('عبدالله بصفر', 'مرتل', 'Abdullah_Basfar_192kbps', country: 'السعودية'),
+  AyahReciter('عبدالله عواد الجهني', 'مرتل', 'Abdullaah_3awwaad_Al-Juhaynee_128kbps', country: 'السعودية'),
+  AyahReciter('عبدالمحسن القاسم', 'مرتل', 'Muhsin_Al_Qasim_192kbps', country: 'السعودية'),
+  AyahReciter('علي بن عبدالرحمن الحذيفي', 'مرتل', 'Hudhaify_128kbps', country: 'السعودية', photo: 'hudhaify'),
+  AyahReciter('علي جابر', 'مرتل', 'Ali_Jaber_64kbps', country: 'السعودية', photo: 'alijaber'),
+  AyahReciter('علي حجاج السويسي', 'مرتل', 'Ali_Hajjaj_AlSuesy_128kbps', country: 'مصر'),
+  AyahReciter('فارس عباد', 'مرتل', 'Fares_Abbad_64kbps', country: 'اليمن'),
+  AyahReciter('ماهر المعيقلي', 'مرتل', 'MaherAlMuaiqly128kbps', country: 'السعودية', photo: 'muaiqly'),
+  AyahReciter('محمد أيوب', 'مرتل', 'Muhammad_Ayyoub_128kbps', country: 'السعودية'),
+  AyahReciter('محمد الطبلاوي', 'مرتل', 'Mohammad_al_Tablaway_128kbps', country: 'مصر'),
+  AyahReciter('محمد جبريل', 'مرتل', 'Muhammad_Jibreel_128kbps', country: 'مصر'),
+  AyahReciter('محمد صديق المنشاوي', 'مرتل', 'Minshawy_Murattal_128kbps', country: 'مصر', photo: 'minshawi'),
+  AyahReciter('محمد صديق المنشاوي', 'تجويد', 'Minshawy_Mujawwad_192kbps', country: 'مصر', photo: 'minshawi'),
   AyahReciter('محمد عبدالكريم', 'مرتل', 'Muhammad_AbdulKareem_128kbps'),
-  AyahReciter('محمود خليل الحصري', 'مرتل', 'Husary_128kbps'),
-  AyahReciter('محمود خليل الحصري', 'تجويد', 'Husary_128kbps_Mujawwad'),
-  AyahReciter('محمود خليل الحصري', 'معلم', 'Husary_Muallim_128kbps'),
-  AyahReciter('محمود علي البنا', 'مرتل', 'mahmoud_ali_al_banna_32kbps'),
-  AyahReciter('مشاري العفاسي', 'مرتل', 'Alafasy_128kbps'),
-  AyahReciter('ناصر القطامي', 'مرتل', 'Nasser_Alqatami_128kbps'),
+  AyahReciter('محمود خليل الحصري', 'مرتل', 'Husary_128kbps', country: 'مصر', photo: 'hussary'),
+  AyahReciter('محمود خليل الحصري', 'تجويد', 'Husary_128kbps_Mujawwad', country: 'مصر', photo: 'hussary'),
+  AyahReciter('محمود خليل الحصري', 'معلم', 'Husary_Muallim_128kbps', country: 'مصر', photo: 'hussary'),
+  AyahReciter('محمود علي البنا', 'مرتل', 'mahmoud_ali_al_banna_32kbps', country: 'مصر', photo: 'banna'),
+  AyahReciter('مشاري العفاسي', 'مرتل', 'Alafasy_128kbps', country: 'الكويت'),
+  AyahReciter('ناصر القطامي', 'مرتل', 'Nasser_Alqatami_128kbps', country: 'السعودية'),
   AyahReciter('هاني الرفاعي', 'مرتل', 'Hani_Rifai_192kbps'),
-  AyahReciter('ياسر الدوسري', 'مرتل', 'Yasser_Ad-Dussary_128kbps'),
+  AyahReciter('ياسر الدوسري', 'مرتل', 'Yasser_Ad-Dussary_128kbps', country: 'السعودية', photo: 'dosari'),
   AyahReciter('ياسر سلامة', 'مرتل', 'Yaser_Salamah_128kbps'),
 ];

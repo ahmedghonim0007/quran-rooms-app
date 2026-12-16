@@ -1,5 +1,25 @@
 # سكون
 
+## 1.0.294
+- **التجويد: the page is the mushaf's own hand.** The tajweed page is drawn in
+  Amiri Quran, the font the rest of the mushaf uses, so a noon with a shadda
+  (تَأَمَّنَّا) is drawn instead of a dotted placeholder. Its lines are broken
+  evenly across the width rather than scattered by justification.
+- **The key is tajweed only.** لام شمسية and همزة الوصل are out. إخفاء replaces
+  إخفاء الحكم. إدغام is split into بغنة (ينمو) and بغير غنة (ل ر), each with its
+  own colour. The madd entries name their types and holdings: طبيعي ٢، متصل ٤،
+  منفصل ٤ أو ٢، عارض ٤ أو ٢ أو ٦، لازم ٦. مد عارض is derived from the ayah's last
+  word, not carried in the annotation.
+- **The ayah sheet**: the whole ayah, scrolling inside its own card when long;
+  right and left arrows step through the page without closing it; the sheet
+  takes the mushaf's colours rather than the app's.
+- **تسميع**: swiping left brings the next page, right the previous, and the
+  neighbouring page is decoded ahead so the turn never waits on a load.
+- **The reciter picker** carries a face and a country in every row: an openly
+  licensed photograph where one exists (Wikimedia Commons, credited in the
+  asset list), a drawn gold portrait otherwise, and a flag only where a source
+  states the country.
+
 ## 1.0.186
 - Added Haramain Recitations to the home screen. The first collection is
   three short audio excerpts by Yasser Al-Dosari at Masjid al-Haram.

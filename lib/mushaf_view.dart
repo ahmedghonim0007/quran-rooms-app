@@ -5380,6 +5380,9 @@ Widget ayahSheetForShot({
 @visibleForTesting
 Widget surahSheetForShot() => const _SurahSheet();
 
+/// The reciter picker on its own, for the render harness.
+Widget qariSheetForShot() => _AyahQariSheet(selected: kAyahReciters.first);
+
 class _SurahSheet extends StatefulWidget {
   const _SurahSheet();
   @override
@@ -5814,6 +5817,59 @@ class _SavedSheet extends StatelessWidget {
   }
 }
 
+/// A reciter's face in the picker: his openly licensed photograph when there is
+/// one, and a gold portrait when there is not. Never a photograph taken from
+/// another app, so a name with no free picture keeps the same drawn face it
+/// would have had on its own.
+class _ReciterFace extends StatelessWidget {
+  const _ReciterFace({required this.reciter});
+
+  final AyahReciter reciter;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.p;
+    final asset = reciter.photoAsset;
+    return Container(
+      width: 38,
+      height: 38,
+      decoration: BoxDecoration(
+        shape: BoxShape.circle,
+        border: Border.all(color: c.line(.12)),
+      ),
+      child: ClipOval(
+        child: asset == null
+            ? _goldPortrait(c)
+            : Image.asset(
+                asset,
+                width: 38,
+                height: 38,
+                fit: BoxFit.cover,
+                filterQuality: FilterQuality.high,
+                errorBuilder: (_, __, ___) => _goldPortrait(c),
+              ),
+      ),
+    );
+  }
+
+  /// The drawn portrait: a gold ground with a darker silhouette, so a row with
+  /// no photograph still reads as a person at 38 px.
+  Widget _goldPortrait(Pal c) {
+    return DecoratedBox(
+      decoration: const BoxDecoration(
+        gradient: LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: [Color(0xFFEBD9A8), Color(0xFFC9A64E)],
+        ),
+      ),
+      child: const Center(
+        child: Icon(Icons.person_rounded, size: 22, color: Color(0xFF8A6A1E)),
+      ),
+    );
+  }
+}
+
 /// The mushaf's reciter picker: only editions that can be served one ayah at a
 /// time. A reciter appears once, with his editions as chips beside his name, so
 /// nothing in this list can turn into a different voice than the one he picked.
@@ -5878,11 +5934,15 @@ class _AyahQariSheetState extends State<_AyahQariSheet> {
             padding: const EdgeInsets.fromLTRB(20, 0, 20, 6),
             child: Row(
               children: [
-                Text(
-                  t('كل قارئ هنا يُقرأ آية آية'),
-                  style: TextStyle(fontSize: 11.5, color: c.dim),
+                Flexible(
+                  child: Text(
+                    t('كل قارئ هنا يُقرأ آية آية'),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(fontSize: 11.5, color: c.dim),
+                  ),
                 ),
-                const Spacer(),
+                const SizedBox(width: 10),
                 Text(
                   '${arDigits(kAyahReciters.length)} ${t('رواية')}',
                   style: TextStyle(
@@ -5905,12 +5965,31 @@ class _AyahQariSheetState extends State<_AyahQariSheet> {
                   padding: const EdgeInsets.fromLTRB(16, 7, 16, 7),
                   child: Row(
                     children: [
+                      _ReciterFace(reciter: e.value.first),
+                      const SizedBox(width: 10),
                       Expanded(
-                        child: Text(
-                          e.key,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: TextStyle(fontSize: 13.5, color: c.text),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Text(
+                              e.key,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: TextStyle(fontSize: 13.5, color: c.text),
+                            ),
+                            if (e.value.first.country.isNotEmpty)
+                              Padding(
+                                padding: const EdgeInsets.only(top: 2),
+                                child: app.countryWithFlag(
+                                  e.value.first.country,
+                                  c,
+                                  fontSize: 10.5,
+                                  height: 10,
+                                  color: c.dim,
+                                ),
+                              ),
+                          ],
                         ),
                       ),
                       const SizedBox(width: 8),
