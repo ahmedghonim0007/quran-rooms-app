@@ -63,6 +63,9 @@ class CallSession extends ChangeNotifier {
     String? cardCode,
     CallEntry? entry,
   }) async {
+    // Already in this room: the page is only being reopened, so nothing is
+    // reconnected and the clock keeps its place.
+    if (_room != null && _roomId == roomId) return null;
     if (_room != null) await leave();
     final got = entry ?? await callToken(roomId);
     if (got == null) return 'no_entry';

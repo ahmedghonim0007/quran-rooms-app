@@ -384,7 +384,6 @@ class CallBar extends StatelessWidget {
                   title: s.title,
                   isOwner: s.isOwner,
                   cardCode: s.cardCode,
-                  preview: true,
                 ),
               ),
             ),
