@@ -218,6 +218,11 @@ class _MushafPagesPageState extends State<MushafPagesPage> {
   late MushafPrint _print;
   late MushafPageStore _store;
 
+  /// Which way the last turn went, so the page slides in from that side.
+  int _turnDir = 1;
+
+  String get _printKey => _print.key;
+
   final Map<String, Uint8List?> _memory = <String, Uint8List?>{};
   final TransformationController _zoom = TransformationController();
 
@@ -277,6 +282,7 @@ class _MushafPagesPageState extends State<MushafPagesPage> {
     final next = (page + by).clamp(1, kPageCount);
     if (next == page) return;
     setState(() {
+      _turnDir = by;
       page = next;
       _zoom.value = Matrix4.identity();
     });
@@ -377,12 +383,6 @@ class _MushafPagesPageState extends State<MushafPagesPage> {
                     tooltip: t('المظهر'),
                     visualDensity: VisualDensity.compact,
                   ),
-                  IconButton(
-                    onPressed: () => _turn(-1),
-                    icon: Icon(Icons.chevron_right_rounded, color: p.icon),
-                    tooltip: t('الصفحة السابقة'),
-                    visualDensity: VisualDensity.compact,
-                  ),
                   Text(
                     arDigits(page),
                     style: TextStyle(
@@ -391,12 +391,6 @@ class _MushafPagesPageState extends State<MushafPagesPage> {
                       color: p.icon,
                     ),
                   ),
-                  IconButton(
-                    onPressed: () => _turn(1),
-                    icon: Icon(Icons.chevron_left_rounded, color: p.icon),
-                    tooltip: t('الصفحة التالية'),
-                    visualDensity: VisualDensity.compact,
-                  ),
                 ],
               ),
             ),
@@ -404,9 +398,11 @@ class _MushafPagesPageState extends State<MushafPagesPage> {
               child: GestureDetector(
                 // A drag across the page turns it, the way a paper mushaf is
                 // turned: from the right in a right-to-left book.
+                // A short, light flick turns the page, the way a paper mushaf
+                // is turned: from the right in a right-to-left book.
                 onHorizontalDragEnd: (d) {
                   final v = d.primaryVelocity ?? 0;
-                  if (v.abs() < 250) return;
+                  if (v.abs() < 120) return;
                   _turn(v > 0 ? -1 : 1);
                 },
                 child: bytes == null
@@ -425,11 +421,29 @@ class _MushafPagesPageState extends State<MushafPagesPage> {
                                 ),
                               ),
                       )
-                    : InteractiveViewer(
-                        transformationController: _zoom,
-                        minScale: 1,
-                        maxScale: 4,
-                        child: _printed(bytes, p),
+                    : AnimatedSwitcher(
+                        duration: const Duration(milliseconds: 190),
+                        switchInCurve: Curves.easeOutCubic,
+                        switchOutCurve: Curves.easeOutCubic,
+                        transitionBuilder: (child, anim) {
+                          // The page comes in from the side it was turned from,
+                          // so the turn reads as a page and not as a redraw.
+                          final from = _turnDir >= 0 ? 1.0 : -1.0;
+                          return SlideTransition(
+                            position: Tween<Offset>(
+                              begin: Offset(from * 0.18, 0),
+                              end: Offset.zero,
+                            ).animate(anim),
+                            child: FadeTransition(opacity: anim, child: child),
+                          );
+                        },
+                        child: InteractiveViewer(
+                          key: ValueKey<String>('$_key(page)-$_printKey'),
+                          transformationController: _zoom,
+                          minScale: 1,
+                          maxScale: 4,
+                          child: _printed(bytes, p),
+                        ),
                       ),
               ),
             ),

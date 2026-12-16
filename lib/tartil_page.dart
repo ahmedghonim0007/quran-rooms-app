@@ -253,12 +253,6 @@ class _TartilPageState extends State<TartilPage> {
                       ),
                     ),
                   ),
-                  IconButton(
-                    onPressed: () => _turn(-1),
-                    icon: Icon(Icons.chevron_right_rounded, color: p.icon),
-                    tooltip: t('الصفحة السابقة'),
-                    visualDensity: VisualDensity.compact,
-                  ),
                   Text(
                     arDigits(page),
                     style: TextStyle(
@@ -266,12 +260,6 @@ class _TartilPageState extends State<TartilPage> {
                       fontWeight: FontWeight.w800,
                       color: p.icon,
                     ),
-                  ),
-                  IconButton(
-                    onPressed: () => _turn(1),
-                    icon: Icon(Icons.chevron_left_rounded, color: p.icon),
-                    tooltip: t('الصفحة التالية'),
-                    visualDensity: VisualDensity.compact,
                   ),
                 ],
               ),
@@ -284,7 +272,16 @@ class _TartilPageState extends State<TartilPage> {
                   : Column(
                       children: [
                         Expanded(
-                          child: MushafSheet(
+                          child: GestureDetector(
+                            // A light flick turns the page the way a paper
+                            // mushaf is turned: from the right in a
+                            // right-to-left book. No tap target at the top.
+                            onHorizontalDragEnd: (d) {
+                              final v = d.primaryVelocity ?? 0;
+                              if (v.abs() < 120) return;
+                              _turn(v > 0 ? -1 : 1);
+                            },
+                            child: MushafSheet(
                             page: page,
                             quran: q,
                             saidWords: _grade.said,
@@ -298,6 +295,7 @@ class _TartilPageState extends State<TartilPage> {
                               ..._grade.said,
                               ..._grade.flagged,
                             },
+                          ),
                           ),
                         ),
                         // The ear is one round button under the print, never
