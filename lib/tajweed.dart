@@ -56,27 +56,27 @@ const List<TajweedRule> kTajweedRules = <TajweedRule>[
       key: 'madda_normal',
       name: 'مد طبيعي ٢',
       harakat: 2,
-      colour: Color(0xFFC18200)),
+      colour: Color(0xFFC9A227)),
   TajweedRule(
       key: 'madda_obligatory',
       name: 'مد متصل ٤',
       harakat: 4,
-      colour: Color(0xFFA85200)),
+      colour: Color(0xFF7FA121)),
   TajweedRule(
       key: 'madda_permissible',
       name: 'مد منفصل ٤ أو ٢',
       harakat: 4,
-      colour: Color(0xFFE0AE1F)),
+      colour: Color(0xFFC2268F)),
   TajweedRule(
       key: 'madda_arid',
       name: 'مد عارض ٤ أو ٢ أو ٦',
       harakat: 4,
-      colour: Color(0xFF7A4B00)),
+      colour: Color(0xFF0E9BC4)),
   TajweedRule(
       key: 'madda_necessary',
       name: 'مد لازم ٦',
       harakat: 6,
-      colour: Color(0xFF5A2E00)),
+      colour: Color(0xFF4A47C4)),
 ];
 
 /// إدغام as the annotated text sometimes writes it, with no word on whether the
