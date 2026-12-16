@@ -40,6 +40,8 @@ class PostComment {
     this.reply = '',
     this.likes = 0,
     this.myLike = false,
+    this.reactions = const <String, int>{},
+    this.myReaction = '',
   });
 
   final String id;
@@ -59,11 +61,22 @@ class PostComment {
   /// The comment this one answers, empty when it stands on its own.
   final String reply;
 
-  /// How many liked it, and whether he is one of them.
+  /// How many reacted to it, and whether he is one of them.
   final int likes;
   final bool myLike;
 
-  PostComment copyWith({int? likes, bool? myLike}) => PostComment(
+  /// The faces this comment has collected, and the one he picked on it. They
+  /// are the comment's own: a like here is this comment's, and nothing on this
+  /// comment reaches the post above it.
+  final Map<String, int> reactions;
+  final String myReaction;
+
+  PostComment copyWith({
+    int? likes,
+    bool? myLike,
+    Map<String, int>? reactions,
+    String? myReaction,
+  }) => PostComment(
         id: id,
         name: name,
         text: text,
@@ -76,6 +89,8 @@ class PostComment {
         reply: reply,
         likes: likes ?? this.likes,
         myLike: myLike ?? this.myLike,
+        reactions: reactions ?? this.reactions,
+        myReaction: myReaction ?? this.myReaction,
       );
 
   static PostComment? fromJson(Object? raw) {
@@ -85,6 +100,15 @@ class PostComment {
         ? PostKind.voice
         : PostKind.text;
     if (text.isEmpty && kind != PostKind.voice) return null;
+    final reactions = <String, int>{};
+    final rj = raw['reactions'];
+    if (rj is Map) {
+      for (final e in rj.entries) {
+        final n = e.value;
+        if (n is int && n > 0) reactions[e.key.toString()] = n;
+      }
+    }
+    final mine = (raw['myReaction'] ?? '').toString();
     return PostComment(
       id: (raw['id'] ?? '').toString(),
       name: (raw['name'] ?? '').toString(),
@@ -97,7 +121,9 @@ class PostComment {
       author: (raw['author'] ?? '').toString(),
       reply: (raw['reply'] ?? '').toString(),
       likes: raw['likes'] is int ? raw['likes'] as int : 0,
-      myLike: raw['myLike'] == true,
+      myLike: raw['myLike'] == true || mine.isNotEmpty,
+      reactions: reactions,
+      myReaction: mine,
     );
   }
 }
@@ -514,7 +540,7 @@ class PostCard extends StatelessWidget {
     this.onReact,
     this.onComment,
     this.onCommentVoice,
-    this.onLikeComment,
+    this.onPickCommentReaction,
     this.commentsOpen = false,
     this.onToggleComments,
     this.onShare,
@@ -548,8 +574,9 @@ class PostCard extends StatelessWidget {
   /// Records a voice note into the comments, with the comment it answers.
   final void Function(String media, int seconds, String reply)? onCommentVoice;
 
-  /// A like on one comment, or the same press taking it back.
-  final ValueChanged<String>? onLikeComment;
+  /// A reaction on one comment: the face he picked from that comment's own
+  /// bar, or a like when he taps the comment's mark.
+  final void Function(String commentId, String reaction)? onPickCommentReaction;
 
   final bool commentsOpen;
   final VoidCallback? onToggleComments;
@@ -631,7 +658,14 @@ class PostCard extends StatelessWidget {
                 _actions(p),
                 if (commentsOpen) ...[
                   Container(height: 1, color: socialEdge(p, .08)),
-                  _comments(p),
+                  // The comments hold their own presses: the card's bar is
+                  // for the post, and it must not open from a finger that is
+                  // on a comment.
+                  GestureDetector(
+                    onLongPress: () {},
+                    behavior: HitTestBehavior.opaque,
+                    child: _comments(p),
+                  ),
                 ],
               ],
             ),
@@ -1430,7 +1464,7 @@ class PostCard extends StatelessWidget {
         post: post,
         onComment: onComment,
         onCommentVoice: onCommentVoice,
-        onLikeComment: onLikeComment,
+        onPickCommentReaction: onPickCommentReaction,
       );
 }
 
@@ -1443,14 +1477,16 @@ class _CommentThread extends StatefulWidget {
     required this.post,
     this.onComment,
     this.onCommentVoice,
-    this.onLikeComment,
+    this.onPickCommentReaction,
   });
 
   final Pal p;
   final Post post;
   final void Function(String text, String reply)? onComment;
   final void Function(String media, int seconds, String reply)? onCommentVoice;
-  final ValueChanged<String>? onLikeComment;
+
+  /// The face he picked on one comment, and the comment it belongs to.
+  final void Function(String commentId, String reaction)? onPickCommentReaction;
 
   @override
   State<_CommentThread> createState() => _CommentThreadState();
@@ -1459,6 +1495,10 @@ class _CommentThread extends StatefulWidget {
 class _CommentThreadState extends State<_CommentThread> {
   /// The comment being answered, if any.
   PostComment? _replyTo;
+
+  /// The comment whose faces are open, if any. One at a time, and it is this
+  /// comment's own bar: the post's is a different press on a different place.
+  String _barFor = '';
 
   @override
   Widget build(BuildContext context) {
@@ -1544,30 +1584,60 @@ class _CommentThreadState extends State<_CommentThread> {
         ),
       ],
     );
+    // One comment, with the faces under it while it is the one being reacted
+    // to. The bar belongs to this comment alone: picking from it writes on
+    // this comment and leaves the post's own reactions where they are.
+    Widget row(PostComment c, {required bool isReply, String replyName = ''}) {
+      final open = _barFor == c.id;
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          _CommentRow(
+            p: p,
+            c: c,
+            author: post.person.id,
+            isReply: isReply,
+            replyName: replyName,
+            onReply: () => setState(() => _replyTo = c),
+            // A tap on the mark is a like, and a tap on the mark he already
+            // has takes that one off again.
+            onLike: () => widget.onPickCommentReaction?.call(
+              c.id,
+              c.myReaction.isEmpty ? 'like' : c.myReaction,
+            ),
+            onLongPress: () => setState(() => _barFor = open ? '' : c.id),
+          ),
+          if (open)
+            Padding(
+              padding: EdgeInsets.only(right: isReply ? 30 : 0, bottom: 8),
+              child: Align(
+                alignment: AlignmentDirectional.centerStart,
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  alignment: AlignmentDirectional.centerStart,
+                  child: ReactionBar(
+                    current: c.myReaction,
+                    onPick: (id) {
+                      setState(() => _barFor = '');
+                      widget.onPickCommentReaction?.call(c.id, id);
+                    },
+                  ),
+                ),
+              ),
+            ),
+        ],
+      );
+    }
+
     return Padding(
       padding: const EdgeInsets.fromLTRB(12, 9, 12, 11),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           for (final c in roots) ...[
-            _CommentRow(
-              p: p,
-              c: c,
-              author: post.person.id,
-              isReply: false,
-              onReply: () => setState(() => _replyTo = c),
-              onLike: () => widget.onLikeComment?.call(c.id),
-            ),
+            row(c, isReply: false),
             for (final a in answers[c.id] ?? const <PostComment>[])
-              _CommentRow(
-                p: p,
-                c: a,
-                author: post.person.id,
-                isReply: true,
-                replyName: byId[a.reply]?.name ?? '',
-                onReply: () => setState(() => _replyTo = c),
-                onLike: () => widget.onLikeComment?.call(a.id),
-              ),
+              row(a, isReply: true, replyName: byId[a.reply]?.name ?? ''),
           ],
           field,
         ],
@@ -1588,6 +1658,7 @@ class _CommentRow extends StatelessWidget {
     this.replyName = '',
     this.onReply,
     this.onLike,
+    this.onLongPress,
   });
 
   final Pal p;
@@ -1601,6 +1672,10 @@ class _CommentRow extends StatelessWidget {
   final VoidCallback? onReply;
   final VoidCallback? onLike;
 
+  /// A press that stays down on this comment: the faces open for it, and the
+  /// post's own bar is left alone.
+  final VoidCallback? onLongPress;
+
   @override
   Widget build(BuildContext context) {
     final gold = socialGold(p);
@@ -1608,7 +1683,12 @@ class _CommentRow extends StatelessWidget {
     final owner = author.isNotEmpty && c.author == author;
     return Padding(
       padding: EdgeInsets.only(bottom: 8, right: isReply ? 30 : 0),
-      child: Row(
+      child: GestureDetector(
+        // The comment takes the long press itself, so a like meant for it can
+        // never turn into a reaction on the post above it.
+        onLongPress: onLongPress,
+        behavior: HitTestBehavior.opaque,
+        child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           PostFace(
@@ -1761,15 +1841,17 @@ class _CommentRow extends StatelessWidget {
                         behavior: HitTestBehavior.opaque,
                         child: Row(
                           children: [
-                            Icon(
-                              c.myLike
-                                  ? Icons.favorite_rounded
-                                  : Icons.favorite_border_rounded,
-                              size: 13,
-                              color: c.myLike
-                                  ? gold
-                                  : p.text.withValues(alpha: .45),
-                            ),
+                            // The face he picked on this comment. It reads
+                            // only this comment's own reaction: the post's
+                            // like is drawn on the post and nowhere else.
+                            if (c.myReaction.isNotEmpty)
+                              ReactionFace(id: c.myReaction, size: 14)
+                            else
+                              Icon(
+                                Icons.favorite_border_rounded,
+                                size: 13,
+                                color: p.text.withValues(alpha: .45),
+                              ),
                             if (c.likes > 0) ...[
                               const SizedBox(width: 3),
                               Text(
@@ -1777,7 +1859,7 @@ class _CommentRow extends StatelessWidget {
                                 style: TextStyle(
                                   fontSize: 10.5,
                                   fontWeight: FontWeight.w700,
-                                  color: c.myLike
+                                  color: c.myReaction.isNotEmpty
                                       ? gold
                                       : p.text.withValues(alpha: .55),
                                 ),
@@ -1793,12 +1875,13 @@ class _CommentRow extends StatelessWidget {
             ),
           ),
         ],
+        ),
       ),
     );
   }
 }
 
-/// The reaction bar itself: four faces in a rounded strip, drawn over the post
+/// The reaction bar itself: the faces in a rounded strip, drawn over the post
 /// that was held.
 /// A voice note on the wall, and it plays: the button starts the recording and
 /// pauses it, the bars fill as it runs, and the clock shows where it is.

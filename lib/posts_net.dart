@@ -532,9 +532,15 @@ Future<Post?> sendShare(String post, String text) async {
   }
 }
 
-/// A like on one comment, and the same press takes it back. Null when it did
-/// not go, so the caller can leave the comment as it was.
-Future<PostComment?> likeComment(String post, String comment) async {
+/// A reaction on one comment, and the same face again takes it back. It is the
+/// comment's own: the call names the comment, and the post's reactions are not
+/// touched by it. Null when it did not go, so the caller can leave the comment
+/// as it was.
+Future<PostComment?> likeComment(
+  String post,
+  String comment, {
+  String reaction = 'like',
+}) async {
   final token = await googleIdToken();
   if (token == null || token.isEmpty) return null;
   try {
@@ -544,12 +550,25 @@ Future<PostComment?> likeComment(String post, String comment) async {
         'content-type': 'application/json',
         'authorization': 'Bearer $token',
       },
-      jsonEncode(<String, dynamic>{'post': post, 'comment': comment}),
+      jsonEncode(<String, dynamic>{
+        'post': post,
+        'comment': comment,
+        'reaction': reaction,
+      }),
     ).timeout(const Duration(seconds: 20));
     if (r.statusCode != 200) return null;
     final body = jsonDecode(r.body);
     if (body is! Map) return null;
     final likes = body['likes'] is int ? body['likes'] as int : 0;
+    final reactions = <String, int>{};
+    final rj = body['reactions'];
+    if (rj is Map) {
+      for (final e in rj.entries) {
+        final n = e.value;
+        if (n is int && n > 0) reactions[e.key.toString()] = n;
+      }
+    }
+    final mine = (body['myReaction'] ?? '').toString();
     return PostComment(
       id: comment,
       name: '',
@@ -557,6 +576,8 @@ Future<PostComment?> likeComment(String post, String comment) async {
       at: 0,
       likes: likes,
       myLike: body['myLike'] == true,
+      reactions: reactions,
+      myReaction: mine,
     );
   } catch (_) {
     return null;

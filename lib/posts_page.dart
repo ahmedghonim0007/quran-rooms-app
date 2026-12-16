@@ -528,6 +528,10 @@ class _PostsPageState extends State<PostsPage> {
   Future<void> _toggleComments(Post post) async {
     final opening = !_comments.contains(post.id);
     setState(() {
+      // The comments open under the card, where the post's own bar sits, so
+      // the bar goes away first: a finger on a comment must never land on it.
+      _open = '';
+      _hover = -1;
       if (opening) {
         _comments.add(post.id);
       } else {
@@ -565,10 +569,16 @@ class _PostsPageState extends State<PostsPage> {
     });
   }
 
-  /// A like on one comment. The server answers with the new count, and the
-  /// comment shows it; if the call did not go, nothing moves.
-  Future<void> _likeComment(Post post, String commentId) async {
-    final r = await likeComment(post.id, commentId);
+  /// A reaction on one comment. The server answers with the new count and the
+  /// face he picked, and only that comment shows them; the post's own
+  /// reactions are a different record and are left exactly as they were. If
+  /// the call did not go, nothing moves.
+  Future<void> _likeComment(
+    Post post,
+    String commentId, [
+    String reaction = 'like',
+  ]) async {
+    final r = await likeComment(post.id, commentId, reaction: reaction);
     if (!mounted || r == null) return;
     setState(() {
       _posts = [
@@ -578,7 +588,12 @@ class _PostsPageState extends State<PostsPage> {
                   comments: [
                     for (final c in p.comments)
                       c.id == commentId
-                          ? c.copyWith(likes: r.likes, myLike: r.myLike)
+                          ? c.copyWith(
+                              likes: r.likes,
+                              myLike: r.myLike,
+                              reactions: r.reactions,
+                              myReaction: r.myReaction,
+                            )
                           : c,
                   ],
                 )
@@ -657,7 +672,8 @@ class _PostsPageState extends State<PostsPage> {
                       onComment: (text, reply) => _comment(post, text, reply),
                       onCommentVoice: (media, seconds, reply) =>
                           _commentVoice(post, media, seconds, reply),
-                      onLikeComment: (id) => _likeComment(post, id),
+                      onPickCommentReaction: (id, reaction) =>
+                          _likeComment(post, id, reaction),
                       onShare: () => _share(post),
                       onRetry: post.sendFailed ? () => _retry(post) : null,
                       onDelete: post.mine ? () => _delete(post) : null,
