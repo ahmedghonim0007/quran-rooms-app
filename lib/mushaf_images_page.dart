@@ -25,6 +25,7 @@ import 'mushaf_print.dart';
 import 'mushaf_look.dart';
 import 'mushaf_print_page.dart';
 import 'mushaf_settings_page.dart';
+import 'tajweed_page.dart';
 import 'mushaf_view.dart';
 import 'mushaf_svg.dart';
 import 'quran_text.dart' show arDigits;
@@ -335,6 +336,11 @@ class _MushafPagesPageState extends State<MushafPagesPage> {
           print: _print,
           look: _look,
           store: _store,
+          onTajweed: () => Navigator.of(context).push(
+            MaterialPageRoute(
+              builder: (_) => TajweedPage(startPage: page, look: _look),
+            ),
+          ),
         ),
       ),
     );

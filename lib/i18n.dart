@@ -922,6 +922,15 @@ const Map<String, String> kEn = <String, String>{
   'الحروف ما بتتغيرش. الورق اللي وراها هو اللي بياخد اللون، ويفضل فيه أبيض.':
       'The letters never change. The paper behind them takes the colour, and it keeps its white.',
   'التجويد': 'Tajweed',
+  'غنة': 'Ghunnah',
+  'إدغام': 'Idgham',
+  'إخفاء الحكم': 'Ikhfa',
+  'إقلاب': 'Iqlab',
+  'قلقلة': 'Qalqalah',
+  'مدود': 'Madd',
+  'همزة وصل': 'Hamzat wasl',
+  'لام شمسية': 'Solar lam',
+
   'المصحف المجوّد': 'The tajweed mushaf',
   'الحروف بلون كل حكم، وتحتها مفتاح الألوان':
       'Every letter in its rule colour, with the legend under the page',
