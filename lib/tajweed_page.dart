@@ -12,6 +12,7 @@ import 'package:path_provider/path_provider.dart';
 import 'i18n.dart';
 import 'mushaf_look.dart';
 import 'mushaf_pages.dart';
+import 'mushaf_view.dart' show mushafFont;
 import 'quran_text.dart' show QuranText, arDigits;
 import 'tajweed.dart';
 import 'theme.dart';
@@ -331,8 +332,12 @@ class _TajweedPageState extends State<TajweedPage> {
     return _MushafBlock(
       words: words,
       width: width,
-      style: const TextStyle(
-        fontFamily: 'KFGQPCHafs',
+      // The same hand the printed page is set in, so a word the reader knows
+      // from the print is drawn the same way here. The KFGQPC hand drops a
+      // dotted placeholder where a noon carries a shadda, which reads as a
+      // black disc on words like «تَأْمَنَّا».
+      style: TextStyle(
+        fontFamily: mushafFont,
         fontSize: 25,
         height: 1.95,
       ),
