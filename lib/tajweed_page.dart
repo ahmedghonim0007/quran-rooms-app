@@ -211,7 +211,7 @@ class _TajweedPageState extends State<TajweedPage> {
                             width: cons.maxWidth,
                             child: Padding(
                               padding: const EdgeInsets.fromLTRB(14, 4, 14, 8),
-                              child: _pageText(q.page(page), paper),
+                              child: _pageText(q.page(page), paper, cons.maxWidth - 28),
                             ),
                           ),
                         ),
@@ -269,13 +269,12 @@ class _TajweedPageState extends State<TajweedPage> {
     );
   }
 
-  /// The whole page as one paragraph: a printed mushaf is a single block of
-  /// text whose lines fill the measure on both sides, with the ayah's rosette
-  /// closing it inline and the next ayah carrying on. Setting each ayah on its
-  /// own line is what scattered the words and left ragged edges.
-  Widget _pageText(List<dynamic> ayahs, Color paper) {
+  /// The whole page as one block, the way a printed mushaf sets it: every line
+  /// fills the measure on both sides, and the stretch between words is held
+  /// down by lengthening letters (kashida) rather than by opening wide gaps.
+  Widget _pageText(List<dynamic> ayahs, Color paper, double width) {
     final ink = Color.alphaBlend(Colors.black.withValues(alpha: .78), paper);
-    final spans = <InlineSpan>[];
+    final words = <_Word>[];
     for (var i = 0; i < ayahs.length; i++) {
       final a = ayahs[i];
       final key = '${a.surah}:${a.number}';
@@ -287,32 +286,271 @@ class _TajweedPageState extends State<TajweedPage> {
       final runs = markup == null || markup.isEmpty
           ? <TajweedRun>[TajweedRun(own, null)]
           : alignTajweed(markup, own);
-      if (i > 0) spans.add(const TextSpan(text: ' '));
-      for (final r in runs) {
-        spans.add(TextSpan(
-          text: r.text,
-          style: TextStyle(color: r.rule?.colour ?? ink),
-        ));
+      var word = _Word();
+      final buf = StringBuffer();
+      Color? bufColour;
+      void flush() {
+        if (buf.isEmpty) return;
+        word.pieces.add(_Piece(buf.toString(), bufColour));
+        buf.clear();
       }
+
+      void endWord() {
+        flush();
+        if (word.pieces.isNotEmpty) words.add(word);
+        word = _Word();
+      }
+
+      for (final r in runs) {
+        final colour = r.rule?.colour ?? ink;
+        for (final ch in r.text.split('')) {
+          if (ch == ' ') {
+            endWord();
+            continue;
+          }
+          if (bufColour != colour) {
+            flush();
+            bufColour = colour;
+          }
+          buf.write(ch);
+        }
+      }
+      endWord();
       // The ayah's end: the mushaf's rosette around the number, joined to the
       // last word with a no-break space so it can never sit on a line of its
       // own. Amiri Quran draws U+06DD with the digits enclosed inside it.
-      spans.add(TextSpan(
-        text: '\u00A0\u06DD${arDigits(a.number as int)}',
-        style: TextStyle(fontFamily: 'AmiriQuran', fontSize: 23, color: ink),
-      ));
+      if (words.isNotEmpty) {
+        words.last.pieces.add(_Piece(
+          '\u00A0\u06DD${arDigits(a.number as int)}',
+          ink,
+          family: 'AmiriQuran',
+          size: 23,
+        ));
+      }
     }
-    return Directionality(
-      textDirection: TextDirection.rtl,
-      child: Text.rich(
-        TextSpan(children: spans),
-        textAlign: TextAlign.justify,
-        style: const TextStyle(
-          fontFamily: 'KFGQPCHafs',
-          fontSize: 25,
-          height: 1.95,
-        ),
+    return _MushafBlock(
+      words: words,
+      width: width,
+      style: const TextStyle(
+        fontFamily: 'KFGQPCHafs',
+        fontSize: 25,
+        height: 1.95,
       ),
     );
+  }
+}
+
+
+/// One run of letters in one colour inside a word.
+class _Piece {
+  _Piece(this.text, this.colour, {this.family, this.size});
+
+  String text;
+  final Color? colour;
+  final String? family;
+  final double? size;
+
+  TextStyle get style => TextStyle(color: colour, fontFamily: family, fontSize: size);
+}
+
+/// One word of the page: its coloured pieces, and the ayah's rosette when the
+/// word closes an ayah.
+class _Word {
+  final List<_Piece> pieces = <_Piece>[];
+
+  String get text => pieces.map((p) => p.text).join();
+
+  InlineSpan span() => TextSpan(
+        children: [
+          for (final p in pieces)
+            TextSpan(text: p.text, style: p.style),
+        ],
+      );
+}
+
+/// The page set as a printed page: lines broken to fill the measure, then
+/// justified, with kashida lengthening the letters when the space alone would
+/// have to open wider than the cap.
+class _MushafBlock extends StatelessWidget {
+  const _MushafBlock({required this.words, required this.style, required this.width});
+
+  final List<_Word> words;
+  final TextStyle style;
+  final double width;
+
+  /// The most a gap between two words may open beyond its natural width.
+  static const double kCap = 5.0;
+
+  static const String _joiners = 'بتثجحخسشصضطظعغفقكلمنهي';
+
+  double _measure(String text, TextStyle st) {
+    final tp = TextPainter(
+      text: TextSpan(text: text, style: st),
+      textDirection: TextDirection.rtl,
+    )..layout();
+    return tp.width;
+  }
+
+  /// The word's width as it will be drawn: one paragraph over its pieces, so
+  /// the letters are shaped and joined exactly as they are on the page.
+  double _wordWidth(_Word w, TextStyle st) {
+    final tp = TextPainter(
+      text: TextSpan(
+        style: st,
+        children: [for (final p in w.pieces) TextSpan(text: p.text, style: p.style)],
+      ),
+      textDirection: TextDirection.rtl,
+    )..layout();
+    return tp.width;
+  }
+
+  /// Lengthen one letter of [w]. Null when the word has no join to lengthen;
+  /// otherwise where the lengthening landed, so it can be taken back.
+  (int, int)? _kashida(_Word w) {
+    for (var i = w.pieces.length - 1; i >= 0; i--) {
+      final p = w.pieces[i];
+      if (p.family != null) continue; // the rosette, not letters
+      final chars = p.text.runes.toList();
+      for (var k = chars.length - 1; k >= 1; k--) {
+        final ch = String.fromCharCode(chars[k]);
+        if (!_joiners.contains(ch)) continue;
+        // Nothing to join to when the next letter is a mark.
+        final next = String.fromCharCode(chars[k + 1 < chars.length ? k + 1 : k]);
+        if (!_joiners.contains(next) && next != String.fromCharCode(chars[k])) continue;
+        final at = p.text.runes.take(k + 1).toList();
+        p.text = String.fromCharCodes([...at, 0x0640, ...p.text.runes.skip(k + 1)]);
+        return (i, k + 1);
+      }
+    }
+    return null;
+  }
+
+  /// Take back one lengthening made by [_kashida].
+  void _unkashida(_Word w, (int, int) at) {
+    final p = w.pieces[at.$1];
+    final runes = p.text.runes.toList()..removeAt(at.$2);
+    p.text = String.fromCharCodes(runes);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+          // The style the words are actually drawn with: what the page sets,
+          // merged with the ambient text style, so measuring and drawing agree
+          // to the pixel.
+          final st = DefaultTextStyle.of(context).style.merge(style);
+          final maxW = width;
+          final spaceW = _measure(' ', st);
+          final widths = [for (final w in words) _wordWidth(w, st)];
+          final n = words.length;
+          final cum = List<double>.filled(n + 1, 0);
+          for (var i = 0; i < n; i++) {
+            cum[i + 1] = cum[i] + widths[i];
+          }
+          // Width of the line holding words i..j-1, before any lengthening.
+          double lineNat(int i, int j) =>
+              cum[j] - cum[i] + spaceW * (j - i - 1);
+
+          // Break the lines by balancing the stretch, the way a printed mushaf
+          // does: every break is chosen so no single line has to open its gaps
+          // wide. A greedy fill leaves one line with a wide gap and the next
+          // almost none; this spreads the stretch over the whole page.
+          final best = List<double>.filled(n + 1, double.infinity);
+          final from = List<int>.filled(n + 1, 0);
+          best[0] = 0;
+          for (var j = 1; j <= n; j++) {
+            for (var i = j - 1; i >= 0; i--) {
+              final nat = lineNat(i, j);
+              final over = nat > maxW;
+              if (over && j - i > 1) break; // wider words only get wider
+              final g = j - i - 1;
+              var cost = best[i];
+              if (j < n) {
+                final free = maxW - nat;
+                var stretch = g == 0 ? free : free / g;
+                if (stretch < 0) stretch = 0;
+                final extra = stretch - kCap;
+                if (extra > 0) cost += extra * extra;
+              }
+              if (over) cost += 1e7; // only when one word cannot fit at all
+              if (cost < best[j]) {
+                best[j] = cost;
+                from[j] = i;
+              }
+            }
+          }
+          final lines = <List<int>>[];
+          for (var j = n; j > 0; j = from[j]) {
+            lines.add([for (var i = from[j]; i < j; i++) i]);
+          }
+          final ordered = lines.reversed.toList();
+
+          var kashidaCount = 0;
+          final rows = <Widget>[];
+          for (var li = 0; li < ordered.length; li++) {
+            final line = ordered[li];
+            final gaps = line.length - 1;
+            final last = li == ordered.length - 1;
+            double lineWidth() {
+              var t = 0.0;
+              for (final i in line) {
+                t += _wordWidth(words[i], st);
+              }
+              return t + spaceW * gaps;
+            }
+
+            // Stretch the line by lengthening letters (kashida) instead of
+            // opening gaps, and only up to the cap. Every insertion is measured
+            // for real, and one that would push a word past the page edge is
+            // taken straight back.
+            if (!last && gaps > 0) {
+              final target = maxW - kCap * gaps;
+              var guard = 0;
+              while (lineWidth() < target && guard++ < 400) {
+                final order = [...line]
+                  ..sort((a, b) => _wordWidth(words[b], st).compareTo(_wordWidth(words[a], st)));
+                var done = false;
+                for (final i in order) {
+                  final at = _kashida(words[i]);
+                  if (at == null) continue;
+                  if (lineWidth() > maxW) {
+                    _unkashida(words[i], at);
+                  } else {
+                    done = true;
+                    kashidaCount++;
+                  }
+                  break;
+                }
+                if (!done) break;
+              }
+            }
+            // What is left over is shared evenly between the words, so the
+            // gaps are all the same size and never wider than the cap.
+            final natural = lineWidth();
+            final free = maxW - natural;
+
+            final gap = last || gaps == 0
+                ? spaceW
+                : spaceW + (free > 0 ? free / gaps : 0);
+            final children = <Widget>[];
+            for (var k = 0; k < line.length; k++) {
+              if (k > 0) children.add(SizedBox(width: gap));
+              children.add(Text.rich(words[line[k]].span(),
+                  textDirection: TextDirection.rtl, style: st));
+            }
+            rows.add(SizedBox(
+              width: maxW,
+              child: Row(
+                textDirection: TextDirection.rtl,
+                mainAxisAlignment: MainAxisAlignment.start,
+                children: children,
+              ),
+            ));
+          }
+          // ignore: avoid_print
+          print('KASHIDA_TOTAL $kashidaCount lines=${ordered.length}');
+          return Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: rows,
+          );
   }
 }
