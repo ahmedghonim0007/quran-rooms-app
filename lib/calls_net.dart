@@ -18,6 +18,7 @@ const String kCallsAdd = '$kProfileBase/api/calls/add';
 const String kCallsToken = '$kProfileBase/api/calls/token';
 const String kCallsEnd = '$kProfileBase/api/calls/end';
 const String kCallsMine = '$kProfileBase/api/calls/mine';
+const String kCallsAnswer = '$kProfileBase/api/calls/answer';
 
 /// The most people one call can hold.
 const int kCallMax = 8;
@@ -142,6 +143,8 @@ class WaitingCall {
     required this.ownerName,
     required this.count,
     required this.mine,
+    this.invited = false,
+    this.declined = const <String>[],
   });
 
   final String id;
@@ -151,6 +154,12 @@ class WaitingCall {
 
   /// True when this phone opened the room, so it pays for it.
   final bool mine;
+
+  /// True when he has been asked to join and has not answered yet.
+  final bool invited;
+
+  /// The people who said no to this room, so its owner can be told.
+  final List<String> declined;
 }
 
 /// The open rooms this phone is a member of. Empty when there is nothing
@@ -175,10 +184,21 @@ Future<List<WaitingCall>> callsMine() async {
             ownerName: '${e['ownerName'] ?? ''}',
             count: (e['count'] as num?)?.toInt() ?? 0,
             mine: e['mine'] == true,
+            invited: e['invited'] == true,
+            declined: <String>[
+              for (final d in (e['declined'] as List? ?? const [])) d.toString(),
+            ],
           ),
     ];
   } catch (e) {
     debugPrint('calls mine: $e');
     return const <WaitingCall>[];
   }
+}
+
+/// Answers an invitation: موافق puts this phone in the call, لا tells the owner
+/// it was declined.
+Future<bool> callAnswer(String id, bool accept) async {
+  final m = await _send(kCallsAnswer, <String, dynamic>{'id': id, 'accept': accept});
+  return m != null;
 }

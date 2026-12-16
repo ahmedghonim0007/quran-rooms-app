@@ -1078,4 +1078,12 @@ const Map<String, String> kEn = <String, String>{
   'إنهاء': 'End',
   'مكالمة شغالة — اضغط للانضمام': 'A call is open — tap to join',
   '{n} بيكلمك — اضغط للانضمام': '{n} is calling — tap to join',
+  'تم رفض المكالمة': 'Call declined',
+  'مكالمة جاية': 'Incoming call',
+  '{n} بيكلمك': '{n} is calling',
+  'مكالمة شغالة': 'Call in progress',
+  'مكالمة مع {n}': 'Call with {n}',
+  'موافق': 'Accept',
+  'لا': 'Decline',
+  'انضم للمكالمة': 'Join the call',
 };

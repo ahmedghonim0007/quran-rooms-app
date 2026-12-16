@@ -63,6 +63,111 @@ class _ChatPeoplePageState extends State<ChatPeoplePage> {
     setState(() => _waiting = list);
   }
 
+  /// The card a call puts at the top of the chats. An invitation asks with
+  /// موافق and لا; a room he is already in offers to join; and the owner is
+  /// told when someone he invited said no.
+  Widget _callCard(Pal p, WaitingCall c) {
+    final declined = c.mine && c.declined.isNotEmpty;
+    final invite = c.invited;
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
+      child: Container(
+        padding: const EdgeInsets.fromLTRB(14, 10, 14, 10),
+        decoration: BoxDecoration(
+          color: p.raised,
+          borderRadius: BorderRadius.circular(14),
+          border: Border.all(color: invite ? p.accent : p.line(.12)),
+        ),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Row(
+              children: [
+                Icon(c.kind == CallKind.video ? Icons.videocam_rounded : Icons.call_rounded,
+                    size: 18, color: p.icon),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Text(
+                    declined
+                        ? t('تم رفض المكالمة')
+                        : invite
+                        ? (c.ownerName.isEmpty
+                            ? t('مكالمة جاية')
+                            : tp('{n} بيكلمك', {'n': c.ownerName}))
+                        : (c.ownerName.isEmpty
+                            ? t('مكالمة شغالة')
+                            : tp('مكالمة مع {n}', {'n': c.ownerName})),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(fontSize: 12.5, color: p.text),
+                  ),
+                ),
+                Text(arDigits(c.count), style: TextStyle(fontSize: 12, color: p.dim)),
+              ],
+            ),
+            if (invite) ...[
+              const SizedBox(height: 8),
+              Row(
+                children: [
+                  Expanded(
+                    child: _callAction(
+                      p,
+                      t('موافق'),
+                      filled: true,
+                      onTap: () async {
+                        await callAnswer(c.id, true);
+                        await _join(c);
+                      },
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: _callAction(
+                      p,
+                      t('لا'),
+                      filled: false,
+                      onTap: () async {
+                        await callAnswer(c.id, false);
+                        await _pollCalls();
+                      },
+                    ),
+                  ),
+                ],
+              ),
+            ] else if (!declined)
+              Padding(
+                padding: const EdgeInsets.only(top: 8),
+                child: _callAction(p, t('انضم للمكالمة'), filled: true, onTap: () => _join(c)),
+              ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _callAction(Pal p, String label, {required bool filled, required VoidCallback onTap}) {
+    return InkWell(
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(10),
+      child: Container(
+        height: 32,
+        decoration: BoxDecoration(
+          color: filled ? p.accent : p.surface,
+          borderRadius: BorderRadius.circular(10),
+          border: Border.all(color: filled ? p.accent : p.line(.14)),
+        ),
+        child: Center(
+          child: Text(label,
+              style: TextStyle(
+                fontSize: 12,
+                fontWeight: FontWeight.w700,
+                color: filled ? p.onAccent : p.text,
+              )),
+        ),
+      ),
+    );
+  }
+
   Future<void> _join(WaitingCall c) async {
     final card = callCards.value.isEmpty ? null : callCards.value.first;
     final entry = await callToken(c.id);
@@ -137,40 +242,7 @@ class _ChatPeoplePageState extends State<ChatPeoplePage> {
     final feed = _feed;
     return Column(
       children: [
-        for (final c in _waiting)
-          Padding(
-            padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
-            child: InkWell(
-              onTap: () => _join(c),
-              borderRadius: BorderRadius.circular(14),
-              child: Container(
-                padding: const EdgeInsets.fromLTRB(14, 10, 14, 10),
-                decoration: BoxDecoration(
-                  color: p.raised,
-                  borderRadius: BorderRadius.circular(14),
-                  border: Border.all(color: p.accent),
-                ),
-                child: Row(
-                  children: [
-                    Icon(c.kind == CallKind.video ? Icons.videocam_rounded : Icons.call_rounded,
-                        size: 18, color: p.icon),
-                    const SizedBox(width: 10),
-                    Expanded(
-                      child: Text(
-                        c.ownerName.isEmpty
-                            ? t('مكالمة شغالة — اضغط للانضمام')
-                            : tp('{n} بيكلمك — اضغط للانضمام', {'n': c.ownerName}),
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: TextStyle(fontSize: 12.5, color: p.text),
-                      ),
-                    ),
-                    Text(arDigits(c.count), style: TextStyle(fontSize: 12, color: p.dim)),
-                  ],
-                ),
-              ),
-            ),
-          ),
+        for (final c in _waiting) _callCard(p, c),
         if (widget.chrome)
           Padding(
             padding: const EdgeInsets.fromLTRB(20, 14, 20, 6),

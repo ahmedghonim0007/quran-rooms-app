@@ -1,14 +1,9 @@
-import 'dart:async';
-
 import 'package:flutter/material.dart';
 import 'package:livekit_client/livekit_client.dart' as lk;
 
-import 'call_cards.dart';
+import 'call_session.dart';
 import 'calls_net.dart';
-import 'chat_people.dart' show ChatPerson;
 import 'i18n.dart';
-import 'main.dart' show prefs;
-import 'quran_text.dart' show arDigits;
 import 'theme.dart';
 
 /// مكالمة: the room, the people in it, and the clock that runs on the owner's
@@ -60,206 +55,132 @@ class CallPage extends StatefulWidget {
 }
 
 class _CallPageState extends State<CallPage> {
-  lk.Room? _room;
-  bool _connecting = true;
+  bool _starting = true;
   bool _failed = false;
-  bool _micOn = true;
-  bool _camOn = false;
-  int _seconds = 0;
-  Timer? _clock;
 
   @override
   void initState() {
     super.initState();
-    _camOn = widget.kind == CallKind.video;
     if (widget.preview) {
-      _connecting = false;
+      _starting = false;
       return;
     }
     _start();
   }
 
+  /// The room lives in [CallSession], not here: this page only draws it, so
+  /// walking to another screen does not end the call.
   Future<void> _start() async {
-    final entry = widget.entry ?? await callToken(widget.roomId);
-    if (entry == null) {
-      if (mounted) setState(() { _connecting = false; _failed = true; });
-      return;
-    }
-    try {
-      final room = lk.Room();
-      room.addListener(_onRoom);
-      await room.connect(entry.url, entry.token);
-      await room.localParticipant?.setMicrophoneEnabled(true);
-      if (widget.kind == CallKind.video) {
-        await room.localParticipant?.setCameraEnabled(true);
-      }
-      if (!mounted) return;
-      setState(() { _room = room; _connecting = false; });
-      _clock = Timer.periodic(const Duration(seconds: 1), (_) => _tick());
-    } catch (e) {
-      debugPrint('call: $e');
-      if (mounted) setState(() { _connecting = false; _failed = true; });
-    }
-  }
-
-  void _onRoom() {
-    if (mounted) setState(() {});
-  }
-
-  /// One second gone. The owner's card pays for it, and when the card is empty
-  /// the call ends rather than running on credit.
-  void _tick() {
+    final err = await CallSession.i.start(
+      roomId: widget.roomId,
+      kind: widget.kind,
+      title: widget.title,
+      isOwner: widget.isOwner,
+      cardCode: widget.cardCode,
+      entry: widget.entry,
+    );
     if (!mounted) return;
-    setState(() => _seconds++);
-    if (!widget.isOwner) return;
-    final code = widget.cardCode;
-    if (code == null || code.isEmpty) return;
-    final card = callCards.value.where((c) => c.code == code).firstOrNull;
-    if (card == null || card.secondsLeft <= _seconds) _hangUp();
-  }
-
-  Future<void> _toggleMic() async {
-    final local = _room?.localParticipant;
-    final on = !_micOn;
-    setState(() => _micOn = on);
-    try {
-      await local?.setMicrophoneEnabled(on);
-    } catch (e) {
-      debugPrint('call mic: $e');
-    }
-  }
-
-  Future<void> _toggleCam() async {
-    final local = _room?.localParticipant;
-    final on = !_camOn;
-    setState(() => _camOn = on);
-    try {
-      await local?.setCameraEnabled(on);
-    } catch (e) {
-      debugPrint('call cam: $e');
-    }
+    setState(() {
+      _starting = false;
+      _failed = err != null;
+    });
   }
 
   Future<void> _hangUp() async {
-    _clock?.cancel();
-    _clock = null;
-    final seconds = _seconds;
-    final room = _room;
-    setState(() => _connecting = true);
-    if (widget.isOwner) {
-      final code = widget.cardCode;
-      if (code != null && code.isNotEmpty) spendCallSeconds(code, seconds, prefs: prefs);
-      await callEnd(widget.roomId, seconds);
-    }
-    try {
-      await room?.disconnect();
-      await room?.dispose();
-    } catch (e) {
-      debugPrint('call leave: $e');
-    }
+    await CallSession.i.leave();
     if (mounted) Navigator.of(context).maybePop();
-  }
-
-  @override
-  void dispose() {
-    _clock?.cancel();
-    final room = _room;
-    _room = null;
-    room?.removeListener(_onRoom);
-    room?.disconnect();
-    room?.dispose();
-    super.dispose();
-  }
-
-  /// «١٢:٠٥» — the call's own clock, the same one the card is charged by.
-  String get _clockText {
-    final m = _seconds ~/ 60;
-    final s = _seconds % 60;
-    return '${arDigits(m).padLeft(2, '٠')}:${arDigits(s).padLeft(2, '٠')}';
   }
 
   @override
   Widget build(BuildContext context) {
     final p = context.p;
-    final tiles = _tiles();
-    return Scaffold(
-      backgroundColor: p.bg,
-      body: SafeArea(
-        child: Column(
-          children: [
-            Padding(
-              padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
-              child: Row(
-                children: [
-                  Icon(widget.kind == CallKind.video ? Icons.videocam_rounded : Icons.call_rounded,
-                      size: 18, color: p.icon),
-                  const SizedBox(width: 8),
-                  Expanded(
-                    child: Text(widget.title,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: TextStyle(fontSize: 14.5, fontWeight: FontWeight.w700, color: p.text)),
+    return AnimatedBuilder(
+      animation: CallSession.i,
+      builder: (context, _) {
+        final session = CallSession.i;
+        final tiles = _tiles(session);
+        return Scaffold(
+          backgroundColor: p.bg,
+          body: SafeArea(
+            child: Column(
+              children: [
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
+                  child: Row(
+                    children: [
+                      Icon(widget.kind == CallKind.video
+                          ? Icons.videocam_rounded
+                          : Icons.call_rounded,
+                          size: 18, color: p.icon),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: Text(widget.title,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(fontSize: 14.5, fontWeight: FontWeight.w700, color: p.text)),
+                      ),
+                      Text(session.clockText, style: TextStyle(fontSize: 13, color: p.dim)),
+                    ],
                   ),
-                  Text(_clockText, style: TextStyle(fontSize: 13, color: p.dim)),
-                ],
-              ),
-            ),
-            if (_failed)
-              Padding(
-                padding: const EdgeInsets.fromLTRB(20, 4, 20, 8),
-                child: Text(t('المكالمة مش راضية تفتح'),
-                    style: TextStyle(fontSize: 12, color: p.dim)),
-              ),
-            Expanded(
-              child: _connecting
-                  ? Center(child: CircularProgressIndicator(strokeWidth: 2, color: p.accent))
-                  : GridView.count(
-                      padding: const EdgeInsets.fromLTRB(12, 4, 12, 12),
-                      crossAxisCount: tiles.length <= 1 ? 1 : (tiles.length <= 4 ? 2 : 3),
-                      mainAxisSpacing: 8,
-                      crossAxisSpacing: 8,
-                      childAspectRatio: tiles.length <= 1 ? 1.05 : 0.82,
-                      children: tiles,
-                    ),
-            ),
-            Padding(
-              padding: const EdgeInsets.fromLTRB(16, 4, 16, 16),
-              child: Row(
-                mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-                children: [
-                  _RoundButton(
-                    icon: _micOn ? Icons.mic_rounded : Icons.mic_off_rounded,
-                    on: _micOn,
-                    label: _micOn ? t('كتم') : t('إلغاء الكتم'),
-                    onTap: _toggleMic,
+                ),
+                if (_failed)
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(20, 4, 20, 8),
+                    child: Text(t('المكالمة مش راضية تفتح'),
+                        style: TextStyle(fontSize: 12, color: p.dim)),
                   ),
-                  if (widget.kind == CallKind.video)
-                    _RoundButton(
-                      icon: _camOn ? Icons.videocam_rounded : Icons.videocam_off_rounded,
-                      on: _camOn,
-                      label: _camOn ? t('إيقاف الكاميرا') : t('تشغيل الكاميرا'),
-                      onTap: _toggleCam,
-                    ),
-                  _RoundButton(
-                    icon: Icons.call_end_rounded,
-                    on: false,
-                    danger: true,
-                    label: t('إنهاء'),
-                    onTap: _hangUp,
+                Expanded(
+                  child: _starting
+                      ? Center(child: CircularProgressIndicator(strokeWidth: 2, color: p.accent))
+                      : GridView.count(
+                          padding: const EdgeInsets.fromLTRB(12, 4, 12, 12),
+                          crossAxisCount: tiles.length <= 1 ? 1 : (tiles.length <= 4 ? 2 : 3),
+                          mainAxisSpacing: 8,
+                          crossAxisSpacing: 8,
+                          childAspectRatio: tiles.length <= 1 ? 1.05 : 0.82,
+                          children: tiles,
+                        ),
+                ),
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 4, 16, 16),
+                  child: Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+                    children: [
+                      _RoundButton(
+                        icon: session.micOn ? Icons.mic_rounded : Icons.mic_off_rounded,
+                        on: session.micOn,
+                        label: session.micOn ? t('كتم') : t('إلغاء الكتم'),
+                        onTap: session.toggleMic,
+                      ),
+                      if (widget.kind == CallKind.video)
+                        _RoundButton(
+                          icon: session.camOn ? Icons.videocam_rounded : Icons.videocam_off_rounded,
+                          on: session.camOn,
+                          label: session.camOn ? t('إيقاف الكاميرا') : t('تشغيل الكاميرا'),
+                          onTap: session.toggleCam,
+                        ),
+                      _RoundButton(
+                        icon: Icons.call_end_rounded,
+                        on: false,
+                        danger: true,
+                        label: t('إنهاء'),
+                        onTap: _hangUp,
+                      ),
+                    ],
                   ),
-                ],
-              ),
+                ),
+              ],
             ),
-          ],
-        ),
-      ),
+          ),
+        );
+      },
     );
   }
 
   /// One tile per person: his picture when the camera is on, his first letter
   /// when it is not, and his microphone state on every tile either way.
-  List<Widget> _tiles() {
-    final room = _room;
+  List<Widget> _tiles(CallSession session) {
+    final room = session.room;
     if (room == null && widget.previewNames != null) {
       final names = widget.previewNames!;
       return <Widget>[
@@ -279,7 +200,7 @@ class _CallPageState extends State<CallPage> {
         _Tile(
           name: widget.title,
           speaking: false,
-          muted: !_micOn,
+          muted: !session.micOn,
           camera: null,
           self: true,
           p: context.p,
@@ -292,7 +213,7 @@ class _CallPageState extends State<CallPage> {
       out.add(_Tile(
         name: t('أنت'),
         speaking: local.isSpeaking,
-        muted: !_micOn,
+        muted: !session.micOn,
         camera: _videoTrack(local),
         self: true,
         p: context.p,
@@ -435,6 +356,75 @@ class _RoundButton extends StatelessWidget {
         const SizedBox(height: 6),
         Text(label, style: TextStyle(fontSize: 10.5, color: p.dim)),
       ],
+    );
+  }
+}
+
+/// The bar that keeps a running call in sight once he leaves its page: the
+/// call carries on, and one tap brings the tiles back.
+class CallBar extends StatelessWidget {
+  const CallBar({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final p = context.p;
+    return AnimatedBuilder(
+      animation: CallSession.i,
+      builder: (context, _) {
+        final s = CallSession.i;
+        if (!s.active) return const SizedBox.shrink();
+        return Padding(
+          padding: const EdgeInsets.fromLTRB(12, 0, 12, 6),
+          child: InkWell(
+            onTap: () => Navigator.of(context, rootNavigator: true).push(
+              MaterialPageRoute(
+                builder: (_) => CallPage(
+                  roomId: s.roomId,
+                  kind: s.kind,
+                  title: s.title,
+                  isOwner: s.isOwner,
+                  cardCode: s.cardCode,
+                  preview: true,
+                ),
+              ),
+            ),
+            borderRadius: BorderRadius.circular(12),
+            child: Container(
+              padding: const EdgeInsets.fromLTRB(12, 8, 12, 8),
+              decoration: BoxDecoration(
+                color: p.raised,
+                borderRadius: BorderRadius.circular(12),
+                border: Border.all(color: p.accent),
+              ),
+              child: Row(
+                children: [
+                  Icon(s.kind == CallKind.video ? Icons.videocam_rounded : Icons.call_rounded,
+                      size: 16, color: p.icon),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: Text(s.title,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(fontSize: 12, color: p.text)),
+                  ),
+                  Text(s.clockText, style: TextStyle(fontSize: 12, color: p.dim)),
+                  const SizedBox(width: 8),
+                  InkWell(
+                    onTap: () => CallSession.i.leave(),
+                    customBorder: const CircleBorder(),
+                    child: Container(
+                      width: 26,
+                      height: 26,
+                      decoration: const BoxDecoration(color: Color(0xFFC0281F), shape: BoxShape.circle),
+                      child: const Icon(Icons.call_end_rounded, size: 14, color: Colors.white),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        );
+      },
     );
   }
 }

@@ -18,6 +18,7 @@ import 'package:url_launcher/url_launcher.dart';
 import 'adhkar.dart';
 import 'api.dart';
 import 'audio_cache.dart';
+import 'call_page.dart';
 import 'call_cards.dart';
 import 'chat_page.dart';
 import 'social_tab.dart';
@@ -2502,7 +2503,14 @@ class _ShellState extends State<Shell> {
           color: Colors.transparent,
           child: SafeArea(
             bottom: false,
-            child: IndexedStack(index: tab, children: pages),
+            child: Column(
+              children: [
+                Expanded(child: IndexedStack(index: tab, children: pages)),
+                // A call keeps running while he moves around the app, and this
+                // bar is how he gets back to it.
+                const CallBar(),
+              ],
+            ),
           ),
         ),
         // The mushaf page runs to the bottom edge of the screen and the bar sits
