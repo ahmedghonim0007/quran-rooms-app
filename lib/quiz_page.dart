@@ -757,7 +757,7 @@ class _Button extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final p = context.p;
-    final gold = themeGold(p);
+    final gold = p.gold?.first ?? const Color(0xFFD9C08A);
     return GestureDetector(
       onTap: onTap,
       behavior: HitTestBehavior.opaque,

@@ -224,10 +224,21 @@ class _CoinCounterPillState extends State<CoinCounterPill> with TickerProviderSt
           behavior: HitTestBehavior.opaque,
           child: Padding(
             padding: EdgeInsets.symmetric(horizontal: h * .20),
-            child: Icon(Icons.add_rounded, size: h * .50, color: kCoinGoldLight),
+            // The pale gold is a highlight on the dark chip; on the cream one it
+            // disappears, so the light look draws the same mark in the deeper
+            // gold the border uses.
+            child: Icon(
+              Icons.add_rounded,
+              size: h * .50,
+              color: p.dark ? kCoinGoldLight : kCoinGoldMid,
+            ),
           ),
         ),
-        Container(width: 1, height: h * .52, color: kCoinGoldMid.withValues(alpha: .35)),
+        Container(
+          width: 1,
+          height: h * .52,
+          color: kCoinGoldMid.withValues(alpha: p.dark ? .35 : .55),
+        ),
         Padding(
           padding: EdgeInsets.symmetric(horizontal: h * .22),
           child: Text(

@@ -45,13 +45,6 @@ List<Color> sectionGround(Pal p) {
       : [p.raised, p.raised];
 }
 
-/// The gold the app draws with. The dark looks carry their own; the light ones
-/// carry none, and a pale gold washes out on cream, so they take a deeper one.
-/// Everything that draws gold asks for it here, so no screen keeps a pale gold
-/// that only worked on the dark page.
-Color themeGold(Pal p) =>
-    p.gold?.first ?? (p.dark ? p.accent : const Color(0xFF9C7A34));
-
 /// The social section's gold. The looks built around gold carry theirs; on the
 /// light looks, which carry none, the home screen's own gold stands in, so the
 /// section keeps the same accent on the cream page as the rest of the app.
