@@ -239,3 +239,19 @@ TartilGrade tartilGrade({
   );
 
 }
+
+/// Where in what he has said the next page begins, or null while he has not
+/// got there: the first two words of [next], said one after the other at the
+/// end of what he has just said. This is what turns the page on his voice.
+int? nextPageStart(List<String> heard, List<TartilWord> next) {
+  if (next.length < 2 || heard.length < 2) return null;
+  final first = next[0].skeleton;
+  final second = next[1].skeleton;
+  final from = heard.length - 8 < 0 ? 0 : heard.length - 8;
+  for (var k = heard.length - 2; k >= from; k--) {
+    final a = tartilClose(tartilNormalize(heard[k]), first);
+    final b = tartilClose(tartilNormalize(heard[k + 1]), second);
+    if (a >= 0.8 && b >= 0.8) return k;
+  }
+  return null;
+}

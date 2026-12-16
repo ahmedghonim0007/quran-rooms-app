@@ -103,4 +103,22 @@ void main() {
     expect(g.flagged, isEmpty);
     expect(g.said.contains('112:1#0'), isFalse);
   });
+
+  test('his voice carries the page on to the next one', () {
+    final pageA = tartilPageWords(<({String ref, String text})>[
+      (ref: '112:1', text: 'قُلۡ هُوَ ٱللَّهُ أَحَدٌ'),
+    ]);
+    final pageB = tartilPageWords(<({String ref, String text})>[
+      (ref: '112:2', text: 'ٱللَّهُ ٱلصَّمَدُ لَمۡ يَلِدۡ'),
+    ]);
+    // Still inside the first page: nothing to turn for.
+    expect(nextPageStart(<String>['قل', 'هو'], pageB), isNull);
+    // He has said the last word of the page and the first two of the next.
+    final heard = <String>['قل', 'هو', 'الله', 'احد', 'الله', 'الصمد'];
+    expect(nextPageStart(heard, pageB), 4);
+    // And the whole page said brings the grade to its end, which is the other
+    // way the page turns: every word of page A reached.
+    final g = tartilGrade(heard: <String>['قل', 'هو', 'الله', 'احد'], page: pageA);
+    expect(g.reached, pageA.length);
+  });
 }

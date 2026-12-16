@@ -1,5 +1,22 @@
 # سكون
 
+## 1.0.303
+- **A page can no longer come up empty.** A page left half-written (the app
+  killed mid-download) was a file that read as a page and drew as nothing; it is
+  now thrown away and fetched again, and a picture that cannot be decoded shows
+  the failure state instead of blank paper.
+- **The pages join into one scroll.** Each page is exactly as tall as its own
+  text, so the next one starts where this one ends: no gap, no cut, and the page
+  he is reading never vanishes under him. The pages either side are fetched
+  before they are needed.
+- **تسميع runs until he stops it.** Turning the page no longer cuts the
+  listening, the phone's own recogniser listens for half an hour at a stretch
+  instead of five minutes, and the words already said are never erased.
+- **The page follows his voice.** Reaching the end of the page, or saying the
+  first words of the next one, turns it for him; turning by hand still works.
+  Nothing in this path is paid: the model runs on the phone and the recogniser
+  is the phone's own.
+
 ## 1.0.302
 - **The printed page fills the screen.** The paper's own margins (51px right,
   43 left, 275 top, 285 bottom of a 1080×2160 page) are cut from the width, so

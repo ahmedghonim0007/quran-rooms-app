@@ -10,6 +10,7 @@
 /// pages he actually reads.
 library;
 
+import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 import 'dart:typed_data';
@@ -56,6 +57,21 @@ const double kPageTextAspect = _kTextH / _kTextW;
 /// How much paper to keep beside the text: 3% of the text's width, split
 /// between the two edges.
 const double _kBreath = 1.03;
+
+/// Whether these bytes are a page that can actually be drawn: a PNG with its
+/// eight-byte signature, big enough to hold a page. A file that was cut short
+/// still reads as a file, and an image of it paints nothing at all — which is
+/// how a page came up as empty paper.
+bool mushafPageDrawable(Uint8List bytes) =>
+    bytes.length > 1000 &&
+    bytes[0] == 0x89 &&
+    bytes[1] == 0x50 &&
+    bytes[2] == 0x4E &&
+    bytes[3] == 0x47 &&
+    bytes[4] == 0x0D &&
+    bytes[5] == 0x0A &&
+    bytes[6] == 0x1A &&
+    bytes[7] == 0x0A;
 
 /// The juz a page sits in, 1..30, from the quarter that page opens.
 int juzOfPage(int page) {
@@ -159,12 +175,20 @@ class MushafPageStore {
       if (!print.vector &&
           await file.exists() &&
           await file.length() > 1000) {
-        return await file.readAsBytes();
+        final kept = await file.readAsBytes();
+        if (mushafPageDrawable(kept)) return kept;
+        // A page left half-written, from the app being killed mid-download,
+        // is a file that reads as a page and draws as nothing. It is thrown
+        // away and fetched again instead of being shown blank.
+        try {
+          await file.delete();
+        } catch (_) {}
       }
       final bytes = print.vector
           ? await _vector(p, print, file)
           : await _png(p, night);
       if (bytes == null) return null;
+      if (!print.vector && !mushafPageDrawable(bytes)) return null;
       if (!print.vector) await file.writeAsBytes(bytes, flush: true);
       if (print.vector) _remember(p, bytes, print.key);
       return bytes;
@@ -335,7 +359,13 @@ class _MushafPagesPageState extends State<MushafPagesPage> {
     if (_itemH <= 0 || !_scroll.hasClients) return;
     final shown = (_scroll.offset / _itemH).round() + 1;
     final p = shown.clamp(1, kPageCount);
-    if (p != page) setState(() => page = p);
+    if (p != page) {
+      setState(() => page = p);
+      // The pages either side are asked for before they are needed, so the
+      // mushaf never stops at a spinner between two pages.
+      unawaited(_bytesFor(p + 1));
+      unawaited(_bytesFor(p - 1));
+    }
   }
 
   String _key(int p) => '${_print.key}-${night ? 'd' : 'l'}-$p';
@@ -488,7 +518,11 @@ class _MushafPagesPageState extends State<MushafPagesPage> {
             Expanded(
               child: LayoutBuilder(
                 builder: (context, box) {
-                  final h = box.maxHeight;
+                  // One page is exactly as tall as its own text, so the next
+                  // page starts where this one ends: one sheet after another
+                  // with no paper's gap between them.
+                  final w = box.maxWidth;
+                  final h = _kTextH * (w / (_kTextW * _kBreath));
                   if (h > 0 && h != _itemH) {
                     _itemH = h;
                     if (!_placed) {
@@ -505,7 +539,7 @@ class _MushafPagesPageState extends State<MushafPagesPage> {
                   return ListView.builder(
                     controller: _scroll,
                     itemExtent: h > 0 ? h : null,
-                    cacheExtent: h > 0 ? h : 600,
+                    cacheExtent: h > 0 ? h * 2 : 1200,
                     itemCount: kPageCount,
                     itemBuilder: (context, i) => _PrintedPage(
                       pageNo: i + 1,
@@ -514,6 +548,7 @@ class _MushafPagesPageState extends State<MushafPagesPage> {
                       look: _look,
                       pal: p,
                       load: _bytesFor,
+                      forget: (no) => _memory.remove(_key(no)),
                     ),
                   );
                 },
@@ -559,13 +594,24 @@ class _MushafPagesPageState extends State<MushafPagesPage> {
 /// A vector print carries one picture for both modes, so at night its ink and
 /// paper are swapped on the way to the screen instead of asking him to
 /// download a second set of pages.
-Widget printedPage(Uint8List bytes, bool night, MushafLook look) {
+Widget printedPage(Uint8List bytes, bool night, MushafLook look, {Pal? pal}) {
   final img = Image.memory(
     bytes,
     fit: BoxFit.cover,
     alignment: Alignment.center,
     gaplessPlayback: true,
     filterQuality: FilterQuality.medium,
+    // A picture that cannot be decoded is said so, never left as blank paper.
+    errorBuilder: (context, error, stack) => Center(
+      child: Padding(
+        padding: const EdgeInsets.all(24),
+        child: Text(
+          t('الصفحة ماجتش، جرب تاني'),
+          textAlign: TextAlign.center,
+          style: TextStyle(fontSize: 13, color: pal?.text2),
+        ),
+      ),
+    ),
   );
   Widget page = img;
   if (night) {
@@ -621,6 +667,7 @@ class _PrintedPage extends StatefulWidget {
     required this.look,
     required this.pal,
     required this.load,
+    required this.forget,
   });
 
   final int pageNo;
@@ -629,6 +676,9 @@ class _PrintedPage extends StatefulWidget {
   final MushafLook look;
   final Pal pal;
   final Future<Uint8List?> Function(int) load;
+
+  /// Drops a page this widget was given, so the next load fetches it again.
+  final void Function(int) forget;
 
   @override
   State<_PrintedPage> createState() => _PrintedPageState();
@@ -656,7 +706,13 @@ class _PrintedPageState extends State<_PrintedPage> {
 
   Future<void> _load() async {
     final want = widget.cacheKey;
-    final bytes = await widget.load(widget.pageNo);
+    var bytes = await widget.load(widget.pageNo);
+    // Bytes that are not a whole page are dropped and asked for once more,
+    // rather than painted as an empty sheet.
+    if (bytes != null && !mushafPageDrawable(bytes)) {
+      widget.forget(widget.pageNo);
+      bytes = await widget.load(widget.pageNo);
+    }
     if (!mounted || want != widget.cacheKey) return;
     setState(() {
       _bytes = bytes;
@@ -681,6 +737,6 @@ class _PrintedPageState extends State<_PrintedPage> {
               ),
       );
     }
-    return printedPage(bytes, widget.night, widget.look);
+    return printedPage(bytes, widget.night, widget.look, pal: widget.pal);
   }
 }

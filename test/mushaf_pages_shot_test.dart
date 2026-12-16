@@ -1,4 +1,5 @@
 import 'dart:io';
+import 'dart:typed_data';
 import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
@@ -126,13 +127,101 @@ void main() {
     // Opens on the page he was reading.
     expect(find.text('٢'), findsOneWidget);
     expect(find.byType(ListView), findsOneWidget);
-    // One scroll down and the mushaf has gone on to the next page.
-    await tester.fling(find.byType(ListView), const Offset(0, -700), 1200);
+    // One page's worth of scrolling and the mushaf has gone on to the next
+    // page: a page is 619 logical pixels tall at this width.
+    await tester.drag(find.byType(ListView), const Offset(0, -620));
     await tester.pumpAndSettle();
     expect(find.text('٣'), findsOneWidget);
     // And back up again.
-    await tester.fling(find.byType(ListView), const Offset(0, 700), 1200);
+    await tester.drag(find.byType(ListView), const Offset(0, 620));
     await tester.pumpAndSettle();
     expect(find.text('٢'), findsOneWidget);
+  });
+
+  testWidgets('a half-written page is fetched again, never left blank', (tester) async {
+    i18n.gLang = 'ar';
+    await fonts();
+    tester.view.physicalSize = const Size(393 * 3, 852 * 3);
+    tester.view.devicePixelRatio = 3;
+    final pal = kPalettes.firstWhere((p) => p.key == 'calm');
+    var calls = 0;
+    await tester.pumpWidget(MaterialApp(
+      theme: buildTheme(pal),
+      home: Material(
+        color: pal.bg,
+        child: MushafPagesPage(
+          embedded: true,
+          startPage: 2,
+          print: kMushafPrints.first,
+          // The first answer is a file that reads as a page but is not a
+          // picture: the state a page left half-written by a killed app is in.
+          fetchPage: (p, night) async {
+            calls++;
+            if (calls == 1) return Uint8List.fromList(List<int>.filled(2000, 0));
+            return File('/tmp/p6.png').readAsBytesSync();
+          },
+        ),
+      ),
+      builder: (c, w) => Directionality(textDirection: TextDirection.rtl, child: w!),
+    ));
+    await tester.runAsync(() async {
+      await Future<void>.delayed(const Duration(seconds: 3));
+    });
+    for (var i = 0; i < 20; i++) {
+      await tester.pump(const Duration(milliseconds: 40));
+    }
+    expect(calls, greaterThanOrEqualTo(2));
+    expect(find.byType(Image), findsWidgets);
+  });
+
+  testWidgets('the pages join with no gap between them', (tester) async {
+    i18n.gLang = 'ar';
+    await fonts();
+    tester.view.physicalSize = const Size(393 * 3, 852 * 3);
+    tester.view.devicePixelRatio = 3;
+    final pal = kPalettes.firstWhere((p) => p.key == 'calm');
+    await tester.pumpWidget(RepaintBoundary(
+      key: key,
+      child: MaterialApp(
+        debugShowCheckedModeBanner: false,
+        theme: buildTheme(pal).copyWith(
+          textTheme: buildTheme(pal).textTheme.apply(fontFamily: 'Cairo'),
+        ),
+        home: Material(
+          color: pal.bg,
+          child: MushafPagesPage(
+            embedded: true,
+            startPage: 2,
+            print: kMushafPrints.first,
+            fetchPage: (p, night) async => File('/tmp/p6.png').readAsBytesSync(),
+          ),
+        ),
+        builder: (c, w) => Directionality(textDirection: TextDirection.rtl, child: w!),
+      ),
+    ));
+    await tester.runAsync(() async {
+      await Future<void>.delayed(const Duration(seconds: 3));
+    });
+    for (var i = 0; i < 20; i++) {
+      await tester.pump(const Duration(milliseconds: 40));
+    }
+    // Half a page down: the foot of one page and the head of the next, with no
+    // strip of empty paper between them.
+    await tester.drag(find.byType(ListView), const Offset(0, -310));
+    await tester.pumpAndSettle();
+    // Decoding a picture is real work: give it real time before the shot.
+    await tester.runAsync(() async {
+      await Future<void>.delayed(const Duration(seconds: 2));
+    });
+    for (var i = 0; i < 10; i++) {
+      await tester.pump(const Duration(milliseconds: 40));
+    }
+    await tester.runAsync(() async {
+      final b = key.currentContext!.findRenderObject()! as RenderRepaintBoundary;
+      final img = await b.toImage(pixelRatio: 3);
+      final png = await img.toByteData(format: ui.ImageByteFormat.png);
+      File('/downloads/print_scroll_mid.png').writeAsBytesSync(png!.buffer.asUint8List());
+    });
+    expect(find.byType(ListView), findsOneWidget);
   });
 }

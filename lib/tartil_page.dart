@@ -58,6 +58,16 @@ class _TartilPageState extends State<TartilPage> {
   int _heard = 0;
   String _stage = '';
 
+  /// Where the page he is on begins inside everything the ear has said. A
+  /// session runs on across pages, so the words of the page before must not be
+  /// matched against the page in front of him.
+  int _heardAt = 0;
+  List<String> _lastHeard = const <String>[];
+
+  /// True while the page is being turned by his voice, so the turn cannot call
+  /// itself again on the way through.
+  bool _turning = false;
+
   @override
   void initState() {
     super.initState();
@@ -96,7 +106,8 @@ class _TartilPageState extends State<TartilPage> {
   }
 
   void _turn(int by) {
-    if (_on) _stop();
+    // Listening carries on across the turn: he asked that a session runs until
+    // he stops it himself, never cut short by moving to the next page.
     final next = (page + by).clamp(1, kPageCount);
     if (next == page) return;
     setState(() {
@@ -105,7 +116,62 @@ class _TartilPageState extends State<TartilPage> {
       _note = '';
     });
     _loadWords();
+    // A page turned by hand while he is reciting: what he has already said
+    // belongs to the page behind him, so the new page starts from the next
+    // word he says.
+    if (_on) _heardAt = _lastHeard.length;
     SharedPreferences.getInstance().then((sp) => sp.setInt('ts_page', page));
+  }
+
+  /// Grades what he has said against the page in front of him, and lets his
+  /// voice carry him to the next page: the end of this page, or the first
+  /// words of the one after it, turn it without him touching anything.
+  void _regrade(List<String> heard) {
+    if (!mounted) return;
+    _lastHeard = heard;
+    if (_heardAt > heard.length) _heardAt = 0;
+    final mine = heard.length > _heardAt
+        ? heard.sublist(_heardAt)
+        : const <String>[];
+    final g = tartilGrade(heard: mine, page: _words);
+    setState(() {
+      _heard = mine.length;
+      _grade = g;
+    });
+    if (!_on || _turning || page >= kPageCount) return;
+    if (_words.isNotEmpty && g.reached >= _words.length) {
+      _turnByVoice(heard.length);
+      return;
+    }
+    final at = _nextPageStart(mine);
+    if (at != null) _turnByVoice(_heardAt + at);
+  }
+
+  /// Where in what he has said the next page begins, or null while he has not
+  /// got there.
+  int? _nextPageStart(List<String> mine) {
+    final q = quran;
+    if (q == null) return null;
+    final next = tartilPageWords(<({String ref, String text})>[
+      for (final a in q.page(page + 1)) (ref: '${a.surah}:${a.number}', text: a.text),
+    ]);
+    return nextPageStart(mine, next);
+  }
+
+  void _turnByVoice(int at) {
+    final next = (page + 1).clamp(1, kPageCount);
+    if (next == page) return;
+    _turning = true;
+    setState(() {
+      page = next;
+      _grade = TartilGrade.empty;
+      _note = '';
+    });
+    _loadWords();
+    _heardAt = at;
+    SharedPreferences.getInstance().then((sp) => sp.setInt('ts_page', page));
+    _turning = false;
+    _regrade(_lastHeard);
   }
 
   /// Listening starts with the phone's own Arabic recognition, because that is
@@ -119,6 +185,8 @@ class _TartilPageState extends State<TartilPage> {
       _note = '';
       _grade = TartilGrade.empty;
       _heard = 0;
+      _heardAt = 0;
+      _lastHeard = const <String>[];
       _online = false;
       _stage = t('بفتح المايك…');
     });
@@ -189,17 +257,11 @@ class _TartilPageState extends State<TartilPage> {
   void _wireEars() {
     _tartil.onHeard = (heard) {
       if (!mounted || !_on || _online) return;
-      setState(() {
-        _heard = heard.length;
-        _grade = tartilGrade(heard: heard, page: _words);
-      });
+      _regrade(heard);
     };
     _ear.onHeard = (heard) {
       if (!mounted || !_on || !_online) return;
-      setState(() {
-        _heard = heard.length;
-        _grade = tartilGrade(heard: heard, page: _words);
-      });
+      _regrade(heard);
     };
     _ear.onError = (why) {
       if (!mounted) return;
@@ -220,8 +282,9 @@ class _TartilPageState extends State<TartilPage> {
       await _tartil.stop();
     }
     if (!mounted) return;
+    final all = _online ? _ear.heard : _tartil.heard;
     final g = tartilGrade(
-      heard: _online ? _ear.heard : _tartil.heard,
+      heard: all.length > _heardAt ? all.sublist(_heardAt) : const <String>[],
       page: _words,
     );
     setState(() {
