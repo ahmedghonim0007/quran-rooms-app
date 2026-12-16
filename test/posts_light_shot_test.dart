@@ -431,6 +431,56 @@ void main() {
     await tester.pump(const Duration(seconds: 1));
   });
 
+  // «اللايك بالبنفسجي» read two ways, in both themes: A keeps the face a real
+  // emoji and takes the word and the mark purple; B tints the face itself.
+  // These four renders are for him to pick from; the losing reading goes.
+  testWidgets('the like in purple, both readings', (tester) async {
+    final now = DateTime.now().millisecondsSinceEpoch;
+    final plain = Post(
+      id: 'x1',
+      person: _khaled,
+      text: 'الحمد لله على كل حال',
+      kind: PostKind.text,
+      at: now - 60000,
+    );
+    final liked = Post(
+      id: 'x2',
+      person: _khaled,
+      text: 'الحمد لله على كل حال',
+      kind: PostKind.text,
+      at: now - 60000,
+      reactions: <String, int>{'like': 3},
+      myReaction: 'like',
+    );
+    for (final theme in <String>['ivory', 'navy']) {
+      final skin = kPalettes.firstWhere((p) => p.key == theme);
+      for (final mode in LikeTint.values) {
+        likeTint = mode;
+        for (final one in <String, Post>{'plain': plain, 'liked': liked}.entries) {
+          final key = GlobalKey();
+          await _open(
+            tester,
+            Scaffold(
+              backgroundColor: skin.bg,
+              body: PostsPage(preview: <Post>[one.value], onCompose: () {}),
+            ),
+            skin,
+            const Size(360, 340),
+            key,
+          );
+          await _shot(
+            tester,
+            key,
+            'like_${mode.name}_${theme}_${one.key}',
+          );
+          await tester.pumpWidget(const SizedBox());
+          await tester.pump(const Duration(seconds: 1));
+        }
+      }
+    }
+    likeTint = LikeTint.word;
+  });
+
   testWidgets('the switch on paper', (tester) async {
     final key = GlobalKey();
     await _open(

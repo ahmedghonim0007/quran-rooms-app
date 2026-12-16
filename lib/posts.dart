@@ -309,22 +309,60 @@ class Post {
 /// The four, in the order they sit in the bar. They are drawn from the icon set
 /// the rest of the app uses, not from emoji, so they look the same on every
 /// phone instead of depending on the emoji font a device happens to ship.
-const List<({String id, IconData icon, String label})> kReactions = [
-  (id: 'like', icon: Icons.thumb_up_rounded, label: 'لايك'),
-  (id: 'laugh', icon: Icons.sentiment_very_satisfied_rounded, label: 'أضحكني'),
-  (id: 'sad', icon: Icons.sentiment_dissatisfied_rounded, label: 'أحزنني'),
-  (
-    id: 'angry',
-    icon: Icons.sentiment_very_dissatisfied_rounded,
-    label: 'أغضبني',
-  ),
+const List<({String id, String asset, String label})> kReactions = [
+  (id: 'like', asset: 'assets/emoji/1f44d.png', label: 'لايك'),
+  (id: 'love', asset: 'assets/emoji/1f60d.png', label: 'أحببته'),
+  (id: 'heart', asset: 'assets/emoji/2764.png', label: 'قلب'),
+  (id: 'laugh', asset: 'assets/emoji/1f602.png', label: 'أضحكني'),
+  (id: 'sad', asset: 'assets/emoji/1f622.png', label: 'أحزنني'),
+  (id: 'angry', asset: 'assets/emoji/1f621.png', label: 'أغضبني'),
 ];
 
-IconData reactionIcon(String id) {
+/// The purple the like carries, as he asked for it.
+const Color kLikePurple = Color(0xFF6C4BD1);
+
+/// Which way «اللايك بالبنفسجي» is drawn: the word and its mark, or the face
+/// itself. Both are rendered for him to choose between; one of them stays and
+/// this switch goes.
+enum LikeTint { word, face }
+
+LikeTint likeTint = LikeTint.word;
+
+String reactionAsset(String id) {
   for (final r in kReactions) {
-    if (r.id == id) return r.icon;
+    if (r.id == id) return r.asset;
   }
-  return Icons.thumb_up_rounded;
+  return 'assets/emoji/1f44d.png';
+}
+
+/// One reaction's face, drawn from the picture so it looks the same on every
+/// phone. A tint turns the whole face one colour, used for the purple reading.
+class ReactionFace extends StatelessWidget {
+  const ReactionFace({
+    super.key,
+    required this.id,
+    required this.size,
+    this.tint,
+  });
+
+  final String id;
+  final double size;
+  final Color? tint;
+
+  @override
+  Widget build(BuildContext context) {
+    final img = Image.asset(
+      reactionAsset(id),
+      width: size,
+      height: size,
+      filterQuality: FilterQuality.high,
+    );
+    if (tint == null) return img;
+    return ColorFiltered(
+      colorFilter: ColorFilter.mode(tint!, BlendMode.srcIn),
+      child: img,
+    );
+  }
 }
 
 /// The link to one post: the app page, with the post named. Opening it brings
@@ -1203,7 +1241,6 @@ class PostCard extends StatelessWidget {
   }
 
   Widget _counts(Pal p) {
-    final gold = socialGold(p);
     final total = post.reactions.values.fold<int>(0, (a, b) => a + b);
     final shown = <String>[
       for (final r in kReactions)
@@ -1219,17 +1256,8 @@ class PostCard extends StatelessWidget {
               if (total > 0) ...[
                 for (final id in shown.take(3))
                   Padding(
-                    padding: const EdgeInsets.only(left: 2),
-                    child: Container(
-                      width: 19,
-                      height: 19,
-                      decoration: BoxDecoration(
-                        shape: BoxShape.circle,
-                        color: gold.withValues(alpha: .18),
-                        border: Border.all(color: gold.withValues(alpha: .5)),
-                      ),
-                      child: Icon(reactionIcon(id), size: 10, color: gold),
-                    ),
+                    padding: const EdgeInsets.only(left: 3),
+                    child: ReactionFace(id: id, size: 16),
                   ),
                 const SizedBox(width: 6),
                 Text(
@@ -1339,30 +1367,42 @@ class PostCard extends StatelessWidget {
         children: [
           _action(
             p,
-            mine.isEmpty ? Icons.thumb_up_outlined : reactionIcon(mine),
-            'لايك',
+            icon: Icons.thumb_up_outlined,
+            // His own reaction is a real face; with none, the purple reading
+            // decides whether the mark is a purple face or a purple thumb.
+            leading: mine.isNotEmpty
+                ? ReactionFace(id: mine, size: 18)
+                : likeTint == LikeTint.face
+                    ? const ReactionFace(
+                        id: 'like',
+                        size: 18,
+                        tint: kLikePurple,
+                      )
+                    : null,
+            label: 'لايك',
             on: mine.isNotEmpty,
-            colour: mine.isEmpty ? null : gold,
+            colour: kLikePurple,
             onTap: () => onReact?.call(mine.isEmpty ? 'like' : mine),
           ),
           _action(
             p,
-            Icons.mode_comment_outlined,
-            'تعليق',
+            icon: Icons.mode_comment_outlined,
+            label: 'تعليق',
             on: commentsOpen,
             colour: commentsOpen ? gold : null,
             onTap: onToggleComments,
           ),
-          _action(p, Icons.share_outlined, 'مشاركة', onTap: onShare),
+          _action(p, icon: Icons.share_outlined, label: 'مشاركة', onTap: onShare),
         ],
       ),
     );
   }
 
   Widget _action(
-    Pal p,
-    IconData icon,
-    String label, {
+    Pal p, {
+    IconData? icon,
+    Widget? leading,
+    required String label,
     bool on = false,
     Color? colour,
     VoidCallback? onTap,
@@ -1375,7 +1415,10 @@ class PostCard extends StatelessWidget {
         child: Row(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            Icon(icon, size: 17, color: colour ?? socialMuted(p)),
+            if (leading != null)
+              leading
+            else
+              Icon(icon, size: 17, color: colour ?? socialMuted(p)),
             const SizedBox(width: 6),
             Text(
               t(label),
@@ -1969,11 +2012,7 @@ class ReactionBar extends StatelessWidget {
                     child: Column(
                       mainAxisSize: MainAxisSize.min,
                       children: [
-                        Icon(
-                          r.icon,
-                          size: i == hover ? 21 : 18,
-                          color: on ? gold : socialMuted(p),
-                        ),
+                        ReactionFace(id: r.id, size: i == hover ? 24 : 21),
                         const SizedBox(height: 2),
                         Text(
                           t(r.label),

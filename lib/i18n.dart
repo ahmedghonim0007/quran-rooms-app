@@ -907,6 +907,8 @@ const Map<String, String> kEn = <String, String>{
   'تم التفاعل بواسطة {name} وآخرين': '{name} and others reacted',
   'المزيد': 'More',
   'رد': 'Reply',
+  'قلب': 'Heart',
+  'أحببته': 'Loved it',
   'صاحب المنشور': 'Post author',
   'ردًا على {name}': 'Replying to {name}',
   'بنرفع الصورة…': 'Uploading the picture…',
