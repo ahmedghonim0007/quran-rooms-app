@@ -14,6 +14,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import 'i18n.dart';
 import 'mushaf_pages.dart';
+import 'mushaf_look.dart';
 import 'mushaf_view.dart';
 import 'quran_text.dart';
 import 'device_ear.dart';
@@ -30,6 +31,13 @@ class TartilPage extends StatefulWidget {
 
 class _TartilPageState extends State<TartilPage> {
   bool _hide = false;
+
+  /// The paper the whole screen wears: the mushaf's own page colour, so the
+  /// bars and the page read as one sheet and not as a screen with a page in it.
+  MushafLook _look = kMushafLooks.first;
+
+  Color get _paper => paperFor(_look);
+  static const Color _ink = Color(0xFF231F20);
   final TartilEngine _tartil = TartilEngine();
   final DeviceEar _ear = DeviceEar();
 
@@ -53,6 +61,9 @@ class _TartilPageState extends State<TartilPage> {
   @override
   void initState() {
     super.initState();
+    loadMushafLook().then((look) {
+      if (mounted) setState(() => _look = look);
+    });
     _boot();
   }
 
@@ -229,7 +240,7 @@ class _TartilPageState extends State<TartilPage> {
     final p = context.p;
     final q = quran;
     return Scaffold(
-      backgroundColor: p.bg,
+      backgroundColor: _paper,
       body: SafeArea(
         child: Column(
           children: [
@@ -239,7 +250,7 @@ class _TartilPageState extends State<TartilPage> {
                 children: [
                   IconButton(
                     onPressed: () => Navigator.maybePop(context),
-                    icon: Icon(Icons.arrow_back_rounded, color: p.icon),
+                    icon: Icon(Icons.arrow_back_rounded, color: _ink),
                     tooltip: t('رجوع'),
                     visualDensity: VisualDensity.compact,
                   ),
@@ -249,7 +260,7 @@ class _TartilPageState extends State<TartilPage> {
                       style: TextStyle(
                         fontSize: 17,
                         fontWeight: FontWeight.w800,
-                        color: p.text,
+                        color: _ink,
                       ),
                     ),
                   ),
@@ -258,7 +269,7 @@ class _TartilPageState extends State<TartilPage> {
                     style: TextStyle(
                       fontSize: 14,
                       fontWeight: FontWeight.w800,
-                      color: p.icon,
+                      color: _ink,
                     ),
                   ),
                 ],
@@ -282,6 +293,8 @@ class _TartilPageState extends State<TartilPage> {
                               _turn(v > 0 ? -1 : 1);
                             },
                             child: MushafSheet(
+                            paper: _paper,
+                            ink: _ink,
                             page: page,
                             quran: q,
                             saidWords: _grade.said,
@@ -307,6 +320,8 @@ class _TartilPageState extends State<TartilPage> {
                           child: Center(
                             child: TartilBar(
                               p: p,
+                              ink: _ink,
+                              paper: _paper,
                               on: _on,
                               opening: _opening,
                               grade: _grade,

@@ -1798,6 +1798,8 @@ class MushafSheet extends StatelessWidget {
     this.missedWords = const <String>{},
     this.hideWords = false,
     this.revealed = const <String>{},
+    this.paper,
+    this.ink,
   });
 
   final int page;
@@ -1827,6 +1829,11 @@ class MushafSheet extends StatelessWidget {
 
   /// The page at night, near-black paper and cream ink. Paper is the default.
   final bool night;
+
+  /// The paper and the ink, when the screen around the page wears the same
+  /// colours instead of the app's own look.
+  final Color? paper;
+  final Color? ink;
 
   /// ترتيل: the words it heard wrong, as 'ayah#position', drawn in amber.
   final Set<String> redWords;
@@ -2173,9 +2180,9 @@ class MushafSheet extends StatelessWidget {
                           child: CustomPaint(
                             painter: _MushafPainter(
                               layout: layout,
-                              text: p.text,
+                              text: ink ?? p.text,
                               orn: p.icon,
-                              paper: p.bg,
+                              paper: paper ?? p.bg,
                               highlight: highlight,
                               markAlpha: markAlpha,
                               marks: marks,
@@ -4024,6 +4031,8 @@ class TartilBar extends StatelessWidget {
     this.stage = '',
     this.hide = false,
     this.onHide,
+    this.ink,
+    this.paper,
   });
 
   final Pal p;
@@ -4042,6 +4051,11 @@ class TartilBar extends StatelessWidget {
 
   /// Toggles the hidden page. Left out where the control is not offered.
   final VoidCallback? onHide;
+
+  /// The ink and the paper the control is drawn on, when the screen around it
+  /// wears the mushaf's own page colours instead of the app's look.
+  final Color? ink;
+  final Color? paper;
   final VoidCallback onStart;
   final VoidCallback onStop;
 
@@ -4083,12 +4097,12 @@ class TartilBar extends StatelessWidget {
                 decoration: BoxDecoration(
                   shape: BoxShape.circle,
                   color: Color.alphaBlend(
-                    p.accent.withValues(alpha: on ? .20 : .10),
-                    p.bg,
+                    (ink ?? p.accent).withValues(alpha: on ? .14 : .07),
+                    paper ?? p.bg,
                   ),
                   border: Border.all(
                     width: on ? 1.6 : 1,
-                    color: p.accent.withValues(alpha: on ? .85 : .40),
+                    color: (ink ?? p.accent).withValues(alpha: on ? .85 : .45),
                   ),
                   boxShadow: [
                     BoxShadow(
@@ -4105,13 +4119,13 @@ class TartilBar extends StatelessWidget {
                           height: 22,
                           child: CircularProgressIndicator(
                             strokeWidth: 2.2,
-                            color: p.accent,
+                            color: ink ?? p.accent,
                           ),
                         )
                       : Icon(
                           on ? Icons.stop_rounded : Icons.mic_rounded,
                           size: 26,
-                          color: p.accent,
+                          color: ink ?? p.accent,
                         ),
                 ),
               ),
@@ -4128,7 +4142,7 @@ class TartilBar extends StatelessWidget {
                 style: TextStyle(
                   fontSize: 12.5,
                   fontWeight: FontWeight.w800,
-                  color: on || opening ? p.accent : p.text2,
+                  color: on || opening ? (ink ?? p.accent) : (ink ?? p.text2),
                 ),
               ),
               if (count.isNotEmpty) ...[
@@ -4138,7 +4152,7 @@ class TartilBar extends StatelessWidget {
                   style: TextStyle(
                     fontSize: 12,
                     fontWeight: FontWeight.w700,
-                    color: p.text,
+                    color: ink ?? p.text,
                   ),
                 ),
               ],
@@ -4196,13 +4210,11 @@ class TartilBar extends StatelessWidget {
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(20),
             color: Color.alphaBlend(
-              p.accent.withValues(alpha: hide ? .18 : .06),
-              p.bg,
+              (ink ?? p.accent).withValues(alpha: hide ? .14 : .05),
+              paper ?? p.bg,
             ),
             border: Border.all(
-              color: hide
-                  ? p.accent.withValues(alpha: .8)
-                  : p.line(.12),
+              color: (ink ?? p.accent).withValues(alpha: hide ? .8 : .22),
             ),
           ),
           child: Row(
@@ -4211,7 +4223,7 @@ class TartilBar extends StatelessWidget {
               Icon(
                 hide ? Icons.visibility_rounded : Icons.visibility_off_rounded,
                 size: 17,
-                color: hide ? p.accent : p.text2,
+                color: hide ? (ink ?? p.accent) : (ink ?? p.text2),
               ),
               const SizedBox(width: 6),
               Text(
@@ -4219,7 +4231,7 @@ class TartilBar extends StatelessWidget {
                 style: TextStyle(
                   fontSize: 12,
                   fontWeight: FontWeight.w700,
-                  color: hide ? p.accent : p.text2,
+                  color: hide ? (ink ?? p.accent) : (ink ?? p.text2),
                 ),
               ),
             ],
