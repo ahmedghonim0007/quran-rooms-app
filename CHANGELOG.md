@@ -1,5 +1,11 @@
 # سكون
 
+## 1.0.299
+- **The mushaf page follows the app's night mode even while it is open.** It read
+  the mode once when it was created; now it listens, so switching night anywhere
+  turns the paper itself dark and the letters light.
+- The whole page still fits the screen in both modes, first line to last.
+
 ## 1.0.298
 - **The printed page arrives whole.** It used to be drawn at the box's size with
   the picture filling it, so the first and last lines fell off the screen; the
