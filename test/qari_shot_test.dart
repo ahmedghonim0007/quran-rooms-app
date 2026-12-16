@@ -32,7 +32,7 @@ void main() {
   testWidgets('the reciter picker', (tester) async {
     i18n.gLang = 'ar';
     await fonts();
-    tester.view.physicalSize = const Size(393 * 3, 852 * 3);
+    tester.view.physicalSize = const Size(393 * 3, 2400 * 3);
     tester.view.devicePixelRatio = 3;
     final pal = kPalettes.firstWhere((p) => p.key == 'calm');
     await tester.pumpWidget(RepaintBoundary(
