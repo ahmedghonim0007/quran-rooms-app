@@ -292,7 +292,23 @@ class _TartilPageState extends State<TartilPage> {
                               if (v.abs() < 120) return;
                               _turn(v > 0 ? -1 : 1);
                             },
-                            child: MushafSheet(
+                            child: LayoutBuilder(
+                              builder: (_, cons) {
+                                // Both neighbours are measured, shaped and
+                                // recorded while the reader is idle, so the turn
+                                // that arrives on them replays a picture instead
+                                // of drawing the whole page under his finger.
+                                MushafLayout.warmAfterFrame(
+                                  page,
+                                  cons.maxWidth,
+                                  cons.maxHeight,
+                                  quran: q,
+                                  wordColour: _ink,
+                                  ornColour: p.icon,
+                                  paperColour: _paper,
+                                  accentColour: p.accent,
+                                );
+                                return MushafSheet(
                             paper: _paper,
                             ink: _ink,
                             page: page,
@@ -308,7 +324,9 @@ class _TartilPageState extends State<TartilPage> {
                               ..._grade.said,
                               ..._grade.flagged,
                             },
-                          ),
+                                );
+                              },
+                            ),
                           ),
                         ),
                         // The ear is one round button under the print, never
