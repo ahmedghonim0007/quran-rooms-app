@@ -247,14 +247,7 @@ class _TartilPageState extends State<TartilPage> {
       if (!mounted || !_on) return;
       if (!_online && _tartil.blocks == 0) {
         setState(() => _note = t('المايك فتح بس مفيش صوت واصل منه'));
-        return;
       }
-      Timer(const Duration(seconds: 8), () {
-        if (!mounted || !_on) return;
-        if (_heard == 0 && _stage.isEmpty) {
-          setState(() => _note = t('سمعت صوت بس مش لاقي كلام، قرب من المايك'));
-        }
-      });
     });
   }
 
@@ -272,9 +265,9 @@ class _TartilPageState extends State<TartilPage> {
       if (!mounted) return;
       setState(() {
         _on = false;
-        _note = why == 'microphone' || why == 'stream'
-            ? t('المايك مقفول للتطبيق، افتحه من إعدادات التليفون')
-            : t('السمع وقف، جرب تاني');
+        if (why == 'microphone' || why == 'stream') {
+          _note = t('محتاجين إذن المايك عشان تسجل فويس');
+        }
       });
     };
     _ear.onError = (why) {
