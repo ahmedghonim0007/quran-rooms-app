@@ -53,6 +53,14 @@ void main() {
     for (var i = 0; i < 26; i++) {
       await tester.pump(const Duration(milliseconds: 30));
     }
+    // Let the asset images decode: the test binding's fake clock would
+    // otherwise capture the rows before their pictures arrive.
+    await tester.runAsync(() async {
+      await Future<void>.delayed(const Duration(milliseconds: 900));
+    });
+    for (var i = 0; i < 6; i++) {
+      await tester.pump(const Duration(milliseconds: 30));
+    }
     await tester.runAsync(() async {
       final b = key.currentContext!.findRenderObject()! as RenderRepaintBoundary;
       final img = await b.toImage(pixelRatio: 3);

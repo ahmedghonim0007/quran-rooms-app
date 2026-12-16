@@ -1059,4 +1059,6 @@ const Map<String, String> kEn = <String, String>{
   'الغرفة اتقفلت، اعمل تحدي جديد': 'The room closed. Start a new challenge.',
   'مستنيين صاحبك يدخل، أول ما يدخل تبدأ الجولة على طول':
       'Waiting for your friend. The round starts the moment he is in.',
+  'الصفحة تُعاد من أولها حتى توقفها': 'The page replays from the start until it stops',
+  'المحاولة مرة أخرى': 'Try again',
 };
