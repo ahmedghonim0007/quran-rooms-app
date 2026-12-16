@@ -68,6 +68,11 @@ const List<TajweedRule> kTajweedRules = <TajweedRule>[
       harakat: 4,
       colour: Color(0xFFE0AE1F)),
   TajweedRule(
+      key: 'madda_arid',
+      name: 'مد عارض ٤ أو ٢ أو ٦',
+      harakat: 4,
+      colour: Color(0xFF7A4B00)),
+  TajweedRule(
       key: 'madda_necessary',
       name: 'مد لازم ٦',
       harakat: 6,
@@ -286,6 +291,33 @@ List<TajweedRun> alignTajweed(String markup, String own) {
     if (next == null) continue;
     ownRule[k] =
         keepsGhunnah.contains(String.fromCharCode(next)) ? idghamG : idghamW;
+  }
+
+  // مد عارض للسكون: the reading stops on the ayah's last word, so a madd
+  // letter sitting before that last letter is held. The source does not mark
+  // it, so it is read from the text: the madd letter just before the final
+  // letter of the ayah's last word.
+  final arid = kTajweedRules.firstWhere((r) => r.key == 'madda_arid');
+  const maddLetters = <int>[0x0627, 0x0648, 0x064A, 0x0649, 0x0671];
+  for (var k = own.length - 1; k >= 0; k--) {
+    final c = own.codeUnitAt(k);
+    if (_isMark(c)) continue;
+    // k is the ayah's last letter. The letter before it is the one that may
+    // carry the madd.
+    int? before;
+    var beforeAt = -1;
+    for (var j = k - 1; j >= 0; j--) {
+      final p = own.codeUnitAt(j);
+      if (_isMark(p)) continue;
+      before = p;
+      beforeAt = j;
+      break;
+    }
+    if (before == null || beforeAt < 0) break;
+    if (!maddLetters.contains(before)) break;
+    if (maddLetters.contains(c)) break;
+    ownRule[beforeAt] = arid;
+    break;
   }
 
   // A mark stays with its letter: a run never starts on one, or the shaper
