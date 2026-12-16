@@ -4001,6 +4001,8 @@ class TartilBar extends StatelessWidget {
     required this.note,
     required this.onStart,
     required this.onStop,
+    this.heard = 0,
+    this.stage = '',
   });
 
   final Pal p;
@@ -4008,6 +4010,11 @@ class TartilBar extends StatelessWidget {
   final bool opening;
   final TartilGrade grade;
   final String note;
+
+  /// How many words the ear has actually returned, and where the ear is: this
+  /// is the line that tells him whether the phone is hearing him at all.
+  final int heard;
+  final String stage;
   final VoidCallback onStart;
   final VoidCallback onStop;
 
@@ -4077,10 +4084,14 @@ class TartilBar extends StatelessWidget {
                   if (on || said > 0 || flagged > 0) ...[
                     const SizedBox(width: 9),
                     Text(
-                      tp('{said} من {total}', <String, String>{
-                        'said': arDigits(said),
-                        'total': arDigits(grade.total),
-                      }),
+                      on
+                          ? tp('سمعت {n}', <String, String>{
+                              'n': arDigits(heard),
+                            })
+                          : tp('{said} من {total}', <String, String>{
+                              'said': arDigits(said),
+                              'total': arDigits(grade.total),
+                            }),
                       style: TextStyle(
                         fontSize: 12,
                         fontWeight: FontWeight.w700,
@@ -4093,6 +4104,18 @@ class TartilBar extends StatelessWidget {
             ),
           ),
         ),
+        if (stage.isNotEmpty)
+          Padding(
+            padding: const EdgeInsets.only(top: 6),
+            child: Text(
+              stage,
+              style: TextStyle(
+                fontSize: 11,
+                fontWeight: FontWeight.w600,
+                color: p.text2,
+              ),
+            ),
+          ),
         if (note.isNotEmpty && !on)
           Padding(
             padding: const EdgeInsets.only(top: 6),

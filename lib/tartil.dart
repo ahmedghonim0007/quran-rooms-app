@@ -33,9 +33,13 @@ const int kTartilRate = 16000;
 /// A block of audio the voice gate looks at, 30 ms.
 const int _block = kTartilRate * 30 ~/ 1000;
 
-/// Below this the room is quiet. Measured on the loudness of the block itself,
-/// in the [-1, 1] scale the model reads.
-const double _quiet = 0.012;
+/// The gate that decides what is speech and what is the room. The floor is
+/// learned as he reads: a quiet phone with the gain off can sit well under a
+/// fixed threshold, and a gate set too high swallows the recitation whole and
+/// looks exactly like a phone that cannot hear. So the gate follows the room
+/// and never rises above [_gateMin].
+const double _gateFloor = 0.0035;
+const double _gateMin = 0.0055;
 
 /// How long a silence ends a stretch: two thirds of a second, long enough for a
 /// breath between two ayat and short enough that the words land while he is
@@ -43,7 +47,7 @@ const double _quiet = 0.012;
 const int _silenceBlocks = 22;
 
 /// The shortest stretch worth decoding, so a cough is not sent to the model.
-const int _minSpeechBlocks = 10;
+const int _minSpeechBlocks = 6;
 
 /// The longest stretch, so a man reciting without a pause still gets words
 /// while he goes.
@@ -69,6 +73,11 @@ class TartilEngine {
 
   /// What the model has heard so far, in order, as it wrote it.
   List<String> get heard => List<String>.unmodifiable(_heard);
+
+  /// How much audio the microphone has actually handed over since the start,
+  /// in 30 ms blocks. Zero after a few seconds means the mic is open but deaf.
+  int get blocks => _blocks;
+  int _blocks = 0;
 
   bool get listening => _listening;
 
@@ -151,12 +160,14 @@ class TartilEngine {
     _heard.clear();
     _quietRun = 0;
     _speechBlocks = 0;
+    _blocks = 0;
+    _floor = _gateFloor;
     final stream = await mic.startStream(
       const RecordConfig(
         encoder: AudioEncoder.pcm16bits,
         sampleRate: kTartilRate,
         numChannels: 1,
-        autoGain: false,
+        autoGain: true,
         echoCancel: false,
         noiseSuppress: false,
       ),
@@ -216,17 +227,21 @@ class TartilEngine {
     while (_raw.length >= _block) {
       final block = _raw.sublist(0, _block);
       _raw.removeRange(0, _block);
+      _blocks++;
       var sum = 0.0;
       for (final s in block) {
         sum += s * s;
       }
       final rms = math.sqrt(sum / block.length);
       _pending.addAll(block);
-      if (rms >= _quiet) {
+      final gate = math.max(_gateMin, _floor * 2.5);
+      if (rms >= gate) {
         _speechBlocks++;
         _quietRun = 0;
-      } else if (_speechBlocks > 0) {
-        _quietRun++;
+      } else {
+        // The room, learned slowly so one loud breath does not raise it.
+        _floor = _floor * 0.98 + rms * 0.02;
+        if (_speechBlocks > 0) _quietRun++;
       }
       final long = _pending.length >= _maxBlocks * _block;
       final paused = _quietRun >= _silenceBlocks;
@@ -246,6 +261,9 @@ class TartilEngine {
   final List<double> _raw = <double>[];
   final List<double> _pending = <double>[];
   int _speechBlocks = 0;
+
+  /// The room's own loudness, learned while he is quiet.
+  double _floor = _gateFloor;
 
   Future<void> _decode(List<double> samples) async {
     if (_busy) {

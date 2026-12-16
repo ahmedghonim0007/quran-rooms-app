@@ -38,6 +38,11 @@ class _TartilPageState extends State<TartilPage> {
   bool _opening = false;
   String _note = '';
 
+  /// The diagnostic he can read in one look: how many words the ear returned,
+  /// and what the screen is waiting on.
+  int _heard = 0;
+  String _stage = '';
+
   @override
   void initState() {
     super.initState();
@@ -90,11 +95,16 @@ class _TartilPageState extends State<TartilPage> {
       _opening = true;
       _note = '';
       _grade = TartilGrade.empty;
+      _heard = 0;
+      _stage = t('بجهز الموديل…');
     });
     _loadWords();
     _tartil.onHeard = (heard) {
       if (!mounted || !_on) return;
-      setState(() => _grade = tartilGrade(heard: heard, page: _words));
+      setState(() {
+        _heard = heard.length;
+        _grade = tartilGrade(heard: heard, page: _words);
+      });
     };
     _tartil.onError = (why) {
       if (!mounted) return;
@@ -105,6 +115,21 @@ class _TartilPageState extends State<TartilPage> {
             : t('الترتيل وقف، جرب تاني');
       });
     };
+    // Two separate things, so a failure says which one it was: the model
+    // opening, then the microphone.
+    try {
+      await _tartil.load();
+    } catch (_) {
+      if (!mounted) return;
+      setState(() {
+        _opening = false;
+        _stage = '';
+        _note = t('الموديل مفتحش على الجهاز ده');
+      });
+      return;
+    }
+    if (!mounted) return;
+    setState(() => _stage = t('بفتح المايك…'));
     var ok = false;
     try {
       ok = await _tartil.start();
@@ -112,9 +137,23 @@ class _TartilPageState extends State<TartilPage> {
       ok = false;
     }
     if (!mounted) return;
+    // A mic that opens and hands over nothing is its own failure, and the one
+    // that looks exactly like "nothing happens".
+    if (ok) {
+      Timer(const Duration(seconds: 5), () {
+        if (!mounted || !_on) return;
+        if (_tartil.blocks == 0) {
+          setState(() {
+            _note = t('المايك فتح بس مفيش صوت واصل منه');
+          });
+        }
+      });
+    }
+    if (!mounted) return;
     setState(() {
       _opening = false;
       _on = ok;
+      _stage = '';
       if (!ok && _note.isEmpty) {
         _note = t('الترتيل مش شغال على الجهاز ده');
       }
@@ -216,6 +255,8 @@ class _TartilPageState extends State<TartilPage> {
                               opening: _opening,
                               grade: _grade,
                               note: _note,
+                              heard: _heard,
+                              stage: _stage,
                               onStart: _start,
                               onStop: _stop,
                             ),
