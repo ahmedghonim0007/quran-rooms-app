@@ -879,6 +879,7 @@ const Map<String, String> kEn = <String, String>{
   'المنشور ماطلعش، جرب تاني': "The post didn't go up, try again",
   'بننشر…': 'Publishing…',
   'تم النشر': 'Published',
+  'نسخ النص': 'Copy text',
   'للجميع': 'Everyone',
   'تم التفاعل بواسطة {name}': '{name} reacted',
   'تم التفاعل بواسطة {name} وآخرين': '{name} and others reacted',

@@ -48,4 +48,7 @@ class UiSound {
 
   /// The last dhikr of a list counted: the list is done.
   Future<void> complete() => _play('assets/sfx/complete.wav');
+
+  /// The sound a feed makes when a like lands: one short warm pop.
+  Future<void> like() => _play('assets/sfx/like.wav');
 }

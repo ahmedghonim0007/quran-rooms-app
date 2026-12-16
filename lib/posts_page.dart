@@ -14,6 +14,7 @@ import 'main.dart'
     show countryCodeOf, prefs, userBio, userCountry, userName, userPhoto;
 import 'posts.dart';
 import 'posts_net.dart';
+import 'ui_sound.dart';
 import 'theme.dart';
 
 /// The person writing, as the composer draws him: the profile on this phone.
@@ -152,6 +153,9 @@ class _PostsPageState extends State<PostsPage> {
       reactions[id] = (reactions[id] ?? 0) + 1;
       now = id;
     }
+    // The sound lands with the colour: a like that appears silently feels like
+    // it did not take.
+    if (now.isNotEmpty) UiSound.i.like();
     setState(() {
       _open = '';
       _posts = [

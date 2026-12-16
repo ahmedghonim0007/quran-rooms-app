@@ -5,6 +5,8 @@ import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:just_audio/just_audio.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:record/record.dart';
 
@@ -410,7 +412,7 @@ class FeedComposer extends StatelessWidget {
 
 /// One post on the wall, in the shape everyone already knows.
 class PostCard extends StatelessWidget {
-  const PostCard({
+  PostCard({
     super.key,
     required this.post,
     this.onLongPress,
@@ -458,9 +460,13 @@ class PostCard extends StatelessWidget {
   /// is held: on the post itself, the way a feed does it.
   final Widget? bar;
 
+  /// The context of the card's own build, so a picture can open over it.
+  BuildContext? _cardContext;
+
   @override
   Widget build(BuildContext context) {
     final p = context.p;
+    _cardContext = context;
     return GestureDetector(
       onLongPress: onLongPress,
       onLongPressStart: onPressStart == null
@@ -619,9 +625,55 @@ class PostCard extends StatelessWidget {
               ],
             ),
           ),
-          Icon(Icons.more_horiz_rounded, size: 18, color: socialMuted(p)),
+          _more(p),
         ],
       ),
+    );
+  }
+
+  /// The «...» on the card: the few things a feed offers on a post. It is a
+  /// menu and not a button, so a press always answers with something.
+  Widget _more(Pal p) {
+    return PopupMenuButton<String>(
+      tooltip: '',
+      padding: EdgeInsets.zero,
+      splashRadius: 18,
+      icon: Icon(Icons.more_horiz_rounded, size: 18, color: socialMuted(p)),
+      color: p.surface,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(14),
+        side: BorderSide(color: socialEdge(p, .16)),
+      ),
+      onSelected: (v) {
+        if (v == 'copy') {
+          Clipboard.setData(ClipboardData(text: post.text));
+        } else if (v == 'share') {
+          onShare?.call();
+        }
+      },
+      itemBuilder: (c) => <PopupMenuEntry<String>>[
+        if (post.text.trim().isNotEmpty)
+          PopupMenuItem<String>(
+            value: 'copy',
+            child: Row(
+              children: [
+                Icon(Icons.copy_rounded, size: 16, color: socialMuted(p)),
+                const SizedBox(width: 8),
+                Text(t('نسخ النص'), style: TextStyle(fontSize: 12.5, color: p.text)),
+              ],
+            ),
+          ),
+        PopupMenuItem<String>(
+          value: 'share',
+          child: Row(
+            children: [
+              Icon(Icons.share_outlined, size: 16, color: socialMuted(p)),
+              const SizedBox(width: 8),
+              Text(t('مشاركة'), style: TextStyle(fontSize: 12.5, color: p.text)),
+            ],
+          ),
+        ),
+      ],
     );
   }
 
@@ -775,7 +827,72 @@ class PostCard extends StatelessWidget {
     }
     return AspectRatio(
       aspectRatio: 1.25,
-      child: post.kind == PostKind.image ? _picture(p) : _video(p, gold),
+      child: post.kind == PostKind.image
+          ? GestureDetector(
+              onTap: () => _openPicture(),
+              behavior: HitTestBehavior.opaque,
+              child: _picture(p),
+            )
+          : _video(p, gold),
+    );
+  }
+
+  /// The whole picture, on its own, over a dark ground: it can be pinched and
+  /// moved, and a tap anywhere closes it. The card shows a crop of it; this
+  /// shows what was sent.
+  void _openPicture() {
+    final ctx = _cardContext;
+    if (ctx == null) return;
+    showDialog<void>(
+      context: ctx,
+      barrierColor: Colors.black.withValues(alpha: .92),
+      builder: (c) => GestureDetector(
+        onTap: () => Navigator.of(c).pop(),
+        behavior: HitTestBehavior.opaque,
+        child: Stack(
+          children: [
+            Positioned.fill(
+              child: InteractiveViewer(
+                minScale: 1,
+                maxScale: 5,
+                child: Center(
+                  child: _pictureWidget(const Color(0xFF000000), contain: true),
+                ),
+              ),
+            ),
+            Positioned(
+              top: 40,
+              right: 18,
+              child: IconButton(
+                onPressed: () => Navigator.of(c).pop(),
+                icon: const Icon(Icons.close_rounded, color: Colors.white),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  /// The picture itself, from wherever it lives: the bytes still on the phone,
+  /// the app's own asset, or the server.
+  Widget _pictureWidget(Color ground, {bool contain = false}) {
+    final fit = contain ? BoxFit.contain : BoxFit.cover;
+    final local = post.localBytes;
+    if (local != null && local.isNotEmpty) {
+      return Image.memory(local, fit: fit, gaplessPlayback: true);
+    }
+    if (post.mediaUrl.startsWith('asset:')) {
+      return _asset(post.mediaUrl.substring(6), fit);
+    }
+    if (post.mediaUrl.isEmpty) {
+      return Container(color: ground);
+    }
+    return Image.network(
+      post.mediaUrl,
+      fit: fit,
+      gaplessPlayback: true,
+      errorBuilder: (_, _, _) => Container(color: ground),
     );
   }
 
@@ -840,55 +957,11 @@ class PostCard extends StatelessWidget {
     ],
   );
 
-  Widget _voice(Pal p, Color gold) => Container(
-    color: socialCard(p).last,
-    padding: const EdgeInsets.symmetric(horizontal: 12),
-    child: Row(
-      children: [
-        Container(
-          width: 40,
-          height: 40,
-          decoration: BoxDecoration(
-            shape: BoxShape.circle,
-            gradient: LinearGradient(
-              begin: Alignment.topCenter,
-              end: Alignment.bottomCenter,
-              colors: [const Color(0xFFF3DCA4), gold],
-            ),
-          ),
-          child: const Icon(
-            Icons.play_arrow_rounded,
-            size: 23,
-            color: Color(0xFF2A1B00),
-          ),
-        ),
-        const SizedBox(width: 10),
-        // A still waveform, drawn rather than recorded: it shows where the
-        // note is, not what it says.
-        Expanded(
-          child: Row(
-            children: [
-              for (var i = 0; i < 34; i++)
-                Expanded(
-                  child: Container(
-                    height: 4.0 + ((i * 7) % 13),
-                    margin: const EdgeInsets.symmetric(horizontal: 1),
-                    decoration: BoxDecoration(
-                      borderRadius: BorderRadius.circular(2),
-                      color: gold.withValues(alpha: i < 9 ? .95 : .35),
-                    ),
-                  ),
-                ),
-            ],
-          ),
-        ),
-        const SizedBox(width: 10),
-        Text(
-          postLength(post.seconds),
-          style: TextStyle(fontSize: 11, color: socialMuted(p)),
-        ),
-      ],
-    ),
+  Widget _voice(Pal p, Color gold) => _VoiceRow(
+    p: p,
+    gold: gold,
+    url: post.mediaUrl,
+    seconds: post.seconds,
   );
 
   Widget _chip(String text) => Container(
@@ -1044,7 +1117,6 @@ class PostCard extends StatelessWidget {
                 Icon(Icons.repeat_rounded, size: 14, color: socialMuted(p)),
                 const SizedBox(width: 12),
               ],
-              Icon(Icons.bookmark_border_rounded, size: 16, color: socialMuted(p)),
             ],
           ),
         ),
@@ -1287,6 +1359,150 @@ class PostCard extends StatelessWidget {
 
 /// The reaction bar itself: four faces in a rounded strip, drawn over the post
 /// that was held.
+/// A voice note on the wall, and it plays: the button starts the recording and
+/// pauses it, the bars fill as it runs, and the clock shows where it is.
+class _VoiceRow extends StatefulWidget {
+  const _VoiceRow({
+    required this.p,
+    required this.gold,
+    required this.url,
+    required this.seconds,
+  });
+
+  final Pal p;
+  final Color gold;
+  final String url;
+  final int seconds;
+
+  @override
+  State<_VoiceRow> createState() => _VoiceRowState();
+}
+
+class _VoiceRowState extends State<_VoiceRow> {
+  AudioPlayer? _a;
+  StreamSubscription<Duration>? _pos;
+  StreamSubscription<PlayerState>? _state;
+  bool _playing = false;
+  bool _busy = false;
+  double _at = 0;
+
+  @override
+  void dispose() {
+    _pos?.cancel();
+    _state?.cancel();
+    _a?.dispose();
+    super.dispose();
+  }
+
+  Future<void> _toggle() async {
+    if (_busy) return;
+    _busy = true;
+    final p = widget.p;
+    final a = _a ??= AudioPlayer();
+    try {
+      if (_playing) {
+        await a.pause();
+        if (mounted) setState(() => _playing = false);
+        return;
+      }
+      if (a.audioSource == null) {
+        if (widget.url.isEmpty) return;
+        await a.setUrl(widget.url);
+        _pos?.cancel();
+        _state?.cancel();
+        _pos = a.positionStream.listen((d) {
+          if (!mounted) return;
+          final total = a.duration?.inMilliseconds ?? (widget.seconds * 1000);
+          if (total <= 0) return;
+          setState(() => _at = (d.inMilliseconds / total).clamp(0.0, 1.0));
+        });
+        _state = a.playerStateStream.listen((st) {
+          if (!mounted) return;
+          if (st.processingState == ProcessingState.completed) {
+            a.pause();
+            a.seek(Duration.zero);
+            setState(() {
+              _playing = false;
+              _at = 0;
+            });
+          }
+        });
+      }
+      a.play();
+      if (mounted) setState(() => _playing = true);
+    } catch (_) {
+      // A recording that will not open stays a still bar: the wall does not
+      // pretend to play it.
+      if (mounted) setState(() => _playing = false);
+    } finally {
+      _busy = false;
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final p = widget.p;
+    final gold = widget.gold;
+    final lit = _playing || _at > 0;
+    return Container(
+      color: socialCard(p).last,
+      padding: const EdgeInsets.symmetric(horizontal: 12),
+      child: Row(
+        children: [
+          GestureDetector(
+            onTap: _toggle,
+            behavior: HitTestBehavior.opaque,
+            child: Container(
+              width: 40,
+              height: 40,
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                gradient: LinearGradient(
+                  begin: Alignment.topCenter,
+                  end: Alignment.bottomCenter,
+                  colors: [const Color(0xFFF3DCA4), gold],
+                ),
+              ),
+              child: Icon(
+                _playing ? Icons.pause_rounded : Icons.play_arrow_rounded,
+                size: 23,
+                color: const Color(0xFF2A1B00),
+              ),
+            ),
+          ),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Row(
+              children: [
+                for (var i = 0; i < 34; i++)
+                  Expanded(
+                    child: Container(
+                      height: 4.0 + ((i * 7) % 13),
+                      margin: const EdgeInsets.symmetric(horizontal: 1),
+                      decoration: BoxDecoration(
+                        borderRadius: BorderRadius.circular(2),
+                        color: gold.withValues(
+                          alpha: lit
+                              ? ((i / 34) <= _at ? .95 : .35)
+                              : (i < 9 ? .95 : .35),
+                        ),
+                      ),
+                    ),
+                  ),
+              ],
+            ),
+          ),
+          const SizedBox(width: 10),
+          Text(
+            postLength(widget.seconds),
+            style: TextStyle(fontSize: 11, color: socialMuted(p)),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
 class ReactionBar extends StatelessWidget {
   const ReactionBar({
     super.key,
