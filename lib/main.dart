@@ -46,6 +46,7 @@ import 'photo_check.dart';
 import 'stories.dart';
 import 'story_player.dart';
 import 'icon3d.dart';
+import 'qari_faces.dart';
 import 'profile_link.dart';
 import 'prophets_view.dart';
 import 'haram_recitations.dart';
@@ -4651,6 +4652,7 @@ class _PeoplePageState extends State<_PeoplePage> {
             final it = loc[i];
             return PersonRow(
               name: it.name,
+              face: qariFace(it.name),
               sub: tp('{sub} · {n} تلاوة', {
                 'sub': it.sub,
                 'n': '${it.tracks.length}',
@@ -4673,6 +4675,7 @@ class _PeoplePageState extends State<_PeoplePage> {
           final r = list[i - loc.length];
           return PersonRow(
             name: r.name,
+            face: qariFace(r.name),
             sub: r.moshafs.length > 1
                 ? tp('{n} مصاحف', {'n': '${r.moshafs.length}'})
                 : r.moshafs.first.name,
@@ -5045,8 +5048,12 @@ class PersonRow extends StatelessWidget {
     this.onLongPress,
     this.trailing,
     this.showPlay = true,
+    this.face,
   });
   final String name, sub;
+
+  /// The country and portrait of a reciter, where they are known.
+  final QariFace? face;
   final VoidCallback? onTap;
   final VoidCallback? onLongPress;
   final Widget? trailing;
@@ -5084,14 +5091,23 @@ class PersonRow extends StatelessWidget {
                   ),
                   border: Border.all(color: p.tint(.3)),
                 ),
-                child: Text(
-                  name.characters.first,
-                  style: TextStyle(
-                    fontSize: 19,
-                    fontWeight: FontWeight.w800,
-                    color: p.icon,
-                  ),
-                ),
+                child: face?.photo != null
+                    ? ClipOval(
+                        child: Image.asset(
+                          face!.photo!,
+                          width: 46,
+                          height: 46,
+                          fit: BoxFit.cover,
+                        ),
+                      )
+                    : Text(
+                        name.characters.first,
+                        style: TextStyle(
+                          fontSize: 19,
+                          fontWeight: FontWeight.w800,
+                          color: p.icon,
+                        ),
+                      ),
               ),
               const SizedBox(width: 12),
               Expanded(
@@ -5107,6 +5123,14 @@ class PersonRow extends StatelessWidget {
                       ),
                     ),
                     Text(sub, style: TextStyle(fontSize: 12, color: p.text2)),
+                    if (face != null)
+                      Padding(
+                        padding: const EdgeInsets.only(top: 2),
+                        child: Text(
+                          '${face!.flag} ${face!.country}',
+                          style: TextStyle(fontSize: 11.5, color: p.dim),
+                        ),
+                      ),
                   ],
                 ),
               ),
