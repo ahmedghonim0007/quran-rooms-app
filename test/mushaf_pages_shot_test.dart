@@ -93,4 +93,46 @@ void main() {
     await shoot(tester, '/downloads/print_page_night.png', night: true);
     expect(find.byType(MushafPagesPage), findsOneWidget);
   });
+
+  testWidgets('the pages go on downward as he scrolls', (tester) async {
+    mushafNight.value = false;
+    i18n.gLang = 'ar';
+    await fonts();
+    tester.view.physicalSize = const Size(393 * 3, 852 * 3);
+    tester.view.devicePixelRatio = 3;
+    final pal = kPalettes.firstWhere((p) => p.key == 'calm');
+    await tester.pumpWidget(MaterialApp(
+      debugShowCheckedModeBanner: false,
+      theme: buildTheme(pal).copyWith(
+        textTheme: buildTheme(pal).textTheme.apply(fontFamily: 'Cairo'),
+      ),
+      home: Material(
+        color: pal.bg,
+        child: MushafPagesPage(
+          embedded: true,
+          startPage: 2,
+          print: kMushafPrints.first,
+          fetchPage: (p, night) async => File('/tmp/p6.png').readAsBytesSync(),
+        ),
+      ),
+      builder: (c, w) => Directionality(textDirection: TextDirection.rtl, child: w!),
+    ));
+    await tester.runAsync(() async {
+      await Future<void>.delayed(const Duration(seconds: 3));
+    });
+    for (var i = 0; i < 20; i++) {
+      await tester.pump(const Duration(milliseconds: 40));
+    }
+    // Opens on the page he was reading.
+    expect(find.text('٢'), findsOneWidget);
+    expect(find.byType(ListView), findsOneWidget);
+    // One scroll down and the mushaf has gone on to the next page.
+    await tester.fling(find.byType(ListView), const Offset(0, -700), 1200);
+    await tester.pumpAndSettle();
+    expect(find.text('٣'), findsOneWidget);
+    // And back up again.
+    await tester.fling(find.byType(ListView), const Offset(0, 700), 1200);
+    await tester.pumpAndSettle();
+    expect(find.text('٢'), findsOneWidget);
+  });
 }

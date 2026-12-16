@@ -10,7 +10,6 @@
 /// pages he actually reads.
 library;
 
-import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 import 'dart:typed_data';
@@ -220,19 +219,21 @@ class _MushafPagesPageState extends State<MushafPagesPage> {
   /// Night is the whole screen, not the frame around it: the page starts in
   /// whatever mode the mushaf is already in, and the toggle moves both.
   bool night = mushafNight.value;
-  bool loading = true;
-  String why = '';
   late MushafPrint _print;
   late MushafPageStore _store;
   MushafLook _look = kMushafLooks.first;
 
-  /// Which way the last turn went, so the page slides in from that side.
-  int _turnDir = 1;
-
-  String get _printKey => _print.key;
-
   final Map<String, Uint8List?> _memory = <String, Uint8List?>{};
-  final TransformationController _zoom = TransformationController();
+
+  /// The pages run one after another down the screen, the way the paper is
+  /// read: a scroll, not a turn. The scroll keeps its own place here.
+  final ScrollController _scroll = ScrollController();
+
+  /// One page's height on screen, so the page number follows the scroll.
+  double _itemH = 0;
+
+  /// Whether the scroll has already been put on the page it opens at.
+  bool _placed = false;
 
   @override
   void initState() {
@@ -243,7 +244,7 @@ class _MushafPagesPageState extends State<MushafPagesPage> {
     // Night belongs to the app, not to this page: when the app's mode changes
     // anywhere, the page follows it, page and all.
     mushafNight.addListener(_onNight);
-    _open();
+    _scroll.addListener(_onScroll);
     loadMushafLook().then((look) {
       if (!mounted) return;
       setState(() => _look = look);
@@ -255,7 +256,6 @@ class _MushafPagesPageState extends State<MushafPagesPage> {
           _print = saved;
           _memory.clear();
         });
-        _open();
       });
     }
   }
@@ -264,33 +264,25 @@ class _MushafPagesPageState extends State<MushafPagesPage> {
   void _onNight() {
     if (!mounted || night == mushafNight.value) return;
     setState(() => night = mushafNight.value);
-    _open();
   }
 
   @override
   void dispose() {
     mushafNight.removeListener(_onNight);
-    _zoom.dispose();
+    _scroll.removeListener(_onScroll);
+    _scroll.dispose();
     super.dispose();
   }
 
-  String _key(int p) => '${_print.key}-${night ? 'd' : 'l'}-$p';
-
-  Future<void> _open() async {
-    setState(() {
-      loading = true;
-      why = '';
-    });
-    final bytes = await _bytesFor(page);
-    if (!mounted) return;
-    setState(() {
-      loading = false;
-      why = bytes == null ? t('الصفحة ماجتش، جرب تاني') : '';
-    });
-    // The next pages, so a turn is instant instead of a wait.
-    unawaited(_bytesFor(page + 1));
-    unawaited(_bytesFor(page - 1));
+  /// The page number is whichever page is in front of him as he scrolls.
+  void _onScroll() {
+    if (_itemH <= 0 || !_scroll.hasClients) return;
+    final shown = (_scroll.offset / _itemH).round() + 1;
+    final p = shown.clamp(1, kPageCount);
+    if (p != page) setState(() => page = p);
   }
+
+  String _key(int p) => '${_print.key}-${night ? 'd' : 'l'}-$p';
 
   Future<Uint8List?> _bytesFor(int p) async {
     if (p < 1 || p > kPageCount) return null;
@@ -301,51 +293,9 @@ class _MushafPagesPageState extends State<MushafPagesPage> {
     return bytes;
   }
 
-  void _turn(int by) {
-    final next = (page + by).clamp(1, kPageCount);
-    if (next == page) return;
-    setState(() {
-      _turnDir = by;
-      page = next;
-      _zoom.value = Matrix4.identity();
-    });
-    _open();
-  }
-
   void _flipNight() {
     setState(() => night = !night);
     mushafNight.value = night;
-    _open();
-  }
-
-  /// The page itself. A vector print carries one picture for both modes, so at
-  /// night its ink and paper are swapped on the way to the screen instead of
-  /// asking him to download a second set of pages.
-  Widget _printed(Uint8List bytes, Pal p) {
-    // The picture at its own size, then scaled to fit the whole box: the page
-    // must arrive complete, first line to last, never a slice of itself.
-    final img = Image.memory(
-      bytes,
-      gaplessPlayback: true,
-      filterQuality: FilterQuality.medium,
-    );
-    Widget page = img;
-    if (night) {
-      page = ColorFiltered(colorFilter: kNightPage, child: img);
-    } else {
-      // The paper of the print takes the chosen colour, and only the paper: the
-      // multiply leaves the ink as dark as it was.
-      final paper = paperFor(_look);
-      if (paper != Colors.white) {
-        page = ColorFiltered(
-          colorFilter: ColorFilter.mode(paper, BlendMode.multiply),
-          child: img,
-        );
-      }
-    }
-    return SizedBox.expand(
-      child: FittedBox(fit: BoxFit.contain, child: page),
-    );
   }
 
   /// إعدادات المصحف: the print, the paper's colour and the tajweed page, all
@@ -374,7 +324,6 @@ class _MushafPagesPageState extends State<MushafPagesPage> {
       if (look != null) _look = look;
       if (printChanged) _memory.clear();
     });
-    if (printChanged) _open();
   }
 
   Future<void> _pickPrint() async {
@@ -389,13 +338,11 @@ class _MushafPagesPageState extends State<MushafPagesPage> {
       _print = picked;
       _memory.clear();
     });
-    _open();
   }
 
   @override
   Widget build(BuildContext context) {
     final p = context.p;
-    final bytes = _memory[_key(page)];
     return Scaffold(
       backgroundColor: night ? const Color(0xFF0B0B0D) : p.bg,
       body: SafeArea(
@@ -461,62 +408,151 @@ class _MushafPagesPageState extends State<MushafPagesPage> {
                 ],
               ),
             ),
+            // The pages come one after another down the screen, the way the
+            // paper is read: he keeps scrolling down and the mushaf goes on,
+            // instead of flipping a page sideways each time.
             Expanded(
-              child: GestureDetector(
-                // A drag across the page turns it, the way a paper mushaf is
-                // turned: from the right in a right-to-left book.
-                // A short, light flick turns the page, the way a paper mushaf
-                // is turned: from the right in a right-to-left book.
-                onHorizontalDragEnd: (d) {
-                  final v = d.primaryVelocity ?? 0;
-                  if (v.abs() < 120) return;
-                  _turn(v > 0 ? -1 : 1);
+              child: LayoutBuilder(
+                builder: (context, box) {
+                  final h = box.maxHeight;
+                  if (h > 0 && h != _itemH) {
+                    _itemH = h;
+                    if (!_placed) {
+                      _placed = true;
+                      WidgetsBinding.instance.addPostFrameCallback((_) {
+                        if (!mounted || !_scroll.hasClients) return;
+                        final want = (page - 1) * h;
+                        _scroll.jumpTo(
+                          want.clamp(0.0, _scroll.position.maxScrollExtent),
+                        );
+                      });
+                    }
+                  }
+                  return ListView.builder(
+                    controller: _scroll,
+                    itemExtent: h > 0 ? h : null,
+                    cacheExtent: h > 0 ? h : 600,
+                    itemCount: kPageCount,
+                    itemBuilder: (context, i) => _PrintedPage(
+                      pageNo: i + 1,
+                      cacheKey: _key(i + 1),
+                      night: night,
+                      look: _look,
+                      pal: p,
+                      load: _bytesFor,
+                    ),
+                  );
                 },
-                child: bytes == null
-                    ? Center(
-                        child: loading
-                            ? CircularProgressIndicator(color: p.accent)
-                            : Padding(
-                                padding: const EdgeInsets.all(24),
-                                child: Text(
-                                  why.isEmpty ? t('الصفحة ماجتش، جرب تاني') : why,
-                                  textAlign: TextAlign.center,
-                                  style: TextStyle(
-                                    fontSize: 13,
-                                    color: p.text2,
-                                  ),
-                                ),
-                              ),
-                      )
-                    : AnimatedSwitcher(
-                        duration: const Duration(milliseconds: 190),
-                        switchInCurve: Curves.easeOutCubic,
-                        switchOutCurve: Curves.easeOutCubic,
-                        transitionBuilder: (child, anim) {
-                          // The page comes in from the side it was turned from,
-                          // so the turn reads as a page and not as a redraw.
-                          final from = _turnDir >= 0 ? 1.0 : -1.0;
-                          return SlideTransition(
-                            position: Tween<Offset>(
-                              begin: Offset(from * 0.18, 0),
-                              end: Offset.zero,
-                            ).animate(anim),
-                            child: FadeTransition(opacity: anim, child: child),
-                          );
-                        },
-                        child: InteractiveViewer(
-                          key: ValueKey<String>('$_key(page)-$_printKey'),
-                          transformationController: _zoom,
-                          minScale: 1,
-                          maxScale: 4,
-                          child: _printed(bytes, p),
-                        ),
-                      ),
               ),
             ),
           ],
         ),
       ),
     );
+  }
+}
+
+
+/// The page itself: the picture at its own size, then scaled to fit the whole
+/// box, so it arrives complete, first line to last, never a slice of itself.
+/// A vector print carries one picture for both modes, so at night its ink and
+/// paper are swapped on the way to the screen instead of asking him to
+/// download a second set of pages.
+Widget printedPage(Uint8List bytes, bool night, MushafLook look) {
+  final img = Image.memory(
+    bytes,
+    gaplessPlayback: true,
+    filterQuality: FilterQuality.medium,
+  );
+  Widget page = img;
+  if (night) {
+    page = ColorFiltered(colorFilter: kNightPage, child: img);
+  } else {
+    // The paper of the print takes the chosen colour, and only the paper: the
+    // multiply leaves the ink as dark as it was.
+    final paper = paperFor(look);
+    if (paper != Colors.white) {
+      page = ColorFiltered(
+        colorFilter: ColorFilter.mode(paper, BlendMode.multiply),
+        child: img,
+      );
+    }
+  }
+  return SizedBox.expand(
+    child: FittedBox(fit: BoxFit.contain, child: page),
+  );
+}
+
+/// One page in the scroll. It fetches its own page the first time it comes
+/// near the screen, and keeps what it got, so scrolling back is instant.
+class _PrintedPage extends StatefulWidget {
+  const _PrintedPage({
+    required this.pageNo,
+    required this.cacheKey,
+    required this.night,
+    required this.look,
+    required this.pal,
+    required this.load,
+  });
+
+  final int pageNo;
+  final String cacheKey;
+  final bool night;
+  final MushafLook look;
+  final Pal pal;
+  final Future<Uint8List?> Function(int) load;
+
+  @override
+  State<_PrintedPage> createState() => _PrintedPageState();
+}
+
+class _PrintedPageState extends State<_PrintedPage> {
+  Uint8List? _bytes;
+  bool _loading = true;
+
+  @override
+  void initState() {
+    super.initState();
+    _load();
+  }
+
+  @override
+  void didUpdateWidget(_PrintedPage old) {
+    super.didUpdateWidget(old);
+    if (old.cacheKey != widget.cacheKey) {
+      _bytes = null;
+      _loading = true;
+      _load();
+    }
+  }
+
+  Future<void> _load() async {
+    final want = widget.cacheKey;
+    final bytes = await widget.load(widget.pageNo);
+    if (!mounted || want != widget.cacheKey) return;
+    setState(() {
+      _bytes = bytes;
+      _loading = false;
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final bytes = _bytes;
+    if (bytes == null) {
+      return Center(
+        child: _loading
+            ? CircularProgressIndicator(color: widget.pal.accent)
+            : Padding(
+                padding: const EdgeInsets.all(24),
+                child: Text(
+                  t('الصفحة ماجتش، جرب تاني'),
+                  textAlign: TextAlign.center,
+                  style: TextStyle(fontSize: 13, color: widget.pal.text2),
+                ),
+              ),
+      );
+    }
+    return printedPage(bytes, widget.night, widget.look);
   }
 }
