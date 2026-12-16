@@ -4334,23 +4334,6 @@ class _AyahSheet extends StatefulWidget {
 }
 
 class _AyahSheetState extends State<_AyahSheet> {
-  /// The reading mode, opened from the menu at the ayah in hand. It follows the
-  /// app's language, so the choice here is the mode, not the language.
-  Future<void> _openReadingFromSheet() async {
-    try {
-      final p = await SharedPreferences.getInstance();
-      await p.setString('ms_read_mode', 'ayah');
-    } catch (_) {}
-    if (!mounted) return;
-    await Navigator.of(context).push(MaterialPageRoute(
-      builder: (_) => TranslationScreen(surah: _s, ayah: widget.ayah),
-    ));
-    try {
-      final p = await SharedPreferences.getInstance();
-      await p.setString('ms_read_mode', 'page');
-    } catch (_) {}
-  }
-
 
   late int from = widget.from0 ?? widget.ayah;
   late int to = widget.to0 ?? widget.ayah;
@@ -4369,10 +4352,47 @@ class _AyahSheetState extends State<_AyahSheet> {
     if (mounted) setState(() {});
   }
 
+  /// Which of the two readings is open: the tafsir or the translation.
+  String tab = 'tafsir';
+  String? _tafsir;
+  bool _tafsirBusy = true;
+  String? _trans;
+  bool _transBusy = true;
+
+  /// Reading the English meaning for this visit when the app's own language
+  /// has no published translation. Never saved, never automatic.
+  bool _transEnglish = false;
+
   @override
   void initState() {
     super.initState();
     AyahMarks.i.tick.addListener(_onMarks);
+    _loadTafsir();
+    _loadTrans();
+  }
+
+  Future<void> _loadTafsir() async {
+    if (mounted) setState(() => _tafsirBusy = true);
+    final text = await Tafsir.i.get(_s, widget.ayah);
+    if (!mounted) return;
+    setState(() {
+      _tafsir = text;
+      _tafsirBusy = false;
+    });
+  }
+
+  Future<void> _loadTrans() async {
+    final iso = _transEnglish ? 'en' : Translations.i.current;
+    if (iso == Translations.none) {
+      if (mounted) setState(() => _transBusy = false);
+      return;
+    }
+    await Translations.i.ensure(iso);
+    if (!mounted) return;
+    setState(() {
+      _trans = Translations.i.editionOf(iso)?.text('$_s:${widget.ayah}');
+      _transBusy = false;
+    });
   }
 
   @override
@@ -4415,122 +4435,46 @@ class _AyahSheetState extends State<_AyahSheet> {
   @override
   Widget build(BuildContext context) {
     final c = context.p;
-    final list = AyahAudio.i.rangeAyahs(widget.quran, widget.page, _s);
     final mark = AyahMarks.i.of(_s, widget.ayah);
     return SafeArea(
       child: Directionality(
         textDirection: TextDirection.rtl,
         child: SingleChildScrollView(
-          padding: const EdgeInsets.fromLTRB(16, 4, 16, 6),
+          padding: const EdgeInsets.fromLTRB(14, 8, 14, 12),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               Center(
                 child: Container(
-                  width: 40,
+                  width: 38,
                   height: 4,
                   decoration: BoxDecoration(
-                    color: c.line(.18),
+                    color: c.line(.16),
                     borderRadius: BorderRadius.circular(2),
                   ),
                 ),
               ),
+              const SizedBox(height: 12),
+              _head(c),
+              const SizedBox(height: 12),
+              _ayahBox(c),
+              const SizedBox(height: 12),
+              _tabs(c),
               const SizedBox(height: 8),
-              Row(
-                children: [
-                  Text(t('الآية'), style: TextStyle(fontSize: 11, color: c.dim)),
-                  const SizedBox(width: 5),
-                  Text(
-                    '${arDigits(_s)}:${arDigits(widget.ayah)}',
-                    style: TextStyle(
-                      fontSize: 15,
-                      fontWeight: FontWeight.w700,
-                      color: c.text,
-                    ),
-                  ),
-                  const SizedBox(width: 8),
-                  Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 8,
-                      vertical: 2,
-                    ),
-                    decoration: BoxDecoration(
-                      color: c.raised,
-                      borderRadius: BorderRadius.circular(8),
-                      border: Border.all(color: c.line(.09)),
-                    ),
-                    child: Text(
-                      '${t('صفحة')} ${arDigits(widget.page)}',
-                      style: TextStyle(fontSize: 10, color: c.text2),
-                    ),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 6),
-              Container(
-                padding: const EdgeInsets.fromLTRB(12, 6, 12, 6),
-                decoration: BoxDecoration(
-                  color: c.raised,
-                  borderRadius: BorderRadius.circular(12),
-                  border: Border.all(color: c.line(.07)),
+              _reading(c),
+              const SizedBox(height: 12),
+              if (scope == 'ayah') _repeatRow(c),
+              if (scope == 'page')
+                _switchRow(
+                  c,
+                  t('تكرار الصفحة'),
+                  t('الصفحة تُعاد من أولها حتى توقفها'),
+                  pageRepeat,
+                  (v) => setState(() => pageRepeat = v),
                 ),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    Text(
-                      widget.quran.ayah(_s, widget.ayah),
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      textDirection: TextDirection.rtl,
-                      style: TextStyle(
-                        fontFamily: mushafFont,
-                        fontSize: 15,
-                        height: 1.5,
-                        color: c.text,
-                      ),
-                    ),
-                    const SizedBox(height: 2),
-                    Text(
-                      '${t('بصوت القارئ')} ${widget.reciter.label}',
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: TextStyle(fontSize: 10, color: c.dim),
-                    ),
-                  ],
-                ),
-              ),
               const SizedBox(height: 10),
-              Row(
-                children: [
-                  Expanded(
-                    child: _scope(
-                      c,
-                      t('آية واحدة'),
-                      scope == 'ayah',
-                      () => setState(() => scope = 'ayah'),
-                    ),
-                  ),
-                  const SizedBox(width: 6),
-                  Expanded(
-                    child: _scope(
-                      c,
-                      t('الصفحة'),
-                      scope == 'page',
-                      () => setState(() => scope = 'page'),
-                    ),
-                  ),
-                  const SizedBox(width: 6),
-                  Expanded(
-                    child: _scope(
-                      c,
-                      t('السورة'),
-                      scope == 'surah',
-                      () => setState(() => scope = 'surah'),
-                    ),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 6),
+              _scopes(c),
+              const SizedBox(height: 8),
               _btn(c, _playLabel, Icons.play_arrow_rounded, _play, filled: true),
               if (scope == 'page')
                 _switchRow(
@@ -4540,165 +4484,10 @@ class _AyahSheetState extends State<_AyahSheet> {
                   onward,
                   (v) => setState(() => onward = v),
                 ),
-              _divider(c),
-              InkWell(
-                onTap: () => Navigator.pop(context, -1),
-                borderRadius: BorderRadius.circular(12),
-                child: Container(
-                  padding: const EdgeInsets.fromLTRB(12, 8, 12, 8),
-                  decoration: BoxDecoration(
-                    color: c.raised,
-                    borderRadius: BorderRadius.circular(12),
-                    border: Border.all(color: c.line(.12)),
-                  ),
-                  child: Row(
-                    children: [
-                      Icon(Icons.swipe_rounded, size: 17, color: c.icon),
-                      const SizedBox(width: 8),
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              t('من آية ... إلى آية ...'),
-                              style: TextStyle(
-                                fontSize: 12.5,
-                                fontWeight: FontWeight.w700,
-                                color: c.text,
-                              ),
-                            ),
-                            const SizedBox(height: 1),
-                            Text(
-                              t('تبدأ من هذه الآية، ثم تضغط مطولًا على آية النهاية في الصفحة'),
-                              style: TextStyle(
-                                fontSize: 9.5,
-                                height: 1.3,
-                                color: c.dim,
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                      Icon(Icons.chevron_left_rounded, size: 18, color: c.dim),
-                    ],
-                  ),
-                ),
-              ),
-              _divider(c),
-              _menuRow(
-                c,
-                t('التفسير الميسر'),
-                Icons.menu_book_rounded,
-                () {
-                  final nav = Navigator.of(context);
-                  nav.pop();
-                  nav.push(MaterialPageRoute(
-                    builder: (_) => TafsirScreen(
-                      quran: widget.quran,
-                      surah: _s,
-                      ayah: widget.ayah,
-                    ),
-                  ));
-                },
-              ),
-              _divider(c),
-              _menuRow(
-                c,
-                t('الترجمة'),
-                Icons.translate_rounded,
-                () async {
-                  final nav = Navigator.of(context);
-                  nav.pop();
-                  await _openReadingFromSheet();
-                },
-              ),
-              _divider(c),
-              _label(c, t('التكرار')),
-              Row(
-                children: [
-                  for (final n in const <int>[1, 2, 3, 5, 10])
-                    Padding(
-                      padding: const EdgeInsetsDirectional.only(end: 6),
-                      child: _chip(c, arDigits(n), repeat == n, () {
-                        setState(() => repeat = n);
-                      }),
-                    ),
-                ],
-              ),
-              const SizedBox(height: 8),
-              // The page-repeat switch gets its own line: five repeat chips
-              // plus a switch plus a label overflow a 393-wide phone.
-              Row(
-                children: [
-                  _toggle(c, pageRepeat, (v) => setState(() {
-                    pageRepeat = v;
-                    if (v) repeat = 1;
-                  })),
-                  const SizedBox(width: 8),
-                  Expanded(
-                    child: Text(
-                      t('تكرار الصفحة'),
-                      style: TextStyle(fontSize: 11.5, color: c.text),
-                    ),
-                  ),
-                ],
-              ),
-              _divider(c),
-              Row(
-                children: [
-                  Text(
-                    t('علامة الحفظ'),
-                    style: TextStyle(
-                      fontSize: 11.5,
-                      fontWeight: FontWeight.w700,
-                      color: c.dim,
-                    ),
-                  ),
-                  const SizedBox(width: 10),
-                  Expanded(
-                    child: Wrap(
-                      spacing: 6,
-                      runSpacing: 6,
-                      children: [
-                        for (var i = 0; i < kAyahColours.length; i++)
-                          InkWell(
-                            onTap: () => AyahMarks.i.save(_s, widget.ayah, i),
-                            customBorder: const CircleBorder(),
-                            child: Container(
-                              width: 22,
-                              height: 22,
-                              decoration: BoxDecoration(
-                                color: Color(kAyahColours[i]),
-                                shape: BoxShape.circle,
-                                border: Border.all(
-                                  color: mark?.colour == i
-                                      ? c.text
-                                      : c.line(.14),
-                                  width: mark?.colour == i ? 2 : 1,
-                                ),
-                              ),
-                              child: mark?.colour == i
-                                  ? const Icon(
-                                      Icons.check_rounded,
-                                      size: 14,
-                                      color: Color(0xFF161616),
-                                    )
-                                  : null,
-                            ),
-                          ),
-                      ],
-                    ),
-                  ),
-                  if (mark != null)
-                    TextButton(
-                      onPressed: () => AyahMarks.i.remove(_s, widget.ayah),
-                      child: Text(
-                        t('إزالة'),
-                        style: TextStyle(fontSize: 11, color: c.dim),
-                      ),
-                    ),
-                ],
-              ),
+              const SizedBox(height: 12),
+              _colours(c, mark),
+              const SizedBox(height: 10),
+              _rangeRow(c),
             ],
           ),
         ),
@@ -4706,56 +4495,411 @@ class _AyahSheetState extends State<_AyahSheet> {
     );
   }
 
-  Widget _divider(Pal c) => Padding(
-    padding: const EdgeInsets.symmetric(vertical: 5),
-    child: Container(height: 1, color: c.line(.07)),
+  /// The ayah in hand: which surah, which ayah, which page, and the way out.
+  Widget _head(Pal c) => Row(
+    children: [
+      Text(t('الآية'), style: TextStyle(fontSize: 11, color: c.dim)),
+      const SizedBox(width: 6),
+      Text(
+        '${arDigits(_s)}:${arDigits(widget.ayah)}',
+        style: TextStyle(
+          fontSize: 17,
+          fontWeight: FontWeight.w800,
+          color: c.text,
+        ),
+      ),
+      const SizedBox(width: 8),
+      Container(
+        padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 3),
+        decoration: BoxDecoration(
+          color: c.raised,
+          borderRadius: BorderRadius.circular(9),
+          border: Border.all(color: c.line(.09)),
+        ),
+        child: Text(
+          '${t('صفحة')} ${arDigits(widget.page)}',
+          style: TextStyle(fontSize: 10, color: c.text2),
+        ),
+      ),
+      const Spacer(),
+      InkWell(
+        onTap: () => Navigator.pop(context),
+        customBorder: const CircleBorder(),
+        child: Container(
+          width: 30,
+          height: 30,
+          alignment: Alignment.center,
+          decoration: BoxDecoration(
+            color: c.raised,
+            shape: BoxShape.circle,
+            border: Border.all(color: c.line(.08)),
+          ),
+          child: Icon(Icons.close_rounded, size: 17, color: c.dim),
+        ),
+      ),
+    ],
   );
 
-  Widget _label(Pal c, String text) => Padding(
-    padding: const EdgeInsets.only(bottom: 5),
+  /// The ayah itself, set in the mushaf's own hand, on a card of its own.
+  Widget _ayahBox(Pal c) => Container(
+    padding: const EdgeInsets.fromLTRB(14, 10, 14, 10),
+    decoration: BoxDecoration(
+      color: c.raised,
+      borderRadius: BorderRadius.circular(18),
+      border: Border.all(color: c.line(.09)),
+    ),
     child: Text(
-      text,
+      widget.quran.ayah(_s, widget.ayah),
+      textAlign: TextAlign.center,
+      textDirection: TextDirection.rtl,
+      maxLines: 3,
+      overflow: TextOverflow.ellipsis,
       style: TextStyle(
-        fontSize: 11.5,
-        fontWeight: FontWeight.w700,
-        color: c.dim,
+        fontFamily: mushafFont,
+        fontSize: 17.5,
+        height: 1.95,
+        color: c.text,
       ),
     ),
   );
 
-  /// One line of the ayah menu: a quiet row in the app's own colours, with
-  /// the icon and the words on the same baseline.
-  Widget _menuRow(Pal c, String label, IconData icon, VoidCallback tap) =>
-      InkWell(
-        onTap: tap,
-        borderRadius: BorderRadius.circular(12),
-        child: Container(
-          padding: const EdgeInsets.fromLTRB(12, 11, 12, 11),
-          margin: const EdgeInsets.symmetric(vertical: 2),
-          decoration: BoxDecoration(
-            color: c.raised,
-            borderRadius: BorderRadius.circular(12),
-            border: Border.all(color: c.line(.10)),
+  /// Two readings of the same ayah, one under the other: the tafsir and the
+  /// translation. Neither leaves the page.
+  Widget _tabs(Pal c) => Container(
+    padding: const EdgeInsets.all(3),
+    decoration: BoxDecoration(
+      color: c.raised,
+      borderRadius: BorderRadius.circular(14),
+      border: Border.all(color: c.line(.07)),
+    ),
+    child: Row(
+      children: [
+        Expanded(
+          child: _seg(
+            c,
+            t('التفسير الميسر'),
+            tab == 'tafsir',
+            () => setState(() => tab = 'tafsir'),
           ),
-          child: Row(
-            children: [
-              Icon(icon, size: 18, color: c.icon),
-              const SizedBox(width: 10),
-              Expanded(
+        ),
+        const SizedBox(width: 3),
+        Expanded(
+          child: _seg(
+            c,
+            t('الترجمة'),
+            tab == 'trans',
+            () => setState(() => tab = 'trans'),
+          ),
+        ),
+      ],
+    ),
+  );
+
+  Widget _seg(Pal c, String label, bool on, VoidCallback tap) => InkWell(
+    onTap: tap,
+    borderRadius: BorderRadius.circular(11),
+    child: AnimatedContainer(
+      duration: const Duration(milliseconds: 150),
+      height: 34,
+      alignment: Alignment.center,
+      decoration: BoxDecoration(
+        color: on ? c.surface : Colors.transparent,
+        borderRadius: BorderRadius.circular(11),
+        border: Border.all(color: on ? c.line(.12) : Colors.transparent),
+      ),
+      child: Text(
+        label,
+        style: TextStyle(
+          fontSize: 12.5,
+          fontWeight: on ? FontWeight.w800 : FontWeight.w600,
+          color: on ? c.text : c.dim,
+        ),
+      ),
+    ),
+  );
+
+  Widget _reading(Pal c) {
+    final busy = tab == 'tafsir' ? _tafsirBusy : _transBusy;
+    final body = tab == 'tafsir' ? _tafsir : _trans;
+    final iso = _transEnglish ? 'en' : Translations.i.current;
+    final none = tab == 'trans' && iso == Translations.none;
+    final ed = Translations.i.editionOf(iso);
+    final dir = tab == 'trans' && !(ed?.isRtl ?? false)
+        ? TextDirection.ltr
+        : TextDirection.rtl;
+    Widget inside;
+    if (busy) {
+      inside = const Center(
+        child: SizedBox(
+          width: 18,
+          height: 18,
+          child: CircularProgressIndicator(strokeWidth: 2),
+        ),
+      );
+    } else if (none) {
+      inside = Center(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Text(
+              t('الترجمة غير متاحة للغة التطبيق'),
+              textAlign: TextAlign.center,
+              style: TextStyle(fontSize: 12, height: 1.6, color: c.dim),
+            ),
+            const SizedBox(height: 8),
+            InkWell(
+              onTap: () {
+                setState(() => _transEnglish = true);
+                _loadTrans();
+              },
+              borderRadius: BorderRadius.circular(10),
+              child: Container(
+                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                decoration: BoxDecoration(
+                  color: c.tint(.14),
+                  borderRadius: BorderRadius.circular(10),
+                ),
                 child: Text(
-                  label,
+                  'English',
                   style: TextStyle(
-                    fontSize: 13,
-                    fontWeight: FontWeight.w600,
+                    fontSize: 11.5,
+                    fontWeight: FontWeight.w700,
                     color: c.text,
                   ),
                 ),
               ),
-              Icon(Icons.chevron_left_rounded, size: 18, color: c.dim),
-            ],
+            ),
+          ],
+        ),
+      );
+    } else if (body == null || body.isEmpty) {
+      inside = Center(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Text(
+              tab == 'tafsir'
+                  ? t('تعذر جلب التفسير، تحقق من الاتصال')
+                  : t('تعذّر الاتصال بالإنترنت'),
+              textAlign: TextAlign.center,
+              style: TextStyle(fontSize: 12, height: 1.6, color: c.dim),
+            ),
+            const SizedBox(height: 6),
+            InkWell(
+              onTap: () => tab == 'tafsir' ? _loadTafsir() : _loadTrans(),
+              borderRadius: BorderRadius.circular(10),
+              child: Container(
+                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                decoration: BoxDecoration(
+                  color: c.tint(.14),
+                  borderRadius: BorderRadius.circular(10),
+                ),
+                child: Text(
+                  t('المحاولة مرة أخرى'),
+                  style: TextStyle(
+                    fontSize: 11.5,
+                    fontWeight: FontWeight.w700,
+                    color: c.text,
+                  ),
+                ),
+              ),
+            ),
+          ],
+        ),
+      );
+    } else {
+      inside = ShaderMask(
+        shaderCallback: (r) => const LinearGradient(
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+          colors: <Color>[Colors.black, Colors.black, Colors.transparent],
+          stops: <double>[0, .88, 1],
+        ).createShader(r),
+        blendMode: BlendMode.dstIn,
+        child: SingleChildScrollView(
+          child: Text(
+            body,
+            textDirection: dir,
+            textAlign:
+                dir == TextDirection.rtl ? TextAlign.right : TextAlign.left,
+            style: TextStyle(fontSize: 12.5, height: 1.8, color: c.text2),
           ),
         ),
       );
+    }
+    return Container(
+      height: 152,
+      padding: const EdgeInsets.fromLTRB(12, 10, 12, 10),
+      decoration: BoxDecoration(
+        color: c.surface,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: c.line(.08)),
+      ),
+      child: inside,
+    );
+  }
+
+  /// How many times the ayah plays before it stops.
+  Widget _repeatRow(Pal c) => Row(
+    children: [
+      Text(
+        t('التكرار'),
+        style: TextStyle(
+          fontSize: 11.5,
+          fontWeight: FontWeight.w700,
+          color: c.dim,
+        ),
+      ),
+      const SizedBox(width: 8),
+      for (final n in const <int>[1, 2, 3, 5, 10])
+        Padding(
+          padding: const EdgeInsetsDirectional.only(end: 6),
+          child: _chip(c, arDigits(n), repeat == n, () {
+            setState(() {
+              repeat = n;
+              pageRepeat = false;
+            });
+          }),
+        ),
+    ],
+  );
+
+  /// What the button below plays: this ayah, the page, or the whole surah.
+  Widget _scopes(Pal c) => Row(
+    children: [
+      Expanded(
+        child: _scope(
+          c,
+          t('آية واحدة'),
+          scope == 'ayah',
+          () => setState(() => scope = 'ayah'),
+        ),
+      ),
+      const SizedBox(width: 6),
+      Expanded(
+        child: _scope(
+          c,
+          t('الصفحة'),
+          scope == 'page',
+          () => setState(() => scope = 'page'),
+        ),
+      ),
+      const SizedBox(width: 6),
+      Expanded(
+        child: _scope(
+          c,
+          t('السورة'),
+          scope == 'surah',
+          () => setState(() => scope = 'surah'),
+        ),
+      ),
+    ],
+  );
+
+  /// Colouring the ayah, saved the moment he picks a colour.
+  Widget _colours(Pal c, AyahMark? mark) => Container(
+    padding: const EdgeInsets.fromLTRB(12, 9, 12, 10),
+    decoration: BoxDecoration(
+      color: c.raised,
+      borderRadius: BorderRadius.circular(16),
+      border: Border.all(color: c.line(.08)),
+    ),
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Row(
+          children: [
+            Icon(Icons.brush_rounded, size: 15, color: c.icon),
+            const SizedBox(width: 6),
+            Text(
+              t('علامة الحفظ'),
+              style: TextStyle(
+                fontSize: 11.5,
+                fontWeight: FontWeight.w700,
+                color: c.dim,
+              ),
+            ),
+            const Spacer(),
+            if (mark != null)
+              InkWell(
+                onTap: () => AyahMarks.i.remove(_s, widget.ayah),
+                borderRadius: BorderRadius.circular(8),
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                  child: Text(
+                    t('إزالة'),
+                    style: TextStyle(fontSize: 11, color: c.dim),
+                  ),
+                ),
+              ),
+          ],
+        ),
+        const SizedBox(height: 9),
+        Wrap(
+          spacing: 7,
+          runSpacing: 7,
+          children: [
+            for (var i = 0; i < kAyahColours.length; i++)
+              InkWell(
+                onTap: () => AyahMarks.i.save(_s, widget.ayah, i),
+                customBorder: const CircleBorder(),
+                child: Container(
+                  width: 26,
+                  height: 26,
+                  decoration: BoxDecoration(
+                    color: Color(kAyahColours[i]),
+                    shape: BoxShape.circle,
+                    border: Border.all(
+                      color: mark?.colour == i ? c.text : c.line(.14),
+                      width: mark?.colour == i ? 2 : 1,
+                    ),
+                  ),
+                  child: mark?.colour == i
+                      ? const Icon(
+                          Icons.check_rounded,
+                          size: 15,
+                          color: Color(0xFF161616),
+                        )
+                      : null,
+                ),
+              ),
+          ],
+        ),
+      ],
+    ),
+  );
+
+  /// A range of ayahs picked on the page itself: the first end is the ayah in
+  /// hand, the second is the next long press.
+  Widget _rangeRow(Pal c) => InkWell(
+    onTap: () => Navigator.pop(context, -1),
+    borderRadius: BorderRadius.circular(14),
+    child: Container(
+      padding: const EdgeInsets.fromLTRB(12, 9, 12, 9),
+      decoration: BoxDecoration(
+        color: c.surface,
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: c.line(.10)),
+      ),
+      child: Row(
+        children: [
+          Icon(Icons.swipe_rounded, size: 17, color: c.icon),
+          const SizedBox(width: 8),
+          Expanded(
+            child: Text(
+              t('من آية ... إلى آية ...'),
+              style: TextStyle(
+                fontSize: 12.5,
+                fontWeight: FontWeight.w700,
+                color: c.text,
+              ),
+            ),
+          ),
+          Icon(Icons.chevron_left_rounded, size: 18, color: c.dim),
+        ],
+      ),
+    ),
+  );
 
   Widget _scope(Pal c, String label, bool on, VoidCallback tap) => InkWell(
     onTap: tap,
@@ -5066,6 +5210,23 @@ class _AyahSheetState extends State<_AyahSheet> {
     ),
   );
 }
+
+/// The ayah sheet on its own, for the render harness: it is private, and the
+/// shot is the only way to look at it without a phone.
+@visibleForTesting
+Widget ayahSheetForShot({
+  required QuranText quran,
+  int surah = 4,
+  int ayah = 176,
+  int page = 106,
+}) =>
+    _AyahSheet(
+      surah: surah,
+      ayah: ayah,
+      page: page,
+      quran: quran,
+      reciter: kAyahReciters.first,
+    );
 
 /// The surah sheet on its own, for the render harness: it is private, and the
 /// shot is the only way to look at it without a phone.
