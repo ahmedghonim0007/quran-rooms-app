@@ -917,6 +917,7 @@ const Map<String, String> kEn = <String, String>{
   'الصفحة ماجتش، جرب تاني': "The page didn't arrive, try again",
   'الطبعات': 'Prints',
   'إخفاء الآيات': 'Hide the ayahs',
+  'المصحف بالنص': 'The mushaf as text',
   'إظهار الآيات': 'Show the ayahs',
   '{n} من {t}': '{n} of {t}',
   'اختار الطبعة اللي بتقرا بيها. كل طبعة بتنزل لوحدها وقت ما تقرأ.':
