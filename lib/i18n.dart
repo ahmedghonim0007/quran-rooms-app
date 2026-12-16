@@ -920,6 +920,11 @@ const Map<String, String> kEn = <String, String>{
   'بسمع…': 'Listening…',
   'بسمع من جوجل…': 'Listening with Google…',
   'مفيش تعرف عربي على الجهاز ده': 'This phone has no Arabic speech recognition',
+  'مفيش تعرف عربي على الجهاز ده، والموديل مفتحش':
+      "No Arabic recognition on this phone, and the model didn't open",
+  'مفيش تعرف عربي على الجهاز ده، ومش قادر أسمعك':
+      "No Arabic recognition on this phone, and I can't hear you",
+  'التعرف العربي وقف على الجهاز ده': 'Arabic recognition stopped on this phone',
   'الموديل مش سامع على الجهاز ده، ومفيش تعرف عربي أونلاين':
       "The model can't hear on this phone, and there is no online Arabic recognition",
   'بجهز الموديل…': 'Loading the model…',

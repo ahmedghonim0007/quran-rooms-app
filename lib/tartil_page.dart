@@ -96,6 +96,10 @@ class _TartilPageState extends State<TartilPage> {
     SharedPreferences.getInstance().then((sp) => sp.setInt('ts_page', page));
   }
 
+  /// Listening starts with the phone's own Arabic recognition, because that is
+  /// the one that actually hears on a phone whose processor will not run the
+  /// model. The on-device model is kept as the second ear, for a phone with no
+  /// Arabic recogniser at all.
   Future<void> _start() async {
     if (_opening || _on) return;
     setState(() {
@@ -103,9 +107,74 @@ class _TartilPageState extends State<TartilPage> {
       _note = '';
       _grade = TartilGrade.empty;
       _heard = 0;
-      _stage = t('بجهز الموديل…');
+      _online = false;
+      _stage = t('بفتح المايك…');
     });
     _loadWords();
+    _wireEars();
+
+    // One: the phone's own recogniser.
+    var ok = false;
+    try {
+      ok = await _ear.start();
+    } catch (_) {
+      ok = false;
+    }
+    if (ok) {
+      if (!mounted) return;
+      setState(() {
+        _opening = false;
+        _on = true;
+        _online = true;
+        _stage = '';
+      });
+      return;
+    }
+
+    // Two: the model that runs on the phone itself.
+    if (!mounted) return;
+    setState(() => _stage = t('بجهز الموديل…'));
+    try {
+      await _tartil.load();
+    } catch (_) {
+      if (!mounted) return;
+      setState(() {
+        _opening = false;
+        _stage = '';
+        _note = t('مفيش تعرف عربي على الجهاز ده، والموديل مفتحش');
+      });
+      return;
+    }
+    var modelOk = false;
+    try {
+      modelOk = await _tartil.start();
+    } catch (_) {
+      modelOk = false;
+    }
+    if (!mounted) return;
+    setState(() {
+      _opening = false;
+      _on = modelOk;
+      _online = false;
+      _stage = '';
+      if (!modelOk) {
+        _note = t('مفيش تعرف عربي على الجهاز ده، ومش قادر أسمعك');
+      }
+    });
+    if (modelOk) {
+      Timer(const Duration(seconds: 5), () {
+        if (!mounted || !_on) return;
+        if (_tartil.blocks == 0) {
+          setState(() {
+            _note = t('المايك فتح بس مفيش صوت واصل منه');
+          });
+        }
+      });
+    }
+  }
+
+  /// Both ears feed the same grading and the same colours.
+  void _wireEars() {
     _tartil.onHeard = (heard) {
       if (!mounted || !_on || _online) return;
       setState(() {
@@ -114,7 +183,7 @@ class _TartilPageState extends State<TartilPage> {
       });
     };
     _ear.onHeard = (heard) {
-      if (!mounted || !_on) return;
+      if (!mounted || !_on || !_online) return;
       setState(() {
         _heard = heard.length;
         _grade = tartilGrade(heard: heard, page: _words);
@@ -125,74 +194,9 @@ class _TartilPageState extends State<TartilPage> {
       setState(() {
         _on = false;
         _online = false;
-        _note = t('مفيش تعرف عربي على الجهاز ده');
+        _note = t('التعرف العربي وقف على الجهاز ده');
       });
     };
-    _tartil.onError = (why) {
-      if (!mounted) return;
-      setState(() {
-        _on = false;
-        _note = why == 'microphone'
-            ? t('محتاجين إذن المايك للترتيل')
-            : t('الترتيل وقف، جرب تاني');
-      });
-    };
-    // Two separate things, so a failure says which one it was: the model
-    // opening, then the microphone.
-    try {
-      await _tartil.load();
-    } catch (_) {
-      if (!mounted) return;
-      setState(() {
-        _opening = false;
-        _stage = '';
-        _note = t('الموديل مفتحش على الجهاز ده');
-      });
-      return;
-    }
-    if (!mounted) return;
-    setState(() => _stage = t('بفتح المايك…'));
-    var ok = false;
-    try {
-      ok = await _tartil.start();
-    } catch (_) {
-      ok = false;
-    }
-    if (!mounted) return;
-    // A mic that opens and hands over nothing is its own failure, and the one
-    // that looks exactly like "nothing happens".
-    if (ok) {
-      Timer(const Duration(seconds: 5), () {
-        if (!mounted || !_on) return;
-        if (_tartil.blocks == 0) {
-          setState(() {
-            _note = t('المايك فتح بس مفيش صوت واصل منه');
-          });
-        }
-      });
-      // Six seconds of audio with not one word back: the model is not hearing
-      // him on this phone. The phone's own Arabic recognition takes over, and
-      // he is told which ear is listening.
-      Timer(const Duration(seconds: 9), () async {
-        if (!mounted || !_on || _online) return;
-        if (_tartil.blocks == 0 || _heard > 0) return;
-        final swapped = await _switchOnline();
-        if (!swapped && mounted) {
-          setState(() {
-            _note = t('الموديل مش سامع على الجهاز ده، ومفيش تعرف عربي أونلاين');
-          });
-        }
-      });
-    }
-    if (!mounted) return;
-    setState(() {
-      _opening = false;
-      _on = ok;
-      _stage = '';
-      if (!ok && _note.isEmpty) {
-        _note = t('الترتيل مش شغال على الجهاز ده');
-      }
-    });
   }
 
   Future<void> _stop() async {
@@ -217,23 +221,6 @@ class _TartilPageState extends State<TartilPage> {
               'total': arDigits(g.total),
             });
     });
-  }
-
-  /// The phone's own ear takes over from the model.
-  Future<bool> _switchOnline() async {
-    await _tartil.stop();
-    final ok = await _ear.start();
-    if (!mounted) return ok;
-    if (ok) {
-      setState(() {
-        _online = true;
-        _on = true;
-        _heard = 0;
-        _grade = TartilGrade.empty;
-        _note = '';
-      });
-    }
-    return ok;
   }
 
   @override
