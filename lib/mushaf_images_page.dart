@@ -22,7 +22,9 @@ import 'package:path_provider/path_provider.dart';
 import 'i18n.dart';
 import 'mushaf_pages.dart';
 import 'mushaf_print.dart';
+import 'mushaf_look.dart';
 import 'mushaf_print_page.dart';
+import 'mushaf_settings_page.dart';
 import 'mushaf_view.dart';
 import 'mushaf_svg.dart';
 import 'quran_text.dart' show arDigits;
@@ -217,6 +219,7 @@ class _MushafPagesPageState extends State<MushafPagesPage> {
   String why = '';
   late MushafPrint _print;
   late MushafPageStore _store;
+  MushafLook _look = kMushafLooks.first;
 
   /// Which way the last turn went, so the page slides in from that side.
   int _turnDir = 1;
@@ -233,6 +236,10 @@ class _MushafPagesPageState extends State<MushafPagesPage> {
     _print = widget.print ?? kMushafPrints.first;
     _store = widget.store ?? MushafPageStore(fetchPage: widget.fetchPage);
     _open();
+    loadMushafLook().then((look) {
+      if (!mounted) return;
+      setState(() => _look = look);
+    });
     if (widget.print == null) {
       loadMushafPrint().then((saved) {
         if (!mounted || saved.key == _print.key) return;
@@ -306,8 +313,41 @@ class _MushafPagesPageState extends State<MushafPagesPage> {
       gaplessPlayback: true,
       filterQuality: FilterQuality.medium,
     );
-    if (!night || !_print.vector) return img;
-    return ColorFiltered(colorFilter: kNightPage, child: img);
+    if (night) {
+      return ColorFiltered(colorFilter: kNightPage, child: img);
+    }
+    // The paper of the print takes the chosen colour, and only the paper: the
+    // multiply leaves the ink as dark as it was.
+    final paper = paperFor(_look);
+    if (paper == Colors.white) return img;
+    return ColorFiltered(
+      colorFilter: ColorFilter.mode(paper, BlendMode.multiply),
+      child: img,
+    );
+  }
+
+  /// إعدادات المصحف: the print, the paper's colour and the tajweed page, all
+  /// from inside the mushaf, never from the app's own settings.
+  Future<void> _openSettings() async {
+    final out = await Navigator.of(context).push<Map<String, Object>>(
+      MaterialPageRoute<Map<String, Object>>(
+        builder: (_) => MushafSettingsPage(
+          print: _print,
+          look: _look,
+          store: _store,
+        ),
+      ),
+    );
+    if (!mounted || out == null) return;
+    final print = out['print'] as MushafPrint?;
+    final look = out['look'] as MushafLook?;
+    final printChanged = print != null && print.key != _print.key;
+    setState(() {
+      if (print != null) _print = print;
+      if (look != null) _look = look;
+      if (printChanged) _memory.clear();
+    });
+    if (printChanged) _open();
   }
 
   Future<void> _pickPrint() async {
@@ -369,9 +409,9 @@ class _MushafPagesPageState extends State<MushafPagesPage> {
                     ),
                   ),
                   IconButton(
-                    onPressed: _pickPrint,
-                    icon: Icon(Icons.layers_rounded, color: p.icon),
-                    tooltip: t('الطبعات'),
+                    onPressed: _openSettings,
+                    icon: Icon(Icons.tune_rounded, color: p.icon),
+                    tooltip: t('إعدادات المصحف'),
                     visualDensity: VisualDensity.compact,
                   ),
                   IconButton(
