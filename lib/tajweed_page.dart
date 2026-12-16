@@ -211,12 +211,7 @@ class _TajweedPageState extends State<TajweedPage> {
                             width: cons.maxWidth,
                             child: Padding(
                               padding: const EdgeInsets.fromLTRB(14, 4, 14, 8),
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.stretch,
-                                children: [
-                                  for (final a in q.page(page)) _ayah(a, paper),
-                                ],
-                              ),
+                              child: _pageText(q.page(page), paper),
                             ),
                           ),
                         ),
@@ -274,53 +269,48 @@ class _TajweedPageState extends State<TajweedPage> {
     );
   }
 
-  Widget _ayah(dynamic a, Color paper) {
-    final key = '${a.surah}:${a.number}';
-    // Two small marks the typeface cannot anchor: the shaper drops them onto
-    // its dotted placeholder instead of on the letter, which reads as a black
-    // dot in the line. The print keeps them; a text page leaves them out.
-    final own = (a.text as String).replaceAll(RegExp('[\u06DF\u06E2]'), '');
-    final markup = _markup[key];
-    final runs = markup == null || markup.isEmpty
-        ? <TajweedRun>[TajweedRun(own, null)]
-        : alignTajweed(markup, own);
+  /// The whole page as one paragraph: a printed mushaf is a single block of
+  /// text whose lines fill the measure on both sides, with the ayah's rosette
+  /// closing it inline and the next ayah carrying on. Setting each ayah on its
+  /// own line is what scattered the words and left ragged edges.
+  Widget _pageText(List<dynamic> ayahs, Color paper) {
     final ink = Color.alphaBlend(Colors.black.withValues(alpha: .78), paper);
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 6),
-      child: Directionality(
-        textDirection: TextDirection.rtl,
-        child: Text.rich(
-          TextSpan(
-            children: [
-              for (final r in runs)
-                TextSpan(
-                  text: r.text,
-                  style: TextStyle(color: r.rule?.colour ?? ink),
-                ),
-              // The ayah's end: the mushaf's rosette around the number, drawn
-              // here so it always closes the ayah inline at the size of the
-              // text. The typeface's own marker is unreliable inside a
-              // paragraph (it falls back to plain digits), so this is painted.
-              // The ayah's end: the mushaf's rosette around the number. Amiri
-              // Quran draws U+06DD with the digits enclosed inside it, and the
-              // number rides in the text, so it can never break onto a line of
-              // its own; the typeface's own digits do not enclose.
-              TextSpan(
-                text: '\u00A0\u06DD${arDigits(a.number as int)}',
-                style: TextStyle(
-                  fontFamily: 'AmiriQuran',
-                  fontSize: 23,
-                  color: ink,
-                ),
-              ),
-            ],
-          ),
-          textAlign: TextAlign.right,
-          style: const TextStyle(
-            fontFamily: 'KFGQPCHafs',
-            fontSize: 25,
-            height: 1.95,
-          ),
+    final spans = <InlineSpan>[];
+    for (var i = 0; i < ayahs.length; i++) {
+      final a = ayahs[i];
+      final key = '${a.surah}:${a.number}';
+      // Two small marks the typeface cannot anchor: the shaper drops them onto
+      // its dotted placeholder instead of on the letter, which reads as a black
+      // dot in the line. The print keeps them; a text page leaves them out.
+      final own = (a.text as String).replaceAll(RegExp('[\u06DF\u06E2]'), '');
+      final markup = _markup[key];
+      final runs = markup == null || markup.isEmpty
+          ? <TajweedRun>[TajweedRun(own, null)]
+          : alignTajweed(markup, own);
+      if (i > 0) spans.add(const TextSpan(text: ' '));
+      for (final r in runs) {
+        spans.add(TextSpan(
+          text: r.text,
+          style: TextStyle(color: r.rule?.colour ?? ink),
+        ));
+      }
+      // The ayah's end: the mushaf's rosette around the number, joined to the
+      // last word with a no-break space so it can never sit on a line of its
+      // own. Amiri Quran draws U+06DD with the digits enclosed inside it.
+      spans.add(TextSpan(
+        text: '\u00A0\u06DD${arDigits(a.number as int)}',
+        style: TextStyle(fontFamily: 'AmiriQuran', fontSize: 23, color: ink),
+      ));
+    }
+    return Directionality(
+      textDirection: TextDirection.rtl,
+      child: Text.rich(
+        TextSpan(children: spans),
+        textAlign: TextAlign.justify,
+        style: const TextStyle(
+          fontFamily: 'KFGQPCHafs',
+          fontSize: 25,
+          height: 1.95,
         ),
       ),
     );
