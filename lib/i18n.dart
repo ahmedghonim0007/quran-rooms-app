@@ -1061,4 +1061,7 @@ const Map<String, String> kEn = <String, String>{
       'Waiting for your friend. The round starts the moment he is in.',
   'الصفحة تُعاد من أولها حتى توقفها': 'The page replays from the start until it stops',
   'المحاولة مرة أخرى': 'Try again',
+  'أعلى': 'Highest',
+  'مصادر الصور': 'Photo credits',
+  'تم': 'Done',
 };

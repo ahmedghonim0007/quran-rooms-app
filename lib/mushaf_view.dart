@@ -5943,6 +5943,20 @@ class _AyahQariSheetState extends State<_AyahQariSheet> {
                   ),
                 ),
                 const SizedBox(width: 10),
+                // Where the pictures came from, in one place, since a row only
+                // has room for the face itself.
+                InkWell(
+                  onTap: _credits,
+                  borderRadius: BorderRadius.circular(8),
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 3),
+                    child: Text(
+                      t('مصادر الصور'),
+                      style: TextStyle(fontSize: 10.5, color: c.dim),
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 4),
                 Text(
                   '${arDigits(kAyahReciters.length)} ${t('رواية')}',
                   style: TextStyle(
@@ -6012,6 +6026,50 @@ class _AyahQariSheetState extends State<_AyahQariSheet> {
             ),
           ),
         ],
+      ),
+    );
+  }
+
+  /// Every picture the picker draws, with the source and licence it came with.
+  void _credits() {
+    final c = context.p;
+    final seen = <String>{};
+    final rows = <Widget>[];
+    for (final r in kAyahReciters) {
+      if (r.photo == null || !seen.add(r.name)) continue;
+      rows.add(Padding(
+        padding: const EdgeInsets.only(bottom: 10),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(r.name, style: TextStyle(fontSize: 12.5, color: c.text)),
+            if (r.credit.isNotEmpty)
+              Padding(
+                padding: const EdgeInsets.only(top: 2),
+                child: Text(r.credit, style: TextStyle(fontSize: 10.5, color: c.dim)),
+              ),
+          ],
+        ),
+      ));
+    }
+    showDialog<void>(
+      context: context,
+      builder: (ctx) => Directionality(
+        textDirection: TextDirection.rtl,
+        child: AlertDialog(
+          backgroundColor: c.surface,
+          title: Text(t('مصادر الصور'), style: TextStyle(fontSize: 15, color: c.text)),
+          content: SizedBox(
+            width: 320,
+            child: SingleChildScrollView(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: rows)),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(ctx),
+              child: Text(t('تم'), style: TextStyle(color: c.accent)),
+            ),
+          ],
+        ),
       ),
     );
   }

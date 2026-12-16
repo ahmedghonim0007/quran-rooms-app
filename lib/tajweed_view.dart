@@ -413,6 +413,12 @@ class _TajweedLessonPageState extends State<TajweedLessonPage> {
   Timer? _guard;
   final List<String> _codes = <String>[];
 
+  /// The qualities YouTube says this episode really offers, in its own codes,
+  /// and the one the learner picked. Empty until the player reports ready, so
+  /// the row never offers a quality the episode does not have.
+  List<String> _levels = <String>[];
+  String? _picked;
+
   @override
   void initState() {
     super.initState();
@@ -505,7 +511,11 @@ window.onresize=function(){try{player.setSize(window.innerWidth,window.innerHeig
     if (text.startsWith('ready:')) {
       _guard?.cancel();
       if (!mounted) return;
-      setState(() => _ready = true);
+      final levels = text.substring(6).split(',').where((l) => l.trim().isNotEmpty).toList();
+      setState(() {
+        _ready = true;
+        _levels = levels;
+      });
     } else if (text.startsWith('error:')) {
       _fail('youtube ${text.substring(6)}');
     }
@@ -516,6 +526,85 @@ window.onresize=function(){try{player.setSize(window.innerWidth,window.innerHeig
     SystemChrome.setPreferredOrientations(const [DeviceOrientation.portraitUp]);
     SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);
     super.dispose();
+  }
+
+  /// A quality's name as the learner reads it, from YouTube's own code.
+  String _levelName(String code) {
+    switch (code) {
+      case 'highres':
+        return t('أعلى');
+      case 'hd1080':
+        return '١٠٨٠';
+      case 'hd720':
+        return '٧٢٠';
+      case 'large':
+        return '٤٨٠';
+      case 'medium':
+        return '٣٦٠';
+      case 'small':
+        return '٢٤٠';
+      case 'tiny':
+        return '١٤٤';
+      case 'auto':
+        return t('تلقائي');
+    }
+    return code;
+  }
+
+  /// Switches the episode to another quality. The player keeps its place: only
+  /// the stream behind it changes.
+  void _setQuality(String code) {
+    setState(() => _picked = code);
+    _web?.runJavaScript("try{player.setPlaybackQuality('$code');}catch(e){}");
+  }
+
+  /// The qualities the episode offers, as chips under the picture. Nothing is
+  /// drawn until the player has told us what it really has.
+  Widget _qualityRow(Pal p) {
+    if (_levels.isEmpty) return const SizedBox.shrink();
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(18, 14, 18, 0),
+      child: Row(
+        children: [
+          Text(t('الجودة'), style: TextStyle(fontSize: 11.5, color: p.dim)),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Wrap(
+              spacing: 6,
+              runSpacing: 6,
+              children: [
+                for (final l in _levels)
+                  InkWell(
+                    onTap: () => _setQuality(l),
+                    borderRadius: BorderRadius.circular(9),
+                    child: Container(
+                      height: 28,
+                      padding: const EdgeInsets.symmetric(horizontal: 10),
+                      decoration: BoxDecoration(
+                        color: (_picked ?? _levels.first) == l ? p.accent : p.raised,
+                        borderRadius: BorderRadius.circular(9),
+                        border: Border.all(
+                            color: (_picked ?? _levels.first) == l ? p.accent : p.line(.10)),
+                      ),
+                      child: Center(
+                        widthFactor: 1,
+                        child: Text(
+                          _levelName(l),
+                          style: TextStyle(
+                            fontSize: 11.5,
+                            fontWeight: FontWeight.w700,
+                            color: (_picked ?? _levels.first) == l ? p.onAccent : p.text,
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
   }
 
   Widget _player() {
@@ -569,6 +658,7 @@ window.onresize=function(){try{player.setSize(window.innerWidth,window.innerHeig
             aspectRatio: 16 / 9,
             child: _player(),
           ),
+          _qualityRow(p),
           Padding(
             padding: const EdgeInsets.fromLTRB(18, 18, 18, 24),
             child: Text(widget.lesson.title,

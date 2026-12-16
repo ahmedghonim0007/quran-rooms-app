@@ -12,6 +12,7 @@ class AyahReciter {
     this.folder, {
     this.country = '',
     this.photo,
+    this.credit = '',
   });
 
   /// The reciter, as the library spells him.
@@ -32,6 +33,11 @@ class AyahReciter {
   /// portrait instead of a face, never a photograph lifted from another app.
   final String? photo;
 
+  /// Where his picture came from, in the words the credits show: the source and
+  /// its licence, or his own channel when he supplied it. Empty when the row
+  /// draws the gold portrait, because a drawing needs no credit.
+  final String credit;
+
   /// His portrait asset, when there is one.
   String? get photoAsset => photo == null ? null : 'assets/reciters/$photo.jpg';
 
@@ -48,42 +54,42 @@ class AyahReciter {
 /// ayahs (1:1, 2:255, 3:176, 114:6); two folders failed that check and are not
 /// here: Ibrahim Akhdar (every ayah 404) and Mustafa Ismail (3:176 404).
 const List<AyahReciter> kAyahReciters = <AyahReciter>[
-AyahReciter('أحمد بن علي العجمي', 'مرتل', 'Ahmed_ibn_Ali_al-Ajamy_128kbps_ketaballah.net', country: 'السعودية', photo: 'ajmi'),
-  AyahReciter('أحمد نعينع', 'مرتل', 'Ahmed_Neana_128kbps', country: 'مصر', photo: 'naina'),
+AyahReciter('أحمد بن علي العجمي', 'مرتل', 'Ahmed_ibn_Ali_al-Ajamy_128kbps_ketaballah.net', country: 'السعودية', photo: 'ajmi', credit: 'ويكيميديا كومنز · CC BY-SA 3.0'),
+  AyahReciter('أحمد نعينع', 'مرتل', 'Ahmed_Neana_128kbps', country: 'مصر', photo: 'naina', credit: 'ويكيميديا كومنز · CC BY-SA 4.0'),
   AyahReciter('أكرم العلاقمي', 'مرتل', 'Akram_AlAlaqimy_128kbps'),
-  AyahReciter('أيمن رشدي سويد', 'مرتل', 'Ayman_Sowaid_64kbps', country: 'سوريا', photo: 'sowaid'),
+  AyahReciter('أيمن رشدي سويد', 'مرتل', 'Ayman_Sowaid_64kbps', country: 'سوريا', photo: 'sowaid', credit: 'ويكيميديا كومنز · ملكية عامة'),
   AyahReciter('خالد القحطاني', 'مرتل', 'Khaalid_Abdullaah_al-Qahtaanee_192kbps'),
   AyahReciter('خليفة الطنيجي', 'مرتل', 'khalefa_al_tunaiji_64kbps'),
-  AyahReciter('سعد الغامدي', 'مرتل', 'Ghamadi_40kbps', country: 'السعودية', photo: 'ghamdi'),
-  AyahReciter('سعود الشريم', 'مرتل', 'Saood_ash-Shuraym_128kbps', country: 'السعودية', photo: 'shuraim'),
+  AyahReciter('سعد الغامدي', 'مرتل', 'Ghamadi_40kbps', country: 'السعودية', photo: 'ghamdi', credit: 'ويكيميديا كومنز · CC BY-SA 4.0'),
+  AyahReciter('سعود الشريم', 'مرتل', 'Saood_ash-Shuraym_128kbps', country: 'السعودية', photo: 'shuraim', credit: 'ويكيميديا كومنز · CC0'),
   AyahReciter('سهل ياسين', 'مرتل', 'Sahl_Yassin_128kbps', country: 'السعودية'),
   AyahReciter('شيخ أبو بكر الشاطري', 'مرتل', 'Abu_Bakr_Ash-Shaatree_128kbps', country: 'اليمن'),
-  AyahReciter('صلاح البدير', 'مرتل', 'Salah_Al_Budair_128kbps', country: 'السعودية', photo: 'budair'),
-  AyahReciter('عبدالباسط عبدالصمد', 'مرتل', 'Abdul_Basit_Murattal_192kbps', country: 'مصر', photo: 'basit'),
-  AyahReciter('عبدالباسط عبدالصمد', 'تجويد', 'Abdul_Basit_Mujawwad_128kbps', country: 'مصر', photo: 'basit'),
-  AyahReciter('عبدالرحمن السديس', 'مرتل', 'Abdurrahmaan_As-Sudais_192kbps', country: 'السعودية', photo: 'sudais'),
-  AyahReciter('عبدالله المطرود', 'مرتل', 'Abdullah_Matroud_128kbps', country: 'السعودية', photo: 'matroud'),
+  AyahReciter('صلاح البدير', 'مرتل', 'Salah_Al_Budair_128kbps', country: 'السعودية', photo: 'budair', credit: 'ويكيميديا كومنز · CC BY-SA 4.0'),
+  AyahReciter('عبدالباسط عبدالصمد', 'مرتل', 'Abdul_Basit_Murattal_192kbps', country: 'مصر', photo: 'basit', credit: 'ويكيميديا كومنز · ملكية عامة (١٩٥٥)'),
+  AyahReciter('عبدالباسط عبدالصمد', 'تجويد', 'Abdul_Basit_Mujawwad_128kbps', country: 'مصر', photo: 'basit', credit: 'ويكيميديا كومنز · ملكية عامة (١٩٥٥)'),
+  AyahReciter('عبدالرحمن السديس', 'مرتل', 'Abdurrahmaan_As-Sudais_192kbps', country: 'السعودية', photo: 'sudais', credit: 'ويكيميديا كومنز · GODL-India'),
+  AyahReciter('عبدالله المطرود', 'مرتل', 'Abdullah_Matroud_128kbps', country: 'السعودية', photo: 'matroud', credit: 'ويكيميديا كومنز · CC BY-SA 4.0'),
   AyahReciter('عبدالله بصفر', 'مرتل', 'Abdullah_Basfar_192kbps', country: 'السعودية'),
-  AyahReciter('عبدالله عواد الجهني', 'مرتل', 'Abdullaah_3awwaad_Al-Juhaynee_128kbps', country: 'السعودية', photo: 'juhany'),
-  AyahReciter('عبدالمحسن القاسم', 'مرتل', 'Muhsin_Al_Qasim_192kbps', country: 'السعودية', photo: 'qasim'),
-  AyahReciter('علي بن عبدالرحمن الحذيفي', 'مرتل', 'Hudhaify_128kbps', country: 'السعودية', photo: 'hudhaify'),
-  AyahReciter('علي جابر', 'مرتل', 'Ali_Jaber_64kbps', country: 'السعودية', photo: 'alijaber'),
+  AyahReciter('عبدالله عواد الجهني', 'مرتل', 'Abdullaah_3awwaad_Al-Juhaynee_128kbps', country: 'السعودية', photo: 'juhany', credit: 'ويكيميديا كومنز · CC BY-SA 4.0'),
+  AyahReciter('عبدالمحسن القاسم', 'مرتل', 'Muhsin_Al_Qasim_192kbps', country: 'السعودية', photo: 'qasim', credit: 'ويكيميديا كومنز · CC0'),
+  AyahReciter('علي بن عبدالرحمن الحذيفي', 'مرتل', 'Hudhaify_128kbps', country: 'السعودية', photo: 'hudhaify', credit: 'ويكيميديا كومنز · CC BY 3.0'),
+  AyahReciter('علي جابر', 'مرتل', 'Ali_Jaber_64kbps', country: 'السعودية', photo: 'alijaber', credit: 'ويكيميديا كومنز · CC0'),
   AyahReciter('علي حجاج السويسي', 'مرتل', 'Ali_Hajjaj_AlSuesy_128kbps', country: 'مصر'),
   AyahReciter('فارس عباد', 'مرتل', 'Fares_Abbad_64kbps', country: 'اليمن'),
-  AyahReciter('ماهر المعيقلي', 'مرتل', 'MaherAlMuaiqly128kbps', country: 'السعودية', photo: 'muaiqly'),
+  AyahReciter('ماهر المعيقلي', 'مرتل', 'MaherAlMuaiqly128kbps', country: 'السعودية', photo: 'muaiqly', credit: 'ويكيميديا كومنز · CC0'),
   AyahReciter('محمد أيوب', 'مرتل', 'Muhammad_Ayyoub_128kbps', country: 'السعودية'),
   AyahReciter('محمد الطبلاوي', 'مرتل', 'Mohammad_al_Tablaway_128kbps', country: 'مصر'),
-  AyahReciter('محمد جبريل', 'مرتل', 'Muhammad_Jibreel_128kbps', country: 'مصر', photo: 'jibreel'),
-  AyahReciter('محمد صديق المنشاوي', 'مرتل', 'Minshawy_Murattal_128kbps', country: 'مصر', photo: 'minshawi'),
-  AyahReciter('محمد صديق المنشاوي', 'تجويد', 'Minshawy_Mujawwad_192kbps', country: 'مصر', photo: 'minshawi'),
+  AyahReciter('محمد جبريل', 'مرتل', 'Muhammad_Jibreel_128kbps', country: 'مصر', photo: 'jibreel', credit: 'ويكيميديا كومنز · CC BY 3.0'),
+  AyahReciter('محمد صديق المنشاوي', 'مرتل', 'Minshawy_Murattal_128kbps', country: 'مصر', photo: 'minshawi', credit: 'ويكيميديا كومنز · ملكية عامة'),
+  AyahReciter('محمد صديق المنشاوي', 'تجويد', 'Minshawy_Mujawwad_192kbps', country: 'مصر', photo: 'minshawi', credit: 'ويكيميديا كومنز · ملكية عامة'),
   AyahReciter('محمد عبدالكريم', 'مرتل', 'Muhammad_AbdulKareem_128kbps'),
-  AyahReciter('محمود خليل الحصري', 'مرتل', 'Husary_128kbps', country: 'مصر', photo: 'hussary'),
-  AyahReciter('محمود خليل الحصري', 'تجويد', 'Husary_128kbps_Mujawwad', country: 'مصر', photo: 'hussary'),
-  AyahReciter('محمود خليل الحصري', 'معلم', 'Husary_Muallim_128kbps', country: 'مصر', photo: 'hussary'),
-  AyahReciter('محمود علي البنا', 'مرتل', 'mahmoud_ali_al_banna_32kbps', country: 'مصر', photo: 'banna'),
-  AyahReciter('مشاري العفاسي', 'مرتل', 'Alafasy_128kbps', country: 'الكويت', photo: 'afasy'),
-  AyahReciter('ناصر القطامي', 'مرتل', 'Nasser_Alqatami_128kbps', country: 'السعودية', photo: 'qatami'),
+  AyahReciter('محمود خليل الحصري', 'مرتل', 'Husary_128kbps', country: 'مصر', photo: 'hussary', credit: 'ويكيميديا كومنز · ملكية عامة'),
+  AyahReciter('محمود خليل الحصري', 'تجويد', 'Husary_128kbps_Mujawwad', country: 'مصر', photo: 'hussary', credit: 'ويكيميديا كومنز · ملكية عامة'),
+  AyahReciter('محمود خليل الحصري', 'معلم', 'Husary_Muallim_128kbps', country: 'مصر', photo: 'hussary', credit: 'ويكيميديا كومنز · ملكية عامة'),
+  AyahReciter('محمود علي البنا', 'مرتل', 'mahmoud_ali_al_banna_32kbps', country: 'مصر', photo: 'banna', credit: 'ويكيميديا كومنز · ملكية عامة'),
+  AyahReciter('مشاري العفاسي', 'مرتل', 'Alafasy_128kbps', country: 'الكويت', photo: 'afasy', credit: 'ويكيميديا كومنز · استخدام حر'),
+  AyahReciter('ناصر القطامي', 'مرتل', 'Nasser_Alqatami_128kbps', country: 'السعودية', photo: 'qatami', credit: 'ويكيميديا كومنز · CC BY-SA 4.0'),
   AyahReciter('هاني الرفاعي', 'مرتل', 'Hani_Rifai_192kbps'),
-  AyahReciter('ياسر الدوسري', 'مرتل', 'Yasser_Ad-Dussary_128kbps', country: 'السعودية', photo: 'dosari'),
+  AyahReciter('ياسر الدوسري', 'مرتل', 'Yasser_Ad-Dussary_128kbps', country: 'السعودية', photo: 'dosari', credit: 'ويكيميديا كومنز · CC0'),
   AyahReciter('ياسر سلامة', 'مرتل', 'Yaser_Salamah_128kbps'),
 ];
