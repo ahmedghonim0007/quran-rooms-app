@@ -5975,10 +5975,14 @@ class _AyahQariSheetState extends State<_AyahQariSheet> {
                   Divider(height: 1, color: c.line(.06)),
               itemBuilder: (_, i) {
                 final e = rows[i];
-                // The whole row is the button: a tap anywhere on the card takes
-                // his first edition, and a tap on a chip takes that one.
+                // The whole row is the button: a tap on a chip takes that
+                // edition, and a tap anywhere else on the card takes مرتل —
+                // every reciter here has it, so the plain tap is predictable.
                 return InkWell(
-                  onTap: () => Navigator.pop(context, e.value.first),
+                  onTap: () => Navigator.pop(
+                    context,
+                    e.value.firstWhere((r) => r.edition == 'مرتل', orElse: () => e.value.first),
+                  ),
                   child: Padding(
                   padding: const EdgeInsets.fromLTRB(16, 7, 16, 7),
                   child: Row(
