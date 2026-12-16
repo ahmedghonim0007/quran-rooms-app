@@ -119,6 +119,7 @@ class TartilGrade {
   const TartilGrade({
     required this.said,
     required this.flagged,
+    this.missed = const <String>{},
     required this.correct,
     required this.total,
     required this.reached,
@@ -128,6 +129,11 @@ class TartilGrade {
   /// page's own keys.
   final Set<String> said;
   final Set<String> flagged;
+
+  /// The words inside the range he has recited that nothing was heard for: he
+  /// skipped them, or said something else in their place. They go red, which is
+  /// a different thing from a word said with a mistake in it.
+  final Set<String> missed;
 
   /// How many of the words he has said so far came out right, and how many
   /// words the page holds.
@@ -242,9 +248,19 @@ TartilGrade tartilGrade({
     return idx >= lastWord;
   });
   correct = said.length;
+  // Everything he has passed over without a word of it being heard is a word he
+  // did not say, and that is red, not plain: the page has to tell him what he
+  // missed as plainly as it tells him what he got right.
+  final missed = <String>{};
+  for (var k = startAt; k < lastWord && k < page.length; k++) {
+    final key = page[k].key;
+    if (said.contains(key) || flagged.contains(key)) continue;
+    missed.add(key);
+  }
   return TartilGrade(
     said: said,
     flagged: flagged,
+    missed: missed,
     correct: correct,
     total: page.length,
     reached: lastWord,

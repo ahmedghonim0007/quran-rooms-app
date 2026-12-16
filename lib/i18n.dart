@@ -916,6 +916,8 @@ const Map<String, String> kEn = <String, String>{
   'الصفحة المطبوعة': 'The printed page',
   'الصفحة ماجتش، جرب تاني': "The page didn't arrive, try again",
   'الطبعات': 'Prints',
+  'إخفاء الآيات': 'Hide the ayahs',
+  'إظهار الآيات': 'Show the ayahs',
   '{n} من {t}': '{n} of {t}',
   'اختار الطبعة اللي بتقرا بيها. كل طبعة بتنزل لوحدها وقت ما تقرأ.':
       'Choose the print you read with. Each one downloads as you read.',

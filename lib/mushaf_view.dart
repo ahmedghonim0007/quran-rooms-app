@@ -989,8 +989,10 @@ class _MushafPainter extends CustomPainter {
     this.accent = const Color(0xFF3F8F6B),
     this.redWords = const <String>{},
     this.saidWords = const <String>{},
+    this.missedWords = const <String>{},
     this.saidColour = const Color(0xFF2F8A5F),
     this.flagColour = const Color(0xFFC08A22),
+    this.missedColour = const Color(0xFFC0392B),
     this.hideWords = false,
     this.revealed = const <String>{},
   }) : super(repaint: playAt);
@@ -1036,8 +1038,11 @@ class _MushafPainter extends CustomPainter {
   /// The words ترتيل heard right, in green, so the page fills up as he recites.
   final Set<String> saidWords;
 
-  /// The two colours, given by the sheet so they read on paper and at night.
-  final Color saidColour, flagColour;
+  /// The words he passed over: nothing was heard for them, so they are red.
+  final Set<String> missedWords;
+
+  /// The three colours, given by the sheet so they read on paper and at night.
+  final Color saidColour, flagColour, missedColour;
 
   /// True while تسميع is listening with the page hidden: the letters go, the
   /// ayah marks and the surah's name stay, so he recites from memory.
@@ -1233,6 +1238,7 @@ class _MushafPainter extends CustomPainter {
       '${range.join(',')}|${rangeEnds.join(',')}|'
       '${marks.entries.map((e) => '${e.key}:${e.value}').join(',')}|'
       '${hideWords ? 1 : 0}|${(redWords.toList()..sort()).join(',')}|'
+      '${missedColour.toARGB32()}|${(missedWords.toList()..sort()).join(',')}|'
       '${(revealed.toList()..sort()).join(',')}';
 
   /// How many page pictures have been recorded rather than replayed. Read by
@@ -1407,6 +1413,9 @@ class _MushafPainter extends CustomPainter {
           } else if (saidWords.contains('${t.ref}#$idx')) {
             final g = _red(t.word, layout.size, saidColour);
             g.paint(canvas, Offset(x - g.width, y - g.height / 2));
+          } else if (missedWords.contains('${t.ref}#$idx')) {
+            final r = _red(t.word, layout.size, missedColour);
+            r.paint(canvas, Offset(x - r.width, y - r.height / 2));
           } else if (redWords.contains('${t.ref}#$idx')) {
             final r = _red(t.word, layout.size, flagColour);
             r.paint(canvas, Offset(x - r.width, y - r.height / 2));
@@ -1579,6 +1588,8 @@ class _MushafPainter extends CustomPainter {
       !listEquals(old.range, range) ||
       !setEquals(old.rangeEnds, rangeEnds) ||
       !setEquals(old.redWords, redWords) ||
+      !setEquals(old.missedWords, missedWords) ||
+      old.missedColour != missedColour ||
       !setEquals(old.saidWords, saidWords) ||
       old.hideWords != hideWords ||
       !mapEquals(old.marks, marks);
@@ -1784,6 +1795,7 @@ class MushafSheet extends StatelessWidget {
     this.endRef,
     this.redWords = const <String>{},
     this.saidWords = const <String>{},
+    this.missedWords = const <String>{},
     this.hideWords = false,
     this.revealed = const <String>{},
   });
@@ -1821,6 +1833,9 @@ class MushafSheet extends StatelessWidget {
 
   /// ترتيل: the words it heard right, as 'ayah#position', drawn in green.
   final Set<String> saidWords;
+
+  /// The words he passed over: nothing was heard for them, so they are red.
+  final Set<String> missedWords;
 
   /// تسميع with the page hidden: letters gone, ayah marks and the surah's name
   /// kept, so he recites from memory.
@@ -2170,12 +2185,16 @@ class MushafSheet extends StatelessWidget {
                               accent: p.accent,
                               redWords: redWords,
                               saidWords: saidWords,
+                              missedWords: missedWords,
                               saidColour: night
                                   ? const Color(0xFF7FC79B)
                                   : const Color(0xFF2F8A5F),
                               flagColour: night
                                   ? const Color(0xFFE0B45E)
                                   : const Color(0xFFC08A22),
+                              missedColour: night
+                                  ? const Color(0xFFE8837A)
+                                  : const Color(0xFFC0392B),
                               hideWords: hideWords,
                               revealed: revealed,
                             ),
@@ -4003,6 +4022,8 @@ class TartilBar extends StatelessWidget {
     required this.onStop,
     this.heard = 0,
     this.stage = '',
+    this.hide = false,
+    this.onHide,
   });
 
   final Pal p;
@@ -4015,6 +4036,12 @@ class TartilBar extends StatelessWidget {
   /// is the line that tells him whether the phone is hearing him at all.
   final int heard;
   final String stage;
+
+  /// True while the page is hidden for reciting from memory.
+  final bool hide;
+
+  /// Toggles the hidden page. Left out where the control is not offered.
+  final VoidCallback? onHide;
   final VoidCallback onStart;
   final VoidCallback onStop;
 
@@ -4038,7 +4065,7 @@ class TartilBar extends StatelessWidget {
     final count = on
         ? tp('سمعت {n}', <String, String>{'n': arDigits(heard)})
         : '';
-    return Column(
+    final mic = Column(
       mainAxisSize: MainAxisSize.min,
       children: [
         Semantics(
@@ -4143,6 +4170,62 @@ class TartilBar extends StatelessWidget {
             ),
           ),
       ],
+    );
+    if (onHide == null) return mic;
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.center,
+      children: [
+        mic,
+        const SizedBox(width: 16),
+        _hideChip(p),
+      ],
+    );
+  }
+
+  /// إخفاء الآيات: the page goes blank of letters and comes back a word at a
+  /// time as he recites, so he sees what he actually remembered.
+  Widget _hideChip(Pal p) {
+    return Material(
+      color: Colors.transparent,
+      child: InkWell(
+        borderRadius: BorderRadius.circular(20),
+        onTap: onHide,
+        child: Container(
+          padding: const EdgeInsetsDirectional.fromSTEB(12, 9, 12, 9),
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(20),
+            color: Color.alphaBlend(
+              p.accent.withValues(alpha: hide ? .18 : .06),
+              p.bg,
+            ),
+            border: Border.all(
+              color: hide
+                  ? p.accent.withValues(alpha: .8)
+                  : p.line(.12),
+            ),
+          ),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Icon(
+                hide ? Icons.visibility_rounded : Icons.visibility_off_rounded,
+                size: 17,
+                color: hide ? p.accent : p.text2,
+              ),
+              const SizedBox(width: 6),
+              Text(
+                hide ? t('إظهار الآيات') : t('إخفاء الآيات'),
+                style: TextStyle(
+                  fontSize: 12,
+                  fontWeight: FontWeight.w700,
+                  color: hide ? p.accent : p.text2,
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
     );
   }
 }

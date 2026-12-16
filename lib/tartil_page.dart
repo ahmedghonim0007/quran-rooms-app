@@ -29,6 +29,7 @@ class TartilPage extends StatefulWidget {
 }
 
 class _TartilPageState extends State<TartilPage> {
+  bool _hide = false;
   final TartilEngine _tartil = TartilEngine();
   final DeviceEar _ear = DeviceEar();
 
@@ -288,6 +289,15 @@ class _TartilPageState extends State<TartilPage> {
                             quran: q,
                             saidWords: _grade.said,
                             redWords: _grade.flagged,
+                            missedWords: _grade.missed,
+                            hideWords: _hide,
+                            // Only what he actually said comes back: a word he
+                            // skipped stays blank, so the page never shows a
+                            // word he did not recite.
+                            revealed: <String>{
+                              ..._grade.said,
+                              ..._grade.flagged,
+                            },
                           ),
                         ),
                         // The ear is one round button under the print, never
@@ -305,6 +315,8 @@ class _TartilPageState extends State<TartilPage> {
                               note: _note,
                               heard: _heard,
                               stage: _stage,
+                              hide: _hide,
+                              onHide: () => setState(() => _hide = !_hide),
                               onStart: _start,
                               onStop: _stop,
                             ),
