@@ -3,7 +3,6 @@
 library;
 
 import 'dart:convert';
-import 'dart:math' as math;
 import 'dart:io';
 
 import 'package:flutter/material.dart';
@@ -96,73 +95,6 @@ class TajweedPage extends StatefulWidget {
 
   @override
   State<TajweedPage> createState() => _TajweedPageState();
-}
-
-/// The end of an ayah: its number inside a small rosette, the way a printed
-/// page closes an ayah.
-class _Rosette extends StatelessWidget {
-  const _Rosette({required this.number, required this.ink});
-
-  final int number;
-  final Color ink;
-
-  @override
-  Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 7),
-      child: SizedBox(
-        width: 46,
-        height: 46,
-        child: CustomPaint(
-          painter: _RosettePainter(ink),
-          child: Center(
-            child: Text(
-              arDigits(number),
-              style: TextStyle(
-                fontFamily: 'Cairo',
-                fontSize: 13,
-                height: 1.0,
-                fontWeight: FontWeight.w700,
-                color: ink,
-              ),
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-class _RosettePainter extends CustomPainter {
-  _RosettePainter(this.ink);
-  final Color ink;
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final c = size.center(Offset.zero);
-    final petal = size.width * .052;
-    final outer = size.width * .345;
-    final inner = size.width * .265;
-    final stroke = Paint()
-      ..color = ink.withValues(alpha: .72)
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = size.width * .032;
-    for (var i = 0; i < 8; i++) {
-      final a = i * 3.1415926535 / 4 + 3.1415926535 / 8;
-      canvas.drawCircle(
-        c + Offset(outer * _cos(a), outer * _sin(a)),
-        petal,
-        stroke,
-      );
-    }
-    canvas.drawCircle(c, inner, stroke);
-  }
-
-  double _cos(double a) => math.cos(a);
-  double _sin(double a) => math.sin(a);
-
-  @override
-  bool shouldRepaint(_RosettePainter old) => old.ink != ink;
 }
 
 class _TajweedPageState extends State<TajweedPage> {
@@ -271,14 +203,22 @@ class _TajweedPageState extends State<TajweedPage> {
                 },
                 child: loading || q == null
                     ? Center(child: CircularProgressIndicator(color: p.accent))
-                    : SingleChildScrollView(
-                        padding: const EdgeInsets.fromLTRB(14, 4, 14, 8),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.stretch,
-                          children: [
-                            for (final a in q.page(page))
-                              _ayah(a, paper),
-                          ],
+                    : LayoutBuilder(
+                        builder: (c, cons) => FittedBox(
+                          fit: BoxFit.scaleDown,
+                          alignment: Alignment.topCenter,
+                          child: SizedBox(
+                            width: cons.maxWidth,
+                            child: Padding(
+                              padding: const EdgeInsets.fromLTRB(14, 4, 14, 8),
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.stretch,
+                                children: [
+                                  for (final a in q.page(page)) _ayah(a, paper),
+                                ],
+                              ),
+                            ),
+                          ),
                         ),
                       ),
               ),
@@ -357,11 +297,21 @@ class _TajweedPageState extends State<TajweedPage> {
                   text: r.text,
                   style: TextStyle(color: r.rule?.colour ?? ink),
                 ),
-              // The ayah's end: its number inside the mushaf's rosette, drawn
-              // in the page's own ink.
-              WidgetSpan(
-                alignment: PlaceholderAlignment.middle,
-                child: _Rosette(number: a.number as int, ink: ink),
+              // The ayah's end: the mushaf's rosette around the number, drawn
+              // here so it always closes the ayah inline at the size of the
+              // text. The typeface's own marker is unreliable inside a
+              // paragraph (it falls back to plain digits), so this is painted.
+              // The ayah's end: the mushaf's rosette around the number. Amiri
+              // Quran draws U+06DD with the digits enclosed inside it, and the
+              // number rides in the text, so it can never break onto a line of
+              // its own; the typeface's own digits do not enclose.
+              TextSpan(
+                text: '\u00A0\u06DD${arDigits(a.number as int)}',
+                style: TextStyle(
+                  fontFamily: 'AmiriQuran',
+                  fontSize: 23,
+                  color: ink,
+                ),
               ),
             ],
           ),

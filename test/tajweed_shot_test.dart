@@ -54,7 +54,7 @@ void main() {
     // The annotated text of the surahs on the page, read from the same markup
     // the app fetches.
     final runs = <String, String>{};
-    for (final f in const ['/tmp/taj5.json', '/tmp/taj6.json']) {
+    for (final f in const ['/tmp/taj4.json', '/tmp/taj5.json', '/tmp/taj6.json']) {
       final file = File(f);
       if (!file.existsSync()) return;
       final j = jsonDecode(file.readAsStringSync());

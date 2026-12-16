@@ -31,17 +31,17 @@ class TajweedRule {
 
 /// Every rule we colour, in the order the legend shows them.
 const List<TajweedRule> kTajweedRules = <TajweedRule>[
-  TajweedRule(key: 'ghunnah', name: 'غنة', colour: Color(0xFFB4536B)),
-  TajweedRule(key: 'idgham', name: 'إدغام', colour: Color(0xFF2F7F93),
+  TajweedRule(key: 'ghunnah', name: 'غنة', colour: Color(0xFFD0245E)),
+  TajweedRule(key: 'idgham', name: 'إدغام', colour: Color(0xFF0E7C86),
       also: <String>['idghaam']),
-  TajweedRule(key: 'ikhafa', name: 'إخفاء الحكم', colour: Color(0xFF4E8F63),
+  TajweedRule(key: 'ikhafa', name: 'إخفاء الحكم', colour: Color(0xFF2C7A32),
       also: <String>['ikhfa']),
-  TajweedRule(key: 'iqlab', name: 'إقلاب', colour: Color(0xFF7A5AA8)),
-  TajweedRule(key: 'qalaqah', name: 'قلقلة', colour: Color(0xFFA9503F),
+  TajweedRule(key: 'iqlab', name: 'إقلاب', colour: Color(0xFF6A2CA0)),
+  TajweedRule(key: 'qalaqah', name: 'قلقلة', colour: Color(0xFFC0281F),
       also: <String>['qalqalah']),
-  TajweedRule(key: 'madda', name: 'مدود', colour: Color(0xFFB08A2E)),
-  TajweedRule(key: 'ham_wasl', name: 'همزة وصل', colour: Color(0xFF7C7C7C)),
-  TajweedRule(key: 'laam_shamsiyah', name: 'لام شمسية', colour: Color(0xFF9A7B4F)),
+  TajweedRule(key: 'madda', name: 'مدود', colour: Color(0xFFC18200)),
+  TajweedRule(key: 'ham_wasl', name: 'همزة وصل', colour: Color(0xFF55606B)),
+  TajweedRule(key: 'laam_shamsiyah', name: 'لام شمسية', colour: Color(0xFF8A5A2B)),
 ];
 
 /// The rule a class from the annotated text belongs to, or null when the class
@@ -170,7 +170,8 @@ List<TajweedRun> alignTajweed(String markup, String own) {
   }
   final aWhere = <int>[];
   final bWhere = <int>[];
-  final a = _skeleton(annotated.toString(), aWhere);
+  final ann = annotated.toString();
+  final a = _skeleton(ann, aWhere);
   final b = _skeleton(own, bWhere);
   final na = a.length ~/ 2;
   final nb = b.length ~/ 2;
@@ -188,13 +189,32 @@ List<TajweedRun> alignTajweed(String markup, String own) {
               : dp[i * w + j + 1]);
     }
   }
+  // A rule the source marks on the diacritic alone (the maddah, for instance)
+  // belongs to the letter it sits on, so each letter takes its own rule or the
+  // first one its marks carry.
+  final annRule = <TajweedRule?>[];
+  for (var t = 0; t < na; t++) {
+    var r = chars[aWhere[t * 2]].rule;
+    if (r == null) {
+      for (var k = aWhere[t * 2] + 1; k < chars.length; k++) {
+        final p = String.fromCharCode(ann.codeUnitAt(k)).runes.first;
+        if (!_isMark(p)) break;
+        if (chars[k].rule != null) {
+          r = chars[k].rule;
+          break;
+        }
+      }
+    }
+    annRule.add(r);
+  }
+
   // Walk the match and hand each own letter the rule of the letter it matched.
   final ownRule = List<TajweedRule?>.filled(own.length, null);
   var i = 0;
   var j = 0;
   while (i < na && j < nb) {
     if (a[i * 2 + 1] == b[j * 2 + 1]) {
-      ownRule[bWhere[j * 2]] = chars[aWhere[i * 2]].rule;
+      ownRule[bWhere[j * 2]] = annRule[i];
       i++;
       j++;
     } else if (dp[(i + 1) * w + j] >= dp[i * w + j + 1]) {

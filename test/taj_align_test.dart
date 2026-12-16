@@ -24,15 +24,18 @@ void main() {
       final runs = alignTajweed(v['text_uthmani_tajweed'] as String, own);
       final joined = runs.map((r) => r.text).join();
       expect(joined, own);
-      total += own.length;
+      total += own.replaceAll(RegExp('[\u064B-\u065F\u0670\u06D6-\u06ED]'), '').length;
       for (final r in runs) {
         if (r.rule != null) {
-          coloured += r.text.length;
-          per[r.rule!.key] = (per[r.rule!.key] ?? 0) + r.text.length;
+          final letters = r.text
+              .replaceAll(RegExp('[\u064B-\u065F\u0670\u06D6-\u06ED]'), '')
+              .length;
+          coloured += letters;
+          per[r.rule!.key] = (per[r.rule!.key] ?? 0) + letters;
         }
       }
     }
     // ignore: avoid_print
-    print('coloured $coloured of $total letters  $per');
+    print('coloured $coloured of $total base letters  $per');
   });
 }
