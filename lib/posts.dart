@@ -2,6 +2,8 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
+import 'dart:typed_data';
+
 import 'package:flutter/material.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:record/record.dart';
@@ -113,6 +115,31 @@ class SharedPost {
   }
 }
 
+/// What the composer hands the wall when he presses نشر: the words and the
+/// media, so the post can be put on the wall at once and go up behind it.
+class PostDraft {
+  const PostDraft({
+    required this.text,
+    required this.kind,
+    this.media = '',
+    this.seconds = 0,
+    this.mentions = const <String>[],
+    this.bytes,
+  });
+
+  final String text;
+  final PostKind kind;
+
+  /// The picture, the video or the recording, as base64 for the server.
+  final String media;
+  final int seconds;
+  final List<String> mentions;
+
+  /// The same media as it sits on the phone, so the card can show it while it
+  /// is still going up.
+  final Uint8List? bytes;
+}
+
 class Post {
   const Post({
     required this.id,
@@ -131,6 +158,10 @@ class Post {
     this.reactors = const <String>[],
     this.shares = 0,
     this.shared,
+    this.sending = -1,
+    this.sendFailed = false,
+    this.draft,
+    this.localBytes,
   });
 
   final String id;
@@ -152,6 +183,20 @@ class Post {
   final int seconds;
 
   final bool mine;
+
+  /// How much of this post has left the phone, 0 to 1, while it is going up.
+  /// -1 once it has settled, and -2 for the moment it has just landed.
+  final double sending;
+
+  /// True when the last try failed, so the card says so and offers another.
+  final bool sendFailed;
+
+  /// What to send again, kept on the post while it is still his to retry.
+  final PostDraft? draft;
+
+  /// The picture as it sits on the phone, so a post that is still going up
+  /// shows what he attached instead of an empty box.
+  final Uint8List? localBytes;
 
   /// Reaction id → how many people chose it.
   final Map<String, int> reactions;
@@ -179,8 +224,13 @@ class Post {
     String? myReaction,
     List<PostComment>? comments,
     int? commentCount,
+    double? sending,
+    bool? sendFailed,
+    String? id,
+    PostDraft? draft,
+    Uint8List? localBytes,
   }) => Post(
-    id: id,
+    id: id ?? this.id,
     person: person,
     text: text,
     kind: kind,
@@ -196,6 +246,10 @@ class Post {
     reactors: reactors,
     shares: shares,
     shared: shared,
+    sending: sending ?? this.sending,
+    sendFailed: sendFailed ?? this.sendFailed,
+    draft: draft ?? this.draft,
+    localBytes: localBytes ?? this.localBytes,
   );
 }
 
@@ -269,14 +323,14 @@ class FeedComposer extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final p = context.p;
-    final gold = p.gold?.first ?? p.accent;
+    final gold = socialGold(p);
     final name = person.name.split(RegExp(r'\s+')).first;
     return Container(
       margin: const EdgeInsets.only(bottom: 8),
       decoration: BoxDecoration(
-        color: p.surface,
+        color: socialCard(p).first,
         borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: p.line(.10)),
+        border: Border.all(color: socialEdge(p, .12)),
       ),
       child: Column(
         children: [
@@ -297,13 +351,13 @@ class FeedComposer extends StatelessWidget {
                       ),
                       decoration: BoxDecoration(
                         borderRadius: BorderRadius.circular(24),
-                        border: Border.all(color: p.line(.14)),
+                        border: Border.all(color: socialEdge(p, .16)),
                       ),
                       child: Text(
                         tp('بتفكر في إيه يا {name}؟', {'name': name}),
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
-                        style: TextStyle(fontSize: 13, color: p.dim),
+                        style: TextStyle(fontSize: 13, color: socialMuted(p)),
                       ),
                     ),
                   ),
@@ -311,7 +365,7 @@ class FeedComposer extends StatelessWidget {
               ],
             ),
           ),
-          Container(height: 1, color: p.line(.08)),
+          Container(height: 1, color: socialEdge(p, .08)),
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 3),
             child: Row(
@@ -370,9 +424,13 @@ class PostCard extends StatelessWidget {
     this.onToggleComments,
     this.onShare,
     this.bar,
+    this.onRetry,
   });
 
   final Post post;
+
+  /// Tries a failed post again, from the card itself.
+  final VoidCallback? onRetry;
 
   /// Opens the reaction bar. A long press anywhere on the card.
   final VoidCallback? onLongPress;
@@ -416,9 +474,9 @@ class PostCard extends StatelessWidget {
       child: Container(
         margin: const EdgeInsets.only(bottom: 8),
         decoration: BoxDecoration(
-          color: p.surface,
+          color: socialCard(p).first,
           borderRadius: BorderRadius.circular(14),
-          border: Border.all(color: p.line(.10)),
+          border: Border.all(color: socialEdge(p, .12)),
         ),
         clipBehavior: Clip.antiAlias,
         child: Stack(
@@ -432,7 +490,7 @@ class PostCard extends StatelessWidget {
                     padding: const EdgeInsets.fromLTRB(12, 0, 12, 8),
                     child: Row(
                       children: [
-                        Icon(Icons.repeat_rounded, size: 13, color: p.dim),
+                        Icon(Icons.repeat_rounded, size: 13, color: socialMuted(p)),
                         const SizedBox(width: 5),
                         Flexible(
                           child: Text(
@@ -441,7 +499,7 @@ class PostCard extends StatelessWidget {
                             }),
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
-                            style: TextStyle(fontSize: 11.5, color: p.dim),
+                            style: TextStyle(fontSize: 11.5, color: socialMuted(p)),
                           ),
                         ),
                       ],
@@ -455,11 +513,13 @@ class PostCard extends StatelessWidget {
                 if (post.shared != null) _shared(p),
                 if (post.shared == null && post.kind != PostKind.text)
                   _media(p),
+                if (post.sending >= 0 || post.sendFailed || post.sending == -2)
+                  _status(p),
                 _counts(p),
-                Container(height: 1, color: p.line(.08)),
+                Container(height: 1, color: socialEdge(p, .08)),
                 _actions(p),
                 if (commentsOpen) ...[
-                  Container(height: 1, color: p.line(.08)),
+                  Container(height: 1, color: socialEdge(p, .08)),
                   _comments(p),
                 ],
               ],
@@ -481,7 +541,7 @@ class PostCard extends StatelessWidget {
   /// The words, with the people named in them lit the way the rest of the app
   /// lights what matters.
   Widget _words(Pal p) {
-    final gold = p.gold?.first ?? p.accent;
+    final gold = socialGold(p);
     final base = TextStyle(fontSize: 13.5, height: 1.7, color: p.text);
     final named = base.copyWith(color: gold, fontWeight: FontWeight.w700);
     final text = post.text;
@@ -501,7 +561,7 @@ class PostCard extends StatelessWidget {
   }
 
   Widget _head(Pal p) {
-    final gold = p.gold?.first ?? p.accent;
+    final gold = socialGold(p);
     final male = post.gender != 'female';
     return Padding(
       padding: const EdgeInsets.fromLTRB(12, 11, 8, 8),
@@ -545,21 +605,21 @@ class PostCard extends StatelessWidget {
                   children: [
                     Text(
                       postAgo(post.at),
-                      style: TextStyle(fontSize: 11, color: p.dim),
+                      style: TextStyle(fontSize: 11, color: socialMuted(p)),
                     ),
-                    Text(' · ', style: TextStyle(fontSize: 11, color: p.dim)),
-                    Icon(Icons.public_rounded, size: 11, color: p.dim),
+                    Text(' · ', style: TextStyle(fontSize: 11, color: socialMuted(p))),
+                    Icon(Icons.public_rounded, size: 11, color: socialMuted(p)),
                     const SizedBox(width: 4),
                     Text(
                       t('للجميع'),
-                      style: TextStyle(fontSize: 11, color: p.dim),
+                      style: TextStyle(fontSize: 11, color: socialMuted(p)),
                     ),
                   ],
                 ),
               ],
             ),
           ),
-          Icon(Icons.more_horiz_rounded, size: 18, color: p.dim),
+          Icon(Icons.more_horiz_rounded, size: 18, color: socialMuted(p)),
         ],
       ),
     );
@@ -579,7 +639,7 @@ class PostCard extends StatelessWidget {
         if (state == 'asked') {
           return Text(
             t('طلب مرسل'),
-            style: TextStyle(fontSize: 11, color: p.dim),
+            style: TextStyle(fontSize: 11, color: socialMuted(p)),
           );
         }
         final accept = state == 'asked-me';
@@ -623,7 +683,7 @@ class PostCard extends StatelessWidget {
       margin: const EdgeInsets.fromLTRB(12, 0, 12, 11),
       decoration: BoxDecoration(
         borderRadius: BorderRadius.circular(10),
-        border: Border.all(color: p.line(.14)),
+        border: Border.all(color: socialEdge(p, .16)),
       ),
       clipBehavior: Clip.antiAlias,
       child: Column(
@@ -667,21 +727,21 @@ class PostCard extends StatelessWidget {
                       one.mediaUrl,
                       fit: BoxFit.cover,
                       gaplessPlayback: true,
-                      errorBuilder: (_, _, _) => Container(color: p.raised),
+                      errorBuilder: (_, _, _) => Container(color: socialCard(p).last),
                     ),
             ),
           if (one.kind == PostKind.voice)
             Container(
               height: 48,
-              color: p.raised,
+              color: socialCard(p).last,
               padding: const EdgeInsets.symmetric(horizontal: 10),
               child: Row(
                 children: [
-                  Icon(Icons.mic_rounded, size: 16, color: p.dim),
+                  Icon(Icons.mic_rounded, size: 16, color: socialMuted(p)),
                   const SizedBox(width: 7),
                   Text(
                     postLength(one.seconds),
-                    style: TextStyle(fontSize: 11, color: p.dim),
+                    style: TextStyle(fontSize: 11, color: socialMuted(p)),
                   ),
                 ],
               ),
@@ -703,7 +763,7 @@ class PostCard extends StatelessWidget {
   /// The picture, the video or the voice note: edge to edge, the way a feed
   /// shows it, with no padding of its own.
   Widget _media(Pal p) {
-    final gold = p.gold?.first ?? p.accent;
+    final gold = socialGold(p);
     if (post.kind == PostKind.voice) {
       return Padding(
         padding: const EdgeInsets.fromLTRB(12, 0, 12, 11),
@@ -720,14 +780,18 @@ class PostCard extends StatelessWidget {
   }
 
   Widget _picture(Pal p) {
+    final local = post.localBytes;
+    if (local != null && local.isNotEmpty) {
+      return Image.memory(local, fit: BoxFit.cover, gaplessPlayback: true);
+    }
     if (post.mediaUrl.startsWith('asset:')) {
       return _asset(post.mediaUrl.substring(6), BoxFit.cover);
     }
     if (post.mediaUrl.isEmpty) {
       return Container(
-        color: p.raised,
+        color: socialCard(p).last,
         alignment: Alignment.center,
-        child: Icon(Icons.image_outlined, size: 30, color: p.dim),
+        child: Icon(Icons.image_outlined, size: 30, color: socialMuted(p)),
       );
     }
     return Image.network(
@@ -735,9 +799,9 @@ class PostCard extends StatelessWidget {
       fit: BoxFit.cover,
       gaplessPlayback: true,
       errorBuilder: (_, _, _) => Container(
-        color: p.raised,
+        color: socialCard(p).last,
         alignment: Alignment.center,
-        child: Icon(Icons.image_outlined, size: 30, color: p.dim),
+        child: Icon(Icons.image_outlined, size: 30, color: socialMuted(p)),
       ),
     );
   }
@@ -748,13 +812,13 @@ class PostCard extends StatelessWidget {
       if (post.mediaUrl.startsWith('asset:'))
         _asset(post.mediaUrl.substring(6), BoxFit.cover)
       else if (post.mediaUrl.isEmpty)
-        Container(color: p.raised)
+        Container(color: socialCard(p).last)
       else
         Image.network(
           post.mediaUrl,
           fit: BoxFit.cover,
           gaplessPlayback: true,
-          errorBuilder: (_, _, _) => Container(color: p.raised),
+          errorBuilder: (_, _, _) => Container(color: socialCard(p).last),
         ),
       Center(
         child: Container(
@@ -777,7 +841,7 @@ class PostCard extends StatelessWidget {
   );
 
   Widget _voice(Pal p, Color gold) => Container(
-    color: p.raised,
+    color: socialCard(p).last,
     padding: const EdgeInsets.symmetric(horizontal: 12),
     child: Row(
       children: [
@@ -821,7 +885,7 @@ class PostCard extends StatelessWidget {
         const SizedBox(width: 10),
         Text(
           postLength(post.seconds),
-          style: TextStyle(fontSize: 11, color: p.dim),
+          style: TextStyle(fontSize: 11, color: socialMuted(p)),
         ),
       ],
     ),
@@ -840,8 +904,87 @@ class PostCard extends StatelessWidget {
   );
 
   /// The line of counts: the reactions on one side, the comments on the other.
+  /// Where the post is: still going up with the share of it that has left the
+  /// phone, just landed, or failed with a way to try again.
+  Widget _status(Pal p) {
+    final gold = socialGold(p);
+    final done = post.sending == -2;
+    final failed = post.sendFailed;
+    final pct = (post.sending.clamp(0.0, 1.0) * 100).round();
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(12, 0, 12, 10),
+      child: Row(
+        children: [
+          if (!done && !failed)
+            SizedBox(
+              width: 17,
+              height: 17,
+              child: CircularProgressIndicator(
+                value: post.sending <= 0 ? null : post.sending,
+                strokeWidth: 2.2,
+                color: gold,
+                backgroundColor: socialEdge(p, .18),
+              ),
+            )
+          else
+            Icon(
+              done ? Icons.check_circle_rounded : Icons.error_outline_rounded,
+              size: 17,
+              color: done ? gold : const Color(0xFFB4543A),
+            ),
+          const SizedBox(width: 8),
+          Flexible(
+            child: Text(
+              failed
+                  ? t('المنشور ماطلعش، جرب تاني')
+                  : done
+                  ? t('تم النشر')
+                  : t('بننشر…'),
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(
+                fontSize: 11.5,
+                fontWeight: FontWeight.w700,
+                color: failed ? const Color(0xFFB4543A) : socialMuted(p),
+              ),
+            ),
+          ),
+          if (!done && !failed) ...[
+            const SizedBox(width: 6),
+            Text(
+              '$pct٪',
+              style: TextStyle(
+                fontSize: 11.5,
+                fontWeight: FontWeight.w800,
+                color: gold,
+              ),
+            ),
+          ],
+          if (failed && onRetry != null) ...[
+            const SizedBox(width: 8),
+            GestureDetector(
+              onTap: onRetry,
+              behavior: HitTestBehavior.opaque,
+              child: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                child: Text(
+                  t('حاول تاني'),
+                  style: TextStyle(
+                    fontSize: 11.5,
+                    fontWeight: FontWeight.w800,
+                    color: gold,
+                  ),
+                ),
+              ),
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+
   Widget _counts(Pal p) {
-    final gold = p.gold?.first ?? p.accent;
+    final gold = socialGold(p);
     final total = post.reactions.values.fold<int>(0, (a, b) => a + b);
     final shown = <String>[
       for (final r in kReactions)
@@ -872,7 +1015,7 @@ class PostCard extends StatelessWidget {
                 const SizedBox(width: 6),
                 Text(
                   _tidy(total),
-                  style: TextStyle(fontSize: 11.5, color: p.dim),
+                  style: TextStyle(fontSize: 11.5, color: socialMuted(p)),
                 ),
               ],
               const Spacer(),
@@ -882,23 +1025,23 @@ class PostCard extends StatelessWidget {
                   behavior: HitTestBehavior.opaque,
                   child: Text(
                     _tidy(post.commentCount),
-                    style: TextStyle(fontSize: 11.5, color: p.dim),
+                    style: TextStyle(fontSize: 11.5, color: socialMuted(p)),
                   ),
                 ),
                 const SizedBox(width: 4),
-                Icon(Icons.mode_comment_outlined, size: 13, color: p.dim),
+                Icon(Icons.mode_comment_outlined, size: 13, color: socialMuted(p)),
                 const SizedBox(width: 12),
               ],
               if (post.shares > 0) ...[
                 Text(
                   _tidy(post.shares),
-                  style: TextStyle(fontSize: 11.5, color: p.dim),
+                  style: TextStyle(fontSize: 11.5, color: socialMuted(p)),
                 ),
                 const SizedBox(width: 4),
-                Icon(Icons.repeat_rounded, size: 14, color: p.dim),
+                Icon(Icons.repeat_rounded, size: 14, color: socialMuted(p)),
                 const SizedBox(width: 12),
               ],
-              Icon(Icons.bookmark_border_rounded, size: 16, color: p.dim),
+              Icon(Icons.bookmark_border_rounded, size: 16, color: socialMuted(p)),
             ],
           ),
         ),
@@ -941,7 +1084,7 @@ class PostCard extends StatelessWidget {
                           }),
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: TextStyle(fontSize: 11, color: p.dim),
+                    style: TextStyle(fontSize: 11, color: socialMuted(p)),
                   ),
                 ),
               ],
@@ -961,7 +1104,7 @@ class PostCard extends StatelessWidget {
 
   /// The three actions under every post.
   Widget _actions(Pal p) {
-    final gold = p.gold?.first ?? p.accent;
+    final gold = socialGold(p);
     final mine = post.myReaction;
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 3),
@@ -1005,14 +1148,14 @@ class PostCard extends StatelessWidget {
         child: Row(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            Icon(icon, size: 17, color: colour ?? p.dim),
+            Icon(icon, size: 17, color: colour ?? socialMuted(p)),
             const SizedBox(width: 6),
             Text(
               t(label),
               style: TextStyle(
                 fontSize: 12,
                 fontWeight: on ? FontWeight.w800 : FontWeight.w700,
-                color: colour ?? p.dim,
+                color: colour ?? socialMuted(p),
               ),
             ),
           ],
@@ -1023,7 +1166,7 @@ class PostCard extends StatelessWidget {
 
   /// The comments, and the field that writes one.
   Widget _comments(Pal p) {
-    final gold = p.gold?.first ?? p.accent;
+    final gold = socialGold(p);
     return Padding(
       padding: const EdgeInsets.fromLTRB(12, 9, 12, 11),
       child: Column(
@@ -1054,7 +1197,7 @@ class PostCard extends StatelessWidget {
                       padding: const EdgeInsets.fromLTRB(11, 7, 11, 8),
                       decoration: BoxDecoration(
                         borderRadius: BorderRadius.circular(14),
-                        color: p.raised,
+                        color: socialCard(p).last,
                       ),
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
@@ -1076,7 +1219,7 @@ class PostCard extends StatelessWidget {
                               const SizedBox(width: 6),
                               Text(
                                 postAgo(c.at),
-                                style: TextStyle(fontSize: 9.5, color: p.dim),
+                                style: TextStyle(fontSize: 9.5, color: socialMuted(p)),
                               ),
                             ],
                           ),
@@ -1087,12 +1230,12 @@ class PostCard extends StatelessWidget {
                                 Icon(
                                   Icons.play_circle_fill_rounded,
                                   size: 22,
-                                  color: p.gold?.first ?? p.accent,
+                                  color: socialGold(p),
                                 ),
                                 const SizedBox(width: 7),
                                 Text(
                                   postLength(c.seconds),
-                                  style: TextStyle(fontSize: 11, color: p.dim),
+                                  style: TextStyle(fontSize: 11, color: socialMuted(p)),
                                 ),
                               ],
                             )
@@ -1115,7 +1258,7 @@ class PostCard extends StatelessWidget {
                                   style: TextStyle(
                                     fontSize: 11,
                                     fontWeight: FontWeight.w700,
-                                    color: p.dim,
+                                    color: socialMuted(p),
                                   ),
                                 ),
                               ),
@@ -1158,7 +1301,7 @@ class ReactionBar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final p = context.p;
-    final gold = p.gold?.first ?? p.accent;
+    final gold = socialGold(p);
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 5),
       decoration: BoxDecoration(
@@ -1202,7 +1345,7 @@ class ReactionBar extends StatelessWidget {
                         Icon(
                           r.icon,
                           size: i == hover ? 21 : 18,
-                          color: on ? gold : p.dim,
+                          color: on ? gold : socialMuted(p),
                         ),
                         const SizedBox(height: 2),
                         Text(
@@ -1210,7 +1353,7 @@ class ReactionBar extends StatelessWidget {
                           style: TextStyle(
                             fontSize: 8.5,
                             fontWeight: on ? FontWeight.w900 : FontWeight.w600,
-                            color: on ? p.text : p.dim,
+                            color: on ? p.text : socialMuted(p),
                           ),
                         ),
                       ],
@@ -1392,7 +1535,7 @@ class _CommentFieldState extends State<CommentField> {
   @override
   Widget build(BuildContext context) {
     final p = widget.p;
-    final gold = p.gold?.first ?? p.accent;
+    final gold = socialGold(p);
     final recording = _rec != null;
     return Row(
       children: [
@@ -1429,7 +1572,7 @@ class _CommentFieldState extends State<CommentField> {
                       isDense: true,
                       border: InputBorder.none,
                       hintText: t('اكتب تعليق…'),
-                      hintStyle: TextStyle(fontSize: 12.5, color: p.dim),
+                      hintStyle: TextStyle(fontSize: 12.5, color: socialMuted(p)),
                       contentPadding: const EdgeInsets.symmetric(vertical: 10),
                     ),
                   ),
@@ -1444,7 +1587,7 @@ class _CommentFieldState extends State<CommentField> {
             child: Icon(
               recording ? Icons.stop_circle_rounded : Icons.mic_none_rounded,
               size: 20,
-              color: recording ? gold : p.dim,
+              color: recording ? gold : socialMuted(p),
             ),
           ),
         ),
@@ -1550,7 +1693,7 @@ class RecordingWave extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final gold = p.gold?.first ?? p.accent;
+    final gold = socialGold(p);
     final shown = levels.isEmpty ? const <double>[0.05] : levels;
     return Row(
       children: [
@@ -1576,7 +1719,7 @@ class RecordingWave extends StatelessWidget {
           ),
         ),
         const SizedBox(width: 8),
-        Text(postLength(seconds), style: TextStyle(fontSize: 11, color: p.dim)),
+        Text(postLength(seconds), style: TextStyle(fontSize: 11, color: socialMuted(p))),
       ],
     );
   }

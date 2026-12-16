@@ -51,13 +51,18 @@ class WallFeed {
     this.posts = const <Post>[],
     this.gender = '',
     this.error = '',
+    this.detail = '',
   });
 
   final List<Post> posts;
   final String gender;
 
-  /// '', 'no_token', 'no_gender' or 'offline'.
+  /// '', 'no_token', 'no_gender', 'server' or 'offline'.
   final String error;
+
+  /// The status and the server's own code, for the small line under the
+  /// message. Empty when there is nothing to say.
+  final String detail;
 
   bool get ok => error.isEmpty;
 }
@@ -131,6 +136,48 @@ Post? _postFromJson(Object? raw, [String token = '']) {
   );
 }
 
+/// A call with the Google token, and one silent second try when the server says
+/// the token is no good: Google's lasts about an hour, and a copy kept from
+/// sign-in would otherwise fail every call until the app is opened again. The
+/// token that finally worked comes back with the answer, because a picture or a
+/// recording is fetched with it in the query.
+class _Sent {
+  const _Sent(this.res, this.token);
+  final http.Response res;
+  final String token;
+}
+
+Future<_Sent> _authed(
+  Future<http.Response> Function(String token) send,
+) async {
+  var token = await googleIdToken() ?? '';
+  if (token.isEmpty) return _Sent(http.Response('', 401), '');
+  var res = await send(token);
+  if (res.statusCode == 401) {
+    final fresh = await googleIdToken(force: true) ?? '';
+    if (fresh.isNotEmpty && fresh != token) {
+      token = fresh;
+      res = await send(token);
+    }
+  }
+  return _Sent(res, token);
+}
+
+/// The server's own word for a failure, for the small line under the message:
+/// the status and the code the worker sent, so a screenshot names the cause.
+String describeFailure(int status, String body) {
+  var code = '';
+  try {
+    final b = jsonDecode(body);
+    if (b is Map) {
+      code = (b['error'] ?? '').toString();
+      final why = (b['why'] ?? '').toString();
+      if (why.isNotEmpty) code = code.isEmpty ? why : '$code/$why';
+    }
+  } catch (_) {}
+  return code.isEmpty ? 'HTTP $status' : 'HTTP $status · $code';
+}
+
 /// The wall, newest first. [since] asks only for what was written after that
 /// stamp.
 Future<WallFeed> fetchWall({int since = 0}) async {
@@ -145,13 +192,14 @@ Future<WallFeed> fetchWall({int since = 0}) async {
 }
 
 Future<WallFeed> _fetchWallOnce({int since = 0}) async {
-  final token = await googleIdToken();
-  if (token == null || token.isEmpty) return const WallFeed(error: 'no_token');
   final q = since > 0 ? '?since=$since' : '';
   try {
-    final r = await _get(Uri.parse('$kPostsWall$q'), <String, String>{
-      'authorization': 'Bearer $token',
-    }).timeout(const Duration(seconds: 20));
+    final sent = await _authed((token) => _get(
+          Uri.parse('$kPostsWall$q'),
+          <String, String>{'authorization': 'Bearer $token'},
+        ).timeout(const Duration(seconds: 20)));
+    final r = sent.res;
+    final token = sent.token;
     if (r.statusCode == 200) {
       final body = jsonDecode(r.body);
       final raw = body is Map ? (body['posts'] as List?) ?? const [] : const [];
@@ -163,10 +211,16 @@ Future<WallFeed> _fetchWallOnce({int since = 0}) async {
       final g = body is Map ? (body['gender'] ?? '').toString() : '';
       return WallFeed(posts: posts, gender: g);
     }
-    if (r.statusCode == 401) return const WallFeed(error: 'no_token');
-    if (r.statusCode == 403) return const WallFeed(error: 'no_gender');
-    if (r.statusCode >= 500) return const WallFeed(error: 'server');
-    return const WallFeed(error: 'offline');
+    if (r.statusCode == 401) {
+      return WallFeed(error: 'no_token', detail: describeFailure(r.statusCode, r.body));
+    }
+    if (r.statusCode == 403) {
+      return WallFeed(error: 'no_gender', detail: describeFailure(r.statusCode, r.body));
+    }
+    if (r.statusCode >= 500) {
+      return WallFeed(error: 'server', detail: describeFailure(r.statusCode, r.body));
+    }
+    return WallFeed(error: 'offline', detail: describeFailure(r.statusCode, r.body));
   } catch (_) {
     return const WallFeed(error: 'offline');
   }
@@ -195,26 +249,29 @@ Future<PostResult> sendPost({
   String media = '',
   int seconds = 0,
   List<String> mentions = const <String>[],
+  void Function(double done)? onProgress,
 }) async {
   final token = await googleIdToken();
   if (token == null || token.isEmpty)
     return const PostResult(error: 'no_token');
   try {
-    final r = await _post(
+    final body = jsonEncode(<String, dynamic>{
+      'text': text,
+      'kind': kind.name,
+      'media': media,
+      'seconds': seconds,
+      'mentions': mentions,
+      'id': await publicProfileId(),
+    });
+    final r = await _upload(
       Uri.parse(kPostsNew),
       <String, String>{
         'content-type': 'application/json',
         'authorization': 'Bearer $token',
       },
-      jsonEncode(<String, dynamic>{
-        'text': text,
-        'kind': kind.name,
-        'media': media,
-        'seconds': seconds,
-        'mentions': mentions,
-        'id': await publicProfileId(),
-      }),
-    ).timeout(const Duration(seconds: 60));
+      body,
+      onProgress,
+    ).timeout(const Duration(seconds: 120));
     if (r.statusCode == 200) {
       final body = jsonDecode(r.body);
       final post = body is Map ? _postFromJson(body['post'], token) : null;
@@ -227,6 +284,48 @@ Future<PostResult> sendPost({
     return const PostResult(error: 'offline');
   } catch (_) {
     return const PostResult(error: 'offline');
+  }
+}
+
+/// The post goes up as a stream, a piece at a time, so the card can show how
+/// much of it has actually left the phone: the socket takes a piece when it has
+/// room, so the count follows the sending instead of jumping to the end.
+Future<http.Response> _upload(
+  Uri url,
+  Map<String, String> headers,
+  String body,
+  void Function(double done)? onProgress,
+) async {
+  final hook = postsHttpPost;
+  if (hook != null) {
+    // A test answers straight away; there is nothing to stream.
+    onProgress?.call(1);
+    return hook(url, headers, body);
+  }
+  final bytes = utf8.encode(body);
+  final req = http.StreamedRequest('POST', url);
+  req.headers.addAll(headers);
+  req.contentLength = bytes.length;
+  final client = http.Client();
+  final sending = client.send(req);
+  var sent = 0;
+  const piece = 32 * 1024;
+  try {
+    while (sent < bytes.length) {
+      final end = sent + piece > bytes.length ? bytes.length : sent + piece;
+      req.sink.add(bytes.sublist(sent, end));
+      sent = end;
+      onProgress?.call(bytes.isEmpty ? 1 : sent / bytes.length);
+      // Yield to the socket, so a piece is handed over only when the last one
+      // has been taken.
+      await Future<void>.delayed(Duration.zero);
+    }
+    await req.sink.close();
+    final res = await http.Response.fromStream(await sending);
+    onProgress?.call(1);
+    return res;
+  } finally {
+    client.close();
   }
 }
 

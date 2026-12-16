@@ -300,7 +300,7 @@ class _ChatThreadPageState extends State<ChatThreadPage> {
                           border: person.online
                               ? null
                               : Border.all(
-                                  color: p.dim.withValues(alpha: .55),
+                                  color: socialMuted(p).withValues(alpha: .55),
                                   width: 1,
                                 ),
                         ),
@@ -315,11 +315,11 @@ class _ChatThreadPageState extends State<ChatThreadPage> {
                             fontSize: 11,
                             color: person.online
                                 ? const Color(0xFF34D399)
-                                : p.dim,
+                                : socialMuted(p),
                           ),
                         ),
                       ),
-                      Text(' · ', style: TextStyle(fontSize: 11, color: p.dim)),
+                      Text(' · ', style: TextStyle(fontSize: 11, color: socialMuted(p))),
                     ],
                     Text(
                       [
@@ -327,7 +327,7 @@ class _ChatThreadPageState extends State<ChatThreadPage> {
                           tp('{n} سنة', {'n': arDigits(person.age)}),
                         t(widget.gender == 'female' ? 'أنثى' : 'ذكر'),
                       ].join(' · '),
-                      style: TextStyle(fontSize: 11, color: p.dim),
+                      style: TextStyle(fontSize: 11, color: socialMuted(p)),
                     ),
                   ],
                 ),
@@ -362,7 +362,7 @@ class _ChatThreadPageState extends State<ChatThreadPage> {
       child: Text(
         line,
         textAlign: TextAlign.center,
-        style: TextStyle(fontSize: 12, height: 1.5, color: p.dim),
+        style: TextStyle(fontSize: 12, height: 1.5, color: socialMuted(p)),
       ),
     ),
   );
@@ -378,7 +378,7 @@ class _ChatThreadPageState extends State<ChatThreadPage> {
       ),
       child: Text(
         t('اليوم'),
-        style: TextStyle(fontSize: 10.5, color: p.dim, letterSpacing: .3),
+        style: TextStyle(fontSize: 10.5, color: socialMuted(p), letterSpacing: .3),
       ),
     ),
   );
@@ -446,7 +446,7 @@ class _ChatThreadPageState extends State<ChatThreadPage> {
             style: TextStyle(
               fontSize: 9,
               letterSpacing: .2,
-              color: (m.mine ? p.onAccent : p.dim).withValues(alpha: .55),
+              color: (m.mine ? p.onAccent : socialMuted(p)).withValues(alpha: .55),
             ),
           ),
         ],
@@ -492,7 +492,7 @@ class _ChatThreadPageState extends State<ChatThreadPage> {
         borderRadius: BorderRadius.circular(20),
         border: Border.all(color: p.line(.14)),
       ),
-      child: Text(t('بيكتب…'), style: TextStyle(fontSize: 11.5, color: p.dim)),
+      child: Text(t('بيكتب…'), style: TextStyle(fontSize: 11.5, color: socialMuted(p))),
     ),
   );
 
@@ -545,7 +545,7 @@ class _ChatThreadPageState extends State<ChatThreadPage> {
                         isDense: true,
                         border: InputBorder.none,
                         hintText: t('اكتب رسالة…'),
-                        hintStyle: TextStyle(fontSize: 13, color: p.dim),
+                        hintStyle: TextStyle(fontSize: 13, color: socialMuted(p)),
                         contentPadding: const EdgeInsets.symmetric(
                           vertical: 13,
                         ),
@@ -603,7 +603,7 @@ class _ChatThreadPageState extends State<ChatThreadPage> {
                 padding: const EdgeInsets.only(top: 7, left: 4, right: 4),
                 child: Text(
                   _sendErr,
-                  style: TextStyle(fontSize: 11, color: p.dim),
+                  style: TextStyle(fontSize: 11, color: socialMuted(p)),
                 ),
               ),
           ],

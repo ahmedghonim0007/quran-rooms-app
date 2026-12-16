@@ -194,13 +194,27 @@ class _CoinCounterPillState extends State<CoinCounterPill> with TickerProviderSt
     final h = widget.height;
     return Container(
       height: h,
+      // The pill is dark ink on the dark looks and a warm cream on the light
+      // ones, so the same gold reads on both instead of a black chip sitting on
+      // the paper.
       decoration: BoxDecoration(
-        color: const Color(0xFF14100C),
+        color: p.dark ? const Color(0xFF14100C) : const Color(0xFFFBF4E2),
         borderRadius: BorderRadius.circular(h * .30),
-        border: Border.all(color: kCoinGoldMid.withValues(alpha: .85), width: 1.3),
+        border: Border.all(
+          color: kCoinGoldMid.withValues(alpha: p.dark ? .85 : .95),
+          width: 1.3,
+        ),
         boxShadow: [
-          BoxShadow(color: kCoinGoldMid.withValues(alpha: .18), blurRadius: 12, spreadRadius: 1),
-          BoxShadow(color: Colors.black.withValues(alpha: .35), blurRadius: 8, offset: const Offset(0, 3)),
+          BoxShadow(
+            color: kCoinGoldMid.withValues(alpha: p.dark ? .18 : .22),
+            blurRadius: 12,
+            spreadRadius: 1,
+          ),
+          BoxShadow(
+            color: Colors.black.withValues(alpha: p.dark ? .35 : .10),
+            blurRadius: 8,
+            offset: const Offset(0, 3),
+          ),
         ],
       ),
       child: Row(mainAxisSize: MainAxisSize.min, children: [

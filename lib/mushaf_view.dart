@@ -2818,7 +2818,7 @@ class _PageIndexState extends State<_PageIndex> {
               child: Row(children: [
                 _tabChip(p, 0, isArabic ? 'السور' : 'Surahs'),
                 const SizedBox(width: 8),
-                _tabChip(p, 1, isArabic ? 'الأرباع' : 'Quarters'),
+                _tabChip(p, 1, isArabic ? 'الأرباع والأجزاء' : 'Quarters & Juz'),
               ]),
             ),
             Expanded(

@@ -878,6 +878,7 @@ const Map<String, String> kEn = <String, String>{
       'The text is too long, keep it under 1000 characters',
   'المنشور ماطلعش، جرب تاني': "The post didn't go up, try again",
   'بننشر…': 'Publishing…',
+  'تم النشر': 'Published',
   'للجميع': 'Everyone',
   'تم التفاعل بواسطة {name}': '{name} reacted',
   'تم التفاعل بواسطة {name} وآخرين': '{name} and others reacted',

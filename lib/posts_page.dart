@@ -55,6 +55,9 @@ class _PostsPageState extends State<PostsPage> {
   Timer? _beat;
   bool _loading = false;
   String _err = '';
+
+  /// The status and the server's own code behind [_err], in small text.
+  String _detail = '';
   int _lastAt = 0;
 
   /// Which post has its reaction bar open, by id. One at a time.
@@ -98,13 +101,17 @@ class _PostsPageState extends State<PostsPage> {
     if (!feed.ok) {
       setState(() {
         _loading = false;
-        if (_posts.isEmpty) _err = feed.error;
+        if (_posts.isEmpty) {
+          _err = feed.error;
+          _detail = feed.detail;
+        }
       });
       return;
     }
     setState(() {
       _loading = false;
       _err = '';
+      _detail = '';
       if (since) {
         final have = _posts.map((p) => p.id).toSet();
         final fresh = feed.posts.where((p) => !have.contains(p.id)).toList();
@@ -174,13 +181,100 @@ class _PostsPageState extends State<PostsPage> {
   }
 
   Future<void> _compose({PostKind? kind}) async {
-    final made = await Navigator.of(context).push<bool>(
+    final draft = await Navigator.of(context).push<PostDraft>(
       MaterialPageRoute(
         builder: (_) =>
             PostComposerPage(person: myPostPerson(), startWith: kind),
       ),
     );
-    if (made == true && widget.live) await _load();
+    if (draft == null) return;
+    await _send(draft);
+  }
+
+  /// Puts the post on the wall at once, then sends it. The card carries the
+  /// share of it that has left the phone, then «تم النشر», or the failure with a
+  /// way to try again, so a post never vanishes into a spinner.
+  Future<void> _send(PostDraft draft) async {
+    final mine = myPostPerson();
+    final pending = Post(
+      id: 'pending-${DateTime.now().microsecondsSinceEpoch}',
+      person: mine,
+      text: draft.text,
+      kind: draft.kind,
+      at: DateTime.now().millisecondsSinceEpoch,
+      gender: 'male',
+      mine: true,
+      sending: 0,
+      draft: draft,
+      localBytes: draft.bytes,
+    );
+    setState(() => _posts = <Post>[pending, ..._posts]);
+    await _upload(pending, draft);
+  }
+
+  Future<void> _upload(Post pending, PostDraft draft) async {
+    final res = await sendPost(
+      text: draft.text,
+      kind: draft.kind,
+      media: draft.media,
+      seconds: draft.seconds,
+      mentions: draft.mentions,
+      onProgress: (done) {
+        if (!mounted) return;
+        setState(() {
+          _posts = _posts
+              .map((p) => p.id == pending.id ? p.copyWith(sending: done) : p)
+              .toList();
+        });
+      },
+    );
+    if (!mounted) return;
+    final landed = res.post;
+    if (res.ok && landed != null) {
+      setState(() {
+        _posts = _posts
+            .map(
+              (p) => p.id == pending.id
+                  ? landed.copyWith(sending: -2, localBytes: draft.bytes)
+                  : p,
+            )
+            .toList();
+      });
+      Future<void>.delayed(const Duration(seconds: 6), () {
+        if (!mounted) return;
+        setState(() {
+          _posts = _posts
+              .map((p) => p.id == landed.id ? p.copyWith(sending: -1) : p)
+              .toList();
+        });
+      });
+      return;
+    }
+    setState(() {
+      _posts = _posts
+          .map(
+            (p) => p.id == pending.id
+                ? p.copyWith(sendFailed: true, sending: -1)
+                : p,
+          )
+          .toList();
+    });
+  }
+
+  /// A failed post, sent again from the card itself.
+  Future<void> _retry(Post post) async {
+    final draft = post.draft;
+    if (draft == null) return;
+    setState(() {
+      _posts = _posts
+          .map(
+            (p) => p.id == post.id
+                ? p.copyWith(sendFailed: false, sending: 0)
+                : p,
+          )
+          .toList();
+    });
+    await _upload(post, draft);
   }
 
   /// A press that stays down opens the bar, and the bar follows the finger the
@@ -385,6 +479,7 @@ class _PostsPageState extends State<PostsPage> {
                       onCommentVoice: (media, seconds) =>
                           _commentVoice(post, media, seconds),
                       onShare: () => _share(post),
+                      onRetry: post.sendFailed ? () => _retry(post) : null,
                     ),
                   ],
                 );
@@ -411,7 +506,7 @@ class _PostsPageState extends State<PostsPage> {
       padding: const EdgeInsets.fromLTRB(20, 8, 20, 0),
       child: Column(
         children: [
-          Icon(Icons.article_outlined, size: 26, color: p.dim),
+          Icon(Icons.article_outlined, size: 26, color: socialMuted(p)),
           const SizedBox(height: 8),
           Text(
             line.isNotEmpty ? line : t('مفيش منشورات لسه'),
@@ -425,8 +520,25 @@ class _PostsPageState extends State<PostsPage> {
           Text(
             t('أول منشور في الصفحة يبان لكل اللي في الدردشات'),
             textAlign: TextAlign.center,
-            style: TextStyle(fontSize: 11.5, height: 1.6, color: p.dim),
+            style: TextStyle(fontSize: 11.5, height: 1.6, color: socialMuted(p)),
           ),
+          // What the server actually said, so a screenshot of this screen names
+          // the cause instead of costing another round of guessing.
+          if (_detail.isNotEmpty)
+            Padding(
+              padding: const EdgeInsets.only(top: 6),
+              child: Text(
+                _detail,
+                textAlign: TextAlign.center,
+                textDirection: TextDirection.ltr,
+                style: TextStyle(
+                  fontSize: 10,
+                  height: 1.4,
+                  fontFamily: 'monospace',
+                  color: socialMuted(p),
+                ),
+              ),
+            ),
         ],
       ),
     );
@@ -682,95 +794,31 @@ class _PostComposerPageState extends State<PostComposerPage> {
     });
   }
 
+  /// نشر closes the composer at once and hands the draft to the wall, which
+  /// puts it up and shows it going. Nothing waits behind a dialog here.
   Future<void> _publish() async {
-    final p = context.p;
-    final gold = p.gold?.first ?? p.accent;
     final text = _field.text.trim();
     if (text.isEmpty && _media.isEmpty) {
       setState(() => _why = t('اكتب حاجة أو ضيف صورة الأول'));
       return;
     }
-    setState(() {
-      _busy = true;
-      _why = '';
-    });
-    // What is going up, and that it is going: a text post is instant, a video
-    // is not, and he should see which one he is waiting on.
-    showDialog<void>(
-      context: context,
-      barrierDismissible: false,
-      builder: (c) => PopScope(
-        canPop: false,
-        child: AlertDialog(
-          backgroundColor: p.raised,
-          content: Row(
-            children: [
-              SizedBox(
-                width: 22,
-                height: 22,
-                child: CircularProgressIndicator(strokeWidth: 2, color: gold),
-              ),
-              const SizedBox(width: 14),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Text(
-                      t('بننشر…'),
-                      style: TextStyle(fontSize: 13.5, color: p.text),
-                    ),
-                    if (_media.isNotEmpty) ...[
-                      const SizedBox(height: 3),
-                      Text(
-                        _kind == PostKind.image
-                            ? t('بنرفع الصورة…')
-                            : _kind == PostKind.video
-                            ? t('بنرفع الفيديو…')
-                            : t('بنرفع الفويس…'),
-                        style: TextStyle(fontSize: 11.5, color: p.dim),
-                      ),
-                    ],
-                  ],
-                ),
-              ),
-            ],
-          ),
-        ),
+    final bytes = _media.isEmpty ? null : base64Decode(_media);
+    Navigator.of(context).pop(
+      PostDraft(
+        text: text,
+        kind: _media.isEmpty ? PostKind.text : _kind,
+        media: _media,
+        seconds: _seconds,
+        mentions: _mentions.map((m) => m.id).toList(),
+        bytes: bytes,
       ),
     );
-    final res = await sendPost(
-      text: text,
-      kind: _kind,
-      media: _media,
-      seconds: _seconds,
-      mentions: _mentions.map((m) => m.id).toList(),
-    );
-    if (!mounted) return;
-    // The indicator goes before anything else.
-    Navigator.of(context, rootNavigator: true).pop();
-    if (!mounted) return;
-    if (res.ok) {
-      Navigator.of(context).pop(res.post);
-      return;
-    }
-    setState(() {
-      _busy = false;
-      _why = switch (res.error) {
-        'blocked' => t('المنشور فيه كلام ممنوع، شيله وجرب تاني'),
-        'too_big' => t('المرفق كبير أوي'),
-        'too_long' => t('النص طويل أوي، خليه أقل من ١٠٠٠ حرف'),
-        'empty' => t('اكتب حاجة أو ضيف صورة الأول'),
-        'no_token' => t('مش قادرين نتأكد من حساب جوجل، سجّل دخول تاني'),
-        _ => t('المنشور ماطلعش، جرب تاني'),
-      };
-    });
   }
 
   @override
   Widget build(BuildContext context) {
     final p = context.p;
-    final gold = p.gold?.first ?? p.accent;
+    final gold = socialGold(p);
     return Scaffold(
       backgroundColor: p.bg,
       body: SafeArea(
@@ -827,7 +875,7 @@ class _PostComposerPageState extends State<PostComposerPage> {
                 ],
               ),
             ),
-            Divider(color: p.line(.08), height: 1),
+            Divider(color: socialEdge(p, .08), height: 1),
             Expanded(
               child: ListView(
                 padding: const EdgeInsets.fromLTRB(16, 14, 16, 20),
@@ -866,13 +914,13 @@ class _PostComposerPageState extends State<PostComposerPage> {
                         // No counter on the screen: the limit is the server's
                         // business, and the field says so only when it bites.
                         counterText: '',
-                        counterStyle: TextStyle(fontSize: 10, color: p.dim),
+                        counterStyle: TextStyle(fontSize: 10, color: socialMuted(p)),
                         hintText: tp('بتفكر في إيه يا {name}؟', {
                           'name': widget.person.name
                               .split(RegExp(r'\s+'))
                               .first,
                         }),
-                        hintStyle: TextStyle(fontSize: 16, color: p.dim),
+                        hintStyle: TextStyle(fontSize: 16, color: socialMuted(p)),
                       ),
                     ),
                   ),
@@ -883,7 +931,7 @@ class _PostComposerPageState extends State<PostComposerPage> {
                     style: TextStyle(
                       fontSize: 11.5,
                       fontWeight: FontWeight.w700,
-                      color: p.dim,
+                      color: socialMuted(p),
                     ),
                   ),
                   const SizedBox(height: 8),
@@ -920,7 +968,7 @@ class _PostComposerPageState extends State<PostComposerPage> {
                       padding: const EdgeInsets.fromLTRB(12, 10, 12, 10),
                       decoration: BoxDecoration(
                         borderRadius: BorderRadius.circular(14),
-                        color: p.surface,
+                        color: socialCard(p).first,
                         border: Border.all(color: gold.withValues(alpha: .45)),
                       ),
                       child: RecordingWave(
@@ -941,14 +989,14 @@ class _PostComposerPageState extends State<PostComposerPage> {
                       style: TextStyle(
                         fontSize: 11.5,
                         height: 1.5,
-                        color: p.dim,
+                        color: socialMuted(p),
                       ),
                     ),
                   ],
                   const SizedBox(height: 16),
                   Row(
                     children: [
-                      Icon(Icons.shield_outlined, size: 14, color: p.dim),
+                      Icon(Icons.shield_outlined, size: 14, color: socialMuted(p)),
                       const SizedBox(width: 6),
                       Expanded(
                         child: Text(
@@ -958,7 +1006,7 @@ class _PostComposerPageState extends State<PostComposerPage> {
                           style: TextStyle(
                             fontSize: 11,
                             height: 1.5,
-                            color: p.dim,
+                            color: socialMuted(p),
                           ),
                         ),
                       ),
@@ -975,7 +1023,7 @@ class _PostComposerPageState extends State<PostComposerPage> {
 
   /// The people he can name, friends first, narrowed by what he typed after @.
   Widget _mentionList(Pal p) {
-    final gold = p.gold?.first ?? p.accent;
+    final gold = socialGold(p);
     final q = _asking.trim();
     final hits = <ChatPerson>[
       for (final person in _people)
@@ -985,7 +1033,7 @@ class _PostComposerPageState extends State<PostComposerPage> {
     return Container(
       margin: const EdgeInsets.only(top: 8),
       decoration: BoxDecoration(
-        color: p.surface,
+        color: socialCard(p).first,
         borderRadius: BorderRadius.circular(16),
         border: Border.all(color: gold.withValues(alpha: .35)),
       ),
@@ -1030,7 +1078,7 @@ class _PostComposerPageState extends State<PostComposerPage> {
     IconData icon,
     VoidCallback onTap,
   ) {
-    final gold = p.gold?.first ?? p.accent;
+    final gold = socialGold(p);
     final on = _kind == kind && (_media.isNotEmpty || _rec != null);
     final recording = _rec != null && kind == PostKind.voice;
     return Expanded(
@@ -1043,7 +1091,7 @@ class _PostComposerPageState extends State<PostComposerPage> {
             borderRadius: BorderRadius.circular(14),
             color: on || recording ? gold.withValues(alpha: .14) : p.surface,
             border: Border.all(
-              color: on || recording ? gold.withValues(alpha: .6) : p.line(.10),
+              color: on || recording ? gold.withValues(alpha: .6) : socialEdge(p, .12),
             ),
           ),
           child: Column(
@@ -1051,7 +1099,7 @@ class _PostComposerPageState extends State<PostComposerPage> {
               Icon(
                 recording ? Icons.stop_rounded : icon,
                 size: 19,
-                color: on || recording ? gold : p.dim,
+                color: on || recording ? gold : socialMuted(p),
               ),
               const SizedBox(height: 5),
               Text(
@@ -1061,7 +1109,7 @@ class _PostComposerPageState extends State<PostComposerPage> {
                   fontWeight: on || recording
                       ? FontWeight.w800
                       : FontWeight.w600,
-                  color: on || recording ? p.text : p.dim,
+                  color: on || recording ? p.text : socialMuted(p),
                 ),
               ),
             ],
@@ -1091,7 +1139,7 @@ class _PostComposerPageState extends State<PostComposerPage> {
       padding: const EdgeInsets.symmetric(horizontal: 14),
       decoration: BoxDecoration(
         borderRadius: BorderRadius.circular(16),
-        color: p.surface,
+        color: socialCard(p).first,
         border: Border.all(color: gold.withValues(alpha: .35)),
       ),
       child: Row(

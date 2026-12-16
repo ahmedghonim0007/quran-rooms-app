@@ -274,6 +274,58 @@ void main() {
     await tester.pump(const Duration(seconds: 1));
   });
 
+  testWidgets('a post on its way up', (tester) async {
+    final key = GlobalKey();
+    final now = DateTime.now().millisecondsSinceEpoch;
+    final draft = PostDraft(text: 'تلاوة قصيرة قبل ما أنام', kind: PostKind.voice, seconds: 47);
+    final posts = <Post>[
+      Post(
+        id: 'sending',
+        person: _me,
+        text: 'صورة من الفجر النهاردة في الجامع',
+        kind: PostKind.image,
+        at: now,
+        mine: true,
+        sending: .42,
+        draft: draft,
+        localBytes: File('assets/stories/covers/c-ep08-huzn.jpg').readAsBytesSync(),
+      ),
+      Post(
+        id: 'failed',
+        person: _me,
+        text: 'كلام مهم يستاهل النقل',
+        kind: PostKind.text,
+        at: now - 60000,
+        mine: true,
+        sending: -1,
+        sendFailed: true,
+        draft: draft,
+      ),
+      Post(
+        id: 'done',
+        person: _me,
+        text: 'الحمد لله، تم',
+        kind: PostKind.text,
+        at: now - 120000,
+        mine: true,
+        sending: -2,
+      ),
+    ];
+    await _open(
+      tester,
+      Scaffold(
+        backgroundColor: pal.bg,
+        body: PostsPage(preview: posts, onCompose: () {}),
+      ),
+      pal,
+      const Size(360, 1150),
+      key,
+    );
+    await _shot(tester, key, 'posts_sending');
+    await tester.pumpWidget(const SizedBox());
+    await tester.pump(const Duration(seconds: 1));
+  });
+
   testWidgets('the composer', (tester) async {
     final key = GlobalKey();
     await _open(

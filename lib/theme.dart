@@ -45,6 +45,31 @@ List<Color> sectionGround(Pal p) {
       : [p.raised, p.raised];
 }
 
+/// The social section's gold. The looks built around gold carry theirs; on the
+/// light looks, which carry none, the home screen's own gold stands in, so the
+/// section keeps the same accent on the cream page as the rest of the app.
+Color socialGold(Pal p) =>
+    p.gold?.first ?? (p.dark ? p.accent : const Color(0xFF9C7A34));
+
+/// The state the section marks as chosen or as his: the look's own accent, which
+/// on the cream page is the deep green of the home screen.
+Color socialOn(Pal p) => p.dark ? socialGold(p) : p.accent;
+
+/// The paper the social screens sit on: the look's own page.
+Color socialPaper(Pal p) => p.bg;
+
+/// A card in the social section: the look's own ground in the dark looks, and on
+/// the light ones the soft panel the home screen's cards are cut from.
+List<Color> socialCard(Pal p) => p.dark
+    ? sectionGround(p)
+    : const [Color(0xFFE7E8E2), Color(0xFFE4E5E0)];
+
+Color socialEdge(Pal p, [double a = .12]) =>
+    p.dark ? p.line(a) : p.accent.withValues(alpha: a * .8);
+
+/// The muted line in the social section, dark enough to read on the cream page.
+Color socialMuted(Pal p) => p.dark ? p.dim : const Color(0xFF6C776D);
+
 /// A heading in the look's own gold, when the look has one. The gradient is
 /// kept to the few biggest words on a screen; smaller text stays a flat colour
 /// so it never goes soft at 11 or 12 points.

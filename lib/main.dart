@@ -2354,7 +2354,22 @@ class HomeTopBar extends StatelessWidget {
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.center,
         children: [
-          const GoldWordmark(size: 23, fontFamily: 'AmiriText'),
+          // The wordmark's gold is drawn for the dark page; on paper the same
+          // ramp washes out, so the light looks get a deeper one.
+          GoldWordmark(
+            size: 23,
+            fontFamily: 'AmiriText',
+            gold: context.p.dark
+                ? kWordmarkGold
+                : const [
+                    Color(0xFFCB9F4A),
+                    Color(0xFFA9822B),
+                    Color(0xFF7E5C17),
+                  ],
+            wipeColor: context.p.dark
+                ? const Color(0xFFE9E0CC)
+                : const Color(0xFFFFFDF4),
+          ),
           const Spacer(),
           ValueListenableBuilder<int>(
             valueListenable: coinBalance,

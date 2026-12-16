@@ -168,7 +168,7 @@ class _ChatPeoplePageState extends State<ChatPeoplePage> {
 
   /// The people who asked him and are waiting: one row, accept or refuse.
   Widget _requests(List<ChatPerson> people, Pal p) {
-    final gold = p.gold?.first ?? p.accent;
+    final gold = socialGold(p);
     return Padding(
       padding: const EdgeInsets.fromLTRB(16, 2, 16, 8),
       child: Column(
@@ -179,7 +179,7 @@ class _ChatPeoplePageState extends State<ChatPeoplePage> {
             style: TextStyle(
               fontSize: 11.5,
               fontWeight: FontWeight.w800,
-              color: p.dim,
+              color: socialMuted(p),
             ),
           ),
           const SizedBox(height: 6),
@@ -219,7 +219,7 @@ class _ChatPeoplePageState extends State<ChatPeoplePage> {
   }
 
   Widget _answerButton(Pal p, ChatPerson person, bool accept) {
-    final gold = p.gold?.first ?? p.accent;
+    final gold = socialGold(p);
     return GestureDetector(
       onTap: () async {
         final state = await answerFriend(person.id, accept: accept);
@@ -243,7 +243,7 @@ class _ChatPeoplePageState extends State<ChatPeoplePage> {
           style: TextStyle(
             fontSize: 11,
             fontWeight: FontWeight.w800,
-            color: accept ? const Color(0xFF2A1B00) : p.dim,
+            color: accept ? const Color(0xFF2A1B00) : socialMuted(p),
           ),
         ),
       ),
@@ -263,7 +263,7 @@ class _ChatPeoplePageState extends State<ChatPeoplePage> {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Icon(Icons.wifi_off_rounded, size: 26, color: p.dim),
+            Icon(Icons.wifi_off_rounded, size: 26, color: socialMuted(p)),
             const SizedBox(height: 10),
             Text(
               line,
@@ -351,23 +351,44 @@ class ChatPersonCard extends StatelessWidget {
                             ? const Color(0xFF3B82F6)
                             : const Color(0xFFEC4899),
                       ),
-                      if (person.age > 0) ...[
-                        const SizedBox(width: 4),
-                        Text(
-                          tp('{n} سنة', {'n': arDigits(person.age)}),
-                          style: TextStyle(fontSize: 11.5, color: p.dim),
-                        ),
-                      ],
                     ],
                   ),
                   const SizedBox(height: 3),
+                  // Age and country on one line: both are short, and the
+                  // country keeps the room it needs.
                   Row(
                     children: [
-                      if (presence.isNotEmpty) ...[
+                      if (person.age > 0) ...[
+                        Text(
+                          tp('{n} سنة', {'n': arDigits(person.age)}),
+                          style: TextStyle(fontSize: 11, color: socialMuted(p)),
+                        ),
+                        const SizedBox(width: 7),
+                      ],
+                      if (flag.isNotEmpty) ...[
+                        _Flag(cc: person.cc, emoji: flag),
+                        const SizedBox(width: 5),
+                      ],
+                      Flexible(
+                        child: Text(
+                          nation,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(fontSize: 11.5, color: socialMuted(p)),
+                        ),
+                      ),
+                    ],
+                  ),
+                  // Last seen gets a line of its own: it is the longest of the
+                  // small lines, and squeezing it in beside the country cut the
+                  // time off the end of it.
+                  if (presence.isNotEmpty) ...[
+                    const SizedBox(height: 3),
+                    Row(
+                      children: [
                         _PresenceDot(online: person.online, p: p),
                         const SizedBox(width: 5),
                         Flexible(
-                          flex: 3,
                           child: Text(
                             presence,
                             maxLines: 1,
@@ -376,27 +397,13 @@ class ChatPersonCard extends StatelessWidget {
                               fontSize: 11,
                               color: person.online
                                   ? const Color(0xFF34D399)
-                                  : p.dim,
+                                  : socialMuted(p),
                             ),
                           ),
                         ),
-                        const SizedBox(width: 8),
                       ],
-                      if (flag.isNotEmpty) ...[
-                        _Flag(cc: person.cc, emoji: flag),
-                        const SizedBox(width: 5),
-                      ],
-                      Flexible(
-                        flex: 2,
-                        child: Text(
-                          nation,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: TextStyle(fontSize: 11.5, color: p.dim),
-                        ),
-                      ),
-                    ],
-                  ),
+                    ),
+                  ],
                   if (person.bio.isNotEmpty) ...[
                     const SizedBox(height: 5),
                     Text(
@@ -433,7 +440,7 @@ class _FriendButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final gold = p.gold?.first ?? p.accent;
+    final gold = socialGold(p);
     return ValueListenableBuilder<Map<String, String>>(
       valueListenable: friendState,
       builder: (c, states, _) {
@@ -451,7 +458,7 @@ class _FriendButton extends StatelessWidget {
         if (state == 'asked') {
           return Text(
             t('طلب مرسل'),
-            style: TextStyle(fontSize: 10.5, color: p.dim),
+            style: TextStyle(fontSize: 10.5, color: socialMuted(p)),
           );
         }
         final accept = state == 'asked-me';
@@ -603,7 +610,7 @@ class _PresenceDot extends StatelessWidget {
       color: online ? const Color(0xFF34D399) : Colors.transparent,
       border: online
           ? null
-          : Border.all(color: p.dim.withValues(alpha: .55), width: 1),
+          : Border.all(color: socialMuted(p).withValues(alpha: .55), width: 1),
     ),
   );
 }
