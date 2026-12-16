@@ -130,18 +130,32 @@ List<Post> _wall() {
       reactors: const <String>['خالد محمود', 'يوسف عبد الله', 'أحمد غنيم'],
       shares: 1500,
       commentCount: 2,
-      comments: const <PostComment>[
+      comments: <PostComment>[
         PostComment(
           id: 'c1',
           name: 'خالد محمود',
           text: 'ما شاء الله، ربنا يبارك',
-          at: 0,
+          at: now - 2 * 3600 * 1000,
+          author: 'khaledq7',
+          likes: 4,
+          myLike: true,
         ),
+        // The writer of the post himself, so his name carries
+        // «صاحب المنشور».
         PostComment(
           id: 'c2',
           name: 'يوسف عبد الله',
           text: 'اللهم بارك، صورة جميلة',
-          at: 0,
+          at: now - 90 * 60 * 1000,
+          author: 'youssef9x',
+        ),
+        PostComment(
+          id: 'c3',
+          name: 'خالد محمود',
+          text: 'أي مسجد ده؟',
+          at: now - 70 * 60 * 1000,
+          author: 'khaledq7',
+          reply: 'c2',
         ),
       ],
     ),
@@ -172,6 +186,21 @@ List<Post> _wall() {
 
 void main() {
   final pal = kPalettes.firstWhere((p) => p.key == 'ivory');
+
+  // The like sound and the voice notes reach a player, which a test cannot
+  // open; the channel answers quietly instead of throwing at teardown.
+  setUpAll(() {
+    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+        .setMockMethodCallHandler(
+      const MethodChannel('com.ryanheise.just_audio.methods'),
+      (call) async => <String, dynamic>{},
+    );
+    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+        .setMockMethodCallHandler(
+      const MethodChannel('com.ryanheise.just_audio.events'),
+      (call) async => null,
+    );
+  });
 
   setUp(() async {
     await _fonts();
@@ -216,6 +245,56 @@ void main() {
     await tester.tap(find.text('تعليق').at(1));
     await tester.pump(const Duration(milliseconds: 200));
     await _shot(tester, key, 'posts_light_comments');
+    await tester.pumpWidget(const SizedBox());
+    await tester.pump(const Duration(seconds: 1));
+  });
+
+  // One post, opened, so the comments fill the frame: an answer nested under
+  // the comment it answers, a like on one of them, and the writer of the post
+  // carrying «صاحب المنشور».
+  testWidgets('the comments close up on paper', (tester) async {
+    final key = GlobalKey();
+    final one = _wall().firstWhere((p) => p.id == 'p2');
+    await _open(
+      tester,
+      Scaffold(
+        backgroundColor: pal.bg,
+        body: PostsPage(preview: <Post>[one], onCompose: () {}),
+      ),
+      pal,
+      const Size(360, 760),
+      key,
+    );
+    await tester.tap(find.text('تعليق'));
+    await tester.pump(const Duration(milliseconds: 200));
+    await tester.drag(find.text('تعليق'), const Offset(0, -260));
+    await tester.pump(const Duration(milliseconds: 200));
+    await _shot(tester, key, 'posts_light_comments_close');
+    await tester.pumpWidget(const SizedBox());
+    await tester.pump(const Duration(seconds: 1));
+  });
+
+  // «رد» chosen: the strip above the field says who is being answered.
+  testWidgets('answering a comment on paper', (tester) async {
+    final key = GlobalKey();
+    final one = _wall().firstWhere((p) => p.id == 'p2');
+    await _open(
+      tester,
+      Scaffold(
+        backgroundColor: pal.bg,
+        body: PostsPage(preview: <Post>[one], onCompose: () {}),
+      ),
+      pal,
+      const Size(360, 760),
+      key,
+    );
+    await tester.tap(find.text('تعليق'));
+    await tester.pump(const Duration(milliseconds: 200));
+    await tester.tap(find.text('رد').first);
+    await tester.pump(const Duration(milliseconds: 200));
+    await tester.drag(find.text('تعليق'), const Offset(0, -260));
+    await tester.pump(const Duration(milliseconds: 200));
+    await _shot(tester, key, 'posts_light_comment_reply');
     await tester.pumpWidget(const SizedBox());
     await tester.pump(const Duration(seconds: 1));
   });

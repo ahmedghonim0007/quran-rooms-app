@@ -322,12 +322,18 @@ class _PostsPageState extends State<PostsPage> {
   }
 
   /// A voice note under a post.
-  Future<void> _commentVoice(Post post, String media, int seconds) async {
+  Future<void> _commentVoice(
+    Post post,
+    String media,
+    int seconds, [
+    String reply = '',
+  ]) async {
     final added = await sendComment(
       post.id,
       '',
       media: media,
       seconds: seconds,
+      reply: reply,
     );
     if (!mounted || added == null) return;
     setState(() {
@@ -541,9 +547,10 @@ class _PostsPageState extends State<PostsPage> {
     });
   }
 
-  /// A comment is written to the server and then shown under the post.
-  Future<void> _comment(Post post, String text) async {
-    final added = await sendComment(post.id, text);
+  /// A comment is written to the server and then shown under the post, as an
+  /// answer to another comment when one was chosen.
+  Future<void> _comment(Post post, String text, [String reply = '']) async {
+    final added = await sendComment(post.id, text, reply: reply);
     if (!mounted || added == null) return;
     setState(() {
       _posts = [
@@ -552,6 +559,28 @@ class _PostsPageState extends State<PostsPage> {
               ? p.copyWith(
                   comments: [...p.comments, added],
                   commentCount: p.commentCount + 1,
+                )
+              : p,
+      ];
+    });
+  }
+
+  /// A like on one comment. The server answers with the new count, and the
+  /// comment shows it; if the call did not go, nothing moves.
+  Future<void> _likeComment(Post post, String commentId) async {
+    final r = await likeComment(post.id, commentId);
+    if (!mounted || r == null) return;
+    setState(() {
+      _posts = [
+        for (final p in _posts)
+          p.id == post.id
+              ? p.copyWith(
+                  comments: [
+                    for (final c in p.comments)
+                      c.id == commentId
+                          ? c.copyWith(likes: r.likes, myLike: r.myLike)
+                          : c,
+                  ],
                 )
               : p,
       ];
@@ -625,9 +654,10 @@ class _PostsPageState extends State<PostsPage> {
                       onPressEnd: () => _pressEnd(post),
                       onReact: (id) => _react(post, id),
                       onToggleComments: () => _toggleComments(post),
-                      onComment: (text) => _comment(post, text),
-                      onCommentVoice: (media, seconds) =>
-                          _commentVoice(post, media, seconds),
+                      onComment: (text, reply) => _comment(post, text, reply),
+                      onCommentVoice: (media, seconds, reply) =>
+                          _commentVoice(post, media, seconds, reply),
+                      onLikeComment: (id) => _likeComment(post, id),
                       onShare: () => _share(post),
                       onRetry: post.sendFailed ? () => _retry(post) : null,
                       onDelete: post.mine ? () => _delete(post) : null,

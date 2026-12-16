@@ -37,6 +37,9 @@ class PostComment {
     this.seconds = 0,
     this.mediaUrl = '',
     this.author = '',
+    this.reply = '',
+    this.likes = 0,
+    this.myLike = false,
   });
 
   final String id;
@@ -52,6 +55,28 @@ class PostComment {
 
   /// The writer's id, so his picture can be drawn beside his words.
   final String author;
+
+  /// The comment this one answers, empty when it stands on its own.
+  final String reply;
+
+  /// How many liked it, and whether he is one of them.
+  final int likes;
+  final bool myLike;
+
+  PostComment copyWith({int? likes, bool? myLike}) => PostComment(
+        id: id,
+        name: name,
+        text: text,
+        at: at,
+        mine: mine,
+        kind: kind,
+        seconds: seconds,
+        mediaUrl: mediaUrl,
+        author: author,
+        reply: reply,
+        likes: likes ?? this.likes,
+        myLike: myLike ?? this.myLike,
+      );
 
   static PostComment? fromJson(Object? raw) {
     if (raw is! Map) return null;
@@ -70,6 +95,9 @@ class PostComment {
       seconds: raw['seconds'] is int ? raw['seconds'] as int : 0,
       mediaUrl: (raw['media'] ?? '').toString(),
       author: (raw['author'] ?? '').toString(),
+      reply: (raw['reply'] ?? '').toString(),
+      likes: raw['likes'] is int ? raw['likes'] as int : 0,
+      myLike: raw['myLike'] == true,
     );
   }
 }
@@ -450,6 +478,7 @@ class PostCard extends StatelessWidget {
     this.onReact,
     this.onComment,
     this.onCommentVoice,
+    this.onLikeComment,
     this.commentsOpen = false,
     this.onToggleComments,
     this.onShare,
@@ -477,11 +506,14 @@ class PostCard extends StatelessWidget {
   /// Chosen from the bar, or from the لايك button.
   final ValueChanged<String>? onReact;
 
-  /// Writes a comment.
-  final ValueChanged<String>? onComment;
+  /// Writes a comment, and the comment it answers when it is a reply.
+  final void Function(String text, String reply)? onComment;
 
-  /// Records a voice note into the comments.
-  final void Function(String media, int seconds)? onCommentVoice;
+  /// Records a voice note into the comments, with the comment it answers.
+  final void Function(String media, int seconds, String reply)? onCommentVoice;
+
+  /// A like on one comment, or the same press taking it back.
+  final ValueChanged<String>? onLikeComment;
 
   final bool commentsOpen;
   final VoidCallback? onToggleComments;
@@ -1360,116 +1392,372 @@ class PostCard extends StatelessWidget {
   );
 
   /// The comments, and the field that writes one.
-  Widget _comments(Pal p) {
-    final gold = socialGold(p);
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(12, 9, 12, 11),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          for (final c in post.comments) ...[
-            Padding(
-              padding: const EdgeInsets.only(bottom: 8),
+  Widget _comments(Pal p) => _CommentThread(
+        p: p,
+        post: post,
+        onComment: onComment,
+        onCommentVoice: onCommentVoice,
+        onLikeComment: onLikeComment,
+      );
+}
+
+/// The comments under one post: the ones that stand on their own, the answers
+/// nested under them, and the field at the end. A reply answers the top comment
+/// of its thread, so the answers stay one step deep.
+class _CommentThread extends StatefulWidget {
+  const _CommentThread({
+    required this.p,
+    required this.post,
+    this.onComment,
+    this.onCommentVoice,
+    this.onLikeComment,
+  });
+
+  final Pal p;
+  final Post post;
+  final void Function(String text, String reply)? onComment;
+  final void Function(String media, int seconds, String reply)? onCommentVoice;
+  final ValueChanged<String>? onLikeComment;
+
+  @override
+  State<_CommentThread> createState() => _CommentThreadState();
+}
+
+class _CommentThreadState extends State<_CommentThread> {
+  /// The comment being answered, if any.
+  PostComment? _replyTo;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = widget.p;
+    final post = widget.post;
+    final byId = <String, PostComment>{for (final c in post.comments) c.id: c};
+    // An answer to an answer hangs under the same top comment.
+    String rootOf(PostComment c) {
+      var cur = c;
+      var steps = 0;
+      while (cur.reply.isNotEmpty && byId.containsKey(cur.reply) && steps < 20) {
+        cur = byId[cur.reply]!;
+        steps++;
+      }
+      return cur.id;
+    }
+
+    final roots = <PostComment>[];
+    final answers = <String, List<PostComment>>{};
+    for (final c in post.comments) {
+      if (c.reply.isEmpty || !byId.containsKey(c.reply)) {
+        roots.add(c);
+      } else {
+        answers.putIfAbsent(rootOf(c), () => <PostComment>[]).add(c);
+      }
+    }
+    final field = Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        if (_replyTo != null)
+          Padding(
+            padding: const EdgeInsets.only(bottom: 6),
+            child: Container(
+              padding: const EdgeInsets.fromLTRB(10, 5, 5, 5),
+              decoration: BoxDecoration(
+                color: socialCard(p).last,
+                borderRadius: BorderRadius.circular(12),
+              ),
               child: Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  PostFace(
-                    person: ChatPerson(
-                      id: c.author,
-                      name: c.name,
-                      country: '',
-                      cc: '',
-                      bio: '',
-                      photo: c.author.isNotEmpty,
-                      updated: 0,
-                    ),
-                    p: p,
-                    size: 26,
-                  ),
-                  const SizedBox(width: 8),
                   Expanded(
-                    child: Container(
-                      padding: const EdgeInsets.fromLTRB(11, 7, 11, 8),
-                      decoration: BoxDecoration(
-                        borderRadius: BorderRadius.circular(14),
-                        color: socialCard(p).last,
+                    child: Text(
+                      tp('ردًا على {name}', <String, String>{
+                        'name': _replyTo!.name,
+                      }),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        fontSize: 11,
+                        fontWeight: FontWeight.w700,
+                        color: socialMuted(p),
                       ),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Row(
-                            children: [
-                              Flexible(
-                                child: Text(
-                                  c.name,
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
-                                  style: TextStyle(
-                                    fontSize: 11.5,
-                                    fontWeight: FontWeight.w800,
-                                    color: p.text,
-                                  ),
-                                ),
-                              ),
-                              const SizedBox(width: 6),
-                              Text(
-                                postAgo(c.at),
-                                style: TextStyle(fontSize: 9.5, color: socialMuted(p)),
-                              ),
-                            ],
-                          ),
-                          const SizedBox(height: 2),
-                          if (c.kind == PostKind.voice)
-                            Row(
-                              children: [
-                                Icon(
-                                  Icons.play_circle_fill_rounded,
-                                  size: 22,
-                                  color: socialGold(p),
-                                ),
-                                const SizedBox(width: 7),
-                                Text(
-                                  postLength(c.seconds),
-                                  style: TextStyle(fontSize: 11, color: socialMuted(p)),
-                                ),
-                              ],
-                            )
-                          else ...[
-                            Text(
-                              c.text,
-                              maxLines: 3,
-                              overflow: TextOverflow.ellipsis,
-                              style: TextStyle(
-                                fontSize: 12.5,
-                                height: 1.5,
-                                color: p.text.withValues(alpha: .9),
-                              ),
-                            ),
-                            if (c.text.length > 90)
-                              Padding(
-                                padding: const EdgeInsets.only(top: 3),
-                                child: Text(
-                                  t('المزيد'),
-                                  style: TextStyle(
-                                    fontSize: 11,
-                                    fontWeight: FontWeight.w700,
-                                    color: socialMuted(p),
-                                  ),
-                                ),
-                              ),
-                          ],
-                        ],
+                    ),
+                  ),
+                  GestureDetector(
+                    onTap: () => setState(() => _replyTo = null),
+                    behavior: HitTestBehavior.opaque,
+                    child: Padding(
+                      padding: const EdgeInsets.all(4),
+                      child: Icon(
+                        Icons.close_rounded,
+                        size: 15,
+                        color: socialMuted(p),
                       ),
                     ),
                   ),
                 ],
               ),
             ),
+          ),
+        CommentField(
+          p: p,
+          onText: (text) {
+            final to = _replyTo;
+            widget.onComment?.call(text, to?.id ?? '');
+            if (to != null) setState(() => _replyTo = null);
+          },
+          onVoice: (media, seconds) {
+            final to = _replyTo;
+            widget.onCommentVoice?.call(media, seconds, to?.id ?? '');
+            if (to != null) setState(() => _replyTo = null);
+          },
+        ),
+      ],
+    );
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(12, 9, 12, 11),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          for (final c in roots) ...[
+            _CommentRow(
+              p: p,
+              c: c,
+              author: post.person.id,
+              isReply: false,
+              onReply: () => setState(() => _replyTo = c),
+              onLike: () => widget.onLikeComment?.call(c.id),
+            ),
+            for (final a in answers[c.id] ?? const <PostComment>[])
+              _CommentRow(
+                p: p,
+                c: a,
+                author: post.person.id,
+                isReply: true,
+                replyName: byId[a.reply]?.name ?? '',
+                onReply: () => setState(() => _replyTo = c),
+                onLike: () => widget.onLikeComment?.call(a.id),
+              ),
           ],
-          CommentField(
+          field,
+        ],
+      ),
+    );
+  }
+}
+
+/// One comment: who said it, what he said, and the two small things he can do
+/// with it, an answer or a like. The writer of the post carries
+/// «صاحب المنشور» beside his name.
+class _CommentRow extends StatelessWidget {
+  const _CommentRow({
+    required this.p,
+    required this.c,
+    required this.author,
+    required this.isReply,
+    this.replyName = '',
+    this.onReply,
+    this.onLike,
+  });
+
+  final Pal p;
+  final PostComment c;
+  final String author;
+  final bool isReply;
+
+  /// Whose words this comment answers, said inside the bubble so the answer is
+  /// clear even when it sits far from the one it answers.
+  final String replyName;
+  final VoidCallback? onReply;
+  final VoidCallback? onLike;
+
+  @override
+  Widget build(BuildContext context) {
+    final gold = socialGold(p);
+    final muted = socialMuted(p);
+    final owner = author.isNotEmpty && c.author == author;
+    return Padding(
+      padding: EdgeInsets.only(bottom: 8, right: isReply ? 30 : 0),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          PostFace(
+            person: ChatPerson(
+              id: c.author,
+              name: c.name,
+              country: '',
+              cc: '',
+              bio: '',
+              photo: c.author.isNotEmpty,
+              updated: 0,
+            ),
             p: p,
-            onText: (text) => onComment?.call(text),
-            onVoice: (media, seconds) => onCommentVoice?.call(media, seconds),
+            size: isReply ? 22 : 26,
+          ),
+          const SizedBox(width: 8),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Container(
+                  padding: const EdgeInsets.fromLTRB(11, 7, 11, 8),
+                  decoration: BoxDecoration(
+                    borderRadius: BorderRadius.circular(14),
+                    color: socialCard(p).last,
+                  ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Row(
+                        children: [
+                          Flexible(
+                            child: Text(
+                              c.name,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: TextStyle(
+                                fontSize: 11.5,
+                                fontWeight: FontWeight.w800,
+                                color: p.text,
+                              ),
+                            ),
+                          ),
+                          if (owner) ...[
+                            const SizedBox(width: 5),
+                            Container(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 5,
+                                vertical: 1,
+                              ),
+                              decoration: BoxDecoration(
+                                color: gold.withValues(alpha: .15),
+                                borderRadius: BorderRadius.circular(6),
+                              ),
+                              child: Text(
+                                t('صاحب المنشور'),
+                                style: TextStyle(
+                                  fontSize: 9,
+                                  fontWeight: FontWeight.w800,
+                                  color: gold,
+                                ),
+                              ),
+                            ),
+                          ],
+                          const SizedBox(width: 6),
+                          Text(
+                            postAgo(c.at),
+                            style: TextStyle(fontSize: 9.5, color: muted),
+                          ),
+                        ],
+                      ),
+                      if (isReply && replyName.isNotEmpty)
+                        Padding(
+                          padding: const EdgeInsets.only(top: 1),
+                          child: Text(
+                            tp('ردًا على {name}', <String, String>{
+                              'name': replyName,
+                            }),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(
+                              fontSize: 9.5,
+                              fontWeight: FontWeight.w700,
+                              color: gold.withValues(alpha: .85),
+                            ),
+                          ),
+                        ),
+                      const SizedBox(height: 2),
+                      if (c.kind == PostKind.voice)
+                        Row(
+                          children: [
+                            Icon(
+                              Icons.play_circle_fill_rounded,
+                              size: 22,
+                              color: gold,
+                            ),
+                            const SizedBox(width: 7),
+                            Text(
+                              postLength(c.seconds),
+                              style: TextStyle(fontSize: 11, color: muted),
+                            ),
+                          ],
+                        )
+                      else ...[
+                        Text(
+                          c.text,
+                          maxLines: 3,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                            fontSize: 12.5,
+                            height: 1.5,
+                            color: p.text.withValues(alpha: .9),
+                          ),
+                        ),
+                        if (c.text.length > 90)
+                          Padding(
+                            padding: const EdgeInsets.only(top: 3),
+                            child: Text(
+                              t('المزيد'),
+                              style: TextStyle(
+                                fontSize: 11,
+                                fontWeight: FontWeight.w700,
+                                color: muted,
+                              ),
+                            ),
+                          ),
+                      ],
+                    ],
+                  ),
+                ),
+                Padding(
+                  padding: const EdgeInsets.only(top: 3, right: 6),
+                  child: Row(
+                    children: [
+                      GestureDetector(
+                        onTap: onReply,
+                        behavior: HitTestBehavior.opaque,
+                        child: Text(
+                          t('رد'),
+                          style: TextStyle(
+                            fontSize: 10.5,
+                            fontWeight: FontWeight.w800,
+                            color: muted,
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: 14),
+                      GestureDetector(
+                        onTap: onLike,
+                        behavior: HitTestBehavior.opaque,
+                        child: Row(
+                          children: [
+                            Icon(
+                              c.myLike
+                                  ? Icons.favorite_rounded
+                                  : Icons.favorite_border_rounded,
+                              size: 13,
+                              color: c.myLike
+                                  ? gold
+                                  : p.text.withValues(alpha: .45),
+                            ),
+                            if (c.likes > 0) ...[
+                              const SizedBox(width: 3),
+                              Text(
+                                '${c.likes}',
+                                style: TextStyle(
+                                  fontSize: 10.5,
+                                  fontWeight: FontWeight.w700,
+                                  color: c.myLike
+                                      ? gold
+                                      : p.text.withValues(alpha: .55),
+                                ),
+                              ),
+                            ],
+                          ],
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
           ),
         ],
       ),

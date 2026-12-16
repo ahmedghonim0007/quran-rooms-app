@@ -20,6 +20,7 @@ const String kPostsShare = '$kProfileBase/api/posts/share';
 const String kPostsDelete = '$kProfileBase/api/posts/delete';
 const String kPostsEdit = '$kProfileBase/api/posts/edit';
 const String kPostsPrivacy = '$kProfileBase/api/posts/privacy';
+const String kPostsCommentLike = '$kProfileBase/api/posts/clike';
 
 /// The two calls, as fields so a test can answer them without the network.
 Future<http.Response> Function(Uri url, Map<String, String> headers)?
@@ -462,6 +463,7 @@ Future<PostComment?> sendComment(
   String text, {
   String media = '',
   int seconds = 0,
+  String reply = '',
 }) async {
   final token = await googleIdToken();
   if (token == null || token.isEmpty) return null;
@@ -477,6 +479,7 @@ Future<PostComment?> sendComment(
         'text': text,
         'media': media,
         'seconds': seconds,
+        'reply': reply,
         'id': await publicProfileId(),
       }),
     ).timeout(const Duration(seconds: 20));
@@ -495,6 +498,9 @@ Future<PostComment?> sendComment(
       seconds: one.seconds,
       mediaUrl: postMediaUrl(one.mediaUrl, token),
       author: one.author,
+      reply: one.reply,
+      likes: one.likes,
+      myLike: one.myLike,
     );
   } catch (_) {
     return null;
@@ -521,6 +527,37 @@ Future<Post?> sendShare(String post, String text) async {
     if (r.statusCode != 200) return null;
     final body = jsonDecode(r.body);
     return body is Map ? _postFromJson(body['post'], token) : null;
+  } catch (_) {
+    return null;
+  }
+}
+
+/// A like on one comment, and the same press takes it back. Null when it did
+/// not go, so the caller can leave the comment as it was.
+Future<PostComment?> likeComment(String post, String comment) async {
+  final token = await googleIdToken();
+  if (token == null || token.isEmpty) return null;
+  try {
+    final r = await _post(
+      Uri.parse(kPostsCommentLike),
+      <String, String>{
+        'content-type': 'application/json',
+        'authorization': 'Bearer $token',
+      },
+      jsonEncode(<String, dynamic>{'post': post, 'comment': comment}),
+    ).timeout(const Duration(seconds: 20));
+    if (r.statusCode != 200) return null;
+    final body = jsonDecode(r.body);
+    if (body is! Map) return null;
+    final likes = body['likes'] is int ? body['likes'] as int : 0;
+    return PostComment(
+      id: comment,
+      name: '',
+      text: '',
+      at: 0,
+      likes: likes,
+      myLike: body['myLike'] == true,
+    );
   } catch (_) {
     return null;
   }
