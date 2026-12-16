@@ -18,8 +18,10 @@ import 'package:flutter/material.dart';
 import 'package:http/http.dart' as http;
 import 'package:path_provider/path_provider.dart';
 
+import 'data.dart' show kSurahsVowelled;
 import 'i18n.dart';
 import 'mushaf_pages.dart';
+import 'mushaf_quarters.dart' show kQuarterStart;
 import 'mushaf_print.dart';
 import 'mushaf_look.dart';
 import 'mushaf_view.dart' show mushafNight;
@@ -38,6 +40,60 @@ const String kMushafPagesBase =
 
 String mushafPageUrl(int page, {bool night = false}) =>
     '$kMushafPagesBase/${night ? 'dark' : 'light'}/p$page.png';
+
+/// The printed Madinah page is 1080 wide, and the printed text sits inside it
+/// between x=51..1036 and y=275..1875: a wide paper margin that costs a phone
+/// screen about a fifth of the letters it could show. The page is drawn cut to
+/// the text itself, so the letters fill the width of the screen, and the part
+/// of the paper that is only margin is never spent.
+const double _kPageW = 1080;
+const double _kTextW = 986;
+const double _kTextH = 1600;
+
+/// The text block's height over its width.
+const double kPageTextAspect = _kTextH / _kTextW;
+
+/// How much paper to keep beside the text: 3% of the text's width, split
+/// between the two edges.
+const double _kBreath = 1.03;
+
+/// The juz a page sits in, 1..30, from the quarter that page opens.
+int juzOfPage(int page) {
+  var juz = 1;
+  for (var q = 0; q * 3 + 2 < kQuarterStart.length; q++) {
+    if (kQuarterStart[q * 3 + 2] <= page) {
+      juz = q ~/ 8 + 1;
+    } else {
+      break;
+    }
+  }
+  return juz.clamp(1, 30);
+}
+
+const List<String> _kJuzNames = <String>[
+  'الأول', 'الثاني', 'الثالث', 'الرابع', 'الخامس', 'السادس', 'السابع',
+  'الثامن', 'التاسع', 'العاشر', 'الحادي عشر', 'الثاني عشر', 'الثالث عشر',
+  'الرابع عشر', 'الخامس عشر', 'السادس عشر', 'السابع عشر', 'الثامن عشر',
+  'التاسع عشر', 'العشرون', 'الحادي والعشرون', 'الثاني والعشرون',
+  'الثالث والعشرون', 'الرابع والعشرون', 'الخامس والعشرون', 'السادس والعشرون',
+  'السابع والعشرون', 'الثامن والعشرون', 'التاسع والعشرون', 'الثلاثون',
+];
+
+/// The juz as the print writes it above the page: «الجزء السادس عشر».
+String juzNameOfPage(int page) => _kJuzNames[juzOfPage(page) - 1];
+
+/// The surah a reader is in when [page] is open.
+int surahOfPageNo(int page) {
+  var s = 1;
+  for (var i = 0; i < kSurahPage.length && i < 114; i++) {
+    if (kSurahPage[i] <= page) {
+      s = i + 1;
+    } else {
+      break;
+    }
+  }
+  return s;
+}
 
 /// A page as bytes, or null when it could not be had.
 typedef MushafPageFetcher = Future<Uint8List?> Function(int page, bool night);
@@ -397,12 +453,30 @@ class _MushafPagesPageState extends State<MushafPagesPage> {
                     tooltip: t('المظهر'),
                     visualDensity: VisualDensity.compact,
                   ),
+                ],
+              ),
+            ),
+            // سطر الطبعة: الجزء على اليمين واسم السورة على الشمال، كما يكتبهما
+            // المصحف فوق الصفحة.
+            Padding(
+              padding: const EdgeInsets.fromLTRB(14, 0, 14, 2),
+              child: Row(
+                children: [
                   Text(
-                    arDigits(page),
+                    'الجزء ${juzNameOfPage(page)}',
                     style: TextStyle(
-                      fontSize: 14,
-                      fontWeight: FontWeight.w800,
-                      color: p.icon,
+                      fontSize: 12.5,
+                      fontWeight: FontWeight.w600,
+                      color: p.text2,
+                    ),
+                  ),
+                  const Spacer(),
+                  Text(
+                    kSurahsVowelled[surahOfPageNo(page) - 1],
+                    style: TextStyle(
+                      fontSize: 12.5,
+                      fontWeight: FontWeight.w600,
+                      color: p.text2,
                     ),
                   ),
                 ],
@@ -445,6 +519,33 @@ class _MushafPagesPageState extends State<MushafPagesPage> {
                 },
               ),
             ),
+            // رقم الصفحة في إطار تحت الصفحة، كما في المطبوع.
+            Padding(
+              padding: const EdgeInsets.fromLTRB(14, 2, 14, 6),
+              child: Row(
+                children: [
+                  Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 3),
+                    decoration: BoxDecoration(
+                      borderRadius: BorderRadius.circular(14),
+                      border: Border.all(
+                        color: p.icon.withValues(alpha: .35),
+                        width: 1,
+                      ),
+                    ),
+                    child: Text(
+                      arDigits(page),
+                      style: TextStyle(
+                        fontSize: 12.5,
+                        fontWeight: FontWeight.w800,
+                        color: p.icon,
+                      ),
+                    ),
+                  ),
+                  const Spacer(),
+                ],
+              ),
+            ),
           ],
         ),
       ),
@@ -461,6 +562,8 @@ class _MushafPagesPageState extends State<MushafPagesPage> {
 Widget printedPage(Uint8List bytes, bool night, MushafLook look) {
   final img = Image.memory(
     bytes,
+    fit: BoxFit.cover,
+    alignment: Alignment.center,
     gaplessPlayback: true,
     filterQuality: FilterQuality.medium,
   );
@@ -478,8 +581,33 @@ Widget printedPage(Uint8List bytes, bool night, MushafLook look) {
       );
     }
   }
-  return SizedBox.expand(
-    child: FittedBox(fit: BoxFit.contain, child: page),
+  // The page is laid out wider than the screen by exactly the paper's own side
+  // margin, then clipped back to the screen: the letters fill the width, and
+  // only paper is lost at the two edges, never a letter.
+  return LayoutBuilder(
+    builder: (context, box) {
+      final w = box.maxWidth;
+      // The text block, with a hair of paper on each side so the outermost
+      // letter of a line is never shaved by the edge of the screen.
+      final s = w / (_kTextW * _kBreath);
+      final h = (_kTextH * s).clamp(0.0, box.maxHeight);
+      final laid = _kPageW * s;
+      return Center(
+        child: ClipRect(
+          child: SizedBox(
+            width: w,
+            height: h,
+            child: OverflowBox(
+              minWidth: laid,
+              maxWidth: laid,
+              minHeight: h,
+              maxHeight: h,
+              child: SizedBox(width: laid, height: h, child: page),
+            ),
+          ),
+        ),
+      );
+    },
   );
 }
 
