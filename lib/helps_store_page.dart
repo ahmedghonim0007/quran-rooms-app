@@ -448,7 +448,7 @@ class _Top extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final p = context.p;
-    final gold = p.gold?.first ?? const Color(0xFFD9C08A);
+    final gold = themeGold(p);
     return Padding(
       padding: const EdgeInsets.fromLTRB(12, 10, 12, 8),
       child: Row(
@@ -495,7 +495,7 @@ class _Section extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final p = context.p;
-    final gold = p.gold?.first ?? const Color(0xFFD9C08A);
+    final gold = themeGold(p);
     return Padding(
       padding: const EdgeInsets.fromLTRB(4, 10, 4, 10),
       child: Row(
@@ -556,7 +556,7 @@ class _PoolLine extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final p = context.p;
-    final gold = p.gold?.first ?? const Color(0xFFD9C08A);
+    final gold = themeGold(p);
     final open = pool != null && pool!.left > 0;
     final tone = open ? gold : const Color(0xFFE86A5F);
     return Padding(
@@ -614,7 +614,7 @@ class _OwnedCardTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final p = context.p;
-    final gold = p.gold?.first ?? const Color(0xFFD9C08A);
+    final gold = themeGold(p);
     final tier = card.tier;
     final ink = tier?.ink ?? gold;
     final frac = card.minutes <= 0 ? 0.0 : (card.left / card.minutes);
@@ -717,7 +717,7 @@ class _HelpCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final p = context.p;
-    final gold = p.gold?.first ?? const Color(0xFFD9C08A);
+    final gold = themeGold(p);
     return Container(
       padding: const EdgeInsets.fromLTRB(12, 12, 12, 12),
       decoration: BoxDecoration(

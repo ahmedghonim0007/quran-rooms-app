@@ -20,7 +20,7 @@ import 'theme.dart';
 /// How a category is played: alone, or against a friend.
 Future<String?> showPlayChoice(BuildContext context, QuizCategory c) {
   final p = context.p;
-  final gold = p.gold?.first ?? const Color(0xFFD9C08A);
+  final gold = themeGold(p);
   return showModalBottomSheet<String>(
     context: context,
     backgroundColor: Colors.transparent,
@@ -97,7 +97,7 @@ class _Choice extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final p = context.p;
-    final g = p.gold?.first ?? const Color(0xFFD9C08A);
+    final g = themeGold(p);
     return GestureDetector(
       onTap: onTap,
       behavior: HitTestBehavior.opaque,
@@ -261,7 +261,7 @@ class _WaitingRoomState extends State<_WaitingRoom> {
   @override
   Widget build(BuildContext context) {
     final p = context.p;
-    final gold = p.gold?.first ?? const Color(0xFFD9C08A);
+    final gold = themeGold(p);
     return Scaffold(
       backgroundColor: p.bg,
       body: SafeArea(
@@ -393,7 +393,7 @@ class _RoomClock extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final p = context.p;
-    final gold = p.gold?.first ?? const Color(0xFFD9C08A);
+    final gold = themeGold(p);
     final closed = left <= 0;
     final tint = closed ? const Color(0xFFE86A5F) : gold;
     final frac = total <= 0 ? 0.0 : (left / total).clamp(0.0, 1.0);
@@ -482,7 +482,7 @@ class _Btn extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final p = context.p;
-    final g = p.gold?.first ?? const Color(0xFFD9C08A);
+    final g = themeGold(p);
     final fg = gold ? const Color(0xFF2A1B00) : p.text;
     return GestureDetector(
       onTap: onTap,
@@ -673,7 +673,7 @@ class _DuelRoundPageState extends State<DuelRoundPage> {
   @override
   Widget build(BuildContext context) {
     final p = context.p;
-    final gold = p.gold?.first ?? const Color(0xFFD9C08A);
+    final gold = themeGold(p);
     if (widget.index < 0 || widget.index >= widget.questions.length) {
       return Scaffold(backgroundColor: p.bg, body: const SizedBox());
     }
@@ -866,7 +866,7 @@ class _Score extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final p = context.p;
-    final gold = p.gold?.first ?? const Color(0xFFD9C08A);
+    final gold = themeGold(p);
     return Row(
       mainAxisSize: MainAxisSize.min,
       children: [
@@ -942,7 +942,7 @@ class _DuelAnswer extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final p = context.p;
-    final gold = p.gold?.first ?? const Color(0xFFD9C08A);
+    final gold = themeGold(p);
     final fill = right
         ? const Color(0xFF1F6B4A)
         : wrong
@@ -986,7 +986,7 @@ Widget duelAvatar(
   bool mine = false,
 }) {
   final p = context.p;
-  final gold = p.gold?.first ?? const Color(0xFFD9C08A);
+  final gold = themeGold(p);
   if (mine) {
     final w = userPhotoWidget(size);
     if (w != null) {
@@ -1059,7 +1059,7 @@ class DuelResultPage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final p = context.p;
-    final gold = p.gold?.first ?? const Color(0xFFD9C08A);
+    final gold = themeGold(p);
     final won = mine > theirs;
     final tie = mine == theirs;
     final head = tie ? t('تعادل') : (won ? t('كسبت') : t('خسرت'));
@@ -1191,7 +1191,7 @@ class _Card extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final p = context.p;
-    final gold = p.gold?.first ?? const Color(0xFFD9C08A);
+    final gold = themeGold(p);
     return Container(
       padding: const EdgeInsets.symmetric(vertical: 18, horizontal: 10),
       decoration: BoxDecoration(
@@ -1528,7 +1528,7 @@ class _TimeUp extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final p = context.p;
-    final gold = p.gold?.first ?? const Color(0xFFD9C08A);
+    final gold = themeGold(p);
     return Scaffold(
       backgroundColor: p.bg,
       body: SafeArea(
@@ -1575,7 +1575,7 @@ class _Trouble extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final p = context.p;
-    final gold = p.gold?.first ?? const Color(0xFFD9C08A);
+    final gold = themeGold(p);
     return Scaffold(
       backgroundColor: p.bg,
       body: SafeArea(
@@ -1631,7 +1631,7 @@ class _Trouble extends StatelessWidget {
 /// The box for a code someone read out loud.
 Future<String?> askForDuelCode(BuildContext context) async {
   final p = context.p;
-  final gold = p.gold?.first ?? const Color(0xFFD9C08A);
+  final gold = themeGold(p);
   final c = TextEditingController();
   final code = await showDialog<String>(
     context: context,

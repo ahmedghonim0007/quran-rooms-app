@@ -152,7 +152,7 @@ class _TournamentPageState extends State<TournamentPage> {
   @override
   Widget build(BuildContext context) {
     final p = context.p;
-    final gold = p.gold?.first ?? const Color(0xFFD9C08A);
+    final gold = themeGold(p);
     return Scaffold(
       backgroundColor: p.bg,
       body: Backdrop(

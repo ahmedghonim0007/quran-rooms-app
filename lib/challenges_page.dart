@@ -252,7 +252,7 @@ class _Header extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final p = context.p;
-    final gold = p.gold?.first ?? const Color(0xFFD9C08A);
+    final gold = themeGold(p);
     return Column(
       children: [
         Padding(
@@ -397,7 +397,7 @@ class _BackButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final p = context.p;
-    final gold = p.gold?.first ?? const Color(0xFFD9C08A);
+    final gold = themeGold(p);
     return GestureDetector(
       onTap: onTap,
       behavior: HitTestBehavior.opaque,
@@ -430,7 +430,7 @@ class _Rule extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final p = context.p;
-    final gold = p.gold?.first ?? const Color(0xFFD9C08A);
+    final gold = themeGold(p);
     return SizedBox(
       height: 8,
       width: 118,
@@ -476,7 +476,7 @@ class _Medallion extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final p = context.p;
-    final gold = p.gold?.first ?? const Color(0xFFD9C08A);
+    final gold = themeGold(p);
     return Semantics(
       button: true,
       label: spec.name,
@@ -551,7 +551,7 @@ class _ScoreCup extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final p = context.p;
-    final gold = p.gold?.first ?? const Color(0xFFD9C08A);
+    final gold = themeGold(p);
     return ValueListenableBuilder<int>(
       valueListenable: quizScore,
       builder: (c, score, _) => Container(
@@ -606,7 +606,7 @@ class _Pill extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final p = context.p;
-    final gold = p.gold?.first ?? const Color(0xFFD9C08A);
+    final gold = themeGold(p);
     return GestureDetector(
       onTap: onTap,
       behavior: HitTestBehavior.opaque,
@@ -666,7 +666,7 @@ class _GroundPainter extends CustomPainter {
 
   @override
   void paint(Canvas canvas, Size size) {
-    final gold = p.gold?.first ?? const Color(0xFFD9C08A);
+    final gold = themeGold(p);
     final rect = Offset.zero & size;
     final dark = p.dark;
 
@@ -767,7 +767,7 @@ class _GroundPattern extends StatelessWidget {
 
 /// The home tile's picture: the cup, filling its frame like the other tiles.
 Widget challengesTileArt(Pal p, double size) {
-  final gold = p.gold?.first ?? const Color(0xFFD9C08A);
+  final gold = themeGold(p);
   return Container(
     width: size,
     height: size,

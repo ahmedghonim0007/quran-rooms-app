@@ -912,13 +912,16 @@ class PostCard extends StatelessWidget {
     final failed = post.sendFailed;
     final pct = (post.sending.clamp(0.0, 1.0) * 100).round();
     return Padding(
-      padding: const EdgeInsets.fromLTRB(12, 0, 12, 10),
+      // The media above this line is edge to edge, so the row keeps its own
+      // room on all four sides: the ring must read as inside the card, not as
+      // sitting on the picture's edge.
+      padding: const EdgeInsets.fromLTRB(14, 9, 14, 11),
       child: Row(
         children: [
           if (!done && !failed)
             SizedBox(
-              width: 17,
-              height: 17,
+              width: 16,
+              height: 16,
               child: CircularProgressIndicator(
                 value: post.sending <= 0 ? null : post.sending,
                 strokeWidth: 2.2,

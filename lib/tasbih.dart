@@ -312,7 +312,7 @@ class _TasbihPageState extends State<TasbihPage> with SingleTickerProviderStateM
       );
 
   Widget _dhikrCard(Pal p, TasbihDhikr d) {
-    final gold = p.gold?.first ?? const Color(0xFFD9C08A);
+    final gold = themeGold(p);
     return GestureDetector(
       onTap: _pickDhikr,
       child: Container(
@@ -558,7 +558,7 @@ class _DhikrSheet extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final p = context.p;
-    final gold = p.gold?.first ?? const Color(0xFFD9C08A);
+    final gold = themeGold(p);
     return Container(
       constraints: BoxConstraints(maxHeight: MediaQuery.of(context).size.height * .74),
       decoration: BoxDecoration(

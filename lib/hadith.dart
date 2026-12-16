@@ -373,7 +373,7 @@ class _HadithLibraryPageState extends State<HadithLibraryPage> {
   }
 
   Widget _dayCard(Pal p, {HadithOfDay? day, bool? loading}) {
-    final gold = p.gold?.first ?? const Color(0xFFD9C08A);
+    final gold = themeGold(p);
     final d = day ?? _day;
     final busy = loading ?? _loading;
     const ink = Color(0xFF33270F);
@@ -512,7 +512,7 @@ class _HadithLibraryPageState extends State<HadithLibraryPage> {
       );
 
   Widget _shelfCard(Pal p, {required String cover, required String name, required String author, required VoidCallback onTap}) {
-    final gold = p.gold?.first ?? const Color(0xFFD9C08A);
+    final gold = themeGold(p);
     // The cover gives way to the title. On a 360dp phone the old fixed 104dp
     // cover left about thirty pixels for the name, which drew «صحي…»; a smaller
     // picture of the book is worth less than the book's own name.
@@ -795,7 +795,7 @@ class LibraryAboutPage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final p = context.p;
-    final gold = p.gold?.first ?? const Color(0xFFD9C08A);
+    final gold = themeGold(p);
     return Scaffold(
       backgroundColor: p.bg,
       appBar: AppBar(
@@ -929,7 +929,7 @@ class _Header extends StatelessWidget {
         // The crescent, in the app's gold, over the photograph's own sky.
         Positioned(
           top: 74, right: 30,
-          child: CustomPaint(size: const Size(30, 30), painter: _CrescentPainter(p.gold?.first ?? const Color(0xFFE9D3A0))),
+          child: CustomPaint(size: const Size(30, 30), painter: _CrescentPainter(themeGold(p))),
         ),
         // The title, with the two doors beside it.
         Positioned(
@@ -945,7 +945,7 @@ class _Header extends StatelessWidget {
                     fontFamily: 'AmiriText',
                     fontSize: 24,
                     fontWeight: FontWeight.w700,
-                    color: p.gold?.first ?? const Color(0xFFE9D3A0),
+                    color: themeGold(p),
                     shadows: const [Shadow(color: Colors.black54, blurRadius: 8)],
                   )),
               const SizedBox(height: 2),
@@ -968,9 +968,9 @@ class _Header extends StatelessWidget {
           decoration: BoxDecoration(
             shape: BoxShape.circle,
             color: Colors.black.withValues(alpha: .38),
-            border: Border.all(color: (p.gold?.first ?? const Color(0xFFE9D3A0)).withValues(alpha: .65)),
+            border: Border.all(color: (themeGold(p)).withValues(alpha: .65)),
           ),
-          child: Icon(icon, size: 19, color: p.gold?.first ?? const Color(0xFFE9D3A0)),
+          child: Icon(icon, size: 19, color: themeGold(p)),
         ),
       );
 
@@ -1015,7 +1015,7 @@ class _SkyPainter extends CustomPainter {
       ).createShader(Offset.zero & size);
     canvas.drawRect(Offset.zero & size, sky);
 
-    final gold = (p.gold?.first ?? const Color(0xFFE9D3A0)).withValues(alpha: .9);
+    final gold = (themeGold(p)).withValues(alpha: .9);
 
     // The crescent, high on the left of the sky.
     final moon = Offset(size.width * .12, size.height * .62);
@@ -1106,7 +1106,7 @@ class _HadithBookPageState extends State<HadithBookPage> {
   @override
   Widget build(BuildContext context) {
     final p = context.p;
-    final gold = p.gold?.first ?? const Color(0xFFD9C08A);
+    final gold = themeGold(p);
     final all = _all;
     final chapters = <String, int>{};
     if (all != null) {
@@ -1259,7 +1259,7 @@ class HadithPage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final p = context.p;
-    final gold = p.gold?.first ?? const Color(0xFFD9C08A);
+    final gold = themeGold(p);
     return Scaffold(
       backgroundColor: p.bg,
       appBar: AppBar(
