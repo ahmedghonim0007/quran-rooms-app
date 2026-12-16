@@ -192,12 +192,6 @@ TartilGrade tartilGrade({
     final hs = tartilNormalize(h);
     if (hs.isEmpty) continue;
 
-    // A word said twice: the slot behind him already holds it, so nothing on
-    // the page moves.
-    if (pos > startAt && tartilClose(hs, page[pos - 1].skeleton) >= 0.999) {
-      continue;
-    }
-
     var bestJ = -1;
     var best = 0.0;
     for (var j = pos; j < pos + window && j < page.length; j++) {
@@ -211,12 +205,24 @@ TartilGrade tartilGrade({
       said.add(page[bestJ].key);
       correct++;
       pos = bestJ + 1;
-    } else {
-      // He said something the page does not have at this slot: the slot is
-      // marked as heard wrong, and the page moves on to the next one.
-      flagged.add(page[pos].key);
-      pos++;
+      continue;
     }
+    // No word of the page fits here: if what he just said is one of the words
+    // behind him, it is a repetition — a pause, then going back over a word or
+    // two — so nothing on the page moves and the sitting carries on from where
+    // it was.
+    var repeat = false;
+    for (var back = 1; back <= 3 && pos - back >= startAt; back++) {
+      if (tartilClose(hs, page[pos - back].skeleton) >= 0.92) {
+        repeat = true;
+        break;
+      }
+    }
+    if (repeat) continue;
+    // He said something the page does not have at this slot: the slot is
+    // marked as heard wrong, and the page moves on to the next one.
+    flagged.add(page[pos].key);
+    pos++;
   }
 
   final reached = pos;

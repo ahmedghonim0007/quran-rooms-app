@@ -121,4 +121,18 @@ void main() {
     final g = tartilGrade(heard: <String>['قل', 'هو', 'الله', 'احد'], page: pageA);
     expect(g.reached, pageA.length);
   });
+
+  test('a pause and a repeat carry on from where he stopped', () {
+    final page = tartilPageWords(<({String ref, String text})>[
+      (ref: '112:1', text: 'قُلۡ هُوَ ٱللَّهُ أَحَدٌ'),
+      (ref: '112:2', text: 'ٱللَّهُ ٱلصَّمَدُ'),
+    ]);
+    // He stopped after «هو», then went back over the two words he had said and
+    // carried on: nothing moves, nothing is lost.
+    final heard = <String>['قل', 'هو', 'قل', 'هو', 'الله', 'احد', 'الله', 'الصمد'];
+    final g = tartilGrade(heard: heard, page: page);
+    expect(g.correct, 6);
+    expect(g.flagged, isEmpty);
+    expect(g.missed, isEmpty);
+  });
 }

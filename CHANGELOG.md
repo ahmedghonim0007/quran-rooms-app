@@ -1,5 +1,13 @@
 # سكون
 
+## 1.0.307
+- **A pause is not a stop.** After a breath or a long silence, what he says
+  next carries on from the slot the page was waiting at; nothing resets to the
+  beginning of the page.
+- **Going back over a word or two is not a mistake.** A word he repeats from
+  the three behind him is his repetition: the page does not move, nothing is
+  flagged, and the sitting continues.
+
 ## 1.0.306
 - **The phone's own Arabic recognition is back as the first ear, exactly as it
   worked:** five minutes at a stretch, dictation, partial results, no offline
