@@ -56,10 +56,8 @@ class AyahReciter {
 const List<AyahReciter> kAyahReciters = <AyahReciter>[
 AyahReciter('أحمد بن علي العجمي', 'مرتل', 'Ahmed_ibn_Ali_al-Ajamy_128kbps_ketaballah.net', country: 'السعودية', photo: 'ajmi', credit: 'ويكيميديا كومنز · CC BY-SA 3.0'),
   AyahReciter('أحمد نعينع', 'مرتل', 'Ahmed_Neana_128kbps', country: 'مصر', photo: 'naina', credit: 'ويكيميديا كومنز · CC BY-SA 4.0'),
-  AyahReciter('أكرم العلاقمي', 'مرتل', 'Akram_AlAlaqimy_128kbps', photo: 'alaqmi', credit: 'من قناته على يوتيوب'),
   AyahReciter('أيمن رشدي سويد', 'مرتل', 'Ayman_Sowaid_64kbps', country: 'سوريا', photo: 'sowaid', credit: 'ويكيميديا كومنز · ملكية عامة'),
   AyahReciter('خالد القحطاني', 'مرتل', 'Khaalid_Abdullaah_al-Qahtaanee_192kbps', country: 'السعودية'),
-  AyahReciter('خليفة الطنيجي', 'مرتل', 'khalefa_al_tunaiji_64kbps', photo: 'tunaiji', credit: 'من قناته على يوتيوب'),
   AyahReciter('سعد الغامدي', 'مرتل', 'Ghamadi_40kbps', country: 'السعودية', photo: 'ghamdi', credit: 'ويكيميديا كومنز · CC BY-SA 4.0'),
   AyahReciter('سعود الشريم', 'مرتل', 'Saood_ash-Shuraym_128kbps', country: 'السعودية', photo: 'shuraim', credit: 'ويكيميديا كومنز · CC0'),
   AyahReciter('سهل ياسين', 'مرتل', 'Sahl_Yassin_128kbps', country: 'السعودية'),
@@ -89,7 +87,5 @@ AyahReciter('أحمد بن علي العجمي', 'مرتل', 'Ahmed_ibn_Ali_al-A
   AyahReciter('محمود علي البنا', 'مرتل', 'mahmoud_ali_al_banna_32kbps', country: 'مصر', photo: 'banna', credit: 'ويكيميديا كومنز · ملكية عامة'),
   AyahReciter('مشاري العفاسي', 'مرتل', 'Alafasy_128kbps', country: 'الكويت', photo: 'afasy', credit: 'ويكيميديا كومنز · استخدام حر'),
   AyahReciter('ناصر القطامي', 'مرتل', 'Nasser_Alqatami_128kbps', country: 'السعودية', photo: 'qatami', credit: 'ويكيميديا كومنز · CC BY-SA 4.0'),
-  AyahReciter('هاني الرفاعي', 'مرتل', 'Hani_Rifai_192kbps', photo: 'rifai', credit: 'من قناته على يوتيوب'),
   AyahReciter('ياسر الدوسري', 'مرتل', 'Yasser_Ad-Dussary_128kbps', country: 'السعودية', photo: 'dosari', credit: 'ويكيميديا كومنز · CC0'),
-  AyahReciter('ياسر سلامة', 'مرتل', 'Yaser_Salamah_128kbps', photo: 'salama', credit: 'من قناته على يوتيوب'),
 ];
