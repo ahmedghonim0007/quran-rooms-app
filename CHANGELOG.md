@@ -1,5 +1,11 @@
 # سكون
 
+## 1.0.300
+- **The printed mushaf goes down, not sideways.** The page no longer turns on a
+  sideways flick: the pages run one after another down the screen and he keeps
+  scrolling, the way the paper is read. Each page still arrives whole, day and
+  night, and the page number in the header follows the scroll.
+
 ## 1.0.299
 - **The mushaf page follows the app's night mode even while it is open.** It read
   the mode once when it was created; now it listens, so switching night anywhere
