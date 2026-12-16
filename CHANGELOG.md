@@ -1,5 +1,18 @@
 # سكون
 
+## 1.0.302
+- **The printed page fills the screen.** The paper's own margins (51px right,
+  43 left, 275 top, 285 bottom of a 1080×2160 page) are cut from the width, so
+  the text fills the screen and the letters are 6.4% larger. A hair of paper is
+  kept at the two edges so no letter is shaved.
+- **The print's own line above the page:** the juz on the right, the surah on
+  the left, following the page he is on; the page number moved into a frame
+  under the page, where the print puts it.
+- **تسميع in the print's own ink.** What he said right is written as the paper
+  writes it; a word heard wrong is red; the brown that named nothing is gone.
+  Every word of the page keeps its faint rule, so a word that has come back is
+  written on its line instead of floating above it.
+
 ## 1.0.301
 - **A word heard in تسميع can only appear in its own slot.** The words were
   matched by re-solving the whole page against everything heard so far, so a
