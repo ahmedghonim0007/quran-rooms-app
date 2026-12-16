@@ -5961,7 +5961,11 @@ class _AyahQariSheetState extends State<_AyahQariSheet> {
                   Divider(height: 1, color: c.line(.06)),
               itemBuilder: (_, i) {
                 final e = rows[i];
-                return Padding(
+                // The whole row is the button: a tap anywhere on the card takes
+                // his first edition, and a tap on a chip takes that one.
+                return InkWell(
+                  onTap: () => Navigator.pop(context, e.value.first),
+                  child: Padding(
                   padding: const EdgeInsets.fromLTRB(16, 7, 16, 7),
                   child: Row(
                     children: [
@@ -6001,6 +6005,7 @@ class _AyahQariSheetState extends State<_AyahQariSheet> {
                         ],
                       ),
                     ],
+                  ),
                   ),
                 );
               },
