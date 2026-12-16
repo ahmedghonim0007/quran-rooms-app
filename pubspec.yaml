@@ -61,6 +61,7 @@ dependencies:
   webview_flutter: ^4.14.1
   hijri: ^3.0.1
   flutter_svg: ^2.6.0
+  livekit_client: ^2.15.0
 dev_dependencies:
   flutter_test:
     sdk: flutter
