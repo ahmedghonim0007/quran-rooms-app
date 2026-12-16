@@ -41,7 +41,7 @@ const List<TajweedRule> kTajweedRules = <TajweedRule>[
   TajweedRule(key: 'ghunnah', name: 'غنة', colour: Color(0xFFD0245E)),
   TajweedRule(key: 'idgham', name: 'إدغام', colour: Color(0xFF0E7C86),
       also: <String>['idghaam']),
-  TajweedRule(key: 'ikhafa', name: 'إخفاء الحكم', colour: Color(0xFF2C7A32),
+  TajweedRule(key: 'ikhafa', name: 'إخفاء', colour: Color(0xFF2C7A32),
       also: <String>['ikhfa']),
   TajweedRule(key: 'iqlab', name: 'إقلاب', colour: Color(0xFF6A2CA0)),
   TajweedRule(key: 'qalaqah', name: 'قلقلة', colour: Color(0xFFC0281F),
@@ -58,7 +58,7 @@ const List<TajweedRule> kTajweedRules = <TajweedRule>[
       colour: Color(0xFFA85200)),
   TajweedRule(
       key: 'madda_permissible',
-      name: 'مد منفصل ٤',
+      name: 'مد منفصل ٤ أو ٢',
       harakat: 4,
       colour: Color(0xFFE0AE1F)),
   TajweedRule(
