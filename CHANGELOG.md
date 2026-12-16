@@ -1,5 +1,13 @@
 # سكون
 
+## 1.0.297
+- **A call keeps running while he moves around the app.** The room lives above
+  the page now, so home, another tab or any other screen leaves it connected; a
+  bar at the bottom shows it and its clock and takes him back to the tiles. It
+  ends when the app itself is left.
+- **An invitation asks first.** The friend gets a card with موافق and لا; موافق
+  puts him straight into the call, and لا tells the caller «تم رفض المكالمة».
+
 ## 1.0.296
 - **مكالمات**: voice and video calls with a friend, opened from the chat, up to
   eight people. Every person has his own tile with his own microphone state, and
