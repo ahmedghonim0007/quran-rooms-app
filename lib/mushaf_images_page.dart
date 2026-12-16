@@ -240,6 +240,9 @@ class _MushafPagesPageState extends State<MushafPagesPage> {
     page = (widget.startPage ?? 1).clamp(1, kPageCount);
     _print = widget.print ?? kMushafPrints.first;
     _store = widget.store ?? MushafPageStore(fetchPage: widget.fetchPage);
+    // Night belongs to the app, not to this page: when the app's mode changes
+    // anywhere, the page follows it, page and all.
+    mushafNight.addListener(_onNight);
     _open();
     loadMushafLook().then((look) {
       if (!mounted) return;
@@ -257,8 +260,16 @@ class _MushafPagesPageState extends State<MushafPagesPage> {
     }
   }
 
+  /// The app's night mode changed: the page turns with it.
+  void _onNight() {
+    if (!mounted || night == mushafNight.value) return;
+    setState(() => night = mushafNight.value);
+    _open();
+  }
+
   @override
   void dispose() {
+    mushafNight.removeListener(_onNight);
     _zoom.dispose();
     super.dispose();
   }

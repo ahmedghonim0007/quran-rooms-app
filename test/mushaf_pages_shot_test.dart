@@ -8,6 +8,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:quran_rooms/i18n.dart' as i18n;
 import 'package:quran_rooms/mushaf_images_page.dart';
 import 'package:quran_rooms/mushaf_print.dart';
+import 'package:quran_rooms/mushaf_view.dart' show mushafNight;
 import 'package:quran_rooms/theme.dart';
 
 /// المصحف المطبوع: one page as it is really drawn, in day and in night, so a
@@ -85,8 +86,11 @@ void main() {
     });
   }
 
-  testWidgets('the printed page, whole', (tester) async {
+  testWidgets('the printed page, whole, in day and in night', (tester) async {
+    mushafNight.value = false;
     await shoot(tester, '/downloads/print_page.png', night: false);
+    mushafNight.value = true;
+    await shoot(tester, '/downloads/print_page_night.png', night: true);
     expect(find.byType(MushafPagesPage), findsOneWidget);
   });
 }
