@@ -54,6 +54,7 @@ import 'hadith.dart';
 import 'helps.dart';
 import 'helps_store_page.dart' show MainStorePage, MyCardsPage;
 import 'tasbih.dart';
+import 'mushaf_images_page.dart';
 import 'tartil_page.dart';
 import 'theme.dart';
 import 'tajweed_view.dart';
@@ -3097,6 +3098,20 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
                   _tile(
                     p,
                     icon3d('book', art, p),
+                    t('المصحف'),
+                    () => Navigator.push(
+                      context,
+                      MaterialPageRoute(
+                        builder: (_) => const MushafPagesPage(),
+                      ),
+                    ),
+                    height: 138,
+                    sub: t('الصفحة المطبوعة'),
+                  ),
+                  const SizedBox(width: 8),
+                  _tile(
+                    p,
+                    icon3d('misbaha', art, p),
                     t('تسميع'),
                     () => Navigator.push(
                       context,
@@ -3105,8 +3120,6 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
                     height: 138,
                     sub: t('اقرأ وأنا أتابعك'),
                   ),
-                  const SizedBox(width: 8),
-                  const Expanded(child: SizedBox()),
                   const SizedBox(width: 8),
                   const Expanded(child: SizedBox()),
                   const SizedBox(width: 8),
