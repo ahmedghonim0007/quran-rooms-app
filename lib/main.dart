@@ -3238,7 +3238,7 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
                   const SizedBox(width: 8),
                   _tile(
                     p,
-                    icon3d('radio', art, p),
+                    icon3d('mic', art, p),
                     t('تسميع'),
                     () => Navigator.push(
                       context,
