@@ -39,8 +39,14 @@ class TajweedRule {
 /// for, because «مدود» as one lump tells a reader nothing.
 const List<TajweedRule> kTajweedRules = <TajweedRule>[
   TajweedRule(key: 'ghunnah', name: 'غنة', colour: Color(0xFFD0245E)),
-  TajweedRule(key: 'idgham', name: 'إدغام', colour: Color(0xFF0E7C86),
-      also: <String>['idghaam']),
+  TajweedRule(
+      key: 'idgham_ghunnah',
+      name: 'إدغام بغنة',
+      colour: Color(0xFF0E7C86)),
+  TajweedRule(
+      key: 'idgham_wo_ghunnah',
+      name: 'إدغام بغير غنة',
+      colour: Color(0xFF2E4E8F)),
   TajweedRule(key: 'ikhafa', name: 'إخفاء', colour: Color(0xFF2C7A32),
       also: <String>['ikhfa']),
   TajweedRule(key: 'iqlab', name: 'إقلاب', colour: Color(0xFF6A2CA0)),
@@ -68,6 +74,12 @@ const List<TajweedRule> kTajweedRules = <TajweedRule>[
       colour: Color(0xFF5A2E00)),
 ];
 
+/// إدغام as the annotated text sometimes writes it, with no word on whether the
+/// ghunnah stays. It is settled by the letter the noon runs into, the way the
+/// reading settles it: ي ن م و keep the ghunnah, ل ر drop it.
+const TajweedRule kIdghamAny =
+    TajweedRule(key: 'idgham', name: 'إدغام', colour: Color(0xFF0E7C86));
+
 /// The rule a class from the annotated text belongs to, or null when the class
 /// is one we do not colour (the ayah's own end mark, for instance).
 TajweedRule? tajweedRuleFor(String cls) {
@@ -80,6 +92,11 @@ TajweedRule? tajweedRuleFor(String cls) {
   ]..sort((a, b) => b.key.length.compareTo(a.key.length));
   for (final e in all) {
     if (cls == e.key || cls.startsWith('${e.key}_')) return e.rule;
+  }
+  // idgham_shafawi, idgham_mutajanisayn, idgham_mutaqaribayn: the class names
+  // the meeting, not the ghunnah, so the letter decides.
+  if (cls.startsWith('idgham') || cls.startsWith('idghaam')) {
+    return kIdghamAny;
   }
   return null;
 }
@@ -249,6 +266,26 @@ List<TajweedRun> alignTajweed(String markup, String own) {
     } else {
       j++;
     }
+  }
+
+  // إدغام the source names without saying whether the ghunnah stays: the
+  // letter the noon runs into decides it, the way the reading does - ي ن م و
+  // keep the ghunnah, ل ر drop it.
+  const keepsGhunnah = 'ينمو';
+  final idghamG = kTajweedRules.firstWhere((r) => r.key == 'idgham_ghunnah');
+  final idghamW = kTajweedRules.firstWhere((r) => r.key == 'idgham_wo_ghunnah');
+  for (var k = 0; k < own.length; k++) {
+    if (ownRule[k]?.key != kIdghamAny.key) continue;
+    int? next;
+    for (var j = k + 1; j < own.length; j++) {
+      final c = own.codeUnitAt(j);
+      if (_isMark(c)) continue;
+      next = c;
+      break;
+    }
+    if (next == null) continue;
+    ownRule[k] =
+        keepsGhunnah.contains(String.fromCharCode(next)) ? idghamG : idghamW;
   }
 
   // A mark stays with its letter: a run never starts on one, or the shaper
