@@ -111,6 +111,7 @@ flutter:
     # small picture per country instead of relying on the phone's emoji font.
     - assets/flags/
     - assets/coin_stack.png
+    - assets/emoji/
     - assets/helps/
     - assets/library/
     - assets/library/11728/
