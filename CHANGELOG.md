@@ -1,5 +1,13 @@
 # سكون
 
+## 1.0.298
+- **The printed page arrives whole.** It used to be drawn at the box's size with
+  the picture filling it, so the first and last lines fell off the screen; the
+  page now keeps its own size and is scaled to fit, top line to bottom line.
+- **Night is the whole screen.** The mushaf page had its own night flag that
+  always started as day, so night mode only darkened the frame around a white
+  page. The page now starts in the app's mode and the toggle moves both.
+
 ## 1.0.297
 - **A call keeps running while he moves around the app.** The room lives above
   the page now, so home, another tab or any other screen leaves it connected; a
