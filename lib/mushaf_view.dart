@@ -1580,6 +1580,7 @@ class _MushafPainter extends CustomPainter {
       !listEquals(old.range, range) ||
       !setEquals(old.rangeEnds, rangeEnds) ||
       !setEquals(old.redWords, redWords) ||
+      !setEquals(old.saidWords, saidWords) ||
       old.hideWords != hideWords ||
       !mapEquals(old.marks, marks);
 }
