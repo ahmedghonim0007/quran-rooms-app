@@ -4,6 +4,9 @@ import 'package:flutter/material.dart';
 
 import 'adhan_plan.dart' show arClock;
 import 'chat_net.dart';
+import 'call_page.dart';
+import 'call_cards.dart';
+import 'calls_net.dart';
 import 'chat_people.dart';
 import 'i18n.dart';
 import 'quran_text.dart' show arDigits;
@@ -176,6 +179,74 @@ class _ChatThreadPageState extends State<ChatThreadPage> {
   }
 
   @override
+  /// Opens a call with this person. The room is made here, he is added to it,
+  /// and this phone takes its own token and goes in.
+  Future<void> _startCall(ChatPerson person) async {
+    final p = context.p;
+    final card = callCards.value.isEmpty ? null : callCards.value.first;
+    if (card == null) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          backgroundColor: p.surface,
+          content: Text(t('محتاج كارت دقايق قبل ما تكلّم حد'),
+              style: TextStyle(color: p.text, fontSize: 12.5)),
+        ),
+      );
+      return;
+    }
+    final kind = await showModalBottomSheet<CallKind>(
+      context: context,
+      backgroundColor: p.surface,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+      ),
+      builder: (ctx) => SafeArea(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            ListTile(
+              leading: Icon(Icons.call_rounded, color: p.icon),
+              title: Text(t('مكالمة صوتية'), style: TextStyle(color: p.text, fontSize: 13.5)),
+              onTap: () => Navigator.pop(ctx, CallKind.voice),
+            ),
+            ListTile(
+              leading: Icon(Icons.videocam_rounded, color: p.icon),
+              title: Text(t('مكالمة فيديو'), style: TextStyle(color: p.text, fontSize: 13.5)),
+              onTap: () => Navigator.pop(ctx, CallKind.video),
+            ),
+          ],
+        ),
+      ),
+    );
+    if (kind == null) return;
+    final room = await callCreate(kind);
+    if (room == null) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          backgroundColor: p.surface,
+          content: Text(t('مش قادرين نبدأ المكالمة دلوقتي'),
+              style: TextStyle(color: p.text, fontSize: 12.5)),
+        ),
+      );
+      return;
+    }
+    await callAdd(room.id, person.id);
+    final entry = await callToken(room.id);
+    if (!mounted) return;
+    await Navigator.of(context).push(MaterialPageRoute(
+      builder: (_) => CallPage(
+        roomId: room.id,
+        kind: kind,
+        title: person.name,
+        isOwner: true,
+        cardCode: card.code,
+        entry: entry,
+      ),
+    ));
+  }
+
   Widget build(BuildContext context) {
     final p = context.p;
     // The presence in the header is the server's latest word about him, not
@@ -334,6 +405,15 @@ class _ChatThreadPageState extends State<ChatThreadPage> {
               ],
             ),
           ),
+          const SizedBox(width: 6),
+          // A call with this person: he is a friend, so the server will let him
+          // in once the room exists and he is added to it.
+          IconButton(
+            onPressed: () => _startCall(person),
+            icon: Icon(Icons.call_rounded, size: 20, color: p.icon),
+            tooltip: t('مكالمة'),
+          ),
+
         ],
       ),
     );

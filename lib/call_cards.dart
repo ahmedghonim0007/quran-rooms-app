@@ -116,22 +116,34 @@ class OwnedCard {
     required this.minutes,
     required this.left,
     required this.at,
+    this.leftSec = 0,
   });
 
   final String code;
   final String id;
   final int minutes;
   final int left;
+
+  /// What is left of the card, to the second. A minute is 60 of these, so a
+  /// call that lasts 61 seconds takes 61 seconds off the card and never a
+  /// rounded-up minute. Zero means the card has not been touched yet, and the
+  /// minutes above are the truth.
+  final int leftSec;
+
   final int at;
+
+  /// The card's remaining time in seconds.
+  int get secondsLeft => leftSec > 0 ? leftSec : left * 60;
 
   CallCard? get tier => callCardById(id);
 
-  OwnedCard copyWith({int? left}) => OwnedCard(
+  OwnedCard copyWith({int? left, int? leftSec}) => OwnedCard(
     code: code,
     id: id,
     minutes: minutes,
     left: left ?? this.left,
     at: at,
+    leftSec: leftSec ?? this.leftSec,
   );
 
   Map<String, dynamic> toJson() => {
@@ -139,6 +151,7 @@ class OwnedCard {
     'id': id,
     'minutes': minutes,
     'left': left,
+    'leftSec': leftSec,
     'at': at,
   };
 
@@ -155,6 +168,7 @@ class OwnedCard {
       minutes: minutes,
       left: left,
       at: (raw['at'] as num?)?.toInt() ?? 0,
+      leftSec: (raw['leftSec'] as num?)?.toInt() ?? 0,
     );
   }
 }
@@ -302,6 +316,24 @@ void spendCallMinutes(String code, int minutes, {dynamic prefs}) {
     }
     final left = c.left - minutes;
     if (left > 0) out.add(c.copyWith(left: left));
+  }
+  callCards.value = out;
+  saveCallCards(prefs);
+}
+
+/// Takes the seconds a call really used off one card. Nothing is rounded: a
+/// card that says ٦٠ دقيقة gives 3600 seconds, and a call that lasts a minute
+/// and a second costs 61 of them.
+void spendCallSeconds(String code, int seconds, {dynamic prefs}) {
+  if (seconds <= 0) return;
+  final out = <OwnedCard>[];
+  for (final c in callCards.value) {
+    if (c.code != code) {
+      out.add(c);
+      continue;
+    }
+    final left = c.secondsLeft - seconds;
+    if (left > 0) out.add(c.copyWith(leftSec: left, left: left ~/ 60));
   }
   callCards.value = out;
   saveCallCards(prefs);
