@@ -303,7 +303,6 @@ class _TartilPageState extends State<TartilPage> {
                               note: _note,
                               heard: _heard,
                               stage: _stage,
-                              online: _online,
                               onStart: _start,
                               onStop: _stop,
                             ),

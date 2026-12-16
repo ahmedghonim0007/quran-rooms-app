@@ -918,7 +918,6 @@ const Map<String, String> kEn = <String, String>{
   'الصفحة السابقة': 'Previous page',
   'الصفحة التالية': 'Next page',
   'بسمع…': 'Listening…',
-  'بسمع من جوجل…': 'Listening with Google…',
   'مفيش تعرف عربي على الجهاز ده': 'This phone has no Arabic speech recognition',
   'مفيش تعرف عربي على الجهاز ده، والموديل مفتحش':
       "No Arabic recognition on this phone, and the model didn't open",

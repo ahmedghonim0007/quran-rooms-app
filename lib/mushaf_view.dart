@@ -4003,7 +4003,6 @@ class TartilBar extends StatelessWidget {
     required this.onStop,
     this.heard = 0,
     this.stage = '',
-    this.online = false,
   });
 
   final Pal p;
@@ -4016,10 +4015,6 @@ class TartilBar extends StatelessWidget {
   /// is the line that tells him whether the phone is hearing him at all.
   final int heard;
   final String stage;
-
-  /// True when the phone's own Arabic recognition is doing the listening, so
-  /// the pill can say so instead of pretending the model is working.
-  final bool online;
   final VoidCallback onStart;
   final VoidCallback onStop;
 
@@ -4028,7 +4023,9 @@ class TartilBar extends StatelessWidget {
     final said = grade.said.length;
     final flagged = grade.flagged.length;
     final label = on
-        ? (online ? t('بسمع من جوجل…') : t('بسمع…'))
+        // Where the ear comes from is ours to know, not his to read: the pill
+        // says it is listening and nothing else.
+        ? t('بسمع…')
         : opening
             ? t('بجهز…')
             : t('تسميع');
