@@ -1900,7 +1900,7 @@ class _ProfileSetupPageState extends State<ProfileSetupPage> {
                         child: Text(
                           birth.isEmpty
                               ? t('تاريخ الميلاد')
-                              : '$birth  (${ageValue > 0 ? tp('{n} سنة', {'n': '$ageValue'}) : ''})',
+                              : '$birth  (${ageValue > 0 ? tp('{n} سنة', {'n': adhanDigits('$ageValue')}) : ''})',
                           style: TextStyle(
                             fontSize: 13.5,
                             color: birth.isEmpty ? p.dim : p.text,
@@ -4672,7 +4672,7 @@ class _PeoplePageState extends State<_PeoplePage> {
               face: qariFace(it.name),
               sub: tp('{sub} · {n} تلاوة', {
                 'sub': it.sub,
-                'n': '${it.tracks.length}',
+                'n': adhanDigits('${it.tracks.length}'),
               }),
               onTap: () {
                 Navigator.push(
@@ -4694,7 +4694,7 @@ class _PeoplePageState extends State<_PeoplePage> {
             name: r.name,
             face: qariFace(r.name),
             sub: r.moshafs.length > 1
-                ? tp('{n} مصاحف', {'n': '${r.moshafs.length}'})
+                ? tp('{n} مصاحف', {'n': adhanDigits('${r.moshafs.length}')})
                 : r.moshafs.first.name,
             onTap: () {
               Navigator.push(
@@ -4728,7 +4728,7 @@ class _PeoplePageState extends State<_PeoplePage> {
           name: it.name,
           sub: tp('{sub} · {n} ابتهال', {
             'sub': it.sub,
-            'n': '${it.tracks.length}',
+            'n': adhanDigits('${it.tracks.length}'),
           }),
           onTap: () {
             Navigator.push(
@@ -4770,10 +4770,10 @@ class _PeoplePageState extends State<_PeoplePage> {
       itemBuilder: (_, i) {
         final it = list[i];
         final sub = it.sub.isEmpty
-            ? tp('{n} أذان', {'n': '${it.tracks.length}'})
+            ? tp('{n} أذان', {'n': adhanDigits('${it.tracks.length}')})
             : tp('{sub} · {n} أذان', {
                 'sub': it.sub,
-                'n': '${it.tracks.length}',
+                'n': adhanDigits('${it.tracks.length}'),
               });
         return PersonRow(
           name: it.name,
@@ -5713,7 +5713,7 @@ Future<void> showDownloadSheet(
                     ),
                   ),
                   subtitle: Text(
-                    tp('{n} ملف على الجهاز', {'n': '${items.length}'}),
+                    tp('{n} ملف على الجهاز', {'n': adhanDigits('${items.length}')}),
                     style: TextStyle(color: c.text2, fontSize: 11),
                   ),
                   onTap: () {
@@ -5929,15 +5929,15 @@ class _ProfilePageState extends State<ProfilePage> {
                       children: [
                         if (userCountry.isNotEmpty)
                           Pill(countryLabel(userCountry), gold: true),
-                        if (userAge > 0) Pill(tp('{n} سنة', {'n': '$userAge'})),
-                        Pill(tp('بلاغات: {n}', {'n': '$reports'})),
+                        if (userAge > 0) Pill(tp('{n} سنة', {'n': adhanDigits('$userAge')})),
+                        Pill(tp('بلاغات: {n}', {'n': adhanDigits('$reports')})),
                       ],
                     ),
                     const SizedBox(height: 8),
                     const ProfileIdLine(),
                     const SizedBox(height: 8),
                     Text(
-                      tp('تلاوات اتسمعت: {n}', {'n': '$plays'}),
+                      tp('تلاوات اتسمعت: {n}', {'n': adhanDigits('$plays')}),
                       style: TextStyle(fontSize: 11, color: p.dim),
                     ),
                     const SizedBox(height: 18),
@@ -6173,7 +6173,7 @@ class _ProfileEditPageState extends State<ProfileEditPage> {
                       Icons.cake_outlined,
                       t('السن'),
                       userAge > 0
-                          ? tp('{n} سنة', {'n': '$userAge'})
+                          ? tp('{n} سنة', {'n': adhanDigits('$userAge')})
                           : t('غير محدد'),
                     ),
                     const SizedBox(height: 10),
@@ -6593,7 +6593,7 @@ class _SettingsPageState extends State<SettingsPage> {
                   child: Text(
                     tp('• {name} — {n} أذان، {url}', {
                       'name': z.name,
-                      'n': '${z.tracks.length}',
+                      'n': adhanDigits('${z.tracks.length}'),
                       'url': z.itemUrl,
                     }),
                     style: TextStyle(fontSize: 11, height: 1.7, color: p.text2),
@@ -6605,7 +6605,7 @@ class _SettingsPageState extends State<SettingsPage> {
                   child: Text(
                     tp('• {name} — {n} ابتهال، {url}', {
                       'name': m.name,
-                      'n': '${m.tracks.length}',
+                      'n': adhanDigits('${m.tracks.length}'),
                       'url': m.itemUrl,
                     }),
                     style: TextStyle(fontSize: 11, height: 1.7, color: p.text2),
