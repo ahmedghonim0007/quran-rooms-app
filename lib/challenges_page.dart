@@ -693,12 +693,10 @@ class _GroundPainter extends CustomPainter {
     // This screen keeps its own emerald ground whatever the app's page colour
     // is: it is the ground he asked for, the one that was here before, and the
     // gold on this screen was drawn to sit on it.
-    const dark = true;
-
     // The body: emerald at the top, near-black at the foot.
-    final top = dark ? const Color(0xFF10332E) : const Color(0xFFF6F1E6);
-    final mid = dark ? const Color(0xFF0C2523) : const Color(0xFFEFE7D7);
-    final bottom = dark ? const Color(0xFF08131A) : const Color(0xFFE3DAC6);
+    const top = Color(0xFF10332E);
+    const mid = Color(0xFF0C2523);
+    const bottom = Color(0xFF08131A);
     canvas.drawRect(
       rect,
       Paint()
@@ -755,7 +753,7 @@ class _GroundPainter extends CustomPainter {
           radius: 1.05,
           colors: [
             Colors.transparent,
-            Colors.black.withValues(alpha: dark ? .66 : .18),
+            Colors.black.withValues(alpha: .66),
           ],
           stops: const [.30, 1],
         ).createShader(rect),

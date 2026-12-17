@@ -178,7 +178,6 @@ class _ChatThreadPageState extends State<ChatThreadPage> {
     ];
   }
 
-  @override
   /// Opens a call with this person. The room is made here, he is added to it,
   /// and this phone takes its own token and goes in.
   Future<void> _startCall(ChatPerson person) async {
