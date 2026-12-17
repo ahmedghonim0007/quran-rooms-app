@@ -4,7 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-import 'adhan_plan.dart' show arDigits;
+import 'adhan_plan.dart' show arDigits, adhanDigits;
 import 'i18n.dart';
 import 'theme.dart';
 import 'ui_sound.dart';
@@ -247,7 +247,7 @@ class _TasbihPageState extends State<TasbihPage> with SingleTickerProviderStateM
                           child: Center(
                             child: Column(mainAxisSize: MainAxisSize.min, children: [
                               Text(
-                                '$_count',
+                                adhanDigits('$_count'),
                                 style: TextStyle(
                                   fontSize: side * .21,
                                   fontWeight: FontWeight.w900,

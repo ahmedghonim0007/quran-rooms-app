@@ -1,3 +1,4 @@
+import 'adhan_plan.dart' show adhanDigits;
 import 'dart:convert';
 import 'i18n.dart';
 import 'dart:io';
@@ -1140,7 +1141,7 @@ class _SavedReelsPageState extends State<SavedReelsPage> {
     final ok = await showDialog<bool>(
       context: context,
       builder: (c) => AlertDialog(
-        title: Text(n == 1 ? t('إزالة المقطع؟') : tp('إزالة {n} مقاطع؟', {'n': '$n'})),
+        title: Text(n == 1 ? t('إزالة المقطع؟') : tp('إزالة {n} مقاطع؟', {'n': adhanDigits('$n')})),
         content: Text(t('ستختفي من «الفيديوهات المحفوظة» وتُحذف نسخها من الجهاز. لا تتأثر بقية المقاطع.')),
         actions: [
           TextButton(onPressed: () => Navigator.pop(c, false), child: Text(t('إلغاء'))),
@@ -1190,7 +1191,7 @@ class _SavedReelsPageState extends State<SavedReelsPage> {
                     if (_selecting)
                       TextButton(
                         onPressed: _deleteSelected,
-                        child: Text(tp('حذف ({n})', {'n': '${_sel.length}'}), style: TextStyle(color: p.text, fontWeight: FontWeight.w800)),
+                        child: Text(tp('حذف ({n})', {'n': adhanDigits('${_sel.length}')}), style: TextStyle(color: p.text, fontWeight: FontWeight.w800)),
                       )
                     else
                       TextButton(
