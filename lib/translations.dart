@@ -60,7 +60,7 @@ class Translations {
 
   /// The editions in the order the picker shows them.
   static const List<String> isos = <String>[
-    'en', 'fr', 'ur', 'id', 'tr', 'de', 'es', 'nl', 'pt', 'fa',
+    'en', 'fr', 'ur', 'id', 'tr', 'de', 'es', 'nl', 'pt', 'fa', 'ru', 'it',
   ];
 
   static const Map<String, String> asset = <String, String>{
@@ -92,6 +92,7 @@ class Translations {
     'nl': 'Nederlands',
     'pt': 'Português',
     'fa': 'فارسی',
+    'ru': 'Русский',
     'it': 'Italiano',
   };
 
@@ -111,6 +112,7 @@ class Translations {
     'pt_BR': 'pt',
     'pt_PT': 'pt',
     'fa': 'fa',
+    'ru': 'ru',
     'it': 'it',
   };
 
