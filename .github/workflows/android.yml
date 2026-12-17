@@ -129,8 +129,14 @@ jobs:
           for tag in $(gh release list --repo "$GITHUB_REPOSITORY" --limit 4 --json tagName --jq '.[].tagName' | grep -v "^v$v$" | head -3); do
             gh release download "$tag" --repo "$GITHUB_REPOSITORY" -D /tmp/olds --pattern '*.apk' --clobber || true
           done
+          # The note the app shows when it offers the update is the commit that
+          # shipped it, so it can never go stale: 1.0.311 to 1.0.316 all carried
+          # the 1.0.310 note because nobody remembered to edit release_notes.txt.
+          msg=$(git log -1 --pretty=%B | sed '/^[[:space:]]*$/d' | head -n 12)
+          if [ -z "$msg" ]; then msg=$(cat release_notes.txt); fi
+          printf '%s\n' "$msg" > /tmp/notes.txt
           python3 tool/mkupdate.py --new "quran-rooms-$v-arm64-small.apk" --version "$v" --code "$code" \
-            --repo "$GITHUB_REPOSITORY" --notes release_notes.txt --out /tmp/upd /tmp/olds/*.apk
+            --repo "$GITHUB_REPOSITORY" --notes /tmp/notes.txt --out /tmp/upd /tmp/olds/*.apk
           ls -l /tmp/upd
       - uses: actions/upload-artifact@v4
         with:

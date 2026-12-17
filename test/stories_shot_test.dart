@@ -56,6 +56,9 @@ SkyLight _lightAt(int h, int m) {
 void main() {
   setUpAll(() async {
     for (final e in {
+      // The app's own text is Cairo; without it every letter renders as a box
+      // in the shot and the render tells you nothing.
+      'Cairo': 'assets/fonts/Cairo-var.ttf',
       'Roboto': '/tmp/mixed.ttf',
       'AmiriQuran': '/tmp/AmiriQuran.ttf',
       'MaterialIcons': 'build/unit_test_assets/fonts/MaterialIcons-Regular.otf',
