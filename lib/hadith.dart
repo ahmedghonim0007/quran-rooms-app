@@ -300,6 +300,7 @@ class HadithLibraryPage extends StatefulWidget {
 class _HadithLibraryPageState extends State<HadithLibraryPage> {
   HadithOfDay? _day;
   bool _loading = true;
+  bool _failed = false;
 
   @override
   void initState() {
@@ -310,10 +311,19 @@ class _HadithLibraryPageState extends State<HadithLibraryPage> {
   Future<void> _load() async {
     // One hadith, the one this day carries. Nothing is kept from yesterday and
     // there is no list of days: the card is the day itself.
-    final d = await HadithOfDay.qudsiToday(DateTime.now());
+    HadithOfDay? d;
+    var failed = false;
+    try {
+      d = await HadithOfDay.qudsiToday(DateTime.now());
+    } catch (_) {
+      // A book that will not open is not a reason to leave the card turning
+      // for ever: the card says so and offers the way back.
+      failed = true;
+    }
     if (!mounted) return;
     setState(() {
       _day = d;
+      _failed = failed;
       _loading = false;
     });
   }
@@ -455,7 +465,37 @@ class _HadithLibraryPageState extends State<HadithLibraryPage> {
                         textAlign: TextAlign.center,
                         style: TextStyle(fontFamily: 'AmiriText', fontSize: 20, height: 1, letterSpacing: 2, color: brown.withValues(alpha: .9))),
                   ),
-              ],
+              ] else
+                SizedBox(
+                  height: 70,
+                  child: Center(
+                    child: InkWell(
+                      onTap: _failed
+                          ? () {
+                              setState(() {
+                                _loading = true;
+                                _failed = false;
+                              });
+                              _load();
+                            }
+                          : null,
+                      borderRadius: BorderRadius.circular(12),
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                        child: Column(mainAxisSize: MainAxisSize.min, children: [
+                          Text(t('تعذّر تحميل حديث اليوم'),
+                              textAlign: TextAlign.center,
+                              style: const TextStyle(fontSize: 12, height: 1.6, color: brown)),
+                          if (_failed) ...[
+                            const SizedBox(height: 4),
+                            Text(t('حاول تاني'),
+                                style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w800, color: gold.withValues(alpha: .95))),
+                          ],
+                        ]),
+                      ),
+                    ),
+                  ),
+                ),
               const SizedBox(height: 6),
               if (!busy && d != null)
                 Text(d.hadith.bab ?? '',

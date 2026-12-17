@@ -280,6 +280,7 @@ const Map<String, String> kEn = <String, String>{
   '{done} من {total}': '{done} of {total}',
   'التحديث مش راضي ينزل': 'The update will not download',
   'حاول تاني': 'Try again',
+  'تعذّر تحميل حديث اليوم': "Couldn't load today's hadith",
   'كمّل على النسخة الحالية': 'Carry on with the current version',
   'فيه تحديث لازم تنزّله قبل ما تكمّل':
       'There is an update to install before you carry on',

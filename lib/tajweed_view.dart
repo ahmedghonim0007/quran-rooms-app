@@ -9,6 +9,7 @@ import 'package:webview_flutter_android/webview_flutter_android.dart';
 import 'i18n.dart';
 import 'main.dart' show Backdrop;
 import 'tajweed_data.dart';
+import 'adhan_plan.dart' show arDigits;
 import 'theme.dart';
 
 /// The courses the learner has finished, in order. A course opens only when the
@@ -140,7 +141,7 @@ class _TajweedPageState extends State<TajweedPage> {
               Text(c.sheikh, style: TextStyle(fontSize: 12, color: p.text2)),
               const SizedBox(height: 5),
               Text(
-                '${c.lessons.length} ${t('حلقات')} · ${c.total}',
+                '${arDigits('${c.lessons.length}')} ${t('حلقات')} · ${c.total}',
                 style: TextStyle(fontSize: 11.5, color: open ? p.dim : p.dim.withValues(alpha: .8)),
               ),
               if (!open) ...[
@@ -254,7 +255,7 @@ class _TajweedCoursePageState extends State<TajweedCoursePage> {
                 ),
                 const SizedBox(width: 9),
                 Expanded(child: Text(c.sheikh, style: TextStyle(fontSize: 12.5, color: p.text2))),
-                Text('${c.lessons.length} · ${c.total}', style: TextStyle(fontSize: 11.5, color: p.dim)),
+                Text('${arDigits('${c.lessons.length}')} · ${c.total}', style: TextStyle(fontSize: 11.5, color: p.dim)),
               ]),
             ),
             for (var i = 0; i < c.lessons.length; i++)

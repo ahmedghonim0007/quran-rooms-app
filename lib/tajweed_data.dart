@@ -52,7 +52,7 @@ const List<TajweedCourse> kTajweedCourses = <TajweedCourse>[
     sheikh: 'الشيخ علاء حامد',
     note: 'الدورة الأولى: تعلّم التجويد بطريقة عملية مبسطة، ست حلقات من أولها لآخرها.',
     playlistId: 'PL1i_D1Vw3d5PrPubon8D1z9Cl3Hl8jJsX',
-    total: '7 ساعة و48 دقيقة',
+    total: '٧ ساعة و٤٨ دقيقة',
     avatar: 'assets/tajweed/alaa.jpg',
     lessons: <TajweedLesson>[
       TajweedLesson(title: 'تعلم التجويد بطريقة عملية مبسطة (1)', youtubeId: 'exqxpd33s1Q', length: '1:15:43'),
@@ -69,7 +69,7 @@ const List<TajweedCourse> kTajweedCourses = <TajweedCourse>[
     sheikh: 'الشيخ ياسر سلامة',
     note: 'مخارج الحروف وصفاتها والتفخيم والترقيق، بالترتيب: المخرج أولاً ثم الصفة.',
     playlistId: 'PLV2pvap3uE6AVYbOt93IR2XK7bVXgc3Y4',
-    total: 'ساعة و11 دقيقة',
+    total: 'ساعة و١١ دقيقة',
     avatar: 'assets/tajweed/yasser.jpg',
     lessons: <TajweedLesson>[
       TajweedLesson(title: '(( مخارج الحروف )) ياسر سلامة', youtubeId: 'Sdf4DBwxP9Y', length: '14:49'),
@@ -84,7 +84,7 @@ const List<TajweedCourse> kTajweedCourses = <TajweedCourse>[
     sheikh: 'الشيخ ياسر سلامة',
     note: 'الدورة الأخيرة: طريق حفظ القرآن الكريم — القراءة الصحيحة، من الفاتحة إلى المجادلة.',
     playlistId: 'PLV2pvap3uE6AzF3j8h1T4YZgJ-saCKji0',
-    total: '16 ساعة و1 دقيقة',
+    total: '١٦ ساعة و١ دقيقة',
     avatar: 'assets/tajweed/yasser.jpg',
     locked: true,
     lessons: <TajweedLesson>[
