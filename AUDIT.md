@@ -17,10 +17,11 @@ Rule: fix only what is wrong, never break what works, publish nothing half-finis
 | القرآن / المصحف | mushaf_text_shot_test | yes | fixed earlier (1.0.310) |
 | الأذكار | adhkar_shot_test | rendered | not inspected yet |
 | الأحاديث | hadith_shot_test | rendered | not inspected yet |
-| المكالمات | call_shot_test | no | — |
-| الملف الشخصي / الإعدادات | account_settings_shot_test | no | — |
+| المكالمات | call_shot_test | yes | none found in the 4-person grid |
+| الملف الشخصي / الإعدادات | account_settings_shot_test | yes | avatar letter is the first letter of the name (alef looks like a bare stroke) — correct behaviour, left alone |
 | المسابقة/الأسئلة | challenges_shot_test (question/answer/board/cup) | rendered | not inspected yet |
-| المتجر، الهدايا، التسبيح، القصص، الغوامض | various | no | — |
+| متجر الهدايا | gift_mall_shot_test | rendered | not inspected yet |
+| ريلز، التسبيح، القصص، الغوامض، الصدارة | various | no | — |
 
 ## Code defects found by analyze (warning level)
 - `challenges_page.dart` dead code from the ground change — fixed.
