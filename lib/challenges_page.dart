@@ -501,17 +501,13 @@ class _Medallion extends StatelessWidget {
           child: LayoutBuilder(
             builder: (c, box) {
               final d = box.maxWidth;
-              // The artwork is cut flush to its own edges, so it is drawn a
-              // little inside the tile: the ring, its glow and the sparkles
-              // then sit whole with air around them instead of touching the
-              // boundary of the box and reading as a cropped picture.
-              // The medallion artwork is cut flush to its own left and right
-              // edges, so it is drawn a little inside the tile: the ring and its
-              // glow then sit whole with air around them instead of running into
-              // the boundary of the box.
+              // The artwork files carry their own air: every picture is a
+              // whole disc centred in a square with a margin of its own, so it
+              // is drawn at the full size of the tile. Scaling it down here as
+              // well would shrink the ring twice and leave a wide empty frame.
               final picture = SizedBox(
-                width: d * .92,
-                height: d * .92,
+                width: d,
+                height: d,
                 child: Image.asset(
                   'assets/quiz/icons/${spec.icon}.png',
                   fit: BoxFit.contain,
@@ -524,8 +520,8 @@ class _Medallion extends StatelessWidget {
                 alignment: Alignment.center,
                 children: [
                   Container(
-                    width: d * .92,
-                    height: d * .92,
+                    width: d,
+                    height: d,
                     decoration: BoxDecoration(
                       shape: BoxShape.circle,
                       boxShadow: [
