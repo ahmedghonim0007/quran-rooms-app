@@ -345,20 +345,59 @@ class _ChatThreadPageState extends State<ChatThreadPage> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(
-                  person.name,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: TextStyle(
-                    fontSize: 15,
-                    fontWeight: FontWeight.w800,
-                    color: p.text,
-                  ),
-                ),
-                const SizedBox(height: 2),
+                // السطر الأول: الاسم، وبعده السن والنوع والبلد بعلمه.
                 Row(
                   children: [
-                    if (presence.isNotEmpty) ...[
+                    Flexible(
+                      child: Text(
+                        person.name,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          fontSize: 15,
+                          fontWeight: FontWeight.w800,
+                          color: p.text,
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 6),
+                    Text(
+                      [
+                        if (person.age > 0)
+                          tp('{n} سنة', {'n': arDigits(person.age)}),
+                        t(widget.gender == 'female' ? 'أنثى' : 'ذكر'),
+                      ].join(' · '),
+                      style: TextStyle(fontSize: 11, color: socialMuted(p)),
+                    ),
+                    if (person.country.isNotEmpty) ...[
+                      Text(
+                        ' · ',
+                        style: TextStyle(fontSize: 11, color: socialMuted(p)),
+                      ),
+                      if (person.cc.isNotEmpty)
+                        Padding(
+                          padding: const EdgeInsetsDirectional.only(end: 3),
+                          child: Text(
+                            flagEmoji(person.cc),
+                            style: const TextStyle(fontSize: 11),
+                          ),
+                        ),
+                      Flexible(
+                        child: Text(
+                          person.country,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(fontSize: 11, color: socialMuted(p)),
+                        ),
+                      ),
+                    ],
+                  ],
+                ),
+                const SizedBox(height: 2),
+                // السطر التاني: آخر ظهور.
+                if (presence.isNotEmpty)
+                  Row(
+                    children: [
                       Container(
                         width: 7,
                         height: 7,
@@ -389,52 +428,8 @@ class _ChatThreadPageState extends State<ChatThreadPage> {
                           ),
                         ),
                       ),
-                      Text(' · ', style: TextStyle(fontSize: 11, color: socialMuted(p))),
                     ],
-                    // العمر والنوع، وبعدهم البلد اللي اتحدد من موقعه بعلمه.
-                    Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Text(
-                          [
-                            if (person.age > 0)
-                              tp('{n} سنة', {'n': arDigits(person.age)}),
-                            t(widget.gender == 'female' ? 'أنثى' : 'ذكر'),
-                          ].join(' · '),
-                          style: TextStyle(fontSize: 11, color: socialMuted(p)),
-                        ),
-                        if (person.country.isNotEmpty) ...[
-                          Text(
-                            ' · ',
-                            style: TextStyle(
-                              fontSize: 11,
-                              color: socialMuted(p),
-                            ),
-                          ),
-                          if (person.cc.isNotEmpty)
-                            Padding(
-                              padding: const EdgeInsetsDirectional.only(end: 3),
-                              child: Text(
-                                flagEmoji(person.cc),
-                                style: const TextStyle(fontSize: 11),
-                              ),
-                            ),
-                          Flexible(
-                            child: Text(
-                              person.country,
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: TextStyle(
-                                fontSize: 11,
-                                color: socialMuted(p),
-                              ),
-                            ),
-                          ),
-                        ],
-                      ],
-                    ),
-                  ],
-                ),
+                  ),
               ],
             ),
           ),
