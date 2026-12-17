@@ -210,15 +210,12 @@ class AdhkarProgress {
   double ratio(AdhkarList list) => list.entries.isEmpty ? 0 : done(list) / list.entries.length;
 }
 
-/// The tapped count, written so the numbers keep their order inside a
-/// right-to-left line: done first, then the total. Without this the two numbers
-/// swap places and the line reads "3 من 0" for one dhikr of three.
+/// عدّاد الذكر: المنجَز الأول ثم الكلمة ثم الكل، في سطر من اليمين لليسار.
+/// السطر لازم يمشي من اليمين: أول ما يقرأه القارئ هو المنجَز. لو اتظبط من
+/// الشمال لليمين بيتقرأ «٣ من ٠» بدل «٠ من ٣» — رقمين مقلوبين.
 Widget _count(Pal p, int done, int all) {
   final st = TextStyle(color: p.dim, fontSize: 13);
-  // The words come from the one translated template, but the pieces are laid
-  // out left to right on purpose: done, then the word, then the total. Written
-  // as a single right-to-left line the two numbers swap places, and one dhikr
-  // of three reads "3 من 0".
+  // الكلمات من قالب واحد مترجم، والترتيب من اليمين: المنجَز، الكلمة، الكل.
   final tpl = t('{done} من {all}');
   final i = tpl.indexOf('{done}');
   final j = tpl.indexOf('{all}');
@@ -226,7 +223,7 @@ Widget _count(Pal p, int done, int all) {
   final mid = i >= 0 && j > i ? tpl.substring(i + 6, j) : ' ';
   final tail = j >= 0 ? tpl.substring(j + 5) : '';
   return Directionality(
-    textDirection: TextDirection.ltr,
+    textDirection: TextDirection.rtl,
     child: Row(mainAxisSize: MainAxisSize.min, children: [
       if (head.isNotEmpty) Text(head, style: st),
       // Arabic-Indic digits, like the chapter count above and the rest of the
