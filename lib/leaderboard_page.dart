@@ -316,7 +316,9 @@ class _Line extends StatelessWidget {
       child: Row(children: [
         SizedBox(
           width: 26,
-          child: Text('$rank',
+          // The rank is written in the same Arabic-Indic digits as every
+          // score beside it; Latin digits there read as a foreign number.
+          child: Text(_ar(rank),
               style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w900, color: p.dim)),
         ),
         _Face(name: row.name, size: 38, ring: p.line(.20)),

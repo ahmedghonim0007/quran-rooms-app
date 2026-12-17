@@ -100,8 +100,9 @@ void main() {
     );
     await _shot(tester, key, 'chal_question');
     // The answers are dealt in a fresh order, so the tap goes by position:
-    // the first answer button under the question card.
-    await tester.tapAt(const Offset(196, 300));
+    // the first answer button under the question card. The card ends around
+    // y=360 on this size, so the first button sits near y=400.
+    await tester.tapAt(const Offset(196, 402));
     // Two frames: the first one starts the colour change, the second shows it.
     await tester.pump(const Duration(milliseconds: 40));
     await tester.pump(const Duration(milliseconds: 240));

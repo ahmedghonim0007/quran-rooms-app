@@ -13,15 +13,20 @@ Rule: fix only what is wrong, never break what works, publish nothing half-finis
 | الرئيسية (all tiles) | home_shot_test | yes | none yet — prayer countdown not in this render, check separately |
 | التحديات | challenges_shot_test | yes | fixed: ground was palette-gated; rows solved for 5 not 6; medallions cut at file edges |
 | دردشات (people) | chat_shot_test | fixture only | — |
-| محادثة | chat_thread_shot_test | no | — |
 | القرآن / المصحف | mushaf_text_shot_test | yes | fixed earlier (1.0.310) |
 | الأذكار | adhkar_shot_test | yes | chapter page renders blank **in the harness only** — `_boot()` awaits the asset JSON which the test bundle does not serve; the hub and morning pages render fine |
 | الأحاديث | hadith_shot_test | rendered | not inspected yet |
 | المكالمات | call_shot_test | yes | none found in the 4-person grid |
 | الملف الشخصي / الإعدادات | account_settings_shot_test | yes | avatar letter is the first letter of the name (alef looks like a bare stroke) — correct behaviour, left alone |
-| المسابقة/الأسئلة | challenges_shot_test (question/answer/board/cup) | rendered | not inspected yet |
-| متجر الهدايا | gift_mall_shot_test | rendered | not inspected yet |
+| المسابقة/الأسئلة | challenges_shot_test (question/answer/board/cup) | yes | none — السؤال/الجواب/النتيجة/البطولة سليمة؛ الإجابة الصح بتتلون أخضر وعلامة صح |
+| الصدارة | challenges_shot_test (board) | yes | fixed: أرقام الترتيب كانت لاتينية (4، 5) وسط أرقام عربية (٧٨٦١) — بقت عربية |
+| متجر الهدايا | gift_mall_shot_test | yes | none |
+| محادثة | chat_thread_shot_test | yes | none confirmed (فقاعة الوارد حافتها اليمين ضيقة في الرندر، والكود padding متساوي 15/15 فمش عيب) |
 | ريلز، التسبيح، القصص، الغوامض، الصدارة | various | no | — |
+
+### ١٫٠٫٣١٦
+- الصدارة: أرقام الترتيب (`_Line`) كانت `'$rank'` بأرقام لاتينية جنب النتيجة بالأرقام العربية — بقت `_ar(rank)`.
+- أداة رندر التحديات: الضغط كان عند (196,300) اللي بقى جوه كارت السؤال، فكانت صورة «بعد الإجابة» طالعة مطابقة لصورة «قبل الإجابة» — بقى (196,402) على أول زرار إجابة.
 
 ## Code defects found by analyze (warning level)
 - `challenges_page.dart` dead code from the ground change — fixed.
