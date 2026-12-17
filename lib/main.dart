@@ -3816,7 +3816,10 @@ class MiniPlayer extends StatelessWidget {
   static String _clock(Duration d) {
     final m = d.inMinutes;
     final sec = d.inSeconds.remainder(60).toString().padLeft(2, '0');
-    return '$m:$sec';
+    return '$m:$sec'.replaceAllMapped(
+      RegExp(r'[0-9]'),
+      (x) => '٠١٢٣٤٥٦٧٨٩'[int.parse(x[0]!)],
+    );
   }
 
   @override
@@ -4137,7 +4140,10 @@ class AdhanBar extends StatelessWidget {
   static String _clock(Duration d) {
     final m = d.inMinutes;
     final sec = d.inSeconds.remainder(60).toString().padLeft(2, '0');
-    return '$m:$sec';
+    return '$m:$sec'.replaceAllMapped(
+      RegExp(r'[0-9]'),
+      (x) => '٠١٢٣٤٥٦٧٨٩'[int.parse(x[0]!)],
+    );
   }
 
   @override
