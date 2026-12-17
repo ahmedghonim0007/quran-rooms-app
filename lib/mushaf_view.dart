@@ -5782,7 +5782,7 @@ class _SavedSheet extends StatelessWidget {
                                           style: TextStyle(
                                             fontFamily: mushafFont,
                                             fontSize: 15,
-                                            height: 1.5,
+                                            height: 3.0,
                                             color: c.text2,
                                           ),
                                         ),
