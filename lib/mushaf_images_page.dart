@@ -48,6 +48,7 @@ String mushafPageUrl(int page, {bool night = false}) =>
 /// the text itself, so the letters fill the width of the screen, and the part
 /// of the paper that is only margin is never spent.
 const double _kPageW = 1080;
+const double _kPageH = 2160;
 const double _kTextW = 986;
 const double _kTextH = 1600;
 
@@ -483,46 +484,25 @@ class _MushafPagesPageState extends State<MushafPagesPage> {
                     tooltip: t('المظهر'),
                     visualDensity: VisualDensity.compact,
                   ),
-                ],
-              ),
-            ),
-            // سطر الطبعة: الجزء على اليمين واسم السورة على الشمال، كما يكتبهما
-            // المصحف فوق الصفحة.
-            Padding(
-              padding: const EdgeInsets.fromLTRB(14, 0, 14, 2),
-              child: Row(
-                children: [
                   Text(
-                    'الجزء ${juzNameOfPage(page)}',
+                    arDigits(page),
                     style: TextStyle(
-                      fontSize: 12.5,
-                      fontWeight: FontWeight.w600,
-                      color: p.text2,
-                    ),
-                  ),
-                  const Spacer(),
-                  Text(
-                    kSurahsVowelled[surahOfPageNo(page) - 1],
-                    style: TextStyle(
-                      fontSize: 12.5,
-                      fontWeight: FontWeight.w600,
-                      color: p.text2,
+                      fontSize: 14,
+                      fontWeight: FontWeight.w800,
+                      color: p.icon,
                     ),
                   ),
                 ],
               ),
             ),
-            // The pages come one after another down the screen, the way the
-            // paper is read: he keeps scrolling down and the mushaf goes on,
-            // instead of flipping a page sideways each time.
             Expanded(
               child: LayoutBuilder(
                 builder: (context, box) {
-                  // One page is exactly as tall as its own text, so the next
-                  // page starts where this one ends: one sheet after another
-                  // with no paper's gap between them.
+                  // One page is exactly as tall as the printed page itself,
+                  // so the next page starts where this one ends: one sheet
+                  // after another with no gap between them.
                   final w = box.maxWidth;
-                  final h = _kTextH * (w / (_kTextW * _kBreath));
+                  final h = w * (_kPageH / _kPageW);
                   if (h > 0 && h != _itemH) {
                     _itemH = h;
                     if (!_placed) {
@@ -554,33 +534,6 @@ class _MushafPagesPageState extends State<MushafPagesPage> {
                 },
               ),
             ),
-            // رقم الصفحة في إطار تحت الصفحة، كما في المطبوع.
-            Padding(
-              padding: const EdgeInsets.fromLTRB(14, 2, 14, 6),
-              child: Row(
-                children: [
-                  Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 3),
-                    decoration: BoxDecoration(
-                      borderRadius: BorderRadius.circular(14),
-                      border: Border.all(
-                        color: p.icon.withValues(alpha: .35),
-                        width: 1,
-                      ),
-                    ),
-                    child: Text(
-                      arDigits(page),
-                      style: TextStyle(
-                        fontSize: 12.5,
-                        fontWeight: FontWeight.w800,
-                        color: p.icon,
-                      ),
-                    ),
-                  ),
-                  const Spacer(),
-                ],
-              ),
-            ),
           ],
         ),
       ),
@@ -597,7 +550,7 @@ class _MushafPagesPageState extends State<MushafPagesPage> {
 Widget printedPage(Uint8List bytes, bool night, MushafLook look, {Pal? pal}) {
   final img = Image.memory(
     bytes,
-    fit: BoxFit.cover,
+    fit: BoxFit.contain,
     alignment: Alignment.center,
     gaplessPlayback: true,
     filterQuality: FilterQuality.medium,
@@ -627,33 +580,10 @@ Widget printedPage(Uint8List bytes, bool night, MushafLook look, {Pal? pal}) {
       );
     }
   }
-  // The page is laid out wider than the screen by exactly the paper's own side
-  // margin, then clipped back to the screen: the letters fill the width, and
-  // only paper is lost at the two edges, never a letter.
-  return LayoutBuilder(
-    builder: (context, box) {
-      final w = box.maxWidth;
-      // The text block, with a hair of paper on each side so the outermost
-      // letter of a line is never shaved by the edge of the screen.
-      final s = w / (_kTextW * _kBreath);
-      final h = (_kTextH * s).clamp(0.0, box.maxHeight);
-      final laid = _kPageW * s;
-      return Center(
-        child: ClipRect(
-          child: SizedBox(
-            width: w,
-            height: h,
-            child: OverflowBox(
-              minWidth: laid,
-              maxWidth: laid,
-              minHeight: h,
-              maxHeight: h,
-              child: SizedBox(width: laid, height: h, child: page),
-            ),
-          ),
-        ),
-      );
-    },
+  // The page whole, as the print lays it out: the picture at its own size,
+  // scaled to fit the box it is given, first line to last, never a slice.
+  return SizedBox.expand(
+    child: FittedBox(fit: BoxFit.contain, child: page),
   );
 }
 

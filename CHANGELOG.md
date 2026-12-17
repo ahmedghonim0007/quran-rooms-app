@@ -1,5 +1,15 @@
 # سكون
 
+## 1.0.309
+- **The mushaf tile and the تسميع tile are off the home page.** Nothing else on
+  the home page changed, and neither screen's code was removed: the printed
+  mushaf is still the «القرآن» tab in the bottom bar, and تسميع keeps its whole
+  screen and engine with no way in for now.
+- **The printed page is back to the look he had first:** the whole page as the
+  print lays it out, the page number in the top bar, no part/surah line and no
+  number frame. The pages still join into one scroll, and a half-written page
+  is still fetched again instead of showing blank paper.
+
 ## 1.0.308
 - **Where the text repeats, the page waits instead of guessing.** A word that
   fits two places — repeated above and below, a lookalike line, two similar

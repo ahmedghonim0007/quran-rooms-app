@@ -3229,45 +3229,6 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
                 ],
               ),
             ),
-            // تسميع: تايل لوحده في صفه، بنفس عرض التايلات اللي فوقه، بيفتح
-            // شاشته هو — مصحف بالصفحة المطبوعة وسماع التلاوة فيها.
-            Padding(
-              padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
-              child: Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  _tile(
-                    p,
-                    icon3d('mushaf', art, p),
-                    t('المصحف'),
-                    () => Navigator.push(
-                      context,
-                      MaterialPageRoute(
-                        builder: (_) => const MushafPagesPage(),
-                      ),
-                    ),
-                    height: 138,
-                    sub: t('الصفحة المطبوعة'),
-                  ),
-                  const SizedBox(width: 8),
-                  _tile(
-                    p,
-                    icon3d('mic', art, p),
-                    t('تسميع'),
-                    () => Navigator.push(
-                      context,
-                      MaterialPageRoute(builder: (_) => const TartilPage()),
-                    ),
-                    height: 138,
-                    sub: t('اقرأ وأنا أتابعك'),
-                  ),
-                  const SizedBox(width: 8),
-                  const Expanded(child: SizedBox()),
-                  const SizedBox(width: 8),
-                  const Expanded(child: SizedBox()),
-                ],
-              ),
-            ),
           ],
         ),
       ),
