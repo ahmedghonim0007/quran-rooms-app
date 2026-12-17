@@ -3,7 +3,7 @@ import 'dart:convert';
 import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
 
-import 'chat_people.dart' show ChatPerson, googleIdToken;
+import 'chat_people.dart' show ChatPerson, authToken;
 import 'profile_link.dart' show kProfileBase;
 
 /// الأصدقاء: asking, answering, and the two lists.
@@ -55,7 +55,7 @@ class FriendsFeed {
 /// The friends, and who is waiting. Both come back in one read so the cards and
 /// the request strip are never out of step with each other.
 Future<FriendsFeed> fetchFriends() async {
-  final token = await googleIdToken();
+  final token = await authToken();
   if (token == null || token.isEmpty)
     return const FriendsFeed(error: 'no_token');
   try {
@@ -86,7 +86,7 @@ Future<FriendsFeed> fetchFriends() async {
 /// 'friends' when they are friends now, 'asked' when the request is waiting on
 /// them, or '' when it did not go.
 Future<String> askFriend(String to) async {
-  final token = await googleIdToken();
+  final token = await authToken();
   if (token == null || token.isEmpty) return '';
   try {
     final r = await _post(
@@ -107,7 +107,7 @@ Future<String> askFriend(String to) async {
 
 /// Answers a request. 'friends', 'declined', or '' when it did not go.
 Future<String> answerFriend(String from, {required bool accept}) async {
-  final token = await googleIdToken();
+  final token = await authToken();
   if (token == null || token.isEmpty) return '';
   try {
     final r = await _post(

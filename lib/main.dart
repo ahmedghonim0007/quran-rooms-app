@@ -409,7 +409,9 @@ void publishPublicCopy() {
   // published for the chat's own card, and the gender goes with the Google
   // token so the worker can bind it to the verified account.
   unawaited(() async {
-    final token = await googleIdToken();
+    // The publishing of his own page must never be the thing that asks him to
+    // sign in again: it takes whatever identity the phone already has.
+    final token = await authToken();
     await publishPublicProfile(
       name: userName,
       country: userCountry,
@@ -562,7 +564,10 @@ class App extends StatelessWidget {
         if (clean == r) return r;
       }
     }
-    if (!gSignedIn) return '/gate';
+    // No gate any more: anyone can come in and use the app. A phone with no
+    // Google account fills its profile once and the worker answers it from
+    // there; signing in with Google is what saves the data under an account,
+    // and it is offered in the profile rather than demanded at the door.
     if (!profileComplete) return '/setup';
     return '/home';
   }
@@ -1410,6 +1415,22 @@ class _GoogleGatePageState extends State<GoogleGatePage> {
                       textAlign: TextAlign.center,
                     ),
                   ],
+                  // Signing in is a choice here, not a door: the app works
+                  // without an account, and this is only for someone who
+                  // already has one and wants his data under it.
+                  const SizedBox(height: 10),
+                  TextButton(
+                    onPressed: _busy
+                        ? null
+                        : () => Navigator.of(context).pushNamedAndRemoveUntil(
+                              profileComplete ? '/home' : '/setup',
+                              (r) => false,
+                            ),
+                    child: Text(
+                      t('الدخول من غير حساب'),
+                      style: TextStyle(fontSize: 13, color: p.text2),
+                    ),
+                  ),
                 ],
               ),
             ),
@@ -1757,6 +1778,11 @@ class _ProfileSetupPageState extends State<ProfileSetupPage> {
     await prefs?.setString('photo', photo);
     await prefs?.setInt('p_ver', kProfileVer);
     await saveProfileForAccount();
+    // The profile is written to the server now, so the phone can buy its
+    // session with the profile's own secret. That session is what every chat,
+    // friend and call answers to, and it is why no Google account is needed to
+    // come in and use the app.
+    await deviceSession(force: true);
     if (!mounted) return;
     Navigator.of(context).pushReplacementNamed('/home');
   }

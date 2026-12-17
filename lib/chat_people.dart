@@ -4,7 +4,8 @@ import 'package:google_sign_in/google_sign_in.dart';
 import 'package:http/http.dart' as http;
 
 import 'i18n.dart';
-import 'main.dart' show prefs, kWebClientId;
+import 'main.dart' show prefs, kWebClientId, gSignedIn;
+import 'profile_link.dart' show publicProfileId, profileSecret;
 import 'quran_text.dart' show arDigits;
 import 'profile_link.dart' show kProfileBase;
 
@@ -19,6 +20,7 @@ const String kChatPeople = '$kProfileBase/api/chat/people';
 const String kAccountGender = '$kProfileBase/api/account/gender';
 const String kAccountMe = '$kProfileBase/api/account/me';
 const String kAccountLastSeen = '$kProfileBase/api/account/lastseen';
+const String kDeviceSession = '$kProfileBase/api/device/session';
 
 const String _kToken = 'g_idt';
 const String _kTokenAt = 'g_idt_at';
@@ -55,6 +57,63 @@ Future<String?> googleIdToken({bool force = false}) async {
     }
   } catch (_) {}
   return cached.isEmpty ? null : cached;
+}
+
+/// The session of a phone that never signed in with Google. The profile it
+/// already published here carries its own secret; that secret buys a signed
+/// session from the worker, and the worker answers that phone exactly as it
+/// answers a Google account — one profile, one gender, the same rules. A phone
+/// that does sign in with Google later simply stops needing it.
+const String _kSess = 'dev_sess';
+const String _kSessAt = 'dev_sess_at';
+
+Future<String?> deviceSession({bool force = false}) async {
+  final cached = prefs?.getString(_kSess) ?? '';
+  final at = prefs?.getInt(_kSessAt) ?? 0;
+  final age = DateTime.now().millisecondsSinceEpoch - at;
+  if (!force && cached.isNotEmpty && age < 20 * 24 * 60 * 60 * 1000) return cached;
+  try {
+    final id = await publicProfileId();
+    final secret = await profileSecret();
+    final res = await http.post(
+      Uri.parse(kDeviceSession),
+      headers: const <String, String>{'content-type': 'application/json'},
+      body: jsonEncode(<String, String>{'id': id, 'secret': secret}),
+    );
+    if (res.statusCode == 200) {
+      final m = jsonDecode(res.body);
+      final tok = (m is Map ? m['token'] : null)?.toString() ?? '';
+      if (tok.isNotEmpty) {
+        await prefs?.setString(_kSess, tok);
+        await prefs?.setInt(_kSessAt, DateTime.now().millisecondsSinceEpoch);
+        return tok;
+      }
+    }
+  } catch (_) {}
+  return cached.isEmpty ? null : cached;
+}
+
+/// The token the server checks, whatever kind of account this phone has: the
+/// Google token when one is already on the phone, otherwise the session of the
+/// profile the phone published. Null means this phone has no identity at all
+/// yet, and the caller must finish the profile before asking.
+Future<String?> authToken({bool force = false}) async {
+  // A token that is already on the phone is used as it is. Nothing here ever
+  // opens Google's sheet by itself: that sheet belongs to a person who asked to
+  // sign in, not to a launch, a page that opens or a profile that publishes
+  // itself. When the cached token is old, the phone falls back to the session
+  // of the profile it already owns, which needs no Google and no prompt.
+  final cachedG = prefs?.getString(_kToken) ?? '';
+  final gAt = prefs?.getInt(_kTokenAt) ?? 0;
+  final gAge = DateTime.now().millisecondsSinceEpoch - gAt;
+  if (cachedG.isNotEmpty && gAge < 45 * 60 * 1000) return cachedG;
+  if (force && gSignedIn) {
+    // Only an explicit ask refreshes it, and that ask is the one place Google
+    // may show its sheet.
+    final g = await googleIdToken(force: true);
+    if (g != null && g.isNotEmpty) return g;
+  }
+  return deviceSession(force: force);
 }
 
 /// Keeps the token the sign-in just produced, so the chat does not have to ask
@@ -148,7 +207,7 @@ class ChatFeed {
 /// The people registered in the chat. The server answers with the reader's own
 /// gender only; this never asks for anything else and cannot.
 Future<ChatFeed> fetchChatPeople() async {
-  final token = await googleIdToken();
+  final token = await authToken();
   if (token == null || token.isEmpty) return const ChatFeed(error: 'no_token');
   try {
     final r = await http
@@ -184,7 +243,7 @@ Future<ChatFeed> fetchChatPeople() async {
 Future<String> bindGenderOnServer(String raw) async {
   final gender = canonicalGender(raw);
   if (gender.isEmpty) return 'off';
-  final token = await googleIdToken();
+  final token = await authToken();
   if (token == null || token.isEmpty) return 'off';
   try {
     final r = await http
@@ -236,7 +295,7 @@ String presenceLine(ChatPerson p) {
 
 /// The last-seen switch in his own settings, as the server has it.
 Future<bool> fetchHideLastSeen() async {
-  final token = await googleIdToken();
+  final token = await authToken();
   if (token == null || token.isEmpty) return false;
   try {
     final r = await http
@@ -256,7 +315,7 @@ Future<bool> fetchHideLastSeen() async {
 /// Sets the switch. Returns true when the server took it, because that is the
 /// copy everyone else is answered from.
 Future<bool> setHideLastSeen(bool hide) async {
-  final token = await googleIdToken();
+  final token = await authToken();
   if (token == null || token.isEmpty) return false;
   try {
     final r = await http

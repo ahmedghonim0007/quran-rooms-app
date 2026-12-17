@@ -3,7 +3,7 @@ import 'dart:convert';
 import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
 
-import 'chat_people.dart' show googleIdToken;
+import 'chat_people.dart' show authToken;
 import 'profile_link.dart' show kProfileBase;
 
 /// المكالمات: the room, the friends inside it, and the token that opens it.
@@ -74,7 +74,7 @@ Future<http.Response> _post(Uri url, Map<String, String> headers, String body) {
 }
 
 Future<Map<String, dynamic>?> _send(String url, Map<String, dynamic> body) async {
-  final token = await googleIdToken();
+  final token = await authToken();
   if (token == null || token.isEmpty) return null;
   try {
     final res = await _post(
@@ -165,7 +165,7 @@ class WaitingCall {
 /// The open rooms this phone is a member of. Empty when there is nothing
 /// waiting, which is the normal answer.
 Future<List<WaitingCall>> callsMine() async {
-  final token = await googleIdToken();
+  final token = await authToken();
   if (token == null || token.isEmpty) return const <WaitingCall>[];
   try {
     final res = await http.get(

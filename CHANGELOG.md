@@ -1,5 +1,18 @@
 # سكون
 
+## 1.0.312
+- **التحديات is back to the reference he sent.** The emerald ground with the
+  arabesque shows again whatever the app's page colour is; the nine medallions are
+  whole, smaller, with air around each one, the name plate sitting at the foot of
+  the disc instead of being pressed into the circle's rim, and the column starts
+  just under the pills. The old geometry was solving five rows for nine
+  medallions, which is what pushed the last row past the bottom edge and cut it.
+- **No Google sheet on launch.** A phone that already registered opens straight
+  into the app. Nothing asks Google anything by itself any more: a cached token
+  is used as it is, and when it is old the app answers with the session of the
+  profile the phone already owns. Google's sheet appears only when someone taps
+  «الدخول بحساب جوجل» himself.
+
 ## 1.0.311
 - **The emerald ground is back behind التحديات.** The screen's own ground — emerald
   into near-black, the gold pool behind the medals, the arabesque and the

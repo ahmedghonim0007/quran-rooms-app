@@ -183,19 +183,32 @@ class _ChallengesPageState extends State<ChallengesPage> {
       builder: (c, box) {
         final w = box.maxWidth;
         final h = box.maxHeight;
-        final rows = items.length > 1 ? 5 : 1;
-        // A pair sits at ±.905 of the tile, so the widest row needs 2.81 tiles.
-        final byWidth = w / 2.81 * .99;
-        // The step between rows is about .72 of the tile: s + 5 * .72s = h.
-        final byHeight = h / (1 + rows * .72);
-        var s = math.min(byWidth, byHeight);
-        // Spread the rows evenly over the whole height, within what keeps the
-        // diamond from either collapsing or drifting apart.
-        var stepY = (h - s) / rows;
-        stepY = stepY.clamp(s * .46, s * 1.02);
-        final used = s + stepY * rows;
-        final top = math.max(0.0, (h - used) / 2);
-        final dx = s * .905;
+        // Two, one, two, one… so the rows are counted from the arrangement
+        // itself. Nine medallions make six rows, and the row count is what the
+        // size and the step are solved from.
+        var rows = 0;
+        var left = items.length;
+        var pair = true;
+        while (left > 0) {
+          rows += 1;
+          left -= (pair && left > 1) ? 2 : 1;
+          pair = !pair;
+        }
+        // The medallion is shown whole, so the tile keeps air on every side:
+        // the widest row is two tiles at ±1.11 of the tile, and the rows step
+        // by .82 of it. Both come from the reference he sent, not from filling
+        // the box.
+        final byWidth = w * .27;
+        final byHeight = h / (1 + (rows - 1) * .82);
+        final s = math.min(byWidth, byHeight);
+        final stepY = s * .82;
+        final used = s + stepY * (rows - 1);
+        // The column sits high, the way the reference does: a small breath under
+        // the pills, and whatever is left over falls at the foot.
+        final top = math.max(0.0, (h - used) * .18);
+        // Never let a pair touch the screen edge: the glow around the ring is
+        // part of the picture.
+        final dx = math.min(s * 1.15, (w - s) / 2 - 10);
         Widget at(int i, double cx, double cy) => Positioned(
           left: w / 2 + cx - s / 2,
           top: top + cy - s / 2,

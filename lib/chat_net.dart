@@ -2,7 +2,7 @@ import 'dart:convert';
 
 import 'package:http/http.dart' as http;
 
-import 'chat_people.dart' show ChatPerson, googleIdToken;
+import 'chat_people.dart' show ChatPerson, authToken;
 import 'profile_link.dart' show kProfileBase;
 
 /// The conversation itself, on the server.
@@ -94,7 +94,7 @@ class ThreadFeed {
 /// The lines of one conversation, oldest first. [since] asks only for what
 /// arrived after that stamp, which is how an open screen keeps up.
 Future<ThreadFeed> fetchChatThread(String withId, {int since = 0}) async {
-  final token = await googleIdToken();
+  final token = await authToken();
   if (token == null || token.isEmpty) {
     return const ThreadFeed(error: 'no_token');
   }
@@ -128,7 +128,7 @@ Future<ThreadFeed> fetchChatThread(String withId, {int since = 0}) async {
 /// Writes one line. Empty string means it landed; anything else is the reason
 /// the screen has to say out loud instead of swallowing the tap.
 Future<String> sendChatLine(String to, String text) async {
-  final token = await googleIdToken();
+  final token = await authToken();
   if (token == null || token.isEmpty) return 'no_token';
   try {
     final r = await _post(

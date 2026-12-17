@@ -44,6 +44,9 @@ Future<String> publicProfileId() async {
 Future<String> publicProfileUrl() async =>
     '$kProfileBase/u/${await publicProfileId()}';
 
+/// The profile's own secret, for the session a phone without Google trades for.
+Future<String> profileSecret() => _secret();
+
 Future<String> _secret() async {
   final p = await _prefs();
   final have = p.getString(_kSecret);

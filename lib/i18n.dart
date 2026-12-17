@@ -366,6 +366,7 @@ const Map<String, String> kEn = <String, String>{
   'كل ما يحتاجه المسلم': 'Everything a Muslim needs',
   'ادخل بحساب جوجل عشان تكمّل': 'Sign in with Google to continue',
   'الدخول بحساب جوجل': 'Sign in with Google',
+  'الدخول من غير حساب': 'Continue without an account',
   'تحديد الصورة': 'Crop photo',
   'حفظ': 'Save',
   'اضغط مطولًا على آية النهاية': 'Press and hold the ayah to stop at',

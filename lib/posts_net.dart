@@ -2,7 +2,7 @@ import 'dart:convert';
 
 import 'package:http/http.dart' as http;
 
-import 'chat_people.dart' show ChatPerson, googleIdToken;
+import 'chat_people.dart' show ChatPerson, authToken, googleIdToken;
 import 'posts.dart';
 import 'profile_link.dart' show kProfileBase, publicProfileId;
 
@@ -161,11 +161,11 @@ class _Sent {
 Future<_Sent> _authed(
   Future<http.Response> Function(String token) send,
 ) async {
-  var token = await googleIdToken() ?? '';
+  var token = await authToken() ?? '';
   if (token.isEmpty) return _Sent(http.Response('', 401), '');
   var res = await send(token);
   if (res.statusCode == 401) {
-    final fresh = await googleIdToken(force: true) ?? '';
+    final fresh = await authToken(force: true) ?? '';
     if (fresh.isNotEmpty && fresh != token) {
       token = fresh;
       res = await send(token);
@@ -264,7 +264,7 @@ Future<PostResult> sendPost({
   List<String> audience = const <String>[],
   void Function(double done)? onProgress,
 }) async {
-  final token = await googleIdToken();
+  final token = await authToken();
   if (token == null || token.isEmpty)
     return const PostResult(error: 'no_token');
   try {
@@ -329,7 +329,7 @@ Future<Map<String, dynamic>?> _json(
 /// Takes his own post off the wall. The server checks the writer, so a wrong
 /// id or someone else's post is refused there, not here.
 Future<bool> deletePost(String id) async {
-  final token = await googleIdToken();
+  final token = await authToken();
   if (token == null || token.isEmpty) return false;
   try {
     final r = await _json(
@@ -346,7 +346,7 @@ Future<bool> deletePost(String id) async {
 /// Corrects the words of his own post. The server keeps the time it was
 /// written and stamps the change.
 Future<Post?> editPost(String id, String text) async {
-  final token = await googleIdToken();
+  final token = await authToken();
   if (token == null || token.isEmpty) return null;
   try {
     final r = await _json(
@@ -368,7 +368,7 @@ Future<bool> setPostPrivacy(
   String vis, {
   List<String> audience = const <String>[],
 }) async {
-  final token = await googleIdToken();
+  final token = await authToken();
   if (token == null || token.isEmpty) return false;
   try {
     final r = await _json(
@@ -430,7 +430,7 @@ Future<({String mine, Map<String, int> counts})?> reactToPost(
   String id,
   String reaction,
 ) async {
-  final token = await googleIdToken();
+  final token = await authToken();
   if (token == null || token.isEmpty) return null;
   try {
     final r = await _post(
@@ -466,7 +466,7 @@ Future<PostComment?> sendComment(
   int seconds = 0,
   String reply = '',
 }) async {
-  final token = await googleIdToken();
+  final token = await authToken();
   if (token == null || token.isEmpty) return null;
   try {
     final r = await _post(
@@ -510,7 +510,7 @@ Future<PostComment?> sendComment(
 
 /// Shares someone else's post onto his own page. Null when it did not go.
 Future<Post?> sendShare(String post, String text) async {
-  final token = await googleIdToken();
+  final token = await authToken();
   if (token == null || token.isEmpty) return null;
   try {
     final r = await _post(
@@ -535,7 +535,7 @@ Future<Post?> sendShare(String post, String text) async {
 
 /// Takes one comment off a post: his own, or any comment on his own post.
 Future<bool> deleteComment(String post, String comment) async {
-  final token = await googleIdToken();
+  final token = await authToken();
   if (token == null || token.isEmpty) return false;
   try {
     final r = await _post(
@@ -561,7 +561,7 @@ Future<PostComment?> likeComment(
   String comment, {
   String reaction = 'like',
 }) async {
-  final token = await googleIdToken();
+  final token = await authToken();
   if (token == null || token.isEmpty) return null;
   try {
     final r = await _post(
@@ -606,7 +606,7 @@ Future<PostComment?> likeComment(
 
 /// The comments under one post, oldest first, read when the post is opened.
 Future<List<PostComment>> fetchComments(String post) async {
-  final token = await googleIdToken();
+  final token = await authToken();
   if (token == null || token.isEmpty) return const <PostComment>[];
   try {
     final r = await _get(
