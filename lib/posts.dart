@@ -529,6 +529,33 @@ class FeedComposer extends StatelessWidget {
 }
 
 /// One post on the wall, in the shape everyone already knows.
+/// The frame a picture sits in, which steps out of the way when the picture
+/// itself cannot be shown: no empty box, no hole in the card.
+class _MediaSlot extends StatefulWidget {
+  const _MediaSlot({required this.aspect, required this.build});
+
+  final double aspect;
+  final Widget Function(VoidCallback onFail) build;
+
+  @override
+  State<_MediaSlot> createState() => _MediaSlotState();
+}
+
+class _MediaSlotState extends State<_MediaSlot> {
+  bool _failed = false;
+
+  @override
+  Widget build(BuildContext context) {
+    if (_failed) return const SizedBox.shrink();
+    return AspectRatio(
+      aspectRatio: widget.aspect,
+      child: widget.build(() {
+        if (mounted) setState(() => _failed = true);
+      }),
+    );
+  }
+}
+
 class PostCard extends StatelessWidget {
   PostCard({
     super.key,
@@ -1043,16 +1070,19 @@ class PostCard extends StatelessWidget {
         ),
       );
     }
-    return AspectRatio(
-      aspectRatio: 1.25,
-      child: post.kind == PostKind.image
-          ? GestureDetector(
-              onTap: () => _openPicture(),
-              behavior: HitTestBehavior.opaque,
-              child: _picture(p),
-            )
-          : _video(p, gold),
-    );
+    if (post.kind == PostKind.image) {
+      // A picture that does not arrive leaves no frame behind: an empty grey
+      // box under the words is worse than no picture at all.
+      return _MediaSlot(
+        aspect: 1.25,
+        build: (onFail) => GestureDetector(
+          onTap: () => _openPicture(),
+          behavior: HitTestBehavior.opaque,
+          child: _picture(p, onFail),
+        ),
+      );
+    }
+    return AspectRatio(aspectRatio: 1.25, child: _video(p, gold));
   }
 
   /// The whole picture, on its own, over a dark ground: it can be pinched and
@@ -1114,7 +1144,7 @@ class PostCard extends StatelessWidget {
     );
   }
 
-  Widget _picture(Pal p) {
+  Widget _picture(Pal p, [VoidCallback? onFail]) {
     final local = post.localBytes;
     if (local != null && local.isNotEmpty) {
       return Image.memory(local, fit: BoxFit.cover, gaplessPlayback: true);
@@ -1123,21 +1153,18 @@ class PostCard extends StatelessWidget {
       return _asset(post.mediaUrl.substring(6), BoxFit.cover);
     }
     if (post.mediaUrl.isEmpty) {
-      return Container(
-        color: socialCard(p).last,
-        alignment: Alignment.center,
-        child: Icon(Icons.image_outlined, size: 30, color: socialMuted(p)),
-      );
+      // Nothing to show, so nothing is drawn.
+      WidgetsBinding.instance.addPostFrameCallback((_) => onFail?.call());
+      return const SizedBox.shrink();
     }
     return Image.network(
       post.mediaUrl,
       fit: BoxFit.cover,
       gaplessPlayback: true,
-      errorBuilder: (_, _, _) => Container(
-        color: socialCard(p).last,
-        alignment: Alignment.center,
-        child: Icon(Icons.image_outlined, size: 30, color: socialMuted(p)),
-      ),
+      errorBuilder: (_, _, _) {
+        WidgetsBinding.instance.addPostFrameCallback((_) => onFail?.call());
+        return const SizedBox.shrink();
+      },
     );
   }
 

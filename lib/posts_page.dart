@@ -475,15 +475,30 @@ class _PostsPageState extends State<PostsPage> {
     );
   }
 
-  /// مشاركة: a sheet with the three things a share really is — the post put on
-  /// his own wall, the post sent to someone on WhatsApp, or its link copied.
-  Future<void> _share(Post post) async {
+  /// His own post, from the same sheet: the words corrected, or the post taken
+  /// off the wall for everyone with a confirmation first.
+  Future<void> _menu(Post post) async {
     final pick = await showModalBottomSheet<String>(
       context: context,
       backgroundColor: Colors.transparent,
-      builder: (c) => ShareSheet(pal: c.p),
+      builder: (c) => ShareSheet(pal: c.p, mine: post.mine),
     );
     if (pick == null || !mounted) return;
+    if (pick == 'delete') {
+      await _delete(post);
+      return;
+    }
+    if (pick == 'edit') {
+      await _edit(post);
+      return;
+    }
+    await _share(post, pick);
+  }
+
+  /// مشاركة: a sheet with the three things a share really is — the post put on
+  /// his own wall, the post sent to someone on WhatsApp, or its link copied.
+  Future<void> _share(Post post, String pick) async {
+    if (!mounted) return;
 
     if (pick == 'copy') {
       await Clipboard.setData(ClipboardData(text: postLink(post.id)));
@@ -718,7 +733,7 @@ class _PostsPageState extends State<PostsPage> {
                       onDeleteComment: (id) => _deleteComment(post, id),
                       onPickCommentReaction: (id, reaction) =>
                           _likeComment(post, id, reaction),
-                      onShare: () => _share(post),
+                      onShare: () => _menu(post),
                       onRetry: post.sendFailed ? () => _retry(post) : null,
                       onDelete: post.mine ? () => _delete(post) : null,
                       onEdit: post.mine ? () => _edit(post) : null,
@@ -1820,9 +1835,13 @@ class _PrivacySheetState extends State<_PrivacySheet> {
 
 /// The three ways to share a post, in a sheet that closes when he picks one.
 class ShareSheet extends StatelessWidget {
-  const ShareSheet({required this.pal});
+  const ShareSheet({required this.pal, this.mine = false});
 
   final Pal pal;
+
+  /// His own post: the sheet also carries the two things only the writer can
+  /// do — correct the words, or take the post off the wall.
+  final bool mine;
 
   Widget _row(
     BuildContext context,
@@ -1915,6 +1934,20 @@ class ShareSheet extends StatelessWidget {
             ),
             _row(context, Icons.chat_rounded, t('إرسال على واتساب'), 'whatsapp'),
             _row(context, Icons.link_rounded, t('نسخ الرابط'), 'copy'),
+            if (mine) ...[
+              Container(
+                height: 1,
+                margin: const EdgeInsets.symmetric(vertical: 6),
+                color: socialEdge(p, .12),
+              ),
+              _row(context, Icons.edit_rounded, t('تعديل المنشور'), 'edit'),
+              _row(
+                context,
+                Icons.delete_outline_rounded,
+                t('حذف المنشور'),
+                'delete',
+              ),
+            ],
           ],
         ),
       ),

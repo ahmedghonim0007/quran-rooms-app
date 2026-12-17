@@ -404,15 +404,6 @@ class _ChatThreadPageState extends State<ChatThreadPage> {
               ],
             ),
           ),
-          const SizedBox(width: 6),
-          // A call with this person: he is a friend, so the server will let him
-          // in once the room exists and he is added to it.
-          IconButton(
-            onPressed: () => _startCall(person),
-            icon: Icon(Icons.call_rounded, size: 20, color: p.icon),
-            tooltip: t('مكالمة'),
-          ),
-
         ],
       ),
     );
@@ -629,6 +620,28 @@ class _ChatThreadPageState extends State<ChatThreadPage> {
                           vertical: 13,
                         ),
                       ),
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 9),
+                // The call sits with the writing, the way it does in every
+                // messenger he uses: the header keeps the name, the picture
+                // and the presence, and the call is one thumb away.
+                GestureDetector(
+                  onTap: () => _startCall(widget.person),
+                  behavior: HitTestBehavior.opaque,
+                  child: Container(
+                    width: 46,
+                    height: 46,
+                    decoration: BoxDecoration(
+                      shape: BoxShape.circle,
+                      color: socialCard(p).last,
+                      border: Border.all(color: socialEdge(p, .22)),
+                    ),
+                    child: Icon(
+                      Icons.call_rounded,
+                      size: 20,
+                      color: p.icon,
                     ),
                   ),
                 ),
