@@ -2481,11 +2481,12 @@ class _ShellState extends State<Shell> {
     final p = context.p;
     final pages = [
       HomePage(go: (i) => _select(i)),
-      // The printed Madinah mushaf stands in the mushaf's own place in the
-      // bar, and the text mushaf he had is one tap away inside it.
+      // The mushaf he had first: the app's own text page, gold on cream, with
+      // the juz and the surah above it. It is what the tab showed before the
+      // printed sheet took its place, and it is what he asked to have back.
       Theme(
         data: buildTheme(kPalettes[themeIdx.value]),
-        child: const MushafPagesPage(embedded: true),
+        child: MushafTab(onExit: () => _select(0)),
       ),
       const SocialTab(),
       ReelsPage(active: tab == 3, refreshSignal: _reelsBump),

@@ -1,5 +1,12 @@
 # سكون
 
+## 1.0.310
+- **The mushaf he had first is back in the «القرآن» tab.** The app's own text
+  page — gold ink on cream, the juz and the surah named above the page, the
+  basmala centred, the ornate gold ayah markers with Arabic-Indic numbers — is
+  what the tab shows again, as it did before the printed sheet took its place.
+  The printed-page screen keeps its code, with no way in for now.
+
 ## 1.0.309
 - **The mushaf tile and the تسميع tile are off the home page.** Nothing else on
   the home page changed, and neither screen's code was removed: the printed
