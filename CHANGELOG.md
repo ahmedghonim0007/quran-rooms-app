@@ -1,5 +1,12 @@
 # سكون
 
+## 1.0.308
+- **Where the text repeats, the page waits instead of guessing.** A word that
+  fits two places — repeated above and below, a lookalike line, two similar
+  ayahs side by side — is not placed until the words he says next say which
+  place it is. The last word he has said still shows, at the nearest place, so
+  nothing he recites is ever left unwritten.
+
 ## 1.0.307
 - **A pause is not a stop.** After a breath or a long silence, what he says
   next carries on from the slot the page was waiting at; nothing resets to the

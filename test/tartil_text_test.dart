@@ -135,4 +135,20 @@ void main() {
     expect(g.flagged, isEmpty);
     expect(g.missed, isEmpty);
   });
+
+  test('a word that repeats is placed by the words after it, not guessed', () {
+    final page = tartilPageWords(<({String ref, String text})>[
+      (ref: '112:1', text: 'قُلۡ هُوَ ٱللَّهُ أَحَدٌ'),
+      (ref: '112:2', text: 'ٱللَّهُ ٱلصَّمَدُ'),
+    ]);
+    // «الله» sits at slot 2 and again at slot 4. What he says next — «الصمد» —
+    // is what decides: the page must not jump to the nearer one.
+    final g = tartilGrade(
+      heard: <String>['قل', 'هو', 'الله', 'الصمد'],
+      page: page,
+    );
+    expect(g.said.contains('112:2#0'), isTrue);
+    expect(g.said.contains('112:1#2'), isFalse);
+    expect(g.flagged, isEmpty);
+  });
 }

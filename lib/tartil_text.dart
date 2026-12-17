@@ -187,42 +187,89 @@ TartilGrade tartilGrade({
   var pos = startAt.clamp(0, page.length);
   var correct = 0;
 
-  for (final h in heard) {
+  for (var i = 0; i < heard.length; i++) {
     if (pos >= page.length) break;
-    final hs = tartilNormalize(h);
+    final hs = tartilNormalize(heard[i]);
     if (hs.isEmpty) continue;
 
-    var bestJ = -1;
+    // Every slot in reach that this word could be. A slot counts as a real
+    // possibility only when it fits as well as the best one does: a word that
+    // merely looks a bit like another is not a second place to choose from.
     var best = 0.0;
     for (var j = pos; j < pos + window && j < page.length; j++) {
       final c = tartilClose(hs, page[j].skeleton);
-      if (c > best) {
-        best = c;
-        bestJ = j;
+      if (c > best) best = c;
+    }
+    final cands = <int>[];
+    if (best >= same) {
+      for (var j = pos; j < pos + window && j < page.length; j++) {
+        if (tartilClose(hs, page[j].skeleton) >= best - 0.08) cands.add(j);
       }
     }
-    if (bestJ >= 0 && best >= same) {
-      said.add(page[bestJ].key);
+
+    if (cands.length == 1) {
+      said.add(page[cands.first].key);
       correct++;
-      pos = bestJ + 1;
+      pos = cands.first + 1;
       continue;
     }
-    // No word of the page fits here: if what he just said is one of the words
-    // behind him, it is a repetition — a pause, then going back over a word or
-    // two — so nothing on the page moves and the sitting carries on from where
-    // it was.
-    var repeat = false;
-    for (var back = 1; back <= 3 && pos - back >= startAt; back++) {
-      if (tartilClose(hs, page[pos - back].skeleton) >= 0.92) {
-        repeat = true;
-        break;
+
+    if (cands.isEmpty) {
+      // No word of the page fits here: if what he just said is one of the words
+      // behind him, it is a repetition — a pause, then going back over a word
+      // or two — so nothing on the page moves and the sitting carries on from
+      // where it was.
+      var repeat = false;
+      for (var back = 1; back <= 3 && pos - back >= startAt; back++) {
+        if (tartilClose(hs, page[pos - back].skeleton) >= 0.92) {
+          repeat = true;
+          break;
+        }
+      }
+      if (repeat) continue;
+      // He said something the page does not have at this slot: the slot is
+      // marked as heard wrong, and the page moves on to the next one.
+      flagged.add(page[pos].key);
+      pos++;
+      continue;
+    }
+
+    // More than one place fits: a word repeated above and below, a lookalike
+    // line, two similar ayahs side by side. The page does not guess — it waits
+    // for the words he says next to say which place this is, and only then puts
+    // him there.
+    var pick = -1;
+    var pickRun = 0;
+    for (final j in cands) {
+      var run = 0;
+      for (var k = 1; k <= 3; k++) {
+        final hi = i + k;
+        final hj = j + k;
+        if (hi >= heard.length || hj >= page.length) break;
+        if (tartilClose(tartilNormalize(heard[hi]), page[hj].skeleton) < same) {
+          break;
+        }
+        run++;
+      }
+      if (run > pickRun) {
+        pickRun = run;
+        pick = j;
       }
     }
-    if (repeat) continue;
-    // He said something the page does not have at this slot: the slot is
-    // marked as heard wrong, and the page moves on to the next one.
-    flagged.add(page[pos].key);
-    pos++;
+    if (pick < 0 || pickRun == 0) {
+      // Nothing he has said yet decides it. The last word of all still shows,
+      // at the nearest place, so nothing he says is ever left unwritten.
+      if (i == heard.length - 1) {
+        said.add(page[cands.first].key);
+        correct++;
+        pos = cands.first + 1;
+        continue;
+      }
+      break;
+    }
+    said.add(page[pick].key);
+    correct++;
+    pos = pick + 1;
   }
 
   final reached = pos;
