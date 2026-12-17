@@ -38,3 +38,19 @@ Rule: fix only what is wrong, never break what works, publish nothing half-finis
 - no Google sheet on launch; cached token only, else the phone's own session.
 - `chat_thread_page`: stray `@override` removed.
 - first run: the profile write is awaited before the session is requested, so a fresh install has an identity immediately (it used to have none until the second launch).
+
+## ريلز: bundled or hosted instead of remote links (his question)
+The tab already works that way. `lib/reels.dart` reads a catalogue (`GET {kReelsBase}/reels.json`), and each
+clip plays from the app's own Worker: `https://quran-rooms-signal.ahmedghonim0007.workers.dev/reels/<id>.mp4`.
+The player also caches the file on the phone for share/save. So swapping in his channels' clips needs **no app
+change**: upload the MP4s to that Worker under the same `/reels/<id>.mp4` paths and update `reels.json`.
+
+Bundling inside the APK is possible but the APK is already ~200 MB and a clip is tens of MB, so hosting is the
+right place for them.
+
+Watermark / channel branding removal: ffmpeg, in this order of fidelity —
+1. `crop` when the logo or name sits in a fixed band (bottom strip, corner) — the rest of the frame is untouched.
+2. `delogo` when it sits over the picture — patches a rectangle with surrounding pixels; slightly soft there.
+3. A moving watermark cannot be removed reliably; that is where it stops.
+Rights note for him: re-hosting a channel's clip without its branding is his call, but the app should still name
+the channel in the title or section rather than imply the clip is ours.
