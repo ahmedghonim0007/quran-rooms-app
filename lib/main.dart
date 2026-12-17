@@ -24,6 +24,8 @@ import 'chat_page.dart';
 import 'social_tab.dart';
 import 'chat_people.dart';
 import 'challenges_page.dart';
+import 'account_auth.dart';
+import 'account_page.dart';
 import 'coins_pill.dart';
 import 'gold_wordmark.dart';
 import 'countries.dart';
@@ -6864,6 +6866,36 @@ class _SettingsPageState extends State<SettingsPage> {
                               context,
                               MaterialPageRoute(
                                 builder: (_) => const ReportsListPage(),
+                              ),
+                            ),
+                          ),
+                          Divider(height: 1, color: p.line(.08)),
+                          ListTile(
+                            leading: Icon(
+                              Icons.alternate_email_rounded,
+                              color: p.icon,
+                            ),
+                            title: Text(
+                              t('الحساب بالإيميل'),
+                              style: TextStyle(
+                                color: p.text,
+                                fontWeight: FontWeight.w700,
+                              ),
+                            ),
+                            subtitle: accountSignedIn
+                                ? Text(
+                                    accountEmail(),
+                                    style: TextStyle(color: p.text2, fontSize: 11),
+                                  )
+                                : null,
+                            trailing: Icon(
+                              Icons.chevron_left_rounded,
+                              color: p.text2,
+                            ),
+                            onTap: () => Navigator.push(
+                              context,
+                              MaterialPageRoute(
+                                builder: (_) => const AccountPage(),
                               ),
                             ),
                           ),
