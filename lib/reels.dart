@@ -41,11 +41,19 @@ class Reel {
     final words = '${(j['title'] ?? '')} ${(j['section'] ?? '')}';
     if (_kBanned.any((w) => words.contains(w))) return null;
     final broken = raw.isEmpty || RegExp(r'/r/[^/]+$').hasMatch(raw);
+    // Two stores stand behind the catalogue: the older clips sit in KV and are
+    // read at /reels/<id>.mp4, while a row marked host=gh points at a release
+    // asset the Worker streams from /r/<id>. Each row says which one it is, so
+    // no clip is asked for at an address that cannot answer.
+    final gh = (j['host'] ?? '').toString() == 'gh';
+    final src = gh
+        ? '$kReelsBase/r/$id'
+        : (broken ? '$kReelsBase/reels/$id.mp4' : raw);
     return Reel(
       id: id,
       section: (j['section'] ?? '').toString(),
       title: (j['title'] ?? '').toString(),
-      src: broken ? '$kReelsBase/reels/$id.mp4' : raw,
+      src: src,
     );
   }
 }
