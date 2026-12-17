@@ -978,6 +978,7 @@ const Map<String, String> kEn = <String, String>{
   'اختار الطبعة اللي بتقرا بيها. كل طبعة بتنزل لوحدها وقت ما تقرأ.':
       'Choose the print you read with. Each one downloads as you read.',
   'نزّل الطبعة كاملة': 'Download the whole print',
+  'منزّلة على تليفونك': 'On your phone',
   'نزّل': 'Download',
   'وقف': 'Stop',
   'منزّلة على تليفونك · {s}': 'On your phone · {s}',

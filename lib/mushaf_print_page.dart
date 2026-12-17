@@ -241,11 +241,14 @@ class _MushafPrintPageState extends State<MushafPrintPage> {
         ],
       );
     }
-    final label = full
-        ? tp('منزّلة على تليفونك · {s}', <String, String>{
-            's': _size(have?.bytes ?? 0),
-          })
-        : t('نزّل الطبعة كاملة');
+    // A size that was never recorded leaves the label without the dot and the
+    // empty space after it.
+    final size = _size(have?.bytes ?? 0);
+    final label = !full
+        ? t('نزّل الطبعة كاملة')
+        : size.isEmpty
+            ? t('منزّلة على تليفونك')
+            : tp('منزّلة على تليفونك · {s}', <String, String>{'s': size});
     final row = Row(
       children: [
         Icon(
