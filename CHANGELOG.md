@@ -1,5 +1,14 @@
 # سكون
 
+## 1.0.313
+- **The medallions are whole, with air around them, a little bigger.** The nine
+  `assets/quiz/icons` pictures were cut flush to their own edges and carried a
+  faint background plus loose sparkle fragments outside the disc, so at tile size
+  they ran into the tile boundary and read as cropped. Everything outside the disc
+  is now cleared in the files, and each is drawn at 92% of its tile so the ring,
+  its glow and the plate sit whole with air. The row geometry counts its own rows
+  (nine medallions are six rows, not five), so nothing is pushed off the bottom.
+
 ## 1.0.312
 - **التحديات is back to the reference he sent.** The emerald ground with the
   arabesque shows again whatever the app's page colour is; the nine medallions are

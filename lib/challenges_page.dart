@@ -198,7 +198,7 @@ class _ChallengesPageState extends State<ChallengesPage> {
         // the widest row is two tiles at ±1.11 of the tile, and the rows step
         // by .82 of it. Both come from the reference he sent, not from filling
         // the box.
-        final byWidth = w * .27;
+        final byWidth = w * .30;
         final byHeight = h / (1 + (rows - 1) * .82);
         final s = math.min(byWidth, byHeight);
         final stepY = s * .82;
@@ -208,7 +208,7 @@ class _ChallengesPageState extends State<ChallengesPage> {
         final top = math.max(0.0, (h - used) * .18);
         // Never let a pair touch the screen edge: the glow around the ring is
         // part of the picture.
-        final dx = math.min(s * 1.15, (w - s) / 2 - 10);
+        final dx = math.min(s * 1.12, (w - s) / 2 - 8);
         Widget at(int i, double cx, double cy) => Positioned(
           left: w / 2 + cx - s / 2,
           top: top + cy - s / 2,
@@ -501,9 +501,17 @@ class _Medallion extends StatelessWidget {
           child: LayoutBuilder(
             builder: (c, box) {
               final d = box.maxWidth;
+              // The artwork is cut flush to its own edges, so it is drawn a
+              // little inside the tile: the ring, its glow and the sparkles
+              // then sit whole with air around them instead of touching the
+              // boundary of the box and reading as a cropped picture.
+              // The medallion artwork is cut flush to its own left and right
+              // edges, so it is drawn a little inside the tile: the ring and its
+              // glow then sit whole with air around them instead of running into
+              // the boundary of the box.
               final picture = SizedBox(
-                width: d,
-                height: d,
+                width: d * .92,
+                height: d * .92,
                 child: Image.asset(
                   'assets/quiz/icons/${spec.icon}.png',
                   fit: BoxFit.contain,
@@ -512,6 +520,7 @@ class _Medallion extends StatelessWidget {
                 ),
               );
               return Stack(
+                clipBehavior: Clip.none,
                 alignment: Alignment.center,
                 children: [
                   Container(
