@@ -40,7 +40,7 @@ class HaramRecording {
 
   /// The whole surah, as recited in that season: the app streams the original
   /// file from its first ayah to its last without cutting or re-encoding.
-  String get ayahs => '\u20661–$ayahCount\u2069';
+  String get ayahs => '\u2066${_arabic(1)}–${_arabic(ayahCount)}\u2069';
 
   /// The QuranicAudio page of the season this original recording belongs to.
   String get albumUrl {
