@@ -154,7 +154,7 @@ void main() {
     tester.view.physicalSize = const Size(393 * 3, 852 * 3);
     tester.view.devicePixelRatio = 3;
     final key = GlobalKey();
-    await tester.pumpWidget(_wrap(key, kPalettes.firstWhere((p) => p.key == 'navy'), const AdhkarListPage(listId: 'sleep')));
+    await tester.pumpWidget(_wrap(key, kPalettes.firstWhere((p) => p.key == 'navy'), const AdhkarListPage(listId: 'morning')));
     await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 400)));
     for (var i = 0; i < 12; i++) {
       await tester.pump(const Duration(milliseconds: 90));
@@ -168,7 +168,7 @@ void main() {
     tester.view.physicalSize = const Size(393 * 3, 852 * 3);
     tester.view.devicePixelRatio = 3;
     final key = GlobalKey();
-    await tester.pumpWidget(_wrap(key, kPalettes.firstWhere((p) => p.key == 'ivory'), const AdhkarListPage(listId: 'sleep')));
+    await tester.pumpWidget(_wrap(key, kPalettes.firstWhere((p) => p.key == 'ivory'), const AdhkarListPage(listId: 'morning')));
     await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 400)));
     for (var i = 0; i < 12; i++) {
       await tester.pump(const Duration(milliseconds: 90));
@@ -183,7 +183,7 @@ void main() {
     tester.view.devicePixelRatio = 3;
     audio.track = const Track('asset:assets/adhkar/hisn_sleep_01.mp3', 'أذكار النوم', '3x');
     final key = GlobalKey();
-    await tester.pumpWidget(_wrap(key, kPalettes.firstWhere((p) => p.key == 'navy'), const AdhkarListPage(listId: 'sleep')));
+    await tester.pumpWidget(_wrap(key, kPalettes.firstWhere((p) => p.key == 'navy'), const AdhkarListPage(listId: 'morning')));
     await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 400)));
     for (var i = 0; i < 12; i++) {
       await tester.pump(const Duration(milliseconds: 90));

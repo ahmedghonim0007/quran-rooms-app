@@ -229,9 +229,11 @@ Widget _count(Pal p, int done, int all) {
     textDirection: TextDirection.ltr,
     child: Row(mainAxisSize: MainAxisSize.min, children: [
       if (head.isNotEmpty) Text(head, style: st),
-      Text('$done', style: st, textDirection: TextDirection.ltr),
+      // Arabic-Indic digits, like the chapter count above and the rest of the
+      // app: the same screen was writing 134 in one place and 18 in another.
+      Text(arDigits(done), style: st, textDirection: TextDirection.ltr),
       Text(mid, style: st),
-      Text('$all', style: st, textDirection: TextDirection.ltr),
+      Text(arDigits(all), style: st, textDirection: TextDirection.ltr),
       if (tail.isNotEmpty) Text(tail, style: st),
     ]),
   );
@@ -780,7 +782,7 @@ class _AdhkarListPageState extends State<AdhkarListPage> {
                   color: done ? p.accent : p.line(.07),
                 ),
                 child: Text(
-                  '$n/${e.repeat}',
+                  '${arDigits(n)}/${arDigits(e.repeat)}',
                   textDirection: TextDirection.ltr,
                   style: TextStyle(color: done ? p.onAccent : p.dim, fontSize: 12.5, fontWeight: FontWeight.w600),
                 ),
