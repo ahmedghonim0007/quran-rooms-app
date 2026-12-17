@@ -451,7 +451,7 @@ const Map<String, String> kEn = <String, String>{
   'الكويت': 'Kuwait',
   'قطر': 'Qatar',
   'اختار بلدك': 'Choose your country',
-  'خطوة 2 من 3 · البلد بيظهر في بروفايلك':
+  'خطوة ٢ من ٣ · البلد بيظهر في بروفايلك':
       'Step 2 of 3 · your country shows on your profile',
   'دوّر على بلدك...': 'Search your country…',
   'الرئيسية': 'Home',
@@ -531,7 +531,7 @@ const Map<String, String> kEn = <String, String>{
   'البلد': 'Country',
   'المظهر': 'Appearance',
   'تسجيل الخروج': 'Sign out',
-  'يُحذف نهائياً بعد 30 يوم': 'Permanently deleted after 30 days',
+  'يُحذف نهائياً بعد ٣٠ يوم': 'Permanently deleted after 30 days',
   'مقاطع جديدة': 'New clips',
   'بجهّز المقطع للمشاركة…': 'Preparing the clip to share…',
   'تعذر تجهيز المقطع، جرب تاني': "Couldn't prepare the clip, try again",
@@ -735,7 +735,7 @@ const Map<String, String> kEn = <String, String>{
       'From Wikimedia Commons and the Internet Archive.',
   'الخطوط': 'Fonts',
   'نص المصحف بالرسم العثماني من مشروع تنزيل (tanzil.net)، رخصة CC BY 3.0، منشور كما هو.': 'The Quran text is the Uthmani text of the Tanzil project (tanzil.net), under CC BY 3.0, shipped as it is.',
-  'تقسيم الصفحات والأسطر لمصحف المدينة (604 صفحات) من Quran.com API.': 'The page and line division of the Madinah mushaf (604 pages) is from the Quran.com API.',
+  'تقسيم الصفحات والأسطر لمصحف المدينة (٦٠٤ صفحات) من Quran.com API.': 'The page and line division of the Madinah mushaf (604 pages) is from the Quran.com API.',
   'ترجمات المعاني': 'Translations of the meanings',
   'باب': 'chapters',
   'دوّر على باب...': 'Search a chapter...',

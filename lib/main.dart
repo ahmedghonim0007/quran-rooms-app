@@ -2212,7 +2212,7 @@ class _CountryPageState extends State<CountryPage> {
                 title: t('اختار بلدك'),
                 sub: widget.pick
                     ? t('دوّر على بلدك...')
-                    : t('خطوة 2 من 3 · البلد بيظهر في بروفايلك'),
+                    : t('خطوة ٢ من ٣ · البلد بيظهر في بروفايلك'),
                 back: true,
                 action: widget.pick
                     ? null
@@ -6519,7 +6519,7 @@ class _SettingsPageState extends State<SettingsPage> {
               _aboutLine(
                 p,
                 t(
-                  'تقسيم الصفحات والأسطر لمصحف المدينة (604 صفحات) من Quran.com API.',
+                  'تقسيم الصفحات والأسطر لمصحف المدينة (٦٠٤ صفحات) من Quran.com API.',
                 ),
               ),
               _aboutLine(
@@ -6957,7 +6957,7 @@ class _SettingsPageState extends State<SettingsPage> {
                               ),
                             ),
                             subtitle: Text(
-                              t('يُحذف نهائياً بعد 30 يوم'),
+                              t('يُحذف نهائياً بعد ٣٠ يوم'),
                               style: TextStyle(color: p.text2, fontSize: 11.5),
                             ),
                             trailing: Icon(
