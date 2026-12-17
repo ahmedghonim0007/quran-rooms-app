@@ -227,6 +227,17 @@ Widget countryWithFlag(
   );
 }
 
+/// The Arabic name of a country from its two-letter code: what the phone's own
+/// location answers with, turned into the name the app shows and publishes.
+String countryNameOf(String cc) {
+  final want = cc.trim().toUpperCase();
+  if (want.isEmpty) return '';
+  for (final c in kCountries) {
+    if (c.code.toUpperCase() == want) return c.name;
+  }
+  return '';
+}
+
 String countryLabel(String ar) {
   if (isArabic || ar.isEmpty) return ar;
   for (final c in kCountries) {
@@ -2068,9 +2079,18 @@ class _LoginPageState extends State<LoginPage> {
       return;
     }
     await prefs?.setString('name', n);
+    // البلد ما بقاش سؤال: بيتعرف من موقع الجهاز، ولو مش مسموح من الشبكة،
+    // ويظهر بعلمه في البروفايل والهيدر وقائمة الناس.
+    if (userCountry.isEmpty) {
+      try {
+        await AutoPlace.i.guess(profileCode: '');
+        final name = countryNameOf(AutoPlace.i.value);
+        if (name.isNotEmpty) await prefs?.setString('country', name);
+      } catch (_) {}
+    }
     if (!mounted) return;
-    Navigator.of(context)
-        .pushReplacementNamed(userCountry.isEmpty ? '/country' : '/home');
+    publishPublicCopy();
+    Navigator.of(context).pushReplacementNamed('/home');
   }
 
   @override
@@ -2659,8 +2679,10 @@ class _HomeDateState extends State<HomeDate> {
     await AutoPlace.i.guess(profileCode: profileCode);
     if (await AutoPlace.i.allowed()) {
       await AutoPlace.i.refreshFromLocation();
+      await _keepCountry();
       return;
     }
+    await _keepCountry();
     var asked = true;
     try {
       asked =
@@ -2704,6 +2726,16 @@ class _HomeDateState extends State<HomeDate> {
         );
       } catch (_) {}
     }
+  }
+
+  /// The country the phone worked out is the one the profile carries, so the
+  /// chat, the people list and the profile page all show the same one.
+  Future<void> _keepCountry() async {
+    if (userCountry.isNotEmpty) return;
+    final name = countryNameOf(AutoPlace.i.value);
+    if (name.isEmpty) return;
+    await prefs?.setString('country', name);
+    publishPublicCopy();
   }
 
   @override
