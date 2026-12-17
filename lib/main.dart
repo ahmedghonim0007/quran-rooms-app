@@ -405,24 +405,29 @@ Future<void> saveProfileForAccount() async {
 /// source of truth, so this is fired and forgotten: it never blocks a save and
 /// never shows an error.
 void publishPublicCopy() {
+  unawaited(publishNow());
+}
+
+/// The same write, waited on. The profile has to be on the server before the
+/// phone can trade its secret for a session, so the first save of a profile
+/// calls this one.
+Future<void> publishNow() async {
   // The page itself still shows name, country and picture only. The bio is
   // published for the chat's own card, and the gender goes with the Google
   // token so the worker can bind it to the verified account.
-  unawaited(() async {
-    // The publishing of his own page must never be the thing that asks him to
-    // sign in again: it takes whatever identity the phone already has.
-    final token = await authToken();
-    await publishPublicProfile(
+  // The publishing of his own page must never be the thing that asks him to
+  // sign in again: it takes whatever identity the phone already has.
+  final token = await authToken();
+  await publishPublicProfile(
       name: userName,
       country: userCountry,
       cc: countryCodeOf(userCountry),
       bio: userBio,
       photoB64: userPhotoB64,
       gender: canonicalGender(userGender),
-      token: token ?? '',
-      age: prefs?.getInt('age') ?? 0,
-    );
-  }());
+    token: token ?? '',
+    age: prefs?.getInt('age') ?? 0,
+  );
 }
 
 /// Switches the device to [email]'s profile. Data is only cleared when the
@@ -1778,6 +1783,9 @@ class _ProfileSetupPageState extends State<ProfileSetupPage> {
     await prefs?.setString('photo', photo);
     await prefs?.setInt('p_ver', kProfileVer);
     await saveProfileForAccount();
+    // The profile must be on the server before the phone can trade its secret
+    // for a session, so this one write is waited on rather than fired.
+    await publishNow();
     // The profile is written to the server now, so the phone can buy its
     // session with the profile's own secret. That session is what every chat,
     // friend and call answers to, and it is why no Google account is needed to
