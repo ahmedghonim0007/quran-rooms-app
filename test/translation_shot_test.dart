@@ -44,6 +44,7 @@ Widget _wrap(GlobalKey key, Widget page) => RepaintBoundary(
 void main() {
   setUpAll(() async {
     for (final e in {
+      'Cairo': 'assets/fonts/Cairo-var.ttf',
       'Roboto': '/tmp/mixed.ttf',
       'AmiriQuran': '/tmp/AmiriQuran.ttf',
       'MaterialIcons': 'build/unit_test_assets/fonts/MaterialIcons-Regular.otf',

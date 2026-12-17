@@ -8,6 +8,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:quran_rooms/theme.dart';
 
 const _fonts = <String, String>{
+      'Cairo': 'assets/fonts/Cairo-var.ttf',
   'ArefRuqaa': '/tmp/fonts/ArefRuqaa-Regular.ttf.ttf',
   'Amiri': '/tmp/fonts/Amiri-Regular.ttf.ttf',
   'Gulzar': '/tmp/fonts/Gulzar-Regular.ttf',

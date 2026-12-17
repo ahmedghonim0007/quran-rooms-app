@@ -39,6 +39,7 @@ void main() {
       await l.load();
     }
     for (final e in {
+      'Cairo': 'assets/fonts/Cairo-var.ttf',
       'Roboto': '/tmp/mixed.ttf',
       'AmiriQuran': '/tmp/AmiriQuran.ttf',
       'AmiriText': 'assets/fonts/Amiri-Regular.ttf',
