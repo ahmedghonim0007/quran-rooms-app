@@ -1,5 +1,12 @@
 # سكون
 
+## 1.0.311
+- **The emerald ground is back behind التحديات.** The screen's own ground — emerald
+  into near-black, the gold pool behind the medals, the arabesque and the
+  vignette — is drawn whatever the app's page colour is. It had been gated on a
+  dark page, so on a pale one the whole screen turned to cream paper. Nothing
+  else on the screen changed.
+
 ## 1.0.310
 - **The mushaf he had first is back in the «القرآن» tab.** The app's own text
   page — gold ink on cream, the juz and the surah named above the page, the

@@ -75,6 +75,17 @@ void main() {
     await tester.pump(const Duration(seconds: 1));
   });
 
+  // The same screen on a pale page: its ground must still be the emerald one,
+  // because that is the ground he asked to have back.
+  testWidgets('challenges home on a pale page', (tester) async {
+    final key = GlobalKey();
+    final pale = kPalettes.firstWhere((p) => p.key == 'sand');
+    await _open(tester, const ChallengesPage(), pale, const Size(360, 800), key);
+    await _shot(tester, key, 'chal_a_sand');
+    await tester.pumpWidget(const SizedBox());
+    await tester.pump(const Duration(seconds: 1));
+  });
+
 
   testWidgets('a question, before and after an answer', (tester) async {
     final key = GlobalKey();

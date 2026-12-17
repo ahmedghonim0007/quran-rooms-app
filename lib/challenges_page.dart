@@ -668,10 +668,12 @@ class _GroundPainter extends CustomPainter {
   void paint(Canvas canvas, Size size) {
     final gold = p.gold?.first ?? const Color(0xFFD9C08A);
     final rect = Offset.zero & size;
-    final dark = p.dark;
+    // This screen keeps its own emerald ground whatever the app's page colour
+    // is: it is the ground he asked for, the one that was here before, and the
+    // gold on this screen was drawn to sit on it.
+    const dark = true;
 
-    // The body: emerald at the top, near-black at the foot (cream into sand on a
-    // pale palette).
+    // The body: emerald at the top, near-black at the foot.
     final top = dark ? const Color(0xFF10332E) : const Color(0xFFF6F1E6);
     final mid = dark ? const Color(0xFF0C2523) : const Color(0xFFEFE7D7);
     final bottom = dark ? const Color(0xFF08131A) : const Color(0xFFE3DAC6);
@@ -757,7 +759,8 @@ class _GroundPattern extends StatelessWidget {
           image: const AssetImage('assets/quiz/arabesque.png'),
           repeat: ImageRepeat.repeat,
           scale: 3.2,
-          opacity: p.dark ? .36 : .20,
+          // The arabesque reads on the emerald ground this screen always has.
+          opacity: .36,
           filterQuality: FilterQuality.medium,
         ),
       ),
