@@ -286,7 +286,9 @@ class _ReelsPageState extends State<ReelsPage> {
       if (!mounted) return;
       _all = all;
       _loading = false;
-      _failed = all.isEmpty;
+      // An empty catalogue is not a failure: the tab opens on a plain empty
+      // state instead of the retry line that belongs to a network error.
+      _failed = false;
       _queue = _batch(all.length.clamp(6, 20));
       setState(() {});
       // Only the visible tab may make sound. Off-tab we load the first clip
@@ -520,7 +522,7 @@ class _ReelsPageState extends State<ReelsPage> {
     setState(() {
       _queue = start;
       _index = 0;
-      _failed = _queue.isEmpty;
+      _failed = false;
     });
     if (_pc.hasClients) _pc.jumpToPage(0);
     if (_queue.isNotEmpty) _open(0);
@@ -759,7 +761,7 @@ class _ReelsPageState extends State<ReelsPage> {
     if (_loading) {
       return const ColoredBox(color: Colors.black, child: Center(child: CircularProgressIndicator(color: Colors.white54)));
     }
-    if (_failed || _queue.isEmpty) {
+    if (_failed) {
       return ColoredBox(
         color: Colors.black,
         child: Center(
@@ -776,6 +778,22 @@ class _ReelsPageState extends State<ReelsPage> {
                   style: const TextStyle(color: Colors.white70, fontSize: 12.5)),
             ]),
           ),
+        ),
+      );
+    }
+    // Nothing in the catalogue: a quiet line, no spinner and no error mark.
+    // Tapping the tab again asks for the catalogue once more.
+    if (_queue.isEmpty) {
+      return ColoredBox(
+        color: Colors.black,
+        child: Center(
+          child: Column(mainAxisSize: MainAxisSize.min, children: [
+            const Icon(Icons.videocam_off_outlined, color: Colors.white38, size: 34),
+            const SizedBox(height: 10),
+            Text(t('لا توجد مقاطع الآن'),
+                textDirection: TextDirection.rtl,
+                style: const TextStyle(color: Colors.white70, fontSize: 13)),
+          ]),
         ),
       );
     }

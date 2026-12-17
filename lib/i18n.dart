@@ -535,6 +535,7 @@ const Map<String, String> kEn = <String, String>{
   'مقاطع جديدة': 'New clips',
   'بجهّز المقطع للمشاركة…': 'Preparing the clip to share…',
   'تعذر تجهيز المقطع، جرب تاني': "Couldn't prepare the clip, try again",
+  'لا توجد مقاطع الآن': 'No clips right now',
   'تعذر فتح قائمة المشاركة': "Couldn't open the share sheet",
   'الحفظ في الاستوديو متاح على تطبيق أندرويد':
       'Saving to the gallery is available on Android',

@@ -53,3 +53,9 @@ picture or a name is simply not used, so the catalogue only ever gets clean clip
 step — selection, not editing.
 Rights note for him: still worth naming the channel in the title or section for the clips that are used, so a
 clean clip does not read as ours.
+
+### الريلز — التبويب فاضي (١٫٠٫٣١٥)
+
+بناءً على طلبه: اتحذف كل مقطع من الكتالوج، و`reels.json` بقى `[]` (النسخة القديمة محفوظة في `~/reels/reels_index_backup_20261217.json`، ٣٨١ مقطع). ملفات المقاطع نفسها لسه موجودة في ريلز GitHub، بس مفيش حاجة بتشاور عليها.
+
+التبويب قبل التعديل كان بيعرض «تعذر تجهيز المقطع، جرب تاني» لما الكتالوج يبقى فاضي، لأن `_failed = all.isEmpty` كان بيخلط الفاضي بالخطأ. اتصلح: `_failed` بقى للشبكة بس، والكتالوج الفاضي بيعرض شاشة سودة فيها أيقونة صغيرة و«لا توجد مقاطع الآن»، من غير سبينر ومن غير رسالة خطأ، والتبويب زي ما هو. الضغط على التبويب تاني بيعيد قراءة الكتالوج.
