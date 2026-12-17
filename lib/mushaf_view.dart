@@ -2869,22 +2869,9 @@ class _PageIndexState extends State<_PageIndex> {
                           fontWeight: FontWeight.w700,
                           color: p.icon)),
                   const Spacer(),
+                  // صفحة رقمها وبس: الأيقونة اللي كانت جنبه اتشالت بطلب أحمد.
                   Text(isArabic ? 'صفحة ${arDigits(widget.current)}' : 'Page ${widget.current}',
                       style: TextStyle(fontSize: 11.5, color: p.dim)),
-                  const SizedBox(width: 4),
-                  IconButton(
-                    onPressed: () {
-                      final nav = Navigator.of(context);
-                      final at = widget.current;
-                      nav.maybePop();
-                      nav.push<void>(MaterialPageRoute<void>(
-                        builder: (_) => MushafPagesPage(startPage: at),
-                      ));
-                    },
-                    icon: Icon(Icons.auto_stories_rounded, size: 20, color: p.icon),
-                    tooltip: t('صفحات المصحف'),
-                    visualDensity: VisualDensity.compact,
-                  ),
                 ],
               ),
             ),

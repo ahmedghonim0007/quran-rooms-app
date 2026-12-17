@@ -451,28 +451,25 @@ class _ReelsPageState extends State<ReelsPage> {
     _prefetch();
     var c = _ready[r.id];
     if (c == null || !c.value.isInitialized) {
-      c = await _prepare(r);
-      if (!mounted) return;
+      // The clip he is on is tried three times before anything is said. He
+      // asked to stay where he is: the feed never moves him to another clip
+      // on its own, whatever happens.
+      for (var attempt = 0; attempt < 3; attempt++) {
+        c = await _prepare(r);
+        if (!mounted) return;
+        if (c != null && c.value.isInitialized) break;
+        if (attempt < 2) {
+          await Future<void>.delayed(const Duration(milliseconds: 400));
+          if (!mounted || _index != i) return;
+        }
+      }
       // the person scrolled past this clip while it loaded: leave it ready in
       // _ready for when they come back, but never let it take over the screen
       if (_index != i) return;
     }
-    if (c == null) {
-      if (!mounted) return;
-      final next = i + 1;
-      if (_skipped < 3 && next < _queue.length) {
-        // A dead clip is passed over at once: no message, no wait. The feed
-        // only stops to say something after three in a row, because one dead
-        // clip is not worth interrupting him for.
-        _skipped++;
-        if (_pc.hasClients) {
-          await _pc.animateToPage(next, duration: const Duration(milliseconds: 120), curve: Curves.easeOut);
-        } else {
-          _open(next);
-        }
-        return;
-      }
-      // three in a row: say so instead of scrolling through the whole feed
+    if (c == null || !c.value.isInitialized) {
+      // Three tries on the same clip and it still will not open: say so, and
+      // stay here. Nothing moves him.
       setState(() => _stalledIds.add(r.id));
       return;
     }

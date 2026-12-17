@@ -2622,6 +2622,10 @@ class _ShellState extends State<Shell> {
   }
 
   void _select(int i) {
+    // Leaving the mushaf ends its reading mode: the bottom bar belongs to
+    // every screen that is not the reading page, and no way of leaving it may
+    // land anywhere without the bar.
+    if (i != 1) mushafImmersive.value = false;
     if (i == 3 && tab == 3) {
       _reelsBump.value++;
       return;
