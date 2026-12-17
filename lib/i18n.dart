@@ -703,6 +703,8 @@ const Map<String, String> kEn = <String, String>{
   'سورة {name}': 'Surah {name}',
   'فهرس الأجزاء': 'Juz index',
   'فهرس السور': 'Surah index',
+  'ابحث في المصحف': 'Search the mushaf',
+  'صفحات المصحف': 'Mushaf pages',
   'تعذّر الاتصال بالإنترنت': 'No internet connection',
   'لم نتمكّن من الوصول إلى خادم التحديث. حاول مرة أخرى عندما يعود الإنترنت.': 'We could not reach the update server. Try again when the internet is back.',
   'حاول مرة أخرى': 'Try again',

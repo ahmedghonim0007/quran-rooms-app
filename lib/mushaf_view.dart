@@ -13,6 +13,7 @@ import 'ayah_audio.dart';
 import 'ayah_marks.dart';
 import 'ayah_reciters.dart';
 import 'mushaf_flow.dart';
+import 'mushaf_images_page.dart';
 import 'data.dart';
 import 'i18n.dart';
 import 'main.dart' as app;
@@ -2870,6 +2871,20 @@ class _PageIndexState extends State<_PageIndex> {
                   const Spacer(),
                   Text(isArabic ? 'صفحة ${arDigits(widget.current)}' : 'Page ${widget.current}',
                       style: TextStyle(fontSize: 11.5, color: p.dim)),
+                  const SizedBox(width: 4),
+                  IconButton(
+                    onPressed: () {
+                      final nav = Navigator.of(context);
+                      final at = widget.current;
+                      nav.maybePop();
+                      nav.push<void>(MaterialPageRoute<void>(
+                        builder: (_) => MushafPagesPage(startPage: at),
+                      ));
+                    },
+                    icon: Icon(Icons.auto_stories_rounded, size: 20, color: p.icon),
+                    tooltip: t('صفحات المصحف'),
+                    visualDensity: VisualDensity.compact,
+                  ),
                 ],
               ),
             ),
@@ -3686,6 +3701,18 @@ class _MushafTabState extends State<MushafTab> {
     _savePage(i);
   }
 
+  /// فهرس السور والبحث في الآيات: the sheet was built and had no way in. The
+  /// search icon on the bar opens it, and a result takes the mushaf to it.
+  Future<void> _openSurahIndex() async {
+    final target = await Navigator.of(context).push<List<int>>(
+      MaterialPageRoute<List<int>>(builder: (_) => const _SurahSheet()),
+    );
+    if (target != null && target.length >= 3 && mounted) {
+      _goToAyah(target[0], target[1], target[2]);
+    }
+    if (mounted) _showChrome();
+  }
+
   /// The saved ayahs, in one list. Picking one takes the page to it, so the
   /// list is a way back to what he kept, not a dead index.
   Future<void> _openSaved() async {
@@ -3813,6 +3840,12 @@ class _MushafTabState extends State<MushafTab> {
                       ),
                     ),
                   ),
+                ),
+                IconButton(
+                  onPressed: _openSurahIndex,
+                  icon: Icon(Icons.search_rounded, color: p.icon),
+                  tooltip: t('ابحث في المصحف'),
+                  visualDensity: VisualDensity.compact,
                 ),
                 IconButton(
                   onPressed: () => _scaf.currentState?.openDrawer(),

@@ -1,6 +1,9 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:livekit_client/livekit_client.dart' as lk;
 
+import 'call_ring.dart';
 import 'call_session.dart';
 import 'calls_net.dart';
 import 'i18n.dart';
@@ -59,6 +62,13 @@ class _CallPageState extends State<CallPage> {
   bool _failed = false;
 
   @override
+  void dispose() {
+    CallSession.i.removeListener(_ringCheck);
+    CallRing.i.stop();
+    super.dispose();
+  }
+
+  @override
   void initState() {
     super.initState();
     if (widget.preview) {
@@ -84,9 +94,26 @@ class _CallPageState extends State<CallPage> {
       _starting = false;
       _failed = err != null;
     });
+    if (err == null) {
+      // The bell rings until somebody else is in the room, or until the cap in
+      // CallRing stops it.
+      unawaited(CallRing.i.start());
+      CallSession.i.addListener(_ringCheck);
+    }
+  }
+
+  /// Stops the bell the moment the other side is in the room.
+  void _ringCheck() {
+    final room = CallSession.i.room;
+    if (room != null && room.remoteParticipants.isNotEmpty) {
+      CallRing.i.stop();
+      CallSession.i.removeListener(_ringCheck);
+    }
   }
 
   Future<void> _hangUp() async {
+    CallSession.i.removeListener(_ringCheck);
+    await CallRing.i.stop();
     await CallSession.i.leave();
     if (mounted) Navigator.of(context).maybePop();
   }
