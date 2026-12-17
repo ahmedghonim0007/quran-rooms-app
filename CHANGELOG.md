@@ -7,6 +7,18 @@
   what the tab shows again, as it did before the printed sheet took its place.
   The printed-page screen keeps its code, with no way in for now.
 
+## 1.0.310
+- **The warm page he pointed at is the mushaf again.** The «القرآن» tab shows the
+  app's own text page: ink on warm paper (`kPaper`, #F7F0DE), the juz and the
+  surah named above it, the basmala centred, the gold ayah markers with
+  Arabic-Indic numbers. It is the page in his screenshot, and it is what the tab
+  showed before the printed sheet took its place.
+- **A page of black on white never shows.** «أبيض» is out of the paper list and
+  «كريمي» is the default, so every mushaf screen starts warm and a saved «أبيض»
+  falls back to «كريمي».
+- The printed Madinah page keeps its code, with no way in for now. The two home
+  tiles stay removed.
+
 ## 1.0.309
 - **The mushaf tile and the تسميع tile are off the home page.** Nothing else on
   the home page changed, and neither screen's code was removed: the printed

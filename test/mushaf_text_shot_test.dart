@@ -57,7 +57,19 @@ void main() {
         child: MaterialApp(
           debugShowCheckedModeBanner: false,
           theme: buildTheme(pal).copyWith(
-            textTheme: buildTheme(pal).textTheme.apply(fontFamily: 'Cairo'),
+            textTheme: buildTheme(pal).textTheme.apply(
+              fontFamily: 'Cairo',
+              fontFamilyFallback: const ['Amiri', 'KFGQPCHafs'],
+            ),
+            appBarTheme: buildTheme(pal).appBarTheme.copyWith(
+              titleTextStyle: TextStyle(
+                fontFamily: 'Cairo',
+                fontFamilyFallback: const ['Amiri', 'KFGQPCHafs'],
+                fontSize: 18,
+                fontWeight: FontWeight.w700,
+                color: pal.text,
+              ),
+            ),
           ),
           home: Material(color: pal.bg, child: const SafeArea(child: MushafTab())),
           builder: (c, w) => Directionality(textDirection: TextDirection.rtl, child: w!),

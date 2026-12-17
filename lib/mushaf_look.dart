@@ -28,8 +28,10 @@ class MushafLook {
 /// that the page is still paper.
 const double kPaperTint = .30;
 
+/// The plain white page is not in the list on purpose: he asked that a page of
+/// black on white never shows. «كريمي» is first, so it is the page a fresh
+/// install reads on and the one a saved «أبيض» falls back to.
 const List<MushafLook> kMushafLooks = <MushafLook>[
-  MushafLook(key: 'white', name: 'أبيض', tint: Color(0xFFFFFFFF)),
   MushafLook(key: 'cream', name: 'كريمي', tint: Color(0xFFEBD3A6)),
   MushafLook(key: 'mint', name: 'نعناعي', tint: Color(0xFFB9E4CE)),
   MushafLook(key: 'sky', name: 'سماوي', tint: Color(0xFFBEDCF5)),
