@@ -6861,7 +6861,7 @@ class _SettingsPageState extends State<SettingsPage> {
                               ),
                             ),
                             subtitle: Text(
-                              tp('{n} بلاغ محفوظ', {'n': '$_reportCount'}),
+                              tp('{n} بلاغ محفوظ', {'n': arDigits('$_reportCount')}),
                               style: TextStyle(color: p.text2, fontSize: 11.5),
                             ),
                             trailing: Icon(
