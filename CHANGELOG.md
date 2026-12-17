@@ -1,5 +1,12 @@
 # سكون
 
+## 1.0.314
+- **A fresh install has an account from the first run.** The profile write is now
+  waited on before the phone asks for its session, so a new phone is known to the
+  server immediately instead of only from the second launch.
+- Cleanups from the audit: dead code in the challenges ground, and a stray
+  `@override` on the call opener in a chat thread.
+
 ## 1.0.313
 - **The medallions are whole, with air around them, a little bigger.** The nine
   `assets/quiz/icons` pictures were cut flush to their own edges and carried a
