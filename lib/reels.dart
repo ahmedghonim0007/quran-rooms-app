@@ -460,9 +460,10 @@ class _ReelsPageState extends State<ReelsPage> {
     if (c == null) {
       if (!mounted) return;
       final next = i + 1;
-      if (_skipped < 1 && next < _queue.length) {
-        // a dead clip is passed over at once, without a message and without
-        // making the person wait: only one is skipped this way in a row
+      if (_skipped < 3 && next < _queue.length) {
+        // A dead clip is passed over at once: no message, no wait. The feed
+        // only stops to say something after three in a row, because one dead
+        // clip is not worth interrupting him for.
         _skipped++;
         if (_pc.hasClients) {
           await _pc.animateToPage(next, duration: const Duration(milliseconds: 120), curve: Curves.easeOut);
@@ -471,7 +472,7 @@ class _ReelsPageState extends State<ReelsPage> {
         }
         return;
       }
-      // two in a row: say so instead of scrolling through the whole feed
+      // three in a row: say so instead of scrolling through the whole feed
       setState(() => _stalledIds.add(r.id));
       return;
     }
