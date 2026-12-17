@@ -48,9 +48,8 @@ change**: upload the MP4s to that Worker under the same `/reels/<id>.mp4` paths 
 Bundling inside the APK is possible but the APK is already ~200 MB and a clip is tens of MB, so hosting is the
 right place for them.
 
-Watermark / channel branding removal: ffmpeg, in this order of fidelity —
-1. `crop` when the logo or name sits in a fixed band (bottom strip, corner) — the rest of the frame is untouched.
-2. `delogo` when it sits over the picture — patches a rectangle with surrounding pixels; slightly soft there.
-3. A moving watermark cannot be removed reliably; that is where it stops.
-Rights note for him: re-hosting a channel's clip without its branding is his call, but the app should still name
-the channel in the title or section rather than imply the clip is ours.
+Channel branding: **nothing is cut out of any clip.** Ahmed's rule is that a video carrying a channel logo as a
+picture or a name is simply not used, so the catalogue only ever gets clean clips. No crop, no delogo, no ffmpeg
+step — selection, not editing.
+Rights note for him: still worth naming the channel in the title or section for the clips that are used, so a
+clean clip does not read as ours.
