@@ -5,6 +5,7 @@ import 'package:flutter/foundation.dart' show mapEquals;
 import 'package:flutter/material.dart';
 
 import 'data.dart';
+import 'mushaf_tajweed.dart';
 import 'quran_text.dart';
 
 /// One surah as a single column, the way he reads it now: the printed pages are
@@ -120,6 +121,9 @@ class _SurahFlowState extends State<SurahFlow> {
   /// "surah:line", measured from the line's own ink. A line of "الم" is short;
   /// a line with harakat stacked is taller; the band follows each line.
   final Map<String, (double, double)> _ink = {};
+
+  /// Whether the composed lines were built with the tajweed colours on.
+  bool _madeTajweed = false;
   final Set<String> _busy = {};
   int _marksSig = -1;
 
@@ -193,13 +197,21 @@ class _SurahFlowState extends State<SurahFlow> {
   /// the expensive part, and it must not happen on every frame of a scroll.
   _Composed _compose(double width) {
     final made = _made;
-    if (made != null && made.width == width && made.surah == widget.surah) return made;
+    final tajweed = MushafTajweed.on.value && MushafTajweed.ready;
+    if (made != null &&
+        made.width == width &&
+        made.surah == widget.surah &&
+        _madeTajweed == tajweed) {
+      return made;
+    }
+    _madeTajweed = tajweed;
     return _made = _Composed.build(
       quran: widget.quran,
       surah: widget.surah,
       width: width,
       ink: widget.ink,
       mark: widget.mark,
+      tajweed: tajweed,
     );
   }
 
@@ -318,12 +330,34 @@ class _Composed {
   final double textTop;
   final double height;
 
+  /// One ayah's letters with each rule in its colour, ending in the space the
+  /// column joins its ayahs with. A word the annotations do not line up with
+  /// keeps the page's ink, and so does everything when the colours are off.
+  static List<InlineSpan> _coloured(
+    String text,
+    int surah,
+    int ayah,
+    TextStyle style,
+  ) {
+    final ref = '$surah:$ayah';
+    final words = text.split(' ');
+    final out = <InlineSpan>[];
+    for (var i = 0; i < words.length; i++) {
+      if (words[i].isNotEmpty) {
+        out.addAll(MushafTajweed.spans(words[i], ref, i, style));
+      }
+      out.add(TextSpan(text: ' ', style: style));
+    }
+    return out;
+  }
+
   static _Composed build({
     required QuranText quran,
     required int surah,
     required double width,
     required Color ink,
     required Color mark,
+    bool tajweed = false,
   }) {
     final inner = width - 2 * SurahFlow.margin;
     const size = SurahFlow.size;
@@ -344,6 +378,9 @@ class _Composed {
     final n = quran.ayahCount(surah);
     final spans = <_Span>[];
     final children = <TextSpan>[];
+    // What is actually drawn: the same letters and the same length as
+    // [children], with each letter wearing its tajweed rule when it is on.
+    final paint = <InlineSpan>[];
     final starts = <int>[];
     var at = 0;
     for (var a = 1; a <= n; a++) {
@@ -358,14 +395,18 @@ class _Composed {
       final tail = '﴿${arDigits(a)}﴾ ';
       starts.add(at);
       children.add(TextSpan(text: head, style: bodyStyle));
+      paint.add(tajweed
+          ? TextSpan(children: _coloured(text, surah, a, bodyStyle))
+          : TextSpan(text: head, style: bodyStyle));
       starts.add(at + head.length);
       children.add(TextSpan(text: tail, style: markStyle));
+      paint.add(TextSpan(text: tail, style: markStyle));
       at += head.length + tail.length;
       spans.add(_Span(start, at, a));
     }
 
     final body = TextPainter(
-      text: TextSpan(children: children),
+      text: TextSpan(children: paint),
       textAlign: TextAlign.justify,
       textDirection: TextDirection.rtl,
     )..layout(maxWidth: inner);

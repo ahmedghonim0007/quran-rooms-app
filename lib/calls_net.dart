@@ -14,6 +14,10 @@ import 'profile_link.dart' show kProfileBase;
 /// room. Nothing here can widen that, and nothing here knows or names the
 /// service the calls actually run on.
 const String kCallsNew = '$kProfileBase/api/calls/new';
+
+/// Why the last call attempt was refused, empty when it was not. `no_minutes`
+/// means the card screen is what he needs, not a "try later" line.
+String callLastError = '';
 const String kCallsAdd = '$kProfileBase/api/calls/add';
 const String kCallsToken = '$kProfileBase/api/calls/token';
 const String kCallsEnd = '$kProfileBase/api/calls/end';
@@ -100,6 +104,7 @@ Future<Map<String, dynamic>?> _send(String url, Map<String, dynamic> body) async
 /// Makes a room and returns it, or null when the server said no.
 Future<CallRoom?> callCreate(CallKind kind) async {
   final m = await _send(kCallsNew, <String, dynamic>{'kind': kind == CallKind.video ? 'video' : 'voice'});
+  callLastError = (m?['error'] ?? '').toString();
   if (m == null) return null;
   final id = (m['id'] ?? '').toString();
   if (id.isEmpty) return null;

@@ -1,7 +1,7 @@
 // غرف التلاوة — web app shell cache.
 // Goal: open fast on a weak connection, and open at all when offline.
 // Honest about what it cannot do: nothing here fakes a network.
-const CACHE = 'quran-rooms-web-v2';
+const CACHE = 'quran-rooms-web-v3';
 const PRECACHE = [
   '/',
   '/index.html',
@@ -57,7 +57,30 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  // Assets: answer from cache immediately, refresh in the background.
+  // The app itself is asked of the network first: a new build has to land on
+  // the next open, not the one after it. Everything else (pictures, fonts) can
+  // answer from cache and refresh behind the screen.
+  const fresh = /\/(main\.dart\.js|flutter_bootstrap\.js|flutter\.js|index\.html)$/.test(url.pathname) ||
+    url.pathname === '/' ||
+    url.pathname.endsWith('.json');
+  if (fresh) {
+    event.respondWith((async () => {
+      try {
+        const res = await fetch(req, { cache: 'no-store' });
+        if (res && res.status === 200 && res.type === 'basic') {
+          const c = await caches.open(CACHE);
+          c.put(req, res.clone());
+        }
+        return res;
+      } catch (e) {
+        const hit = await caches.match(req);
+        if (hit) return hit;
+        throw e;
+      }
+    })());
+    return;
+  }
+
   event.respondWith(
     caches.match(req).then((hit) => {
       const network = fetch(req).then((res) => {

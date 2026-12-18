@@ -226,8 +226,13 @@ class _ReelsPageState extends State<ReelsPage> {
   void didUpdateWidget(covariant ReelsPage old) {
     super.didUpdateWidget(old);
     if (old.active && !widget.active) {
-      // leaving the reels tab stops playback for good
+      // leaving the reels tab stops playback for good, and drops full-screen so
+      // the shell's bottom bar comes back on whatever screen he lands on
       _silence();
+      if (_immersive) {
+        _immersive = false;
+        reelsImmersive.value = false;
+      }
       setState(() {});
     } else if (!old.active && widget.active) {
       _reloadMarks();
@@ -492,6 +497,10 @@ class _ReelsPageState extends State<ReelsPage> {
           await c.pause();
         }
       } catch (_) {}
+      // The clip on screen has its bytes now, so the next one can start
+      // fetching in the background: by the time he swipes, it is already
+      // there instead of a spinner.
+      _prefetch();
       if (!mounted) return;
     }
     if (mounted) setState(() => _stalledIds.remove(r.id));

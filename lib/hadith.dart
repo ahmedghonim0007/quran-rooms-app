@@ -28,7 +28,8 @@ import 'theme.dart';
 /// One hadith: its number in the printed edition, the chapter it sits in, and
 /// the text as the source has it.
 class Hadith {
-  const Hadith(this.number, this.kitab, this.bab, this.text, {this.explain, this.explainFrom});
+  const Hadith(this.number, this.kitab, this.bab, this.text,
+      {this.explain, this.explainFrom, this.example});
   final int number;
   final String kitab;
   final String? bab;
@@ -37,6 +38,9 @@ class Hadith {
   /// The plain-Arabic explanation shown under the text. Null when the book has
   /// none yet, and then nothing is drawn.
   final String? explain;
+
+  /// A very short everyday example of the hadith, in the words a child uses.
+  final String? example;
 
   /// Who the explanation is from. Null means it is our own short explanation,
   /// written from the hadith's text, and it is labelled «شرح مختصر»; a name
@@ -142,6 +146,21 @@ class HadithStore {
       }
     } catch (_) {
       // no explanations for this book
+    }
+    try {
+      final ex = await rootBundle.load('assets/hadith/${b.id}.example.json.gz');
+      final em = jsonDecode(utf8.decode(gzip.decode(ex.buffer.asUint8List(ex.offsetInBytes, ex.lengthInBytes))))
+          as Map<String, dynamic>;
+      for (var i = 0; i < list.length; i++) {
+        final v = em['${list[i].number}'];
+        if (v is String && v.isNotEmpty) {
+          final h = list[i];
+          list[i] = Hadith(h.number, h.kitab, h.bab, h.text,
+              explain: h.explain, explainFrom: h.explainFrom, example: v);
+        }
+      }
+    } catch (_) {
+      // no examples for this book
     }
     _books[b.id] = list;
     _order.add(b.id);
@@ -812,16 +831,7 @@ class LibraryAboutPage extends StatelessWidget {
           style: TextStyle(fontSize: 11.5, height: 1.8, color: p.text2),
         ),
         const SizedBox(height: 16),
-        Text(t('المصدر والترخيص'), style: TextStyle(fontSize: 14, fontWeight: FontWeight.w800, color: p.text)),
-        const SizedBox(height: 8),
-        Text(
-          'النصوص من مشروع open-hadith-data (النسخة v0.1.0): البيانات برخصة CC BY 4.0 والكود MIT، ومتون الأحاديث ملك عام. النص منشور بلا تشكيل كما في المصدر، وحواشي المحققين وأحكامهم غير منشورة.',
-          style: TextStyle(fontSize: 11, height: 1.9, color: p.text2),
-        ),
-        const SizedBox(height: 6),
-        Text('github.com/samt-qa/open-hadith-data',
-            textDirection: TextDirection.ltr, style: TextStyle(fontSize: 10, color: p.dim)),
-        const SizedBox(height: 18),
+        const SizedBox(height: 4),
         Text(t('الكتب'), style: TextStyle(fontSize: 14, fontWeight: FontWeight.w800, color: p.text)),
         const SizedBox(height: 8),
         Text(
@@ -1307,6 +1317,28 @@ class HadithPage extends StatelessWidget {
               ]),
               const SizedBox(height: 8),
               Text(hadith.explain!, style: TextStyle(fontSize: 13.5, height: 2.0, color: p.text)),
+            ]),
+          ),
+        ],
+        if (hadith.example != null && hadith.example!.isNotEmpty) ...[
+          const SizedBox(height: 12),
+          Container(
+            width: double.infinity,
+            padding: const EdgeInsets.all(14),
+            decoration: BoxDecoration(
+              color: gold.withValues(alpha: .07),
+              borderRadius: BorderRadius.circular(16),
+              border: Border.all(color: gold.withValues(alpha: .28)),
+            ),
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Row(children: [
+                Icon(Icons.child_care_rounded, size: 15, color: gold),
+                const SizedBox(width: 6),
+                Text(t('مثال'),
+                    style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w800, color: gold)),
+              ]),
+              const SizedBox(height: 8),
+              Text(hadith.example!, style: TextStyle(fontSize: 13.5, height: 2.0, color: p.text)),
             ]),
           ),
         ],

@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import 'adhan_plan.dart' show arClock;
 import 'chat_net.dart';
@@ -70,6 +71,7 @@ class ChatMessage {
 class _ChatThreadPageState extends State<ChatThreadPage> {
   final _field = TextEditingController();
   final _focus = FocusNode();
+  final _scroll = ScrollController();
   bool _focused = false;
 
   /// The conversation as the server has it, oldest first.
@@ -103,6 +105,7 @@ class _ChatThreadPageState extends State<ChatThreadPage> {
   @override
   void dispose() {
     _beat?.cancel();
+    _scroll.dispose();
     _field.dispose();
     _focus.dispose();
     super.dispose();
@@ -132,6 +135,19 @@ class _ChatThreadPageState extends State<ChatThreadPage> {
         if (line.at > _lastAt) _lastAt = line.at;
       }
       _lines.sort((a, b) => a.at.compareTo(b.at));
+    });
+    _follow();
+  }
+
+  /// Keeps the newest line in view. He can scroll up to read older lines
+  /// without the page pulling him back down.
+  void _follow() {
+    if (!_scroll.hasClients) return;
+    final at = _scroll.position;
+    if (at.maxScrollExtent - at.pixels > 140) return;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted || !_scroll.hasClients) return;
+      _scroll.jumpTo(_scroll.position.maxScrollExtent);
     });
   }
 
@@ -180,19 +196,96 @@ class _ChatThreadPageState extends State<ChatThreadPage> {
 
   /// Opens a call with this person. The room is made here, he is added to it,
   /// and this phone takes its own token and goes in.
+  /// يسأل عن كود الكارت، ويتأكد منه على السيرفر، ويضيف دقايقه لرصيده.
+  Future<bool> _askForCardCode(dynamic p) async {
+    final ctl = TextEditingController();
+    var busy = false;
+    var error = '';
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setSt) => AlertDialog(
+          backgroundColor: p.surface,
+          title: Text(t('كود الكارت'),
+              style: TextStyle(color: p.text, fontSize: 15)),
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              TextField(
+                controller: ctl,
+                autofocus: true,
+                textCapitalization: TextCapitalization.characters,
+                style: TextStyle(color: p.text),
+                decoration: InputDecoration(
+                  hintText: 'XXXX-XXXX',
+                  hintStyle: TextStyle(color: p.icon.withValues(alpha: .5)),
+                  errorText: error.isEmpty ? null : error,
+                ),
+              ),
+              const SizedBox(height: 8),
+              Text(
+                t('الكود بيتستخدم مرة واحدة، ودقايقه بتنزل على رصيدك'),
+                style: TextStyle(color: p.icon, fontSize: 11.5),
+              ),
+            ],
+          ),
+          actions: [
+            TextButton(
+              onPressed: busy ? null : () => Navigator.pop(ctx, false),
+              child: Text(t('إلغاء'), style: TextStyle(color: p.icon)),
+            ),
+            TextButton(
+              onPressed: busy
+                  ? null
+                  : () async {
+                      final code = ctl.text.trim();
+                      if (code.length < 6) {
+                        setSt(() => error = t('الكود ناقص'));
+                        return;
+                      }
+                      setSt(() {
+                        busy = true;
+                        error = '';
+                      });
+                      final r = await redeemCardCode(code);
+                      if (r == null) {
+                        setSt(() {
+                          busy = false;
+                          error = t('مش قادرين نتأكد من الكود دلوقتي');
+                        });
+                        return;
+                      }
+                      if (r['error'] != null) {
+                        setSt(() {
+                          busy = false;
+                          error = r['error'] == 'used'
+                              ? t('الكود ده اتستخدم قبل كده')
+                              : t('الكود مش موجود');
+                        });
+                        return;
+                      }
+                      final prefs = await SharedPreferences.getInstance();
+                      addRedeemedCard((r['minutes'] as int?) ?? 0,
+                          '${r['code'] ?? code}', prefs: prefs);
+                      if (ctx.mounted) Navigator.pop(ctx, true);
+                    },
+              child: Text(t('تأكيد'), style: TextStyle(color: p.accent)),
+            ),
+          ],
+        ),
+      ),
+    );
+    return ok == true;
+  }
+
   Future<void> _startCall(ChatPerson person) async {
     final p = context.p;
     final card = callCards.value.isEmpty ? null : callCards.value.first;
-    if (card == null) {
-      if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          backgroundColor: p.surface,
-          content: Text(t('محتاج كارت دقايق قبل ما تكلّم حد'),
-              style: TextStyle(color: p.text, fontSize: 12.5)),
-        ),
-      );
-      return;
+    if (card == null && !kFreeCallUntilCards) {
+      // مفيش كارت: المكالمة مش بتبدأ غير بكود كارت. الكود بيتأكد من السيرفر،
+      // ودقايقه بتنزل على الكارت اللي في إيده.
+      final got = await _askForCardCode(p);
+      if (!got || !mounted) return;
     }
     final kind = await showModalBottomSheet<CallKind>(
       context: context,
@@ -219,7 +312,15 @@ class _ChatThreadPageState extends State<ChatThreadPage> {
       ),
     );
     if (kind == null) return;
-    final room = await callCreate(kind);
+    CallRoom? room = await callCreate(kind);
+    if (room == null && callLastError == 'no_minutes') {
+      // No card, no call: the server keeps the minutes, so this is where he
+      // buys his way in rather than reading a "try later" line.
+      if (!mounted) return;
+      final got = await _askForCardCode(p);
+      if (!got) return;
+      room = await callCreate(kind);
+    }
     if (room == null) {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
@@ -231,16 +332,17 @@ class _ChatThreadPageState extends State<ChatThreadPage> {
       );
       return;
     }
-    await callAdd(room.id, person.id);
-    final entry = await callToken(room.id);
+    final made = room;
+    await callAdd(made.id, person.id);
+    final entry = await callToken(made.id);
     if (!mounted) return;
     await Navigator.of(context).push(MaterialPageRoute(
       builder: (_) => CallPage(
-        roomId: room.id,
+        roomId: made.id,
         kind: kind,
         title: person.name,
         isOwner: true,
-        cardCode: card.code,
+        cardCode: callCards.value.isEmpty ? null : callCards.value.first.code,
         entry: entry,
       ),
     ));
@@ -272,15 +374,17 @@ class _ChatThreadPageState extends State<ChatThreadPage> {
           children: [
             _header(p, person),
             Expanded(
-              // Anchored to the bottom the way a conversation is: the newest
-              // line sits just above the field, and a short thread does not
-              // float at the top of an empty page.
+              // A conversation reads from the top: «اليوم» first, then the
+              // lines under it in the order they were said. A short thread sits
+              // at the top of the page instead of floating over an empty one,
+              // and the view follows the newest line down when it grows.
               child: ListView(
-                reverse: true,
+                controller: _scroll,
                 padding: const EdgeInsets.fromLTRB(14, 14, 14, 10),
                 children: [
-                  if (widget.typing) _typing(p),
+                  _dayLine(p),
                   ..._thread(p),
+                  if (widget.typing) _typing(p),
                   if (widget.live && _loading && _lines.isEmpty) _waiting(p),
                   if (widget.live && !_loading && _err.isNotEmpty)
                     _note(
@@ -296,7 +400,6 @@ class _ChatThreadPageState extends State<ChatThreadPage> {
                       _err.isEmpty &&
                       _lines.isEmpty)
                     _note(p, t('مفيش رسائل لسه — اكتب أول رسالة')),
-                  _dayLine(p),
                 ],
               ),
             ),
@@ -307,17 +410,16 @@ class _ChatThreadPageState extends State<ChatThreadPage> {
     );
   }
 
-  /// The messages, newest first (the list is reversed), with his picture at the
-  /// start of each run of his own lines.
+  /// The messages in the order they were said, oldest first, with his picture
+  /// at the start of each run of his own lines.
   List<Widget> _thread(Pal p) {
     final ms = _talk;
     final out = <Widget>[];
-    for (var i = ms.length - 1; i >= 0; i--) {
+    for (var i = 0; i < ms.length; i++) {
       final m = ms[i];
       final newer = i + 1 < ms.length ? ms[i + 1] : null;
       final older = i > 0 ? ms[i - 1] : null;
-      // The picture belongs to the oldest line of a run: in the reversed list
-      // that is the last one drawn.
+      // The picture belongs to the oldest line of a run.
       final startsRun = older == null || older.mine != m.mine;
       final endsRun = newer == null || newer.mine != m.mine;
       out.add(_bubble(p, m, startsRun: startsRun, endsRun: endsRun));
@@ -553,17 +655,19 @@ class _ChatThreadPageState extends State<ChatThreadPage> {
     );
 
     if (m.mine) {
-      return Align(alignment: AlignmentDirectional.centerEnd, child: bubble);
+      return Align(alignment: Alignment.centerRight, child: bubble);
     }
     return Align(
-      alignment: AlignmentDirectional.centerStart,
+      alignment: Alignment.centerLeft,
       child: Row(
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.end,
         children: [
+          bubble,
+          const SizedBox(width: 7),
           // Only the oldest line of a run carries the picture, so a run of
           // three reads as one person talking. It sits on the bubble's own
-          // bottom line, not the space under it.
+          // bottom line, not the space under it, at the far edge of his side.
           Padding(
             padding: EdgeInsets.only(bottom: gapBottom),
             child: SizedBox(
@@ -574,15 +678,13 @@ class _ChatThreadPageState extends State<ChatThreadPage> {
                   : const SizedBox.shrink(),
             ),
           ),
-          const SizedBox(width: 7),
-          bubble,
         ],
       ),
     );
   }
 
   Widget _typing(Pal p) => Align(
-    alignment: AlignmentDirectional.centerStart,
+    alignment: Alignment.centerLeft,
     child: Container(
       margin: const EdgeInsets.only(bottom: 14),
       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 9),

@@ -32,6 +32,9 @@ class CallSession extends ChangeNotifier {
   bool _micOn = true;
   bool _camOn = false;
   int _seconds = 0;
+
+  /// Why the call ended on its own, when it did: 'card' when the minutes ran out.
+  String? _endedReason;
   Timer? _clock;
   bool _watching = false;
 
@@ -43,6 +46,8 @@ class CallSession extends ChangeNotifier {
   bool get micOn => _micOn;
   bool get camOn => _camOn;
   int get seconds => _seconds;
+
+  String? get endedReason => _endedReason;
   lk.Room? get room => _room;
 
   /// «١٢:٠٥» — the call's own clock, the same one the card is charged by.
@@ -86,6 +91,7 @@ class CallSession extends ChangeNotifier {
       _micOn = true;
       _camOn = kind == CallKind.video;
       _seconds = 0;
+      _endedReason = null;
       _watchLifecycle();
       _clock?.cancel();
       _clock = Timer.periodic(const Duration(seconds: 1), (_) => _tick());
@@ -106,7 +112,10 @@ class CallSession extends ChangeNotifier {
     final code = _cardCode;
     if (code == null || code.isEmpty) return;
     final card = callCards.value.where((c) => c.code == code).firstOrNull;
-    if (card == null || card.secondsLeft <= _seconds) leave();
+    if (card == null || card.secondsLeft <= _seconds) {
+      _endedReason = 'card';
+      leave();
+    }
   }
 
   Future<void> toggleMic() async {

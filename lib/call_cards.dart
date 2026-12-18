@@ -178,6 +178,11 @@ final ValueNotifier<List<OwnedCard>> callCards = ValueNotifier<List<OwnedCard>>(
   <OwnedCard>[],
 );
 
+/// مؤقت: المكالمة بتعدّي من غير كارت لحد ما نظام الكروت والأكواد يخلص.
+/// أحمد طلب إنه يجرّب الاتصال والرنة فورًا، والكارت شرط أساسي عنده في الآخر —
+/// فأول ما الكروت تخلص، غيّر القيمة دي لـfalse وشرط الكارت بيرجع زي ما كان.
+const bool kFreeCallUntilCards = false;
+
 const String kCallCardsKey = 'call_cards';
 
 /// No 0/O/1/I: the code gets typed by hand and read off a screen.
@@ -285,6 +290,49 @@ Future<String?> issueCardCode(int minutes) async {
   } finally {
     client.close();
   }
+}
+
+/// يستبدل كود كارت بدقايقه. السيرفر هو اللي بيقرر: الكود موجود؟ اتستخدم قبل
+/// كده؟ وبيرجّع عدد الدقايق اللي الكود شايلها. بيرجّع null لو الكود مش صالح.
+Future<Map<String, dynamic>?> redeemCardCode(String code) async {
+  final client = HttpClient();
+  try {
+    final req = await client.postUrl(
+      Uri.parse('${DuelNet.base}/api/cards/redeem'),
+    );
+    req.headers.contentType = ContentType.json;
+    req.write(jsonEncode({'code': code}));
+    final res = await req.close();
+    final body = await res.transform(utf8.decoder).join();
+    final m = jsonDecode(body);
+    if (m is! Map) return null;
+    if (res.statusCode != 200) {
+      return {'error': '${m['error'] ?? 'code'}'};
+    }
+    return {
+      'minutes': (m['minutes'] as num?)?.toInt() ?? 0,
+      'code': '${m['code'] ?? code}',
+    };
+  } catch (_) {
+    return null;
+  } finally {
+    client.close();
+  }
+}
+
+/// Puts a card he redeemed into his own list, with the minutes the server said.
+OwnedCard? addRedeemedCard(int minutes, String code, {dynamic prefs}) {
+  if (minutes <= 0) return null;
+  final card = OwnedCard(
+    code: code,
+    id: 'redeemed',
+    minutes: minutes,
+    left: minutes,
+    at: DateTime.now().millisecondsSinceEpoch,
+  );
+  callCards.value = [card, ...callCards.value];
+  saveCallCards(prefs);
+  return card;
 }
 
 /// Puts a card the server issued into his own list, and takes its coins. The

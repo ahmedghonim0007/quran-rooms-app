@@ -6,7 +6,9 @@ import 'dart:ui' as ui;
 import 'dart:math';
 
 import 'package:audio_service/audio_service.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:package_info_plus/package_info_plus.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter/services.dart';
@@ -23,6 +25,7 @@ import 'call_cards.dart';
 import 'chat_page.dart';
 import 'social_tab.dart';
 import 'chat_people.dart';
+import 'push_notify.dart';
 import 'challenges_page.dart';
 import 'account_auth.dart';
 import 'account_page.dart';
@@ -40,6 +43,7 @@ import 'adhan_plan.dart';
 import 'duel_link.dart';
 import 'downloads.dart';
 import 'mushaf_view.dart';
+import 'mushaf_tajweed.dart';
 import 'player.dart';
 
 import 'prayer.dart';
@@ -544,6 +548,10 @@ Future<void> main() async {
   // whenever the app comes back to the front: a phone that is only opened once
   // a week still has every prayer covered.
   AdhanAlarms.watchLifecycle();
+  // ألوان التجويد: الحالة المحفوظة والملف، من أول ما التطبيق يفتح — مش من
+  // شاشة معيّنة، عشان المصحف يلاقي الألوان جاهزة مهما كان اللي فتحه.
+  MushafTajweed.restore();
+  MushafTajweed.load();
   runApp(const App());
   // A duel link that started the app, or one that arrives while it is open.
   startDuelLinks();
@@ -560,6 +568,17 @@ final GlobalKey<NavigatorState> appNavKey = GlobalKey<NavigatorState>();
 
 /// A duel code that arrived by link, waiting to be opened.
 final ValueNotifier<String?> incomingDuelCode = ValueNotifier<String?>(null);
+
+
+/// The build the phone is actually running, for the «عن التطبيق» page.
+Future<String> appVersionLine() async {
+  try {
+    final i = await PackageInfo.fromPlatform();
+    return 'v${i.version}+${i.buildNumber}';
+  } catch (_) {
+    return '';
+  }
+}
 
 class App extends StatelessWidget {
   const App({super.key});
@@ -586,7 +605,8 @@ class App extends StatelessWidget {
     // Google account fills its profile once and the worker answers it from
     // there; signing in with Google is what saves the data under an account,
     // and it is offered in the profile rather than demanded at the door.
-    if (!profileComplete) return '/setup';
+    // No account of any kind: the only thing asked at the door is a name.
+    if (userName.isEmpty) return '/gate';
     return '/home';
   }
 
@@ -625,7 +645,7 @@ class App extends StatelessWidget {
           theme: buildTheme(lightedPal(kPalettes[i], light)),
           initialRoute: _start,
           routes: {
-            '/gate': (_) => const GoogleGatePage(),
+            '/gate': (_) => const NameGatePage(),
             '/setup': (_) => const ProfileSetupPage(),
             '/login': (_) => const LoginPage(),
             '/country': (_) => const CountryPage(),
@@ -1217,6 +1237,92 @@ class EmptyNote extends StatelessWidget {
             child: Text(text, style: TextStyle(fontSize: 12.5, color: p.dim)),
           ),
         ],
+      ),
+    );
+  }
+}
+
+
+/// البوابة: اسم فقط. لا تسجيل دخول، ولا جوجل، ولا بريد. التطبيق يفتح، يكتب
+/// اسمه، ويدخل — والاسم يفضل على جهازه.
+class NameGatePage extends StatefulWidget {
+  const NameGatePage({super.key});
+  @override
+  State<NameGatePage> createState() => _NameGatePageState();
+}
+
+class _NameGatePageState extends State<NameGatePage> {
+  final ctl = TextEditingController(text: userName);
+  bool busy = false;
+
+  Future<void> _go() async {
+    final n = ctl.text.trim();
+    if (n.isEmpty) return;
+    setState(() => busy = true);
+    await prefs?.setString('name', n);
+    if (!mounted) return;
+    Navigator.of(context).pushReplacementNamed('/home');
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final p = context.p;
+    return Scaffold(
+      body: Backdrop(
+        child: SafeArea(
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 24),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                const SizedBox(height: 110),
+                const Center(child: Mark(size: 96)),
+                const SizedBox(height: 30),
+                Text(
+                  t('سكون'),
+                  textAlign: TextAlign.center,
+                  style: TextStyle(fontSize: 27, fontWeight: FontWeight.w800, color: p.text, height: 1.4),
+                ),
+                const SizedBox(height: 12),
+                Text(
+                  t('القرآن والأذان والابتهالات.\nاستمع، واسمك يفضل على جهازك.'),
+                  textAlign: TextAlign.center,
+                  style: TextStyle(fontSize: 12.5, height: 1.95, color: p.text2),
+                ),
+                const SizedBox(height: 46),
+                Text(t('اسمك'), style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: p.text2)),
+                const SizedBox(height: 8),
+                TextField(
+                  controller: ctl,
+                  style: TextStyle(color: p.text, fontSize: 14),
+                  decoration: InputDecoration(
+                    hintText: t('اكتب اسمك'),
+                    hintStyle: TextStyle(color: p.dim),
+                    prefixIcon: Icon(Icons.person_outline_rounded, color: p.icon, size: 19),
+                    filled: true,
+                    fillColor: p.line(.05),
+                    contentPadding: const EdgeInsets.symmetric(vertical: 17),
+                    border: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(16),
+                      borderSide: BorderSide(color: p.line(.11)),
+                    ),
+                    enabledBorder: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(16),
+                      borderSide: BorderSide(color: p.line(.11)),
+                    ),
+                    focusedBorder: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(16),
+                      borderSide: BorderSide(color: p.tint(.55)),
+                    ),
+                  ),
+                  onSubmitted: (_) => _go(),
+                ),
+                const SizedBox(height: 20),
+                GoldButton(label: t('متابعة'), onTap: busy ? null : _go, icon: Icons.arrow_back_rounded),
+              ],
+            ),
+          ),
+        ),
       ),
     );
   }
@@ -2436,16 +2542,8 @@ class HomeTopBar extends StatelessWidget {
                 : const Color(0xFFFFFDF4),
           ),
           const Spacer(),
-          ValueListenableBuilder<int>(
-            valueListenable: coinBalance,
-            builder: (c, coins, _) => CoinCounterPill(
-              coins: coins,
-              height: 29,
-              onAdd: () => Navigator.of(
-                context,
-              ).push(MaterialPageRoute(builder: (_) => const MainStorePage())),
-            ),
-          ),
+          // The coin pill led to the store, and the store sold call cards:
+          // both are gone with the chat.
         ],
       ),
     );
@@ -2544,8 +2642,9 @@ class _ShellState extends State<Shell> {
         data: buildTheme(kPalettes[themeIdx.value]),
         child: MushafTab(onExit: () => _select(0)),
       ),
-      const SocialTab(),
-      ReelsPage(active: tab == 3, refreshSignal: _reelsBump),
+      // الشات مرفوع من التطبيق: سكون صار برنامجًا دينيًا، والدردشات لها
+      // تطبيق آخر. الكود باقٍ في الريبو، لكن لا شيء منه يظهر هنا.
+      ReelsPage(active: tab == 2, refreshSignal: _reelsBump),
       const ProfilePage(),
     ];
     // Back out of any tab lands on the app's home instead of closing it, and
@@ -2626,7 +2725,10 @@ class _ShellState extends State<Shell> {
     // every screen that is not the reading page, and no way of leaving it may
     // land anywhere without the bar.
     if (i != 1) mushafImmersive.value = false;
-    if (i == 3 && tab == 3) {
+    // Leaving the reels ends their full-screen mode for the same reason: a
+    // swipe-out or the back button must never land on a screen with no bar.
+    if (i != 2) reelsImmersive.value = false;
+    if (i == 2 && tab == 2) {
       _reelsBump.value++;
       return;
     }
@@ -3275,18 +3377,8 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
                   // التسبيح طلع للصف الأول، فالخانتين الفاضيتين هنا محفوظين بنفس
                   // العرض عشان التايلات تفضل على نفس الأعمدة زي باقي الصفوف.
                   const SizedBox(width: 8),
-                  // The store the coins are spent in: the same page the coin
-                  // pill opens, with the call cards and the tickets.
-                  _tile(
-                    p,
-                    icon3d('store', art, p),
-                    t('متجر'),
-                    () => Navigator.push(
-                      context,
-                      MaterialPageRoute(builder: (_) => const MainStorePage()),
-                    ),
-                    height: 138,
-                  ),
+                  // The store sold call cards, and the calls are gone with the
+                  // chat: the tile goes with them.
                   const SizedBox(width: 8),
                   _tile(
                     p,
@@ -6397,6 +6489,27 @@ class SettingsPage extends StatefulWidget {
 class _SettingsPageState extends State<SettingsPage> {
   bool _hideLastSeen = prefs?.getBool('hide_last_seen') ?? false;
 
+  /// إشعارات الشات: مختارة ولا لأ على المتصفح ده.
+  bool _pushOn = prefs?.getBool('push_chat') ?? false;
+
+  Future<void> _setPush(bool v) async {
+    final messenger = ScaffoldMessenger.of(context);
+    final token = await authToken();
+    if (token == null || token.isEmpty) return;
+    final r = v ? await enableChatPush(token) : await disableChatPush(token);
+    if (!mounted) return;
+    if (r != 'ok') {
+      messenger.showSnackBar(SnackBar(
+        content: Text(r == 'denied'
+            ? t('المتصفح رفض الإذن — فعّله من إعدادات الموقع')
+            : t('مش قادرين نشغّل الإشعارات دلوقتي')),
+      ));
+      return;
+    }
+    setState(() => _pushOn = v);
+    await prefs?.setBool('push_chat', v);
+  }
+
   @override
   void initState() {
     super.initState();
@@ -6538,7 +6651,8 @@ class _SettingsPageState extends State<SettingsPage> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              // شكر واعتمادات وحقوق فقط: مفيش أرقام إصدارات ولا سجل تغييرات هنا.
+              // The build number sits at the very end: when a phone behaves
+              // like an older release, this line says which one it is.
               Text(
                 t('سكون تطبيق مجاني، بلا إعلانات ولا اشتراكات.'),
                 style: TextStyle(fontSize: 11.5, height: 1.8, color: p.text2),
@@ -6597,12 +6711,6 @@ class _SettingsPageState extends State<SettingsPage> {
                     ],
                   ),
                 ),
-              _aboutHead(p, t('الأحاديث النبوية')),
-              _aboutLine(
-                p,
-                'نصوص الأحاديث من مشروع open-hadith-data (النسخة v0.1.0): البيانات برخصة CC BY 4.0، والكود MIT، ومتون الأحاديث ملك عام. النص منشور بلا تشكيل كما في المصدر.',
-              ),
-              _aboutLine(p, 'github.com/samt-qa/open-hadith-data'),
               _aboutHead(p, t('الأذكار')),
               _aboutLine(
                 p,
@@ -6740,6 +6848,17 @@ class _SettingsPageState extends State<SettingsPage> {
                 ),
                 style: TextStyle(fontSize: 11, height: 1.8, color: p.dim),
               ),
+              const SizedBox(height: 10),
+              // Which build this phone is running: the first thing to look at
+              // when it behaves like an older release.
+              FutureBuilder<String>(
+                future: appVersionLine(),
+                builder: (_, snap) => Text(
+                  snap.data ?? '',
+                  textDirection: TextDirection.ltr,
+                  style: TextStyle(fontSize: 10.5, height: 1.6, color: p.dim),
+                ),
+              ),
             ],
           ),
         ),
@@ -6759,6 +6878,19 @@ class _SettingsPageState extends State<SettingsPage> {
           child: Column(
             children: [
               TopBar(title: t('الإعدادات'), back: true),
+              // Which build this phone runs, right at the top where it is the
+              // first thing seen: an older release has to be obvious.
+              FutureBuilder<String>(
+                future: appVersionLine(),
+                builder: (_, snap) => Padding(
+                  padding: const EdgeInsets.only(top: 2, bottom: 2),
+                  child: Text(
+                    snap.data ?? '',
+                    textDirection: TextDirection.ltr,
+                    style: TextStyle(fontSize: 11, color: p.dim),
+                  ),
+                ),
+              ),
               Expanded(
                 child: ListView(
                   padding: const EdgeInsets.all(16),
@@ -6867,6 +6999,30 @@ class _SettingsPageState extends State<SettingsPage> {
                             onTap: () => Navigator.pushNamed(context, '/langs'),
                           ),
                           Divider(height: 1, color: p.line(.08)),
+                          // إشعارات الشات على الويب: الإذن والاشتراك بيتموا في
+                          // المتصفح، والتخزين على السيرفر مربوط بالحساب.
+                          if (!kIsWeb) const SizedBox.shrink(),
+                          if (kIsWeb)
+                            SwitchListTile(
+                              value: _pushOn,
+                              onChanged: _setPush,
+                              secondary: Icon(
+                                Icons.notifications_active_outlined,
+                                color: p.icon,
+                              ),
+                              title: Text(
+                                t('إشعارات الشات'),
+                                style: TextStyle(
+                                  color: p.text,
+                                  fontWeight: FontWeight.w700,
+                                ),
+                              ),
+                              subtitle: Text(
+                                t('يجيلك إشعار على المتصفح لما حد يبعتلك'),
+                                style: TextStyle(color: p.text2, fontSize: 11.5),
+                              ),
+                            ),
+                          if (kIsWeb) Divider(height: 1, color: p.line(.08)),
                           SwitchListTile(
                             value: _hideLastSeen,
                             onChanged: _setHideLastSeen,
@@ -6912,35 +7068,6 @@ class _SettingsPageState extends State<SettingsPage> {
                             ),
                           ),
                           Divider(height: 1, color: p.line(.08)),
-                          ListTile(
-                            leading: Icon(
-                              Icons.alternate_email_rounded,
-                              color: p.icon,
-                            ),
-                            title: Text(
-                              t('الحساب بالإيميل'),
-                              style: TextStyle(
-                                color: p.text,
-                                fontWeight: FontWeight.w700,
-                              ),
-                            ),
-                            subtitle: accountSignedIn
-                                ? Text(
-                                    accountEmail(),
-                                    style: TextStyle(color: p.text2, fontSize: 11),
-                                  )
-                                : null,
-                            trailing: Icon(
-                              Icons.chevron_left_rounded,
-                              color: p.text2,
-                            ),
-                            onTap: () => Navigator.push(
-                              context,
-                              MaterialPageRoute(
-                                builder: (_) => const AccountPage(),
-                              ),
-                            ),
-                          ),
                           Divider(height: 1, color: p.line(.08)),
                           ListTile(
                             leading: Icon(
@@ -7144,11 +7271,8 @@ class AppNavBar extends StatelessWidget {
           children: [
             _item(Icons.home_rounded, 'الرئيسية', 0),
             _item(Icons.menu_book_rounded, 'القرآن', 1),
-            // الدردشات sits in the middle, a touch bigger than the rest so the
-            // eye lands on it first.
-            _item(Icons.forum_rounded, 'دردشات', 2, big: true),
-            _item(Icons.play_circle_outline_rounded, 'ريلز', 3),
-            _item(Icons.person_rounded, 'حسابي', 4),
+            _item(Icons.play_circle_outline_rounded, 'ريلز', 2),
+            _item(Icons.person_rounded, 'حسابي', 3),
           ],
         ),
       ),

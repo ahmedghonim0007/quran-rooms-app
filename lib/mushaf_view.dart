@@ -7,6 +7,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/scheduler.dart';
 import 'package:flutter/services.dart';
+import 'package:share_plus/share_plus.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'ayah_audio.dart';
@@ -18,6 +19,7 @@ import 'data.dart';
 import 'i18n.dart';
 import 'main.dart' as app;
 import 'mushaf_pages.dart';
+import 'mushaf_tajweed.dart';
 import 'mushaf_quarters.dart';
 import 'tartil_text.dart' show TartilGrade;
 import 'prophets.dart';
@@ -996,10 +998,14 @@ class _MushafPainter extends CustomPainter {
     this.missedColour = const Color(0xFFC0392B),
     this.hideWords = false,
     this.revealed = const <String>{},
+    this.tajweed = false,
   }) : super(repaint: playAt);
 
   final MushafLayout layout;
   final Color text, orn, paper;
+
+  /// Whether the letters are coloured by their tajweed rule.
+  final bool tajweed;
 
   /// The ayah to lay a translucent marker over, as '3:176'. It is drawn under
   /// the letters, so the text stays fully legible through it.
@@ -1088,31 +1094,43 @@ class _MushafPainter extends CustomPainter {
       <String, List<List<TextPainter>>>{};
 
   static List<List<TextPainter>> wordsFor(MushafLayout layout, Color colour) {
+    // التجويد: the letters keep the page's own ink and each rule takes its
+    // colour, so the switch is part of what a shaped word is keyed by.
+    final tajweed = MushafTajweed.on.value && MushafTajweed.ready;
     final key = '${layout.cacheKey}|${layout.size.toStringAsFixed(2)}|'
-        '${colour.toARGB32()}';
+        '${colour.toARGB32()}|${tajweed ? MushafTajweed.revision.value + 1 : 0}';
     final hit = _wordCache[key];
     if (hit != null) return hit;
     MushafLayout.shaped++;
+    final wordInAyah = <String, int>{};
     final made = <List<TextPainter>>[
     for (final line in layout.lines)
       [
         for (final t in line.toks)
-          t.isWord
-              ? (TextPainter(
-                  text: TextSpan(
-                    text: t.word,
-                    style: TextStyle(
-                      fontFamily: mushafFont,
-                      fontSize: layout.size,
-                      height: 1.0,
-                      color: colour,
-                    ),
-                  ),
-                  textDirection: TextDirection.rtl,
-                  textScaler: TextScaler.noScaling,
-                  maxLines: 1,
-                )..layout())
-              : TextPainter(text: const TextSpan(text: '')),
+          if (!t.isWord)
+            TextPainter(text: const TextSpan(text: ''))
+          else
+            (() {
+              final idx = wordInAyah[t.ref] ?? 0;
+              wordInAyah[t.ref] = idx + 1;
+              final style = TextStyle(
+                fontFamily: mushafFont,
+                fontSize: layout.size,
+                height: 1.0,
+                color: colour,
+              );
+              return TextPainter(
+                text: tajweed
+                    ? TextSpan(
+                        children:
+                            MushafTajweed.spans(t.word, t.ref, idx, style),
+                      )
+                    : TextSpan(text: t.word, style: style),
+                textDirection: TextDirection.rtl,
+                textScaler: TextScaler.noScaling,
+                maxLines: 1,
+              )..layout();
+            })(),
       ],
   ];
     _wordCache[key] = made;
@@ -1274,6 +1292,8 @@ class _MushafPainter extends CustomPainter {
   }
 
   void _draw(Canvas canvas, Size size) {
+    canvas.drawRect(Rect.fromLTWH(0, 0, size.width * 0.3, 12),
+        Paint()..color = const Color(0xFFFF0000));
     final L = layout;
     final fill = Paint()..style = PaintingStyle.fill;
     // A saved ayah keeps a thin marker under its words, in its own colour,
@@ -1593,6 +1613,7 @@ class _MushafPainter extends CustomPainter {
       old.markAlpha != markAlpha ||
       old.playAt != playAt ||
       old.accent != accent ||
+      old.tajweed != tajweed ||
       !listEquals(old.range, range) ||
       !setEquals(old.rangeEnds, rangeEnds) ||
       !setEquals(old.redWords, redWords) ||
@@ -2211,6 +2232,7 @@ class MushafSheet extends StatelessWidget {
                                   ? const Color(0xFFE8837A)
                                   : const Color(0xFFC0392B),
                               hideWords: hideWords,
+                              tajweed: MushafTajweed.on.value,
                               revealed: revealed,
                             ),
                             size: Size(box.maxWidth, textH),
@@ -3285,8 +3307,16 @@ class _MushafTabState extends State<MushafTab> {
     });
     AyahMarks.i.tick.addListener(_onMarks);
     AyahMarks.i.load();
+    // التجويد: the page lays its words out again when the colours arrive, and
+    // when he turns them on or off.
+    MushafTajweed.on.addListener(_onTajweed);
+    MushafTajweed.revision.addListener(_onTajweed);
     _vctl.addListener(_onVerticalScroll);
     _boot();
+  }
+
+  void _onTajweed() {
+    if (mounted) setState(() {});
   }
 
   Future<void> _boot() async {
@@ -3332,6 +3362,8 @@ class _MushafTabState extends State<MushafTab> {
     _sounding.dispose();
     _voice.dispose();
     AyahMarks.i.tick.removeListener(_onMarks);
+    MushafTajweed.on.removeListener(_onTajweed);
+    MushafTajweed.revision.removeListener(_onTajweed);
     mushafImmersive.value = false;
     _vctl.removeListener(_onVerticalScroll);
     _vctl.dispose();
@@ -3828,11 +3860,22 @@ class _MushafTabState extends State<MushafTab> {
                     ),
                   ),
                 ),
-                IconButton(
-                  onPressed: _openSurahIndex,
-                  icon: Icon(Icons.search_rounded, color: p.icon),
-                  tooltip: t('ابحث في المصحف'),
-                  visualDensity: VisualDensity.compact,
+                // التجويد: يلوّن الحروف بحكمها. الأيقونة نفسها بتبان ملوّنة
+                // لما يكون شغال، وبيتذكر اختياره.
+                ValueListenableBuilder<bool>(
+                  valueListenable: MushafTajweed.on,
+                  builder: (context, on, _) => IconButton(
+                    onPressed: () async {
+                      await MushafTajweed.toggle();
+                      if (mounted) setState(() {});
+                    },
+                    icon: Icon(
+                      Icons.format_color_text_rounded,
+                      color: on ? p.accent : p.icon,
+                    ),
+                    tooltip: t('التجويد'),
+                    visualDensity: VisualDensity.compact,
+                  ),
                 ),
                 IconButton(
                   onPressed: () => _scaf.currentState?.openDrawer(),
@@ -4448,6 +4491,100 @@ class _AyahSheetState extends State<_AyahSheet> {
     super.dispose();
   }
 
+  /// The ayah as text, with its place in the book, on the clipboard.
+  Future<void> _copyAyah() async {
+    final q = widget.quran;
+    final text = q.ayah(_s, _ayah);
+    final where = '﴿${kSurahsVowelled[_s - 1]} ${arDigits(_ayah)}﴾';
+    await Clipboard.setData(ClipboardData(text: '$text $where'));
+    if (!mounted) return;
+    final messenger = ScaffoldMessenger.of(context);
+    Navigator.pop(context);
+    messenger.showSnackBar(SnackBar(
+      backgroundColor: widget.pal.surface,
+      content: Text(t('اتنقلت الآية'),
+          style: TextStyle(color: widget.pal.text, fontSize: 12.5)),
+    ));
+  }
+
+  /// The ayah as a picture: the page's own paper and ink, the ayah in its
+  /// tajweed colours when they are on, its place in the book, and the app's
+  /// name at the foot. Shared through the phone's own sheet.
+  Future<void> _shareImage() async {
+    final q = widget.quran;
+    final c = widget.pal;
+    final text = q.ayah(_s, _ayah);
+    const width = 1080.0;
+    const pad = 70.0;
+    final bodyStyle = TextStyle(
+      fontFamily: 'AmiriQuran',
+      fontSize: 42,
+      height: 1.75,
+      color: c.text,
+    );
+    final words = text.split(' ');
+    final spans = <InlineSpan>[];
+    final colour = MushafTajweed.on.value && MushafTajweed.ready;
+    for (var i = 0; i < words.length; i++) {
+      if (words[i].isNotEmpty) {
+        spans.addAll(colour
+            ? MushafTajweed.spans(words[i], '$_s:$_ayah', i, bodyStyle)
+            : <InlineSpan>[TextSpan(text: words[i], style: bodyStyle)]);
+      }
+      if (i < words.length - 1) spans.add(TextSpan(text: ' ', style: bodyStyle));
+    }
+    final body = TextPainter(
+      text: TextSpan(children: spans),
+      textDirection: TextDirection.rtl,
+      textAlign: TextAlign.center,
+    )..layout(maxWidth: width - pad * 2);
+    final head = TextPainter(
+      text: TextSpan(
+        text: '${kSurahsVowelled[_s - 1]} • ${arDigits(_ayah)}',
+        style: TextStyle(fontFamily: 'AmiriQuran', fontSize: 30, color: c.dim),
+      ),
+      textDirection: TextDirection.rtl,
+    )..layout();
+    final foot = TextPainter(
+      text: TextSpan(
+        text: t('سكون'),
+        style: TextStyle(
+          fontSize: 24,
+          fontWeight: FontWeight.w700,
+          color: c.accent,
+          letterSpacing: 1,
+        ),
+      ),
+      textDirection: TextDirection.rtl,
+    )..layout();
+    final height = pad * 2 + head.height + 26 + body.height + 34 + foot.height;
+    final rec = ui.PictureRecorder();
+    final canvas = Canvas(rec);
+    canvas.drawRect(
+      Rect.fromLTWH(0, 0, width, height),
+      Paint()..color = c.bg,
+    );
+    var y = pad;
+    head.paint(canvas, Offset((width - head.width) / 2, y));
+    y += head.height + 26;
+    body.paint(canvas, Offset((width - body.width) / 2, y));
+    y += body.height + 34;
+    canvas.drawRect(
+      Rect.fromLTWH(width / 2 - 40, y - 16, 80, 2),
+      Paint()..color = c.accent.withValues(alpha: .5),
+    );
+    foot.paint(canvas, Offset((width - foot.width) / 2, y));
+    final pic = rec.endRecording();
+    final img = await pic.toImage(width.toInt(), height.ceil());
+    final data = await img.toByteData(format: ui.ImageByteFormat.png);
+    if (data == null || !mounted) return;
+    final bytes = data.buffer.asUint8List();
+    await SharePlus.instance.share(ShareParams(
+      files: [XFile.fromData(bytes, mimeType: 'image/png', name: 'ayah.png')],
+      text: t('من تطبيق سكون'),
+    ));
+  }
+
   void _play() {
     switch (scope) {
       case 'page':
@@ -4523,6 +4660,10 @@ class _AyahSheetState extends State<_AyahSheet> {
               _scopes(c),
               const SizedBox(height: 8),
               _btn(c, _playLabel, Icons.play_arrow_rounded, _play, filled: true),
+              const SizedBox(height: 6),
+              _btn(c, t('نسخ الآية'), Icons.copy_rounded, _copyAyah),
+              const SizedBox(height: 6),
+              _btn(c, t('صورة الآية'), Icons.image_rounded, _shareImage),
               if (scope == 'page')
                 _switchRow(
                   c,

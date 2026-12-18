@@ -35,8 +35,67 @@
       if ('serviceWorker' in navigator) {
         window.addEventListener('load', function () {
           navigator.serviceWorker.register('/sw.js', { scope: '/' }).catch(function () {});
+          // إشعارات الشات: عامل خدمة تاني بمدى أضيق، عشان مايتعارضش مع عامل
+          // التطبيق نفسه اللي ماسك الجذر.
+          navigator.serviceWorker.register('/push-sw.js', { scope: '/push/' }).catch(function () {});
         });
       }
+    })();
+  </script>
+  <script>
+    // إشعارات الشات: الاشتراك بيتم هنا لأن الإذن وعامل الخدمة حاجات متصفح.
+    (function () {
+      var VAPID = 'BGaKFQiTeei7mdFe7p5yMrhm31-9SZi_TQOoQVAr0Wdq3IfOniYh81QIN_qJCer2aOvdNXHhSs7EdG1gPbEv1bk';
+      var API = 'https://ghonim-dml.pages.dev/api/push';
+      function b64(s) {
+        var pad = '='.repeat((4 - (s.length % 4)) % 4);
+        var raw = atob((s + pad).replace(/-/g, '+').replace(/_/g, '/'));
+        var out = new Uint8Array(raw.length);
+        for (var i = 0; i < raw.length; i++) out[i] = raw.charCodeAt(i);
+        return out;
+      }
+      window.qrEnablePush = async function (token) {
+        try {
+          if (!('serviceWorker' in navigator) || !('PushManager' in window)) return 'unsupported';
+          var perm = await Notification.requestPermission();
+          if (perm !== 'granted') return 'denied';
+          var reg = await navigator.serviceWorker.getRegistration('/push/');
+          if (!reg) reg = await navigator.serviceWorker.register('/push-sw.js', { scope: '/push/' });
+          await navigator.serviceWorker.ready;
+          var sub = await reg.pushManager.getSubscription();
+          if (!sub) {
+            sub = await reg.pushManager.subscribe({
+              userVisibleOnly: true,
+              applicationServerKey: b64(VAPID)
+            });
+          }
+          var res = await fetch(API + '/subscribe', {
+            method: 'POST',
+            headers: { 'content-type': 'application/json', authorization: 'Bearer ' + token },
+            body: JSON.stringify({ sub: sub.toJSON(), kind: 'web' })
+          });
+          return res.ok ? 'ok' : 'error';
+        } catch (e) {
+          return 'error';
+        }
+      };
+      window.qrDisablePush = async function (token) {
+        try {
+          var reg = await navigator.serviceWorker.getRegistration('/push/');
+          var sub = reg ? await reg.pushManager.getSubscription() : null;
+          if (sub) {
+            await fetch(API + '/unsubscribe', {
+              method: 'POST',
+              headers: { 'content-type': 'application/json', authorization: 'Bearer ' + token },
+              body: JSON.stringify({ endpoint: sub.endpoint })
+            });
+            await sub.unsubscribe();
+          }
+          return 'ok';
+        } catch (e) {
+          return 'error';
+        }
+      };
     })();
   </script>
 </body>

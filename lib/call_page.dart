@@ -63,6 +63,7 @@ class _CallPageState extends State<CallPage> {
 
   @override
   void dispose() {
+    CallSession.i.removeListener(_endCheck);
     CallSession.i.removeListener(_ringCheck);
     CallRing.i.stop();
     super.dispose();
@@ -75,6 +76,7 @@ class _CallPageState extends State<CallPage> {
       _starting = false;
       return;
     }
+    CallSession.i.addListener(_endCheck);
     _start();
   }
 
@@ -109,6 +111,24 @@ class _CallPageState extends State<CallPage> {
       CallRing.i.stop();
       CallSession.i.removeListener(_ringCheck);
     }
+  }
+
+  /// The card ran out on its own: the room is already closed, so this only
+  /// takes the screen away and says why.
+  void _endCheck() {
+    if (CallSession.i.room != null) return;
+    if (CallSession.i.endedReason != 'card') return;
+    CallSession.i.removeListener(_endCheck);
+    CallSession.i.removeListener(_ringCheck);
+    CallRing.i.stop();
+    if (!mounted) return;
+    final p = context.p;
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+      backgroundColor: p.surface,
+      content: Text(t('دقايق الكارت خلصت، المكالمة اتقفلت'),
+          style: TextStyle(color: p.text, fontSize: 12.5)),
+    ));
+    Navigator.of(context).maybePop();
   }
 
   Future<void> _hangUp() async {
