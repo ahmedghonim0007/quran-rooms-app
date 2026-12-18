@@ -1120,4 +1120,24 @@ const Map<String, String> kEn = <String, String>{
   'لا': 'Decline',
   'انضم للمكالمة': 'Join the call',
   'مش قادرين نحمّل الصفحة دلوقتي': 'We cannot load the page right now',
+  'المتصفح رفض الإذن — فعّله من إعدادات الموقع':
+      'The browser denied permission, turn it on from the site settings',
+  'مش قادرين نشغّل الإشعارات دلوقتي': 'We cannot turn on notifications right now',
+  'إشعارات الشات': 'Chat notifications',
+  'يجيلك إشعار على المتصفح لما حد يبعتلك':
+      'A browser notification reaches you when someone messages you',
+  'كود الكارت': 'Card code',
+  'الكود بيتستخدم مرة واحدة، ودقايقه بتنزل على رصيدك':
+      'The code works once, and its minutes go to your balance',
+  'الكود ناقص': 'The code is incomplete',
+  'مش قادرين نتأكد من الكود دلوقتي': 'We cannot check the code right now',
+  'الكود ده اتستخدم قبل كده': 'This code was used before',
+  'الكود مش موجود': 'This code does not exist',
+  'دقايق الكارت خلصت، المكالمة اتقفلت':
+      'The card minutes ran out, so the call ended',
+  'مثال': 'Example',
+  'اتنقلت الآية': 'Verse copied',
+  'من تطبيق سكون': 'From the Sokoon app',
+  'نسخ الآية': 'Copy the verse',
+  'صورة الآية': 'Verse image',
 };
