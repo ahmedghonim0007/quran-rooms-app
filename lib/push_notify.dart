@@ -1,34 +1,12 @@
-import 'dart:js_interop';
-
-/// إشعارات الشات على الويب.
-///
-/// The subscription itself lives in the page's own script: it needs the
-/// browser's Notification permission and a service-worker registration, and
-/// both are plain web APIs. This side only hands it the account token, so the
-/// subscription is filed under the right person.
-@JS('qrEnablePush')
-external JSPromise<JSString> _enable(JSString token);
-
-@JS('qrDisablePush')
-external JSPromise<JSString> _disable(JSString token);
+// Web-only notification helpers, behind a platform switch so the Android
+// build never sees `dart:js_interop`. On a phone the app uses the ordinary
+// notification channel; here the answer is simply "unsupported".
+import 'push_notify_stub.dart'
+    if (dart.library.js_interop) 'push_notify_web.dart' as impl;
 
 /// Asks for permission, subscribes this browser, and files the subscription
 /// with the account. Returns 'ok', 'denied', 'unsupported' or 'error'.
-Future<String> enableChatPush(String token) async {
-  try {
-    final r = await _enable(token.toJS).toDart;
-    return r.toDart;
-  } catch (_) {
-    return 'error';
-  }
-}
+Future<String> enableChatPush(String token) => impl.enableChatPush(token);
 
 /// Removes this browser's subscription, on the phone and on the server.
-Future<String> disableChatPush(String token) async {
-  try {
-    final r = await _disable(token.toJS).toDart;
-    return r.toDart;
-  } catch (_) {
-    return 'error';
-  }
-}
+Future<String> disableChatPush(String token) => impl.disableChatPush(token);
