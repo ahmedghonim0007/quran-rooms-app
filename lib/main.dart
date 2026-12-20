@@ -335,7 +335,6 @@ bool get profileComplete =>
     userName.isNotEmpty &&
     userAge > 0 &&
     userGender.isNotEmpty &&
-    userCountry.isNotEmpty &&
     profileVer == kProfileVer;
 
 /// One profile per Google account, keyed by the email. Signing in with an
@@ -561,7 +560,6 @@ class App extends StatelessWidget {
       final clean = route.replaceAll('#', '');
       for (final r in [
         '/login',
-        '/country',
         '/home',
         '/profile',
         '/settings',
@@ -617,7 +615,6 @@ class App extends StatelessWidget {
             '/gate': (_) => const GoogleGatePage(),
             '/setup': (_) => const ProfileSetupPage(),
             '/login': (_) => const LoginPage(),
-            '/country': (_) => const CountryPage(),
             '/home': (_) => const Shell(),
             '/profile': (_) => const ProfilePage(),
             '/settings': (_) => const SettingsPage(),
@@ -1957,46 +1954,6 @@ class _ProfileSetupPageState extends State<ProfileSetupPage> {
                   ),
                 ],
               ),
-              const SizedBox(height: 18),
-              Text(t('الدولة'), style: TextStyle(fontSize: 13, color: p.text2)),
-              const SizedBox(height: 8),
-              InkWell(
-                onTap: () async {
-                  final chosen = await Navigator.of(context).push<String>(
-                    MaterialPageRoute(
-                      builder: (_) => const CountryPage(pick: true),
-                    ),
-                  );
-                  if (chosen != null && chosen.isNotEmpty)
-                    setState(() => country = chosen);
-                },
-                borderRadius: BorderRadius.circular(14),
-                child: Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 14,
-                    vertical: 16,
-                  ),
-                  decoration: BoxDecoration(
-                    color: p.surface,
-                    borderRadius: BorderRadius.circular(14),
-                  ),
-                  child: Row(
-                    children: [
-                      Icon(Icons.public_rounded, size: 18, color: p.dim),
-                      const SizedBox(width: 10),
-                      Expanded(
-                        child: country.isEmpty
-                            ? Text(
-                                t('اختر الدولة'),
-                                style: TextStyle(fontSize: 13.5, color: p.dim),
-                              )
-                            : countryWithFlag(country, p, fontSize: 13.5),
-                      ),
-                      Icon(Icons.search_rounded, size: 16, color: p.dim),
-                    ],
-                  ),
-                ),
-              ),
               const SizedBox(height: 26),
               SizedBox(
                 height: 50,
@@ -2069,8 +2026,7 @@ class _LoginPageState extends State<LoginPage> {
     }
     await prefs?.setString('name', n);
     if (!mounted) return;
-    Navigator.of(context)
-        .pushReplacementNamed(userCountry.isEmpty ? '/country' : '/home');
+    Navigator.of(context).pushReplacementNamed('/home');
   }
 
   @override
@@ -2168,222 +2124,6 @@ class _LoginPageState extends State<LoginPage> {
         ),
       ),
     );
-  }
-}
-
-// ---------------- 2. اختيار البلد ----------------
-class CountryPage extends StatefulWidget {
-  const CountryPage({super.key, this.pick = false});
-
-  /// When true the page only returns the chosen country to whoever opened it.
-  final bool pick;
-  @override
-  State<CountryPage> createState() => _CountryPageState();
-}
-
-class _CountryPageState extends State<CountryPage> {
-  String q = '';
-  late String picked = userCountry.isEmpty ? t('مصر') : userCountry;
-  static final List<String> quick = [
-    t('مصر'),
-    t('السعودية'),
-    t('الإمارات'),
-    t('الكويت'),
-    t('قطر'),
-  ];
-
-  @override
-  Widget build(BuildContext context) {
-    final p = context.p;
-    final needle = q.toLowerCase();
-    final list = sortedCountries.where((c) {
-      if (q.isEmpty) return true;
-      if (c.name.contains(q)) return true;
-      if (c.nameEn.toLowerCase().contains(needle)) return true;
-      if (c.code.toLowerCase().contains(needle)) return true;
-      return c.alt.any((a) => a.toLowerCase().contains(needle));
-    }).toList();
-    return Scaffold(
-      body: Backdrop(
-        child: SafeArea(
-          child: Column(
-            children: [
-              TopBar(
-                title: t('اختار بلدك'),
-                sub: widget.pick
-                    ? t('دوّر على بلدك...')
-                    : t('خطوة ٢ من ٣ · البلد بيظهر في بروفايلك'),
-                back: true,
-                action: widget.pick
-                    ? null
-                    : IconBox(
-                        icon: Icons.check_rounded,
-                        gold: true,
-                        onTap: save,
-                      ),
-              ),
-              Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 16),
-                child: TextField(
-                  onChanged: (v) => setState(() => q = v.trim()),
-                  style: TextStyle(color: p.text, fontSize: 12.5),
-                  decoration: InputDecoration(
-                    hintText: t('دوّر على بلدك...'),
-                    hintStyle: TextStyle(color: p.dim),
-                    prefixIcon: Icon(
-                      Icons.search_rounded,
-                      color: p.icon,
-                      size: 18,
-                    ),
-                    filled: true,
-                    fillColor: p.line(.05),
-                    contentPadding: const EdgeInsets.symmetric(vertical: 15),
-                    border: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(16),
-                      borderSide: BorderSide(color: p.line(.11)),
-                    ),
-                    enabledBorder: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(16),
-                      borderSide: BorderSide(color: p.line(.11)),
-                    ),
-                    focusedBorder: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(16),
-                      borderSide: BorderSide(color: p.tint(.55)),
-                    ),
-                  ),
-                ),
-              ),
-              SizedBox(
-                height: 56,
-                child: ListView(
-                  scrollDirection: Axis.horizontal,
-                  padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
-                  children: [
-                    for (final c in quick)
-                      Padding(
-                        padding: const EdgeInsetsDirectional.only(end: 8),
-                        child: InkWell(
-                          onTap: () => setState(() => picked = c),
-                          borderRadius: BorderRadius.circular(12),
-                          child: Container(
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 12,
-                              vertical: 7,
-                            ),
-                            decoration: BoxDecoration(
-                              borderRadius: BorderRadius.circular(12),
-                              color: picked == c ? p.tint(.16) : p.line(.06),
-                              border: Border.all(
-                                color: picked == c ? p.tint(.55) : p.line(.1),
-                              ),
-                            ),
-                            child: Text(
-                              c,
-                              style: TextStyle(
-                                fontSize: 11.5,
-                                fontWeight: FontWeight.w700,
-                                color: picked == c ? p.icon : p.text2,
-                              ),
-                            ),
-                          ),
-                        ),
-                      ),
-                  ],
-                ),
-              ),
-              const SizedBox(height: 4),
-              Expanded(
-                child: ListView.builder(
-                  padding: const EdgeInsets.fromLTRB(16, 4, 16, 12),
-                  itemCount: list.length,
-                  itemBuilder: (_, i) {
-                    final c = list[i];
-                    final on = picked == c.name;
-                    return Padding(
-                      padding: const EdgeInsets.only(bottom: 5),
-                      child: InkWell(
-                        onTap: () {
-                          if (widget.pick) {
-                            Navigator.pop(context, c.name);
-                            return;
-                          }
-                          setState(() => picked = c.name);
-                        },
-                        borderRadius: BorderRadius.circular(14),
-                        child: Container(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 12,
-                            vertical: 8,
-                          ),
-                          decoration: BoxDecoration(
-                            borderRadius: BorderRadius.circular(14),
-                            color: on ? p.tint(.13) : p.line(.035),
-                            border: Border.all(
-                              color: on ? p.tint(.5) : p.line(.07),
-                            ),
-                          ),
-                          child: Row(
-                            children: [
-                              Container(
-                                width: 18,
-                                height: 18,
-                                decoration: BoxDecoration(
-                                  shape: BoxShape.circle,
-                                  color: on ? p.accent : Colors.transparent,
-                                  border: Border.all(
-                                    color: on ? p.accent : p.line(.16),
-                                    width: 2,
-                                  ),
-                                ),
-                                child: on
-                                    ? Icon(
-                                        Icons.check_rounded,
-                                        size: 11,
-                                        color: p.onAccent,
-                                      )
-                                    : null,
-                              ),
-                              const SizedBox(width: 10),
-                              // The flag sits right beside the name, where he
-                              // asked for it; the two-letter badge it replaced is
-                              // gone.
-                              flagOf(c.code, height: 15),
-                              const SizedBox(width: 8),
-                              Expanded(
-                                child: Text(
-                                  isArabic ? c.name : c.nameEn,
-                                  style: TextStyle(
-                                    fontSize: 13,
-                                    fontWeight: FontWeight.w700,
-                                    color: p.text,
-                                  ),
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                      ),
-                    );
-                  },
-                ),
-              ),
-              Padding(
-                padding: const EdgeInsets.fromLTRB(16, 4, 16, 20),
-                child: GoldButton(label: t('متابعة'), onTap: save),
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-
-  Future<void> save() async {
-    await prefs?.setString('country', picked);
-    await saveProfileForAccount();
-    if (!mounted) return;
-    Navigator.of(context)
-        .pushReplacementNamed(userName.isEmpty ? '/login' : '/home');
   }
 }
 
@@ -5889,23 +5629,6 @@ class _ProfilePageState extends State<ProfilePage> {
                                   color: p.text,
                                 ),
                               ),
-                              const SizedBox(height: 3),
-                              userCountry.isEmpty
-                                  ? Text(
-                                      t('اختر بلدك'),
-                                      style: TextStyle(
-                                        fontSize: 11.5,
-                                        color: p.text2,
-                                      ),
-                                    )
-                                  : countryWithFlag(
-                                      userCountry,
-                                      p,
-                                      fontSize: 11.5,
-                                      height: 11,
-                                      weight: FontWeight.w600,
-                                      color: p.text2,
-                                    ),
                             ],
                           ),
                         ),
@@ -5927,8 +5650,6 @@ class _ProfilePageState extends State<ProfilePage> {
                       spacing: 8,
                       runSpacing: 8,
                       children: [
-                        if (userCountry.isNotEmpty)
-                          Pill(countryLabel(userCountry), gold: true),
                         if (userAge > 0) Pill(tp('{n} سنة', {'n': adhanDigits('$userAge')})),
                         Pill(tp('بلاغات: {n}', {'n': adhanDigits('$reports')})),
                       ],
@@ -6752,39 +6473,6 @@ class _SettingsPageState extends State<SettingsPage> {
                               color: p.text2,
                             ),
                             onTap: editName,
-                          ),
-                          Divider(height: 1, color: p.line(.08)),
-                          ListTile(
-                            leading: Icon(Icons.public_rounded, color: p.icon),
-                            title: Text(
-                              t('البلد'),
-                              style: TextStyle(
-                                color: p.text,
-                                fontWeight: FontWeight.w700,
-                              ),
-                            ),
-                            subtitle: userCountry.isEmpty
-                                ? Text(
-                                    t('لم يُحدد'),
-                                    style: TextStyle(
-                                      color: p.text2,
-                                      fontSize: 11.5,
-                                    ),
-                                  )
-                                : countryWithFlag(
-                                    userCountry,
-                                    p,
-                                    fontSize: 11.5,
-                                    height: 11,
-                                    weight: FontWeight.w600,
-                                    color: p.text2,
-                                  ),
-                            trailing: Icon(
-                              Icons.chevron_left_rounded,
-                              color: p.text2,
-                            ),
-                            onTap: () =>
-                                Navigator.pushNamed(context, '/country'),
                           ),
                           Divider(height: 1, color: p.line(.08)),
                           ListTile(
