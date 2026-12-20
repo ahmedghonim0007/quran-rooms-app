@@ -1118,4 +1118,27 @@ const Map<String, String> kEn = <String, String>{
   'لا': 'Decline',
   'انضم للمكالمة': 'Join the call',
   'مش قادرين نحمّل الصفحة دلوقتي': 'We cannot load the page right now',
+  'الإطارات': 'Frames',
+  'مستخدم': 'In use',
+  'استخدام': 'Use',
+  'مش معاك كوينز كفاية للإطار ده': 'Not enough coins for this frame',
+  'أذونات التطبيق': 'App permissions',
+  'سكون محتاج أربع حاجات عشان يشتغل صح. كل واحدة ليها سببها، وتقدر تعدّلها في أي وقت من إعدادات التليفون.':
+      'Sokoon needs four things to work properly. Each has its reason, and you can change any of them later from the phone settings.',
+  'الإشعارات': 'Notifications',
+  'الأذان والصلاة الجاية يوصلوك في وقتهم، وإشعار الصلاة الثابت.':
+      'The adhan and the next prayer reach you on time, and the standing prayer notice.',
+  'الموقع': 'Location',
+  'مواقيت الصلاة والقبلة بتتحسب لمكانك إنت.': 'Prayer times and the qibla are worked out for your place.',
+  'الميكروفون': 'Microphone',
+  'تسميعك في المصحف، والرسايل الصوتية في المنشورات والدردشة.':
+      'Your recitation check in the mushaf, and voice notes in posts and chat.',
+  'الصور': 'Photos',
+  'تحفظ الريلز في الاستوديو، وتختار صورتك في البروفايل.':
+      'Save reels to the gallery, and pick your profile photo.',
+  'تمام، ابدأ': 'Done, start',
+  'لو رفضت واحدة، التطبيق بيفضل شغال، وبيسألك تاني لما تحتاجها.':
+      'If you refuse one, the app keeps working and asks again when it needs it.',
+  'مسموح': 'Allowed',
+  'السماح': 'Allow',
 };

@@ -1,0 +1,32 @@
+name: shots
+
+# Renders the app's own screens to PNGs so they can be looked at without a
+# phone. Nothing here ships: it is a picture of the real widgets, run by hand.
+
+on:
+  workflow_dispatch:
+
+jobs:
+  shots:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.50.2'
+          channel: stable
+          cache: true
+      - name: pub get
+        run: flutter pub get
+      - name: make the shot folder
+        run: sudo mkdir -p /downloads && sudo chmod 777 /downloads
+      - name: render
+        run: |
+          flutter test test/account_settings_shot_test.dart test/flags_shot_test.dart test/store_tile_test.dart test/helps_shot_test.dart || true
+          ls -l /downloads || true
+      - uses: actions/upload-artifact@v4
+        with:
+          name: shots
+          path: /downloads/*.png
+          if-no-files-found: warn

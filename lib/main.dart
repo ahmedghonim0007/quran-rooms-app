@@ -50,6 +50,7 @@ import 'stories.dart';
 import 'story_player.dart';
 import 'icon3d.dart';
 import 'qari_faces.dart';
+import 'permissions_page.dart';
 import 'profile_link.dart';
 import 'prophets_view.dart';
 import 'haram_recitations.dart';
@@ -604,6 +605,9 @@ class App extends StatelessWidget {
     // there; signing in with Google is what saves the data under an account,
     // and it is offered in the profile rather than demanded at the door.
     if (!profileComplete) return '/setup';
+    // First entry after signing in: the permissions the app actually needs,
+    // asked once, in the app, with the reason for each.
+    if (!(prefs?.getBool('perms_done') ?? false)) return '/perms';
     return '/home';
   }
 
@@ -644,6 +648,7 @@ class App extends StatelessWidget {
           routes: {
             '/gate': (_) => const GoogleGatePage(),
             '/setup': (_) => const ProfileSetupPage(),
+            '/perms': (_) => const PermissionsPage(),
             '/login': (_) => const LoginPage(),
             '/home': (_) => const Shell(),
             '/profile': (_) => const ProfilePage(),
@@ -1821,7 +1826,7 @@ class _ProfileSetupPageState extends State<ProfileSetupPage> {
     // come in and use the app.
     await deviceSession(force: true);
     if (!mounted) return;
-    Navigator.of(context).pushReplacementNamed('/home');
+    Navigator.of(context).pushReplacementNamed('/perms');
   }
 
   @override
@@ -5573,7 +5578,7 @@ class _ProfilePageState extends State<ProfilePage> {
           padding: const EdgeInsets.only(bottom: 24),
           children: [
             SizedBox(
-              height: 120,
+              height: 126,
               child: Stack(
                 children: [
                   Positioned.fill(
@@ -5619,35 +5624,28 @@ class _ProfilePageState extends State<ProfilePage> {
               ),
             ),
             Transform.translate(
-              offset: const Offset(0, -34),
+              offset: const Offset(0, -58),
               child: Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 20),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Row(
-                      children: [
-                        GestureDetector(
-                          onTap: changePhoto,
-                          child: framedUserAvatar(p, 76, letterSize: 30),
+                    Center(
+                      child: GestureDetector(
+                        onTap: changePhoto,
+                        child: framedUserAvatar(p, 108, letterSize: 34),
+                      ),
+                    ),
+                    const SizedBox(height: 8),
+                    Center(
+                      child: Text(
+                        userName.isEmpty ? t('بدون اسم') : userName,
+                        style: TextStyle(
+                          fontSize: 20,
+                          fontWeight: FontWeight.w800,
+                          color: p.text,
                         ),
-                        const SizedBox(width: 16),
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(
-                                userName.isEmpty ? t('بدون اسم') : userName,
-                                style: TextStyle(
-                                  fontSize: 20,
-                                  fontWeight: FontWeight.w800,
-                                  color: p.text,
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                      ],
+                      ),
                     ),
                     const SizedBox(height: 14),
                     Text(
@@ -5661,13 +5659,17 @@ class _ProfilePageState extends State<ProfilePage> {
                       ),
                     ),
                     const SizedBox(height: 12),
-                    Wrap(
-                      spacing: 8,
-                      runSpacing: 8,
-                      children: [
-                        if (userAge > 0) Pill(tp('{n} سنة', {'n': adhanDigits('$userAge')})),
-                        Pill(tp('بلاغات: {n}', {'n': adhanDigits('$reports')})),
-                      ],
+                    Center(
+                      child: Wrap(
+                        spacing: 8,
+                        runSpacing: 8,
+                        alignment: WrapAlignment.center,
+                        children: [
+                          if (userAge > 0)
+                            Pill(tp('{n} سنة', {'n': adhanDigits('$userAge')})),
+                          Pill(tp('بلاغات: {n}', {'n': adhanDigits('$reports')})),
+                        ],
+                      ),
                     ),
                     const SizedBox(height: 8),
                     const ProfileIdLine(),
