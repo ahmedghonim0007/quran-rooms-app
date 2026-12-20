@@ -200,3 +200,15 @@ const List<Country> kCountries = <Country>[
   Country('اليمن', 'Yemen', 'YE'),
   Country('اليونان', 'Greece', 'GR'),
 ];
+
+
+/// The Arabic name of a country from its two-letter code. A code the list does
+/// not know comes back as the code itself, so the profile never shows nothing.
+String countryNameForCode(String code) {
+  final cc = code.trim().toUpperCase();
+  if (cc.isEmpty) return '';
+  for (final c in kCountries) {
+    if (c.code == cc) return c.name;
+  }
+  return cc;
+}

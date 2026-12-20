@@ -175,6 +175,85 @@ class _ChatThreadPageState extends State<ChatThreadPage> {
     ];
   }
 
+  Widget build(BuildContext context) {
+    final p = context.p;
+    // The presence in the header is the server's latest word about him, not
+    // the one the list handed over when the page opened.
+    final person = widget.live ? (_peer ?? widget.person) : widget.person;
+    return Scaffold(
+      backgroundColor: p.bg,
+      body: DecoratedBox(
+        // A soft wash from the top of the page down to the app's own ground, so
+        // the bubbles sit on something instead of on flat black.
+        decoration: BoxDecoration(
+          gradient: LinearGradient(
+            begin: Alignment.topCenter,
+            end: Alignment.bottomCenter,
+            colors: <Color>[
+              Color.lerp(p.bg, p.accent, .055)!,
+              Color.lerp(p.bg, p.accent, .015)!,
+              p.bg,
+            ],
+            stops: const <double>[0, .42, 1],
+          ),
+        ),
+        child: Column(
+          children: [
+            _header(p, person),
+            Expanded(
+              // Anchored to the bottom the way a conversation is: the newest
+              // line sits just above the field, and a short thread does not
+              // float at the top of an empty page.
+              child: ListView(
+                reverse: true,
+                padding: const EdgeInsets.fromLTRB(14, 14, 14, 10),
+                children: [
+                  if (widget.typing) _typing(p),
+                  ..._thread(p),
+                  if (widget.live && _loading && _lines.isEmpty) _waiting(p),
+                  if (widget.live && !_loading && _err.isNotEmpty)
+                    _note(
+                      p,
+                      _err == 'no_token'
+                          ? t('مش قادرين نتأكد من حساب جوجل، سجّل دخول تاني')
+                          : _err == 'gone'
+                          ? t('الحساب ده مش موجود')
+                          : t('مش قادرين نجيب الرسائل دلوقتي، جرب تاني'),
+                    ),
+                  if (widget.live &&
+                      !_loading &&
+                      _err.isEmpty &&
+                      _lines.isEmpty)
+                    _note(p, t('مفيش رسائل لسه — اكتب أول رسالة')),
+                  _dayLine(p),
+                ],
+              ),
+            ),
+            _composer(p),
+          ],
+        ),
+      ),
+    );
+  }
+
+  /// The messages, newest first (the list is reversed), with his picture at the
+  /// start of each run of his own lines.
+  List<Widget> _thread(Pal p) {
+    final ms = _talk;
+    final out = <Widget>[];
+    for (var i = ms.length - 1; i >= 0; i--) {
+      final m = ms[i];
+      final newer = i + 1 < ms.length ? ms[i + 1] : null;
+      final older = i > 0 ? ms[i - 1] : null;
+      // The picture belongs to the oldest line of a run: in the reversed list
+      // that is the last one drawn.
+      final startsRun = older == null || older.mine != m.mine;
+      final endsRun = newer == null || newer.mine != m.mine;
+      out.add(_bubble(p, m, startsRun: startsRun, endsRun: endsRun));
+    }
+    return out;
+  }
+
   /// The first read of a conversation, while the lines are still on their way.
   Widget _waiting(Pal p) => Center(
     child: Padding(

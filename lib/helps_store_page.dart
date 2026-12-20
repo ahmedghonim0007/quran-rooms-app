@@ -111,7 +111,7 @@ class _FrameGrid extends StatelessWidget {
                   ),
                 ),
                 Text(
-                  arDigits('${f.number}'),
+                  arDigits(f.number),
                   style: TextStyle(fontSize: 11, color: p.text2),
                 ),
                 const SizedBox(height: 3),

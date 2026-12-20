@@ -5,6 +5,7 @@ import 'package:record/record.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'adhan_plan.dart';
+import 'auto_place.dart';
 import 'i18n.dart';
 import 'main.dart' show Backdrop;
 import 'theme.dart';
@@ -79,6 +80,10 @@ class _PermissionsPageState extends State<PermissionsPage> {
       }
       if (p == LocationPermission.deniedForever) {
         await Geolocator.openAppSettings();
+      }
+      if (p == LocationPermission.always || p == LocationPermission.whileInUse) {
+        // The country comes from the position itself, once, here.
+        await AutoPlace.i.askForLocation();
       }
     } catch (_) {}
     await _read();

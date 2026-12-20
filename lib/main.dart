@@ -519,6 +519,19 @@ Future<void> main() async {
     ownedFrames.addListener(
       () => prefs?.setStringList('frames_owned', ownedFrames.value.toList()),
     );
+    // The country follows the phone: whatever AutoPlace lands on is written
+    // where the profile and the server read it, and nothing in the app edits it.
+    AutoPlace.i.addListener(() {
+      final name = countryNameForCode(AutoPlace.i.value);
+      if (name.isNotEmpty) prefs?.setString('country', name);
+    });
+    final knownCc = AutoPlace.i.value;
+    if (knownCc.isNotEmpty) {
+      final name = countryNameForCode(knownCc);
+      if (name.isNotEmpty && (prefs?.getString('country') ?? '').isEmpty) {
+        prefs?.setString('country', name);
+      }
+    }
     // The catalogue is data, not code: a new frame is a line and a picture.
     try {
       if (FrameSpec.byId.isEmpty) {
@@ -5647,7 +5660,27 @@ class _ProfilePageState extends State<ProfilePage> {
                         ),
                       ),
                     ),
-                    const SizedBox(height: 14),
+                    const SizedBox(height: 4),
+                    // البلد بيتحدد من مكان التليفون لوحده، ومفيش أي مكان في
+                    // التطبيق بيغيّره: بيظهر هنا بالعلم وخلاص.
+                    Center(
+                      child: ValueListenableBuilder<String>(
+                        valueListenable: AutoPlace.i,
+                        builder: (c, cc, _) {
+                          final name = countryNameForCode(cc);
+                          if (name.isEmpty) return const SizedBox.shrink();
+                          return countryWithFlag(
+                            name,
+                            p,
+                            fontSize: 11.5,
+                            height: 11,
+                            weight: FontWeight.w600,
+                            color: p.text2,
+                          );
+                        },
+                      ),
+                    ),
+                    const SizedBox(height: 10),
                     Text(
                       userBio.isEmpty
                           ? t('اكتب نبذة قصيرة عنك من «تعديل البروفايل».')
