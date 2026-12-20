@@ -175,6 +175,92 @@ class _ChatThreadPageState extends State<ChatThreadPage> {
     ];
   }
 
+  Widget _header(Pal p, ChatPerson person) {
+    final presence = presenceLine(person);
+    return Container(
+      padding: const EdgeInsets.fromLTRB(8, 6, 14, 10),
+      decoration: BoxDecoration(
+        color: p.bg.withValues(alpha: .55),
+        border: Border(bottom: BorderSide(color: p.line(.08))),
+      ),
+      child: Row(
+        children: [
+          IconButton(
+            onPressed: () => Navigator.of(context).maybePop(),
+            icon: Icon(Icons.arrow_forward_rounded, size: 20, color: p.icon),
+          ),
+          _ThreadFace(person: person, p: p),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  person.name,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    fontSize: 15,
+                    fontWeight: FontWeight.w800,
+                    color: p.text,
+                  ),
+                ),
+                const SizedBox(height: 2),
+                Row(
+                  children: [
+                    if (presence.isNotEmpty) ...[
+                      Container(
+                        width: 7,
+                        height: 7,
+                        decoration: BoxDecoration(
+                          shape: BoxShape.circle,
+                          color: person.online
+                              ? const Color(0xFF34D399)
+                              : Colors.transparent,
+                          border: person.online
+                              ? null
+                              : Border.all(
+                                  color: socialMuted(p).withValues(alpha: .55),
+                                  width: 1,
+                                ),
+                        ),
+                      ),
+                      const SizedBox(width: 5),
+                      Flexible(
+                        child: Text(
+                          presence,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                            fontSize: 11,
+                            color: person.online
+                                ? const Color(0xFF34D399)
+                                : socialMuted(p),
+                          ),
+                        ),
+                      ),
+                      Text(' · ', style: TextStyle(fontSize: 11, color: socialMuted(p))),
+                    ],
+                    Text(
+                      [
+                        if (person.age > 0)
+                          tp('{n} سنة', {'n': arDigits(person.age)}),
+                        t(widget.gender == 'female' ? 'أنثى' : 'ذكر'),
+                      ].join(' · '),
+                      style: TextStyle(fontSize: 11, color: socialMuted(p)),
+                    ),
+                  ],
+                ),
+              ],
+            ),
+          ),
+
+        ],
+      ),
+    );
+  }
+
+  /// The first read of a conversation, while the lines are still on their way.
   Widget build(BuildContext context) {
     final p = context.p;
     // The presence in the header is the server's latest word about him, not
