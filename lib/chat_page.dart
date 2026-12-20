@@ -2,9 +2,6 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 
-import 'call_page.dart';
-import 'call_cards.dart';
-import 'calls_net.dart';
 import 'chat_people.dart';
 import 'friends_net.dart';
 import 'chat_thread_page.dart';
@@ -38,11 +35,6 @@ class _ChatPeoplePageState extends State<ChatPeoplePage> {
   ChatFeed? _feed;
   bool _busy = false;
 
-  /// The calls waiting for him: rooms a friend opened and put him in. Asked for
-  /// every twenty seconds while this page is open, so a call is never missed
-  /// because nobody sent a link.
-  List<WaitingCall> _waiting = const <WaitingCall>[];
-  Timer? _waitTimer;
 
   @override
   void initState() {
@@ -51,144 +43,11 @@ class _ChatPeoplePageState extends State<ChatPeoplePage> {
       _feed = widget.preview;
     } else {
       _load();
-      _pollCalls();
-      _waitTimer = Timer.periodic(const Duration(seconds: 20), (_) => _pollCalls());
     }
-  }
-
-  Future<void> _pollCalls() async {
-    if (widget.preview != null) return;
-    final list = await callsMine();
-    if (!mounted) return;
-    setState(() => _waiting = list);
-  }
-
-  /// The card a call puts at the top of the chats. An invitation asks with
-  /// موافق and لا; a room he is already in offers to join; and the owner is
-  /// told when someone he invited said no.
-  Widget _callCard(Pal p, WaitingCall c) {
-    final declined = c.mine && c.declined.isNotEmpty;
-    final invite = c.invited;
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
-      child: Container(
-        padding: const EdgeInsets.fromLTRB(14, 10, 14, 10),
-        decoration: BoxDecoration(
-          color: p.raised,
-          borderRadius: BorderRadius.circular(14),
-          border: Border.all(color: invite ? p.accent : p.line(.12)),
-        ),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Row(
-              children: [
-                Icon(c.kind == CallKind.video ? Icons.videocam_rounded : Icons.call_rounded,
-                    size: 18, color: p.icon),
-                const SizedBox(width: 10),
-                Expanded(
-                  child: Text(
-                    declined
-                        ? t('تم رفض المكالمة')
-                        : invite
-                        ? (c.ownerName.isEmpty
-                            ? t('مكالمة جاية')
-                            : tp('{n} بيكلمك', {'n': c.ownerName}))
-                        : (c.ownerName.isEmpty
-                            ? t('مكالمة شغالة')
-                            : tp('مكالمة مع {n}', {'n': c.ownerName})),
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: TextStyle(fontSize: 12.5, color: p.text),
-                  ),
-                ),
-                Text(arDigits(c.count), style: TextStyle(fontSize: 12, color: p.dim)),
-              ],
-            ),
-            if (invite) ...[
-              const SizedBox(height: 8),
-              Row(
-                children: [
-                  Expanded(
-                    child: _callAction(
-                      p,
-                      t('موافق'),
-                      filled: true,
-                      onTap: () async {
-                        await callAnswer(c.id, true);
-                        await _join(c);
-                      },
-                    ),
-                  ),
-                  const SizedBox(width: 8),
-                  Expanded(
-                    child: _callAction(
-                      p,
-                      t('لا'),
-                      filled: false,
-                      onTap: () async {
-                        await callAnswer(c.id, false);
-                        await _pollCalls();
-                      },
-                    ),
-                  ),
-                ],
-              ),
-            ] else if (!declined)
-              Padding(
-                padding: const EdgeInsets.only(top: 8),
-                child: _callAction(p, t('انضم للمكالمة'), filled: true, onTap: () => _join(c)),
-              ),
-          ],
-        ),
-      ),
-    );
-  }
-
-  Widget _callAction(Pal p, String label, {required bool filled, required VoidCallback onTap}) {
-    return InkWell(
-      onTap: onTap,
-      borderRadius: BorderRadius.circular(10),
-      child: Container(
-        height: 32,
-        decoration: BoxDecoration(
-          color: filled ? p.accent : p.surface,
-          borderRadius: BorderRadius.circular(10),
-          border: Border.all(color: filled ? p.accent : p.line(.14)),
-        ),
-        child: Center(
-          child: Text(label,
-              style: TextStyle(
-                fontSize: 12,
-                fontWeight: FontWeight.w700,
-                color: filled ? p.onAccent : p.text,
-              )),
-        ),
-      ),
-    );
-  }
-
-  Future<void> _join(WaitingCall c) async {
-    final card = callCards.value.isEmpty ? null : callCards.value.first;
-    final entry = await callToken(c.id);
-    if (!mounted) return;
-    if (entry == null) return;
-    await Navigator.of(context).push(MaterialPageRoute(
-      builder: (_) => CallPage(
-        roomId: c.id,
-        kind: c.kind,
-        title: c.ownerName.isEmpty ? t('مكالمة') : c.ownerName,
-        isOwner: c.mine,
-        cardCode: c.mine ? card?.code : null,
-        entry: entry,
-      ),
-    ));
-    _pollCalls();
   }
 
   @override
   void dispose() {
-    _waitTimer?.cancel();
     super.dispose();
   }
 
@@ -242,7 +101,6 @@ class _ChatPeoplePageState extends State<ChatPeoplePage> {
     final feed = _feed;
     return Column(
       children: [
-        for (final c in _waiting) _callCard(p, c),
         if (widget.chrome)
           Padding(
             padding: const EdgeInsets.fromLTRB(20, 14, 20, 6),

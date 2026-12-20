@@ -18,8 +18,6 @@ import 'package:url_launcher/url_launcher.dart';
 import 'adhkar.dart';
 import 'api.dart';
 import 'audio_cache.dart';
-import 'call_page.dart';
-import 'call_cards.dart';
 import 'chat_page.dart';
 import 'social_tab.dart';
 import 'chat_people.dart';
@@ -497,8 +495,6 @@ Future<void> main() async {
     loadHelps(prefs);
     helps.addListener(() => saveHelps(prefs));
     // The call cards he bought, with their codes and what is left on them.
-    loadCallCards(prefs);
-    callCards.addListener(() => saveCallCards(prefs));
     // The balance is saved the moment it changes, so a purchase never has to
     // remember to do it.
     coinBalance.addListener(
@@ -2283,9 +2279,6 @@ class _ShellState extends State<Shell> {
             child: Column(
               children: [
                 Expanded(child: IndexedStack(index: tab, children: pages)),
-                // A call keeps running while he moves around the app, and this
-                // bar is how he gets back to it.
-                const CallBar(),
               ],
             ),
           ),
