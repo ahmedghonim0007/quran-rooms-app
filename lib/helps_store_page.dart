@@ -1,10 +1,11 @@
 import 'package:flutter/material.dart';
 
-import 'call_cards.dart';
 import 'coins_pill.dart';
+import 'design/frame_spec.dart';
+import 'design/frames.dart';
 import 'helps.dart';
 import 'i18n.dart';
-import 'main.dart' show Backdrop, prefs;
+import 'main.dart' show Backdrop, prefs, ownedFrames, userFrame, coinBalance;
 import 'quran_text.dart' show arDigits;
 import 'theme.dart';
 
@@ -17,40 +18,8 @@ import 'theme.dart';
 /// [HelpsStorePage] is the one inside التحديات: the four round helps, and
 /// nothing else. Each store holds only what belongs to the place it opens
 /// from, so there is exactly one place to buy a ticket.
-class MainStorePage extends StatefulWidget {
-  const MainStorePage({super.key, this.poolOverride});
-
-  /// A pool to show instead of reading one. Only a render sets it.
-  final CardPoolState? poolOverride;
-
-  @override
-  State<MainStorePage> createState() => _MainStorePageState();
-}
-
-class _MainStorePageState extends State<MainStorePage> {
-  CardPoolState? _pool;
-  bool _asked = false;
-
-  @override
-  void initState() {
-    super.initState();
-    final fixed = widget.poolOverride;
-    if (fixed != null) {
-      _pool = fixed;
-      _asked = true;
-      return;
-    }
-    _readPool();
-  }
-
-  Future<void> _readPool() async {
-    final pool = await fetchCardPool();
-    if (!mounted) return;
-    setState(() {
-      _pool = pool;
-      _asked = true;
-    });
-  }
+class MainStorePage extends StatelessWidget {
+  const MainStorePage({super.key});
 
   @override
   Widget build(BuildContext context) {
@@ -63,36 +32,22 @@ class _MainStorePageState extends State<MainStorePage> {
             children: [
               _Top(title: t('المتجر')),
               Expanded(
-                child: ListView(
-                  padding: const EdgeInsets.fromLTRB(14, 6, 14, 24),
-                  children: [
-                    _Section(t('كروت المكالمات')),
-                    _PoolLine(pool: _pool, asked: _asked, onRetry: _readPool),
-                    // Four to a row, the longest card first: the six tiers read
-                    // as a grid, not a list.
-                    _CardGrid(pool: _pool, onBought: _readPool),
-                    ValueListenableBuilder<List<OwnedCard>>(
-                      valueListenable: callCards,
-                      builder: (c, mine, _) {
-                        if (mine.isEmpty) return const SizedBox.shrink();
-                        return Column(
-                          crossAxisAlignment: CrossAxisAlignment.stretch,
-                          children: [
-                            const SizedBox(height: 6),
-                            _Section(t('كروتك')),
-                            for (final card in mine) ...[
-                              _OwnedCardTile(card: card),
-                              const SizedBox(height: 8),
-                            ],
-                          ],
-                        );
-                      },
+                child: ValueListenableBuilder<Set<String>>(
+                  valueListenable: ownedFrames,
+                  builder: (c, owned, _) => ValueListenableBuilder<String>(
+                    valueListenable: userFrame,
+                    builder: (c2, active, __) => ListView(
+                      padding: const EdgeInsets.fromLTRB(14, 6, 14, 24),
+                      children: [
+                        _Section(t('الإطارات')),
+                        _FrameGrid(owned: owned, active: active),
+                        const SizedBox(height: 10),
+                        _Section(t('تذاكر')),
+                        _HelpCard(help: kTicketHelp),
+                        const SizedBox(height: 10),
+                      ],
                     ),
-                    const SizedBox(height: 6),
-                    _Section(t('تذاكر')),
-                    _HelpCard(help: kTicketHelp),
-                    const SizedBox(height: 10),
-                  ],
+                  ),
                 ),
               ),
             ],
@@ -100,6 +55,115 @@ class _MainStorePageState extends State<MainStorePage> {
         ),
       ),
     );
+  }
+}
+
+/// كل إطارات المتجر: صورة الإطار نفسه حوالين الصورة الشخصية، ورقمه وسعره.
+class _FrameGrid extends StatelessWidget {
+  const _FrameGrid({required this.owned, required this.active});
+
+  final Set<String> owned;
+  final String active;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = context.p;
+    final all = FrameSpec.byId.values.toList()
+      ..sort((a, b) => a.price.compareTo(b.price));
+    if (all.isEmpty) return const SizedBox.shrink();
+    return GridView.builder(
+      shrinkWrap: true,
+      physics: const NeverScrollableScrollPhysics(),
+      padding: const EdgeInsets.only(top: 8),
+      gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+        crossAxisCount: 3,
+        mainAxisSpacing: 10,
+        crossAxisSpacing: 10,
+        childAspectRatio: 0.78,
+      ),
+      itemCount: all.length,
+      itemBuilder: (c, i) {
+        final f = all[i];
+        final mine = owned.contains(f.id);
+        final worn = active == f.id;
+        return InkWell(
+          borderRadius: BorderRadius.circular(16),
+          onTap: () => _tap(context, f, mine, worn),
+          child: Container(
+            decoration: BoxDecoration(
+              color: p.surface,
+              borderRadius: BorderRadius.circular(16),
+              border: Border.all(
+                color: worn ? p.accent : p.line(.10),
+                width: worn ? 1.6 : 1,
+              ),
+            ),
+            padding: const EdgeInsets.all(8),
+            child: Column(
+              children: [
+                Expanded(
+                  child: Center(
+                    child: framedAvatar(
+                      frameId: f.id,
+                      size: 72,
+                      child: const SizedBox.shrink(),
+                    ),
+                  ),
+                ),
+                Text(
+                  arDigits('${f.number}'),
+                  style: TextStyle(fontSize: 11, color: p.text2),
+                ),
+                const SizedBox(height: 3),
+                worn
+                    ? Text(
+                        t('مستخدم'),
+                        style: TextStyle(
+                          fontSize: 11.5,
+                          fontWeight: FontWeight.w800,
+                          color: p.accent,
+                        ),
+                      )
+                    : mine
+                    ? Text(
+                        t('استخدام'),
+                        style: TextStyle(
+                          fontSize: 11.5,
+                          fontWeight: FontWeight.w800,
+                          color: p.text,
+                        ),
+                      )
+                    : CoinPrice(coins: f.price, height: 15),
+              ],
+            ),
+          ),
+        );
+      },
+    );
+  }
+
+  void _tap(BuildContext context, FrameSpec f, bool mine, bool worn) {
+    final p = context.p;
+    if (worn) return;
+    if (mine) {
+      userFrame.value = f.id;
+      return;
+    }
+    if (coinBalance.value < f.price) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          backgroundColor: p.surface,
+          content: Text(
+            t('مش معاك كوينز كفاية للإطار ده'),
+            style: TextStyle(color: p.text, fontSize: 12.5),
+          ),
+        ),
+      );
+      return;
+    }
+    coinBalance.value -= f.price;
+    ownedFrames.value = <String>{...ownedFrames.value, f.id};
+    userFrame.value = f.id;
   }
 }
 
@@ -141,305 +205,6 @@ class HelpsStorePage extends StatelessWidget {
 
 /// His cards, on their own page: reachable from the profile as well as the
 /// store, and both read the same list.
-class MyCardsPage extends StatelessWidget {
-  const MyCardsPage({super.key});
-
-  @override
-  Widget build(BuildContext context) {
-    final p = context.p;
-    return Scaffold(
-      backgroundColor: p.bg,
-      body: Backdrop(
-        child: SafeArea(
-          child: Column(
-            children: [
-              _Top(title: t('كروتك')),
-              Expanded(
-                child: ValueListenableBuilder<List<OwnedCard>>(
-                  valueListenable: callCards,
-                  builder: (c, mine, _) {
-                    if (mine.isEmpty) {
-                      return Center(
-                        child: Text(
-                          t('مفيش كروت عندك'),
-                          style: TextStyle(
-                            fontSize: 13,
-                            fontWeight: FontWeight.w700,
-                            color: p.text.withValues(alpha: .55),
-                          ),
-                        ),
-                      );
-                    }
-                    return ListView(
-                      padding: const EdgeInsets.fromLTRB(14, 6, 14, 24),
-                      children: [
-                        _Section(t('كروتك')),
-                        for (final card in mine) ...[
-                          _OwnedCardTile(card: card),
-                          const SizedBox(height: 8),
-                        ],
-                      ],
-                    );
-                  },
-                ),
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-/// The six tiers, four to a row.
-class _CardGrid extends StatelessWidget {
-  const _CardGrid({required this.pool, required this.onBought});
-
-  final CardPoolState? pool;
-  final VoidCallback onBought;
-
-  @override
-  Widget build(BuildContext context) {
-    final tiers = kCallCards.reversed.toList();
-    final rows = <Widget>[];
-    for (var i = 0; i < tiers.length; i += 2) {
-      final row = tiers.skip(i).take(2).toList();
-      rows.add(
-        Padding(
-          padding: const EdgeInsets.only(bottom: 10),
-          child: Row(
-            children: [
-              for (final tier in row) ...[
-                Expanded(
-                  child: _CallTile(tier: tier, pool: pool, onBought: onBought),
-                ),
-                if (tier != row.last) const SizedBox(width: 10),
-              ],
-              // Keep the last row's tiles the same width as the ones above.
-              for (var k = row.length; k < 2; k++) ...[
-                const SizedBox(width: 10),
-                const Expanded(child: SizedBox.shrink()),
-              ],
-            ],
-          ),
-        ),
-      );
-    }
-    return Column(children: rows);
-  }
-}
-
-/// One tier as a tile: its minutes, its colour, its price, and buy or closed.
-class _CallTile extends StatelessWidget {
-  const _CallTile({
-    required this.tier,
-    required this.pool,
-    required this.onBought,
-  });
-
-  final CallCard tier;
-  final CardPoolState? pool;
-  final VoidCallback onBought;
-
-  bool get _open => pool != null && pool!.left >= pool!.costOf(tier.minutes);
-
-  Future<void> _buy(BuildContext context) async {
-    final messenger = ScaffoldMessenger.of(context);
-    void say(String line) => messenger.showSnackBar(
-      SnackBar(duration: const Duration(seconds: 3), content: Text(line)),
-    );
-    if (coinBalance.value < tier.price) {
-      say(t('الكوينز مش كفاية'));
-      return;
-    }
-    if (!_open) {
-      say(t('استنى شوية'));
-      return;
-    }
-    final code = await issueCardCode(tier.minutes);
-    if (code == null) {
-      say(t('استنى شوية'));
-      onBought();
-      return;
-    }
-    final made = addIssuedCard(tier, code, prefs: prefs);
-    say(
-      made == null
-          ? t('الكوينز مش كفاية')
-          : '${t('اتعمل كارت')} · ${made.code}',
-    );
-    onBought();
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final open = _open;
-    return Opacity(
-      opacity: open ? 1 : .55,
-      child: GestureDetector(
-        onTap: () => _buy(context),
-        behavior: HitTestBehavior.opaque,
-        child: Container(
-          height: 92,
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(16),
-            gradient: LinearGradient(
-              begin: AlignmentDirectional.topStart,
-              end: AlignmentDirectional.bottomEnd,
-              colors: [tier.top, tier.bottom],
-            ),
-            border: Border.all(color: tier.ink.withValues(alpha: .45)),
-            boxShadow: [
-              BoxShadow(
-                color: Colors.black.withValues(alpha: .32),
-                blurRadius: 8,
-                offset: const Offset(0, 3),
-              ),
-            ],
-          ),
-          child: Stack(
-            children: [
-              // The printed edge, like the line printed on a real card.
-              // Everything the card shows sits inside this line.
-              Positioned.fill(
-                child: Container(
-                  margin: const EdgeInsets.all(4),
-                  decoration: BoxDecoration(
-                    borderRadius: BorderRadius.circular(12),
-                    border: Border.all(color: tier.ink.withValues(alpha: .20)),
-                  ),
-                ),
-              ),
-              Padding(
-                padding: const EdgeInsets.fromLTRB(13, 11, 13, 11),
-                child: Row(
-                  children: [
-                    Container(
-                      width: 34,
-                      height: 34,
-                      decoration: BoxDecoration(
-                        shape: BoxShape.circle,
-                        color: tier.ink.withValues(alpha: .14),
-                        border: Border.all(
-                          color: tier.ink.withValues(alpha: .45),
-                        ),
-                      ),
-                      child: Icon(
-                        Icons.call_rounded,
-                        size: 17,
-                        color: tier.ink,
-                      ),
-                    ),
-                    const SizedBox(width: 8),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        children: [
-                          FittedBox(
-                            fit: BoxFit.scaleDown,
-                            alignment: AlignmentDirectional.centerStart,
-                            child: Text(
-                              'سكون',
-                              maxLines: 1,
-                              softWrap: false,
-                              style: TextStyle(
-                                fontSize: 11.5,
-                                height: 1,
-                                fontWeight: FontWeight.w900,
-                                letterSpacing: .5,
-                                color: tier.ink.withValues(alpha: .85),
-                              ),
-                            ),
-                          ),
-                          const SizedBox(height: 4),
-                          FittedBox(
-                            fit: BoxFit.scaleDown,
-                            child: Row(
-                              crossAxisAlignment: CrossAxisAlignment.baseline,
-                              textBaseline: TextBaseline.alphabetic,
-                              children: [
-                                Text(
-                                  arDigits(tier.minutes),
-                                  style: TextStyle(
-                                    fontSize: 22,
-                                    height: 1,
-                                    fontWeight: FontWeight.w900,
-                                    color: tier.ink,
-                                  ),
-                                ),
-                                const SizedBox(width: 3),
-                                Text(
-                                  t('دقيقة'),
-                                  maxLines: 1,
-                                  softWrap: false,
-                                  style: TextStyle(
-                                    fontSize: 10,
-                                    height: 1,
-                                    fontWeight: FontWeight.w700,
-                                    color: tier.ink.withValues(alpha: .78),
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                    const SizedBox(width: 6),
-                    Column(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      crossAxisAlignment: CrossAxisAlignment.end,
-                      children: [
-                        FittedBox(
-                          fit: BoxFit.scaleDown,
-                          child: CoinPrice(coins: tier.price, height: 16),
-                        ),
-                        const SizedBox(height: 6),
-                        Container(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 7,
-                            vertical: 3,
-                          ),
-                          decoration: BoxDecoration(
-                            borderRadius: BorderRadius.circular(20),
-                            color: tier.ink.withValues(alpha: .92),
-                          ),
-                          child: Row(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              if (!open) ...[
-                                Icon(
-                                  Icons.lock_outline_rounded,
-                                  size: 10,
-                                  color: tier.bottom,
-                                ),
-                                const SizedBox(width: 3),
-                              ],
-                              Text(
-                                open ? t('شراء') : t('مقفول'),
-                                style: TextStyle(
-                                  fontSize: 9.5,
-                                  fontWeight: FontWeight.w900,
-                                  color: tier.bottom,
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                      ],
-                    ),
-                  ],
-                ),
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-}
-
 class _Top extends StatelessWidget {
   const _Top({required this.title});
 
@@ -524,182 +289,6 @@ class _Section extends StatelessWidget {
 }
 
 /// The line above the cards: when they renew, and whether they are open now.
-class _PoolLine extends StatelessWidget {
-  const _PoolLine({
-    required this.pool,
-    required this.asked,
-    required this.onRetry,
-  });
-
-  final CardPoolState? pool;
-  final bool asked;
-  final VoidCallback onRetry;
-
-  static const List<String> _months = <String>[
-    'يناير',
-    'فبراير',
-    'مارس',
-    'أبريل',
-    'مايو',
-    'يونيو',
-    'يوليو',
-    'أغسطس',
-    'سبتمبر',
-    'أكتوبر',
-    'نوفمبر',
-    'ديسمبر',
-  ];
-
-  static String _date(DateTime d) =>
-      '${arDigits(d.day)} ${_months[d.month - 1]} ${arDigits(d.year)}';
-
-  @override
-  Widget build(BuildContext context) {
-    final p = context.p;
-    final gold = p.gold?.first ?? const Color(0xFFD9C08A);
-    final open = pool != null && pool!.left > 0;
-    final tone = open ? gold : const Color(0xFFE86A5F);
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(4, 0, 4, 10),
-      child: Row(
-        children: [
-          Icon(
-            open ? Icons.autorenew_rounded : Icons.hourglass_disabled_rounded,
-            size: 15,
-            color: tone.withValues(alpha: .8),
-          ),
-          const SizedBox(width: 6),
-          Expanded(
-            child: Text(
-              !asked
-                  ? t('بنجيب حالة الكروت…')
-                  : pool == null
-                  ? t('مش قادرين نوصل للكروت دلوقتي')
-                  : open
-                  ? '${t('تجديد الكروت يوم')} ${_date(pool!.renewsAt)}'
-                  : '${t('الكروت مقفولة دلوقتي — استنى شوية')} · '
-                        '${t('تجديد الكروت يوم')} ${_date(pool!.renewsAt)}',
-              style: TextStyle(
-                fontSize: 11.5,
-                height: 1.4,
-                fontWeight: FontWeight.w700,
-                color: p.text.withValues(alpha: .65),
-              ),
-            ),
-          ),
-          if (pool == null && asked)
-            GestureDetector(
-              onTap: onRetry,
-              behavior: HitTestBehavior.opaque,
-              child: Text(
-                t('جرب تاني'),
-                style: TextStyle(
-                  fontSize: 11.5,
-                  fontWeight: FontWeight.w800,
-                  color: gold,
-                ),
-              ),
-            ),
-        ],
-      ),
-    );
-  }
-}
-
-/// A card he already owns: its code, and how much of it is left.
-class _OwnedCardTile extends StatelessWidget {
-  const _OwnedCardTile({required this.card});
-  final OwnedCard card;
-
-  @override
-  Widget build(BuildContext context) {
-    final p = context.p;
-    final gold = p.gold?.first ?? const Color(0xFFD9C08A);
-    final tier = card.tier;
-    final ink = tier?.ink ?? gold;
-    final frac = card.minutes <= 0 ? 0.0 : (card.left / card.minutes);
-    return Container(
-      padding: const EdgeInsets.fromLTRB(12, 10, 12, 12),
-      decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(16),
-        color: ink.withValues(alpha: .06),
-        border: Border.all(color: ink.withValues(alpha: .30)),
-      ),
-      child: Column(
-        children: [
-          Row(
-            children: [
-              Icon(Icons.confirmation_number_outlined, size: 18, color: ink),
-              const SizedBox(width: 8),
-              Text(
-                t(tier?.name ?? ''),
-                style: TextStyle(
-                  fontSize: 13.5,
-                  fontWeight: FontWeight.w900,
-                  color: p.text,
-                ),
-              ),
-              const Spacer(),
-              Text(
-                '${arDigits(card.left)} ${t('دقيقة متبقية')}',
-                style: TextStyle(
-                  fontSize: 11.5,
-                  fontWeight: FontWeight.w700,
-                  color: ink,
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 8),
-          Row(
-            children: [
-              Text(
-                t('الكود'),
-                style: TextStyle(
-                  fontSize: 10.5,
-                  fontWeight: FontWeight.w700,
-                  color: p.text.withValues(alpha: .5),
-                ),
-              ),
-              const SizedBox(width: 8),
-              Directionality(
-                textDirection: TextDirection.ltr,
-                child: Text(
-                  card.code,
-                  style: TextStyle(
-                    fontSize: 14,
-                    fontWeight: FontWeight.w900,
-                    letterSpacing: 1.5,
-                    color: ink,
-                  ),
-                ),
-              ),
-              const Spacer(),
-              if (tier != null) CoinPrice(coins: tier.price, height: 18),
-            ],
-          ),
-          const SizedBox(height: 8),
-          ClipRRect(
-            borderRadius: BorderRadius.circular(4),
-            child: Stack(
-              children: [
-                Container(height: 4, color: ink.withValues(alpha: .16)),
-                FractionallySizedBox(
-                  widthFactor: frac.clamp(0.0, 1.0),
-                  child: Container(
-                    height: 4,
-                    color: ink.withValues(alpha: .85),
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
 class _HelpCard extends StatelessWidget {
   const _HelpCard({required this.help});
   final Help help;

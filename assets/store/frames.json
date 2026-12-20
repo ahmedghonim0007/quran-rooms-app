@@ -1,0 +1,1606 @@
+{
+ "version": 1,
+ "note": "الكتالوج بيانات فقط: إضافة إطار = سطر جديد + صورة، من غير أي كود",
+ "frames": [
+  {
+   "id": "frame-001",
+   "number": 1,
+   "price": 27,
+   "tier": "حلقات بسيطة",
+   "image": "assets/store/frames/frame-001.webp",
+   "hole": 0.3165
+  },
+  {
+   "id": "frame-002",
+   "number": 2,
+   "price": 32,
+   "tier": "حلقات بسيطة",
+   "image": "assets/store/frames/frame-002.webp",
+   "hole": 0.3165
+  },
+  {
+   "id": "frame-003",
+   "number": 3,
+   "price": 36,
+   "tier": "حلقات بسيطة",
+   "image": "assets/store/frames/frame-003.webp",
+   "hole": 0.3165
+  },
+  {
+   "id": "frame-004",
+   "number": 4,
+   "price": 39,
+   "tier": "حلقات بسيطة",
+   "image": "assets/store/frames/frame-004.webp",
+   "hole": 0.3282
+  },
+  {
+   "id": "frame-005",
+   "number": 5,
+   "price": 43,
+   "tier": "حلقات بسيطة",
+   "image": "assets/store/frames/frame-005.webp",
+   "hole": 0.3165
+  },
+  {
+   "id": "frame-006",
+   "number": 6,
+   "price": 46,
+   "tier": "حلقات بسيطة",
+   "image": "assets/store/frames/frame-006.webp",
+   "hole": 0.3243
+  },
+  {
+   "id": "frame-007",
+   "number": 7,
+   "price": 48,
+   "tier": "حلقات بسيطة",
+   "image": "assets/store/frames/frame-007.webp",
+   "hole": 0.3165
+  },
+  {
+   "id": "frame-008",
+   "number": 8,
+   "price": 53,
+   "tier": "حلقات بسيطة",
+   "image": "assets/store/frames/frame-008.webp",
+   "hole": 0.3165
+  },
+  {
+   "id": "frame-009",
+   "number": 9,
+   "price": 56,
+   "tier": "حلقات بسيطة",
+   "image": "assets/store/frames/frame-009.webp",
+   "hole": 0.3243
+  },
+  {
+   "id": "frame-010",
+   "number": 10,
+   "price": 58,
+   "tier": "حلقات بسيطة",
+   "image": "assets/store/frames/frame-010.webp",
+   "hole": 0.3282
+  },
+  {
+   "id": "frame-011",
+   "number": 11,
+   "price": 63,
+   "tier": "حلقات بسيطة",
+   "image": "assets/store/frames/frame-011.webp",
+   "hole": 0.3282
+  },
+  {
+   "id": "frame-012",
+   "number": 12,
+   "price": 66,
+   "tier": "حلقات بسيطة",
+   "image": "assets/store/frames/frame-012.webp",
+   "hole": 0.3165
+  },
+  {
+   "id": "frame-013",
+   "number": 13,
+   "price": 67,
+   "tier": "حلقات بسيطة",
+   "image": "assets/store/frames/frame-013.webp",
+   "hole": 0.3204
+  },
+  {
+   "id": "frame-014",
+   "number": 14,
+   "price": 73,
+   "tier": "حلقات بسيطة",
+   "image": "assets/store/frames/frame-014.webp",
+   "hole": 0.3204
+  },
+  {
+   "id": "frame-015",
+   "number": 15,
+   "price": 76,
+   "tier": "حلقات بسيطة",
+   "image": "assets/store/frames/frame-015.webp",
+   "hole": 0.3282
+  },
+  {
+   "id": "frame-016",
+   "number": 16,
+   "price": 78,
+   "tier": "حلقات بسيطة",
+   "image": "assets/store/frames/frame-016.webp",
+   "hole": 0.3204
+  },
+  {
+   "id": "frame-017",
+   "number": 17,
+   "price": 83,
+   "tier": "حلقات بسيطة",
+   "image": "assets/store/frames/frame-017.webp",
+   "hole": 0.3243
+  },
+  {
+   "id": "frame-018",
+   "number": 18,
+   "price": 86,
+   "tier": "حلقات بسيطة",
+   "image": "assets/store/frames/frame-018.webp",
+   "hole": 0.3204
+  },
+  {
+   "id": "frame-019",
+   "number": 19,
+   "price": 88,
+   "tier": "حلقات بسيطة",
+   "image": "assets/store/frames/frame-019.webp",
+   "hole": 0.3243
+  },
+  {
+   "id": "frame-020",
+   "number": 20,
+   "price": 93,
+   "tier": "حلقات بسيطة",
+   "image": "assets/store/frames/frame-020.webp",
+   "hole": 0.3243
+  },
+  {
+   "id": "frame-021",
+   "number": 21,
+   "price": 96,
+   "tier": "حلقات بسيطة",
+   "image": "assets/store/frames/frame-021.webp",
+   "hole": 0.3399
+  },
+  {
+   "id": "frame-022",
+   "number": 22,
+   "price": 98,
+   "tier": "حلقات بسيطة",
+   "image": "assets/store/frames/frame-022.webp",
+   "hole": 0.3321
+  },
+  {
+   "id": "frame-023",
+   "number": 23,
+   "price": 103,
+   "tier": "حلقات بسيطة",
+   "image": "assets/store/frames/frame-023.webp",
+   "hole": 0.3438
+  },
+  {
+   "id": "frame-024",
+   "number": 24,
+   "price": 106,
+   "tier": "حلقات بسيطة",
+   "image": "assets/store/frames/frame-024.webp",
+   "hole": 0.3243
+  },
+  {
+   "id": "frame-025",
+   "number": 25,
+   "price": 108,
+   "tier": "حلقات بسيطة",
+   "image": "assets/store/frames/frame-025.webp",
+   "hole": 0.3243
+  },
+  {
+   "id": "frame-026",
+   "number": 26,
+   "price": 113,
+   "tier": "حلقات بسيطة",
+   "image": "assets/store/frames/frame-026.webp",
+   "hole": 0.3298
+  },
+  {
+   "id": "frame-027",
+   "number": 27,
+   "price": 116,
+   "tier": "حلقات بسيطة",
+   "image": "assets/store/frames/frame-027.webp",
+   "hole": 0.3165
+  },
+  {
+   "id": "frame-028",
+   "number": 28,
+   "price": 118,
+   "tier": "حلقات بسيطة",
+   "image": "assets/store/frames/frame-028.webp",
+   "hole": 0.3321
+  },
+  {
+   "id": "frame-029",
+   "number": 29,
+   "price": 123,
+   "tier": "حلقات بسيطة",
+   "image": "assets/store/frames/frame-029.webp",
+   "hole": 0.3243
+  },
+  {
+   "id": "frame-030",
+   "number": 30,
+   "price": 126,
+   "tier": "حلقات بسيطة",
+   "image": "assets/store/frames/frame-030.webp",
+   "hole": 0.3243
+  },
+  {
+   "id": "frame-031",
+   "number": 31,
+   "price": 128,
+   "tier": "حلقات بسيطة",
+   "image": "assets/store/frames/frame-031.webp",
+   "hole": 0.3243
+  },
+  {
+   "id": "frame-032",
+   "number": 32,
+   "price": 133,
+   "tier": "حلقات بسيطة",
+   "image": "assets/store/frames/frame-032.webp",
+   "hole": 0.3282
+  },
+  {
+   "id": "frame-033",
+   "number": 33,
+   "price": 136,
+   "tier": "حلقات بسيطة",
+   "image": "assets/store/frames/frame-033.webp",
+   "hole": 0.3298
+  },
+  {
+   "id": "frame-034",
+   "number": 34,
+   "price": 138,
+   "tier": "حلقات بسيطة",
+   "image": "assets/store/frames/frame-034.webp",
+   "hole": 0.3243
+  },
+  {
+   "id": "frame-035",
+   "number": 35,
+   "price": 143,
+   "tier": "حلقات بسيطة",
+   "image": "assets/store/frames/frame-035.webp",
+   "hole": 0.3165
+  },
+  {
+   "id": "frame-036",
+   "number": 36,
+   "price": 146,
+   "tier": "حلقات بسيطة",
+   "image": "assets/store/frames/frame-036.webp",
+   "hole": 0.336
+  },
+  {
+   "id": "frame-037",
+   "number": 37,
+   "price": 148,
+   "tier": "حلقات بسيطة",
+   "image": "assets/store/frames/frame-037.webp",
+   "hole": 0.3204
+  },
+  {
+   "id": "frame-038",
+   "number": 38,
+   "price": 153,
+   "tier": "حلقات بسيطة",
+   "image": "assets/store/frames/frame-038.webp",
+   "hole": 0.3204
+  },
+  {
+   "id": "frame-039",
+   "number": 39,
+   "price": 156,
+   "tier": "حلقات بسيطة",
+   "image": "assets/store/frames/frame-039.webp",
+   "hole": 0.3204
+  },
+  {
+   "id": "frame-040",
+   "number": 40,
+   "price": 158,
+   "tier": "حلقات بسيطة",
+   "image": "assets/store/frames/frame-040.webp",
+   "hole": 0.3165
+  },
+  {
+   "id": "frame-041",
+   "number": 41,
+   "price": 163,
+   "tier": "أكاليل وزهور",
+   "image": "assets/store/frames/frame-041.webp",
+   "hole": 0.3204
+  },
+  {
+   "id": "frame-042",
+   "number": 42,
+   "price": 166,
+   "tier": "أكاليل وزهور",
+   "image": "assets/store/frames/frame-042.webp",
+   "hole": 0.322
+  },
+  {
+   "id": "frame-043",
+   "number": 43,
+   "price": 168,
+   "tier": "أكاليل وزهور",
+   "image": "assets/store/frames/frame-043.webp",
+   "hole": 0.3243
+  },
+  {
+   "id": "frame-044",
+   "number": 44,
+   "price": 171,
+   "tier": "أكاليل وزهور",
+   "image": "assets/store/frames/frame-044.webp",
+   "hole": 0.3204
+  },
+  {
+   "id": "frame-045",
+   "number": 45,
+   "price": 178,
+   "tier": "أكاليل وزهور",
+   "image": "assets/store/frames/frame-045.webp",
+   "hole": 0.3204
+  },
+  {
+   "id": "frame-046",
+   "number": 46,
+   "price": 184,
+   "tier": "أكاليل وزهور",
+   "image": "assets/store/frames/frame-046.webp",
+   "hole": 0.3243
+  },
+  {
+   "id": "frame-047",
+   "number": 47,
+   "price": 189,
+   "tier": "أكاليل وزهور",
+   "image": "assets/store/frames/frame-047.webp",
+   "hole": 0.3282
+  },
+  {
+   "id": "frame-048",
+   "number": 48,
+   "price": 192,
+   "tier": "أكاليل وزهور",
+   "image": "assets/store/frames/frame-048.webp",
+   "hole": 0.3165
+  },
+  {
+   "id": "frame-049",
+   "number": 49,
+   "price": 206,
+   "tier": "أكاليل وزهور",
+   "image": "assets/store/frames/frame-049.webp",
+   "hole": 0.3259
+  },
+  {
+   "id": "frame-050",
+   "number": 50,
+   "price": 216,
+   "tier": "أكاليل وزهور",
+   "image": "assets/store/frames/frame-050.webp",
+   "hole": 0.3204
+  },
+  {
+   "id": "frame-051",
+   "number": 51,
+   "price": 227,
+   "tier": "أكاليل وزهور",
+   "image": "assets/store/frames/frame-051.webp",
+   "hole": 0.3204
+  },
+  {
+   "id": "frame-052",
+   "number": 52,
+   "price": 236,
+   "tier": "أكاليل وزهور",
+   "image": "assets/store/frames/frame-052.webp",
+   "hole": 0.3243
+  },
+  {
+   "id": "frame-053",
+   "number": 53,
+   "price": 244,
+   "tier": "أكاليل وزهور",
+   "image": "assets/store/frames/frame-053.webp",
+   "hole": 0.3282
+  },
+  {
+   "id": "frame-054",
+   "number": 54,
+   "price": 252,
+   "tier": "أكاليل وزهور",
+   "image": "assets/store/frames/frame-054.webp",
+   "hole": 0.3243
+  },
+  {
+   "id": "frame-055",
+   "number": 55,
+   "price": 258,
+   "tier": "أكاليل وزهور",
+   "image": "assets/store/frames/frame-055.webp",
+   "hole": 0.3243
+  },
+  {
+   "id": "frame-056",
+   "number": 56,
+   "price": 263,
+   "tier": "أكاليل وزهور",
+   "image": "assets/store/frames/frame-056.webp",
+   "hole": 0.3321
+  },
+  {
+   "id": "frame-057",
+   "number": 57,
+   "price": 267,
+   "tier": "أكاليل وزهور",
+   "image": "assets/store/frames/frame-057.webp",
+   "hole": 0.3165
+  },
+  {
+   "id": "frame-058",
+   "number": 58,
+   "price": 271,
+   "tier": "أكاليل وزهور",
+   "image": "assets/store/frames/frame-058.webp",
+   "hole": 0.3204
+  },
+  {
+   "id": "frame-059",
+   "number": 59,
+   "price": 283,
+   "tier": "أكاليل وزهور",
+   "image": "assets/store/frames/frame-059.webp",
+   "hole": 0.3204
+  },
+  {
+   "id": "frame-060",
+   "number": 60,
+   "price": 294,
+   "tier": "أكاليل وزهور",
+   "image": "assets/store/frames/frame-060.webp",
+   "hole": 0.3165
+  },
+  {
+   "id": "frame-061",
+   "number": 61,
+   "price": 304,
+   "tier": "أكاليل وزهور",
+   "image": "assets/store/frames/frame-061.webp",
+   "hole": 0.3282
+  },
+  {
+   "id": "frame-062",
+   "number": 62,
+   "price": 313,
+   "tier": "أكاليل وزهور",
+   "image": "assets/store/frames/frame-062.webp",
+   "hole": 0.3204
+  },
+  {
+   "id": "frame-063",
+   "number": 63,
+   "price": 321,
+   "tier": "أكاليل وزهور",
+   "image": "assets/store/frames/frame-063.webp",
+   "hole": 0.3243
+  },
+  {
+   "id": "frame-064",
+   "number": 64,
+   "price": 327,
+   "tier": "أكاليل وزهور",
+   "image": "assets/store/frames/frame-064.webp",
+   "hole": 0.3478
+  },
+  {
+   "id": "frame-065",
+   "number": 65,
+   "price": 333,
+   "tier": "أكاليل وزهور",
+   "image": "assets/store/frames/frame-065.webp",
+   "hole": 0.322
+  },
+  {
+   "id": "frame-066",
+   "number": 66,
+   "price": 338,
+   "tier": "أكاليل وزهور",
+   "image": "assets/store/frames/frame-066.webp",
+   "hole": 0.3204
+  },
+  {
+   "id": "frame-067",
+   "number": 67,
+   "price": 342,
+   "tier": "أكاليل وزهور",
+   "image": "assets/store/frames/frame-067.webp",
+   "hole": 0.3243
+  },
+  {
+   "id": "frame-068",
+   "number": 68,
+   "price": 346,
+   "tier": "أكاليل وزهور",
+   "image": "assets/store/frames/frame-068.webp",
+   "hole": 0.3282
+  },
+  {
+   "id": "frame-069",
+   "number": 69,
+   "price": 356,
+   "tier": "أكاليل وزهور",
+   "image": "assets/store/frames/frame-069.webp",
+   "hole": 0.3165
+  },
+  {
+   "id": "frame-070",
+   "number": 70,
+   "price": 367,
+   "tier": "أكاليل وزهور",
+   "image": "assets/store/frames/frame-070.webp",
+   "hole": 0.3243
+  },
+  {
+   "id": "frame-071",
+   "number": 71,
+   "price": 377,
+   "tier": "أكاليل وزهور",
+   "image": "assets/store/frames/frame-071.webp",
+   "hole": 0.3204
+  },
+  {
+   "id": "frame-072",
+   "number": 72,
+   "price": 386,
+   "tier": "أكاليل وزهور",
+   "image": "assets/store/frames/frame-072.webp",
+   "hole": 0.3165
+  },
+  {
+   "id": "frame-073",
+   "number": 73,
+   "price": 393,
+   "tier": "أكاليل وزهور",
+   "image": "assets/store/frames/frame-073.webp",
+   "hole": 0.3204
+  },
+  {
+   "id": "frame-074",
+   "number": 74,
+   "price": 399,
+   "tier": "أكاليل وزهور",
+   "image": "assets/store/frames/frame-074.webp",
+   "hole": 0.3204
+  },
+  {
+   "id": "frame-075",
+   "number": 75,
+   "price": 404,
+   "tier": "أكاليل وزهور",
+   "image": "assets/store/frames/frame-075.webp",
+   "hole": 0.3165
+  },
+  {
+   "id": "frame-076",
+   "number": 76,
+   "price": 409,
+   "tier": "أكاليل وزهور",
+   "image": "assets/store/frames/frame-076.webp",
+   "hole": 0.3204
+  },
+  {
+   "id": "frame-077",
+   "number": 77,
+   "price": 412,
+   "tier": "أكاليل وزهور",
+   "image": "assets/store/frames/frame-077.webp",
+   "hole": 0.3204
+  },
+  {
+   "id": "frame-078",
+   "number": 78,
+   "price": 424,
+   "tier": "أكاليل وزهور",
+   "image": "assets/store/frames/frame-078.webp",
+   "hole": 0.3243
+  },
+  {
+   "id": "frame-079",
+   "number": 79,
+   "price": 436,
+   "tier": "أكاليل وزهور",
+   "image": "assets/store/frames/frame-079.webp",
+   "hole": 0.3243
+  },
+  {
+   "id": "frame-080",
+   "number": 80,
+   "price": 446,
+   "tier": "أكاليل وزهور",
+   "image": "assets/store/frames/frame-080.webp",
+   "hole": 0.3321
+  },
+  {
+   "id": "frame-081",
+   "number": 81,
+   "price": 456,
+   "tier": "كريستال وتوهج",
+   "image": "assets/store/frames/frame-081.webp",
+   "hole": 0.322
+  },
+  {
+   "id": "frame-082",
+   "number": 82,
+   "price": 463,
+   "tier": "كريستال وتوهج",
+   "image": "assets/store/frames/frame-082.webp",
+   "hole": 0.3204
+  },
+  {
+   "id": "frame-083",
+   "number": 83,
+   "price": 473,
+   "tier": "كريستال وتوهج",
+   "image": "assets/store/frames/frame-083.webp",
+   "hole": 0.3243
+  },
+  {
+   "id": "frame-084",
+   "number": 84,
+   "price": 476,
+   "tier": "كريستال وتوهج",
+   "image": "assets/store/frames/frame-084.webp",
+   "hole": 0.3165
+  },
+  {
+   "id": "frame-085",
+   "number": 85,
+   "price": 481,
+   "tier": "كريستال وتوهج",
+   "image": "assets/store/frames/frame-085.webp",
+   "hole": 0.3282
+  },
+  {
+   "id": "frame-086",
+   "number": 86,
+   "price": 486,
+   "tier": "كريستال وتوهج",
+   "image": "assets/store/frames/frame-086.webp",
+   "hole": 0.3204
+  },
+  {
+   "id": "frame-087",
+   "number": 87,
+   "price": 488,
+   "tier": "كريستال وتوهج",
+   "image": "assets/store/frames/frame-087.webp",
+   "hole": 0.3321
+  },
+  {
+   "id": "frame-088",
+   "number": 88,
+   "price": 503,
+   "tier": "كريستال وتوهج",
+   "image": "assets/store/frames/frame-088.webp",
+   "hole": 0.3165
+  },
+  {
+   "id": "frame-089",
+   "number": 89,
+   "price": 513,
+   "tier": "كريستال وتوهج",
+   "image": "assets/store/frames/frame-089.webp",
+   "hole": 0.3204
+  },
+  {
+   "id": "frame-090",
+   "number": 90,
+   "price": 523,
+   "tier": "كريستال وتوهج",
+   "image": "assets/store/frames/frame-090.webp",
+   "hole": 0.3282
+  },
+  {
+   "id": "frame-091",
+   "number": 91,
+   "price": 529,
+   "tier": "كريستال وتوهج",
+   "image": "assets/store/frames/frame-091.webp",
+   "hole": 0.3204
+  },
+  {
+   "id": "frame-092",
+   "number": 92,
+   "price": 536,
+   "tier": "كريستال وتوهج",
+   "image": "assets/store/frames/frame-092.webp",
+   "hole": 0.3204
+  },
+  {
+   "id": "frame-093",
+   "number": 93,
+   "price": 543,
+   "tier": "كريستال وتوهج",
+   "image": "assets/store/frames/frame-093.webp",
+   "hole": 0.3204
+  },
+  {
+   "id": "frame-094",
+   "number": 94,
+   "price": 549,
+   "tier": "كريستال وتوهج",
+   "image": "assets/store/frames/frame-094.webp",
+   "hole": 0.3282
+  },
+  {
+   "id": "frame-095",
+   "number": 95,
+   "price": 553,
+   "tier": "كريستال وتوهج",
+   "image": "assets/store/frames/frame-095.webp",
+   "hole": 0.3321
+  },
+  {
+   "id": "frame-096",
+   "number": 96,
+   "price": 557,
+   "tier": "كريستال وتوهج",
+   "image": "assets/store/frames/frame-096.webp",
+   "hole": 0.3165
+  },
+  {
+   "id": "frame-097",
+   "number": 97,
+   "price": 569,
+   "tier": "كريستال وتوهج",
+   "image": "assets/store/frames/frame-097.webp",
+   "hole": 0.3165
+  },
+  {
+   "id": "frame-098",
+   "number": 98,
+   "price": 583,
+   "tier": "كريستال وتوهج",
+   "image": "assets/store/frames/frame-098.webp",
+   "hole": 0.3321
+  },
+  {
+   "id": "frame-099",
+   "number": 99,
+   "price": 591,
+   "tier": "كريستال وتوهج",
+   "image": "assets/store/frames/frame-099.webp",
+   "hole": 0.3165
+  },
+  {
+   "id": "frame-100",
+   "number": 100,
+   "price": 603,
+   "tier": "كريستال وتوهج",
+   "image": "assets/store/frames/frame-100.webp",
+   "hole": 0.3165
+  },
+  {
+   "id": "frame-101",
+   "number": 101,
+   "price": 606,
+   "tier": "كريستال وتوهج",
+   "image": "assets/store/frames/frame-101.webp",
+   "hole": 0.3321
+  },
+  {
+   "id": "frame-102",
+   "number": 102,
+   "price": 618,
+   "tier": "كريستال وتوهج",
+   "image": "assets/store/frames/frame-102.webp",
+   "hole": 0.3204
+  },
+  {
+   "id": "frame-103",
+   "number": 103,
+   "price": 632,
+   "tier": "كريستال وتوهج",
+   "image": "assets/store/frames/frame-103.webp",
+   "hole": 0.3282
+  },
+  {
+   "id": "frame-104",
+   "number": 104,
+   "price": 646,
+   "tier": "كريستال وتوهج",
+   "image": "assets/store/frames/frame-104.webp",
+   "hole": 0.3204
+  },
+  {
+   "id": "frame-105",
+   "number": 105,
+   "price": 654,
+   "tier": "كريستال وتوهج",
+   "image": "assets/store/frames/frame-105.webp",
+   "hole": 0.2931
+  },
+  {
+   "id": "frame-106",
+   "number": 106,
+   "price": 661,
+   "tier": "كريستال وتوهج",
+   "image": "assets/store/frames/frame-106.webp",
+   "hole": 0.3165
+  },
+  {
+   "id": "frame-107",
+   "number": 107,
+   "price": 691,
+   "tier": "كريستال وتوهج",
+   "image": "assets/store/frames/frame-107.webp",
+   "hole": 0.3204
+  },
+  {
+   "id": "frame-108",
+   "number": 108,
+   "price": 718,
+   "tier": "كريستال وتوهج",
+   "image": "assets/store/frames/frame-108.webp",
+   "hole": 0.3243
+  },
+  {
+   "id": "frame-109",
+   "number": 109,
+   "price": 743,
+   "tier": "كريستال وتوهج",
+   "image": "assets/store/frames/frame-109.webp",
+   "hole": 0.3165
+  },
+  {
+   "id": "frame-110",
+   "number": 110,
+   "price": 766,
+   "tier": "كريستال وتوهج",
+   "image": "assets/store/frames/frame-110.webp",
+   "hole": 0.3282
+  },
+  {
+   "id": "frame-111",
+   "number": 111,
+   "price": 784,
+   "tier": "كريستال وتوهج",
+   "image": "assets/store/frames/frame-111.webp",
+   "hole": 0.3321
+  },
+  {
+   "id": "frame-112",
+   "number": 112,
+   "price": 803,
+   "tier": "كريستال وتوهج",
+   "image": "assets/store/frames/frame-112.webp",
+   "hole": 0.3243
+  },
+  {
+   "id": "frame-113",
+   "number": 113,
+   "price": 814,
+   "tier": "كريستال وتوهج",
+   "image": "assets/store/frames/frame-113.webp",
+   "hole": 0.3282
+  },
+  {
+   "id": "frame-114",
+   "number": 114,
+   "price": 826,
+   "tier": "كريستال وتوهج",
+   "image": "assets/store/frames/frame-114.webp",
+   "hole": 0.3204
+  },
+  {
+   "id": "frame-115",
+   "number": 115,
+   "price": 833,
+   "tier": "كريستال وتوهج",
+   "image": "assets/store/frames/frame-115.webp",
+   "hole": 0.3282
+  },
+  {
+   "id": "frame-116",
+   "number": 116,
+   "price": 866,
+   "tier": "كريستال وتوهج",
+   "image": "assets/store/frames/frame-116.webp",
+   "hole": 0.3321
+  },
+  {
+   "id": "frame-117",
+   "number": 117,
+   "price": 894,
+   "tier": "كريستال وتوهج",
+   "image": "assets/store/frames/frame-117.webp",
+   "hole": 0.3321
+  },
+  {
+   "id": "frame-118",
+   "number": 118,
+   "price": 923,
+   "tier": "كريستال وتوهج",
+   "image": "assets/store/frames/frame-118.webp",
+   "hole": 0.3243
+  },
+  {
+   "id": "frame-119",
+   "number": 119,
+   "price": 944,
+   "tier": "كريستال وتوهج",
+   "image": "assets/store/frames/frame-119.webp",
+   "hole": 0.3204
+  },
+  {
+   "id": "frame-120",
+   "number": 120,
+   "price": 966,
+   "tier": "كريستال وتوهج",
+   "image": "assets/store/frames/frame-120.webp",
+   "hole": 0.3243
+  },
+  {
+   "id": "frame-121",
+   "number": 121,
+   "price": 983,
+   "tier": "كريستال وتوهج",
+   "image": "assets/store/frames/frame-121.webp",
+   "hole": 0.3243
+  },
+  {
+   "id": "frame-122",
+   "number": 122,
+   "price": 998,
+   "tier": "كريستال وتوهج",
+   "image": "assets/store/frames/frame-122.webp",
+   "hole": 0.3243
+  },
+  {
+   "id": "frame-123",
+   "number": 123,
+   "price": 1013,
+   "tier": "كريستال وتوهج",
+   "image": "assets/store/frames/frame-123.webp",
+   "hole": 0.3438
+  },
+  {
+   "id": "frame-124",
+   "number": 124,
+   "price": 1023,
+   "tier": "كريستال وتوهج",
+   "image": "assets/store/frames/frame-124.webp",
+   "hole": 0.3282
+  },
+  {
+   "id": "frame-125",
+   "number": 125,
+   "price": 1027,
+   "tier": "كريستال وتوهج",
+   "image": "assets/store/frames/frame-125.webp",
+   "hole": 0.3165
+  },
+  {
+   "id": "frame-126",
+   "number": 126,
+   "price": 1058,
+   "tier": "كريستال وتوهج",
+   "image": "assets/store/frames/frame-126.webp",
+   "hole": 0.3204
+  },
+  {
+   "id": "frame-127",
+   "number": 127,
+   "price": 1086,
+   "tier": "كريستال وتوهج",
+   "image": "assets/store/frames/frame-127.webp",
+   "hole": 0.3165
+  },
+  {
+   "id": "frame-128",
+   "number": 128,
+   "price": 1111,
+   "tier": "كريستال وتوهج",
+   "image": "assets/store/frames/frame-128.webp",
+   "hole": 0.3399
+  },
+  {
+   "id": "frame-129",
+   "number": 129,
+   "price": 1133,
+   "tier": "كريستال وتوهج",
+   "image": "assets/store/frames/frame-129.webp",
+   "hole": 0.3243
+  },
+  {
+   "id": "frame-130",
+   "number": 130,
+   "price": 1153,
+   "tier": "كريستال وتوهج",
+   "image": "assets/store/frames/frame-130.webp",
+   "hole": 0.3165
+  },
+  {
+   "id": "frame-131",
+   "number": 131,
+   "price": 1173,
+   "tier": "كريستال وتوهج",
+   "image": "assets/store/frames/frame-131.webp",
+   "hole": 0.3321
+  },
+  {
+   "id": "frame-132",
+   "number": 132,
+   "price": 1184,
+   "tier": "كريستال وتوهج",
+   "image": "assets/store/frames/frame-132.webp",
+   "hole": 0.2931
+  },
+  {
+   "id": "frame-133",
+   "number": 133,
+   "price": 1196,
+   "tier": "كريستال وتوهج",
+   "image": "assets/store/frames/frame-133.webp",
+   "hole": 0.3282
+  },
+  {
+   "id": "frame-134",
+   "number": 134,
+   "price": 1204,
+   "tier": "كريستال وتوهج",
+   "image": "assets/store/frames/frame-134.webp",
+   "hole": 0.3243
+  },
+  {
+   "id": "frame-135",
+   "number": 135,
+   "price": 1213,
+   "tier": "كريستال وتوهج",
+   "image": "assets/store/frames/frame-135.webp",
+   "hole": 0.3438
+  },
+  {
+   "id": "frame-136",
+   "number": 136,
+   "price": 1239,
+   "tier": "كريستال وتوهج",
+   "image": "assets/store/frames/frame-136.webp",
+   "hole": 0.3282
+  },
+  {
+   "id": "frame-137",
+   "number": 137,
+   "price": 1266,
+   "tier": "كريستال وتوهج",
+   "image": "assets/store/frames/frame-137.webp",
+   "hole": 0.3399
+  },
+  {
+   "id": "frame-138",
+   "number": 138,
+   "price": 1293,
+   "tier": "كريستال وتوهج",
+   "image": "assets/store/frames/frame-138.webp",
+   "hole": 0.336
+  },
+  {
+   "id": "frame-139",
+   "number": 139,
+   "price": 1311,
+   "tier": "كريستال وتوهج",
+   "image": "assets/store/frames/frame-139.webp",
+   "hole": 0.3243
+  },
+  {
+   "id": "frame-140",
+   "number": 140,
+   "price": 1329,
+   "tier": "كريستال وتوهج",
+   "image": "assets/store/frames/frame-140.webp",
+   "hole": 0.3243
+  },
+  {
+   "id": "frame-141",
+   "number": 141,
+   "price": 1346,
+   "tier": "تيجان وأجنحة",
+   "image": "assets/store/frames/frame-141.webp",
+   "hole": 0.3204
+  },
+  {
+   "id": "frame-142",
+   "number": 142,
+   "price": 1358,
+   "tier": "تيجان وأجنحة",
+   "image": "assets/store/frames/frame-142.webp",
+   "hole": 0.3321
+  },
+  {
+   "id": "frame-143",
+   "number": 143,
+   "price": 1368,
+   "tier": "تيجان وأجنحة",
+   "image": "assets/store/frames/frame-143.webp",
+   "hole": 0.3321
+  },
+  {
+   "id": "frame-144",
+   "number": 144,
+   "price": 1376,
+   "tier": "تيجان وأجنحة",
+   "image": "assets/store/frames/frame-144.webp",
+   "hole": 0.3282
+  },
+  {
+   "id": "frame-145",
+   "number": 145,
+   "price": 1407,
+   "tier": "تيجان وأجنحة",
+   "image": "assets/store/frames/frame-145.webp",
+   "hole": 0.3282
+  },
+  {
+   "id": "frame-146",
+   "number": 146,
+   "price": 1436,
+   "tier": "تيجان وأجنحة",
+   "image": "assets/store/frames/frame-146.webp",
+   "hole": 0.3243
+  },
+  {
+   "id": "frame-147",
+   "number": 147,
+   "price": 1463,
+   "tier": "تيجان وأجنحة",
+   "image": "assets/store/frames/frame-147.webp",
+   "hole": 0.3243
+  },
+  {
+   "id": "frame-148",
+   "number": 148,
+   "price": 1483,
+   "tier": "تيجان وأجنحة",
+   "image": "assets/store/frames/frame-148.webp",
+   "hole": 0.3204
+  },
+  {
+   "id": "frame-149",
+   "number": 149,
+   "price": 1503,
+   "tier": "تيجان وأجنحة",
+   "image": "assets/store/frames/frame-149.webp",
+   "hole": 0.3204
+  },
+  {
+   "id": "frame-150",
+   "number": 150,
+   "price": 1523,
+   "tier": "تيجان وأجنحة",
+   "image": "assets/store/frames/frame-150.webp",
+   "hole": 0.3438
+  },
+  {
+   "id": "frame-151",
+   "number": 151,
+   "price": 1536,
+   "tier": "تيجان وأجنحة",
+   "image": "assets/store/frames/frame-151.webp",
+   "hole": 0.3204
+  },
+  {
+   "id": "frame-152",
+   "number": 152,
+   "price": 1547,
+   "tier": "تيجان وأجنحة",
+   "image": "assets/store/frames/frame-152.webp",
+   "hole": 0.3282
+  },
+  {
+   "id": "frame-153",
+   "number": 153,
+   "price": 1556,
+   "tier": "تيجان وأجنحة",
+   "image": "assets/store/frames/frame-153.webp",
+   "hole": 0.3282
+  },
+  {
+   "id": "frame-154",
+   "number": 154,
+   "price": 1562,
+   "tier": "تيجان وأجنحة",
+   "image": "assets/store/frames/frame-154.webp",
+   "hole": 0.3243
+  },
+  {
+   "id": "frame-155",
+   "number": 155,
+   "price": 1592,
+   "tier": "تيجان وأجنحة",
+   "image": "assets/store/frames/frame-155.webp",
+   "hole": 0.3321
+  },
+  {
+   "id": "frame-156",
+   "number": 156,
+   "price": 1619,
+   "tier": "تيجان وأجنحة",
+   "image": "assets/store/frames/frame-156.webp",
+   "hole": 0.3243
+  },
+  {
+   "id": "frame-157",
+   "number": 157,
+   "price": 1643,
+   "tier": "تيجان وأجنحة",
+   "image": "assets/store/frames/frame-157.webp",
+   "hole": 0.3438
+  },
+  {
+   "id": "frame-158",
+   "number": 158,
+   "price": 1666,
+   "tier": "تيجان وأجنحة",
+   "image": "assets/store/frames/frame-158.webp",
+   "hole": 0.3165
+  },
+  {
+   "id": "frame-159",
+   "number": 159,
+   "price": 1684,
+   "tier": "تيجان وأجنحة",
+   "image": "assets/store/frames/frame-159.webp",
+   "hole": 0.3165
+  },
+  {
+   "id": "frame-160",
+   "number": 160,
+   "price": 1703,
+   "tier": "تيجان وأجنحة",
+   "image": "assets/store/frames/frame-160.webp",
+   "hole": 0.3243
+  },
+  {
+   "id": "frame-161",
+   "number": 161,
+   "price": 1706,
+   "tier": "تيجان وأجنحة",
+   "image": "assets/store/frames/frame-161.webp",
+   "hole": 0.3243
+  },
+  {
+   "id": "frame-162",
+   "number": 162,
+   "price": 1719,
+   "tier": "تيجان وأجنحة",
+   "image": "assets/store/frames/frame-162.webp",
+   "hole": 0.3282
+  },
+  {
+   "id": "frame-163",
+   "number": 163,
+   "price": 1734,
+   "tier": "تيجان وأجنحة",
+   "image": "assets/store/frames/frame-163.webp",
+   "hole": 0.3282
+  },
+  {
+   "id": "frame-164",
+   "number": 164,
+   "price": 1788,
+   "tier": "تيجان وأجنحة",
+   "image": "assets/store/frames/frame-164.webp",
+   "hole": 0.3282
+  },
+  {
+   "id": "frame-165",
+   "number": 165,
+   "price": 1837,
+   "tier": "تيجان وأجنحة",
+   "image": "assets/store/frames/frame-165.webp",
+   "hole": 0.3243
+  },
+  {
+   "id": "frame-166",
+   "number": 166,
+   "price": 1881,
+   "tier": "تيجان وأجنحة",
+   "image": "assets/store/frames/frame-166.webp",
+   "hole": 0.3165
+  },
+  {
+   "id": "frame-167",
+   "number": 167,
+   "price": 1921,
+   "tier": "تيجان وأجنحة",
+   "image": "assets/store/frames/frame-167.webp",
+   "hole": 0.3556
+  },
+  {
+   "id": "frame-168",
+   "number": 168,
+   "price": 1957,
+   "tier": "تيجان وأجنحة",
+   "image": "assets/store/frames/frame-168.webp",
+   "hole": 0.3282
+  },
+  {
+   "id": "frame-169",
+   "number": 169,
+   "price": 1988,
+   "tier": "تيجان وأجنحة",
+   "image": "assets/store/frames/frame-169.webp",
+   "hole": 0.3243
+  },
+  {
+   "id": "frame-170",
+   "number": 170,
+   "price": 2014,
+   "tier": "تيجان وأجنحة",
+   "image": "assets/store/frames/frame-170.webp",
+   "hole": 0.3165
+  },
+  {
+   "id": "frame-171",
+   "number": 171,
+   "price": 2036,
+   "tier": "تيجان وأجنحة",
+   "image": "assets/store/frames/frame-171.webp",
+   "hole": 0.3048
+  },
+  {
+   "id": "frame-172",
+   "number": 172,
+   "price": 2054,
+   "tier": "تيجان وأجنحة",
+   "image": "assets/store/frames/frame-172.webp",
+   "hole": 0.3165
+  },
+  {
+   "id": "frame-173",
+   "number": 173,
+   "price": 2067,
+   "tier": "تيجان وأجنحة",
+   "image": "assets/store/frames/frame-173.webp",
+   "hole": 0.3204
+  },
+  {
+   "id": "frame-174",
+   "number": 174,
+   "price": 2118,
+   "tier": "تيجان وأجنحة",
+   "image": "assets/store/frames/frame-174.webp",
+   "hole": 0.3243
+  },
+  {
+   "id": "frame-175",
+   "number": 175,
+   "price": 2166,
+   "tier": "تيجان وأجنحة",
+   "image": "assets/store/frames/frame-175.webp",
+   "hole": 0.3321
+  },
+  {
+   "id": "frame-176",
+   "number": 176,
+   "price": 2208,
+   "tier": "تيجان وأجنحة",
+   "image": "assets/store/frames/frame-176.webp",
+   "hole": 0.3204
+  },
+  {
+   "id": "frame-177",
+   "number": 177,
+   "price": 2246,
+   "tier": "تيجان وأجنحة",
+   "image": "assets/store/frames/frame-177.webp",
+   "hole": 0.3321
+  },
+  {
+   "id": "frame-178",
+   "number": 178,
+   "price": 2279,
+   "tier": "تيجان وأجنحة",
+   "image": "assets/store/frames/frame-178.webp",
+   "hole": 0.3243
+  },
+  {
+   "id": "frame-179",
+   "number": 179,
+   "price": 2308,
+   "tier": "تيجان وأجنحة",
+   "image": "assets/store/frames/frame-179.webp",
+   "hole": 0.3321
+  },
+  {
+   "id": "frame-180",
+   "number": 180,
+   "price": 2333,
+   "tier": "تيجان وأجنحة",
+   "image": "assets/store/frames/frame-180.webp",
+   "hole": 0.3282
+  },
+  {
+   "id": "frame-181",
+   "number": 181,
+   "price": 2353,
+   "tier": "تيجان وأجنحة",
+   "image": "assets/store/frames/frame-181.webp",
+   "hole": 0.3243
+  },
+  {
+   "id": "frame-182",
+   "number": 182,
+   "price": 2369,
+   "tier": "تيجان وأجنحة",
+   "image": "assets/store/frames/frame-182.webp",
+   "hole": 0.3243
+  },
+  {
+   "id": "frame-183",
+   "number": 183,
+   "price": 2423,
+   "tier": "تيجان وأجنحة",
+   "image": "assets/store/frames/frame-183.webp",
+   "hole": 0.3204
+  },
+  {
+   "id": "frame-184",
+   "number": 184,
+   "price": 2473,
+   "tier": "تيجان وأجنحة",
+   "image": "assets/store/frames/frame-184.webp",
+   "hole": 0.3282
+  },
+  {
+   "id": "frame-185",
+   "number": 185,
+   "price": 2518,
+   "tier": "تيجان وأجنحة",
+   "image": "assets/store/frames/frame-185.webp",
+   "hole": 0.3204
+  },
+  {
+   "id": "frame-186",
+   "number": 186,
+   "price": 2558,
+   "tier": "تيجان وأجنحة",
+   "image": "assets/store/frames/frame-186.webp",
+   "hole": 0.3282
+  },
+  {
+   "id": "frame-187",
+   "number": 187,
+   "price": 2594,
+   "tier": "تيجان وأجنحة",
+   "image": "assets/store/frames/frame-187.webp",
+   "hole": 0.3282
+  },
+  {
+   "id": "frame-188",
+   "number": 188,
+   "price": 2626,
+   "tier": "تيجان وأجنحة",
+   "image": "assets/store/frames/frame-188.webp",
+   "hole": 0.3165
+  },
+  {
+   "id": "frame-189",
+   "number": 189,
+   "price": 2653,
+   "tier": "تيجان وأجنحة",
+   "image": "assets/store/frames/frame-189.webp",
+   "hole": 0.2696
+  },
+  {
+   "id": "frame-190",
+   "number": 190,
+   "price": 2676,
+   "tier": "تيجان وأجنحة",
+   "image": "assets/store/frames/frame-190.webp",
+   "hole": 0.2774
+  },
+  {
+   "id": "frame-191",
+   "number": 191,
+   "price": 2694,
+   "tier": "الأسطورية",
+   "image": "assets/store/frames/frame-191.webp",
+   "hole": 0.3204
+  },
+  {
+   "id": "frame-192",
+   "number": 192,
+   "price": 2708,
+   "tier": "الأسطورية",
+   "image": "assets/store/frames/frame-192.webp",
+   "hole": 0.3165
+  },
+  {
+   "id": "frame-193",
+   "number": 193,
+   "price": 2763,
+   "tier": "الأسطورية",
+   "image": "assets/store/frames/frame-193.webp",
+   "hole": 0.3165
+  },
+  {
+   "id": "frame-194",
+   "number": 194,
+   "price": 2808,
+   "tier": "الأسطورية",
+   "image": "assets/store/frames/frame-194.webp",
+   "hole": 0.3243
+  },
+  {
+   "id": "frame-195",
+   "number": 195,
+   "price": 2851,
+   "tier": "الأسطورية",
+   "image": "assets/store/frames/frame-195.webp",
+   "hole": 0.3438
+  },
+  {
+   "id": "frame-196",
+   "number": 196,
+   "price": 2893,
+   "tier": "الأسطورية",
+   "image": "assets/store/frames/frame-196.webp",
+   "hole": 0.3243
+  },
+  {
+   "id": "frame-197",
+   "number": 197,
+   "price": 2924,
+   "tier": "الأسطورية",
+   "image": "assets/store/frames/frame-197.webp",
+   "hole": 0.3282
+  },
+  {
+   "id": "frame-198",
+   "number": 198,
+   "price": 2954,
+   "tier": "الأسطورية",
+   "image": "assets/store/frames/frame-198.webp",
+   "hole": 0.3204
+  },
+  {
+   "id": "frame-199",
+   "number": 199,
+   "price": 2979,
+   "tier": "الأسطورية",
+   "image": "assets/store/frames/frame-199.webp",
+   "hole": 0.3204
+  },
+  {
+   "id": "frame-200",
+   "number": 200,
+   "price": 3003,
+   "tier": "الأسطورية",
+   "image": "assets/store/frames/frame-200.webp",
+   "hole": 0.2774
+  }
+ ]
+}

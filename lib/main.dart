@@ -25,6 +25,8 @@ import 'challenges_page.dart';
 import 'account_auth.dart';
 import 'account_page.dart';
 import 'coins_pill.dart';
+import 'design/frame_spec.dart';
+import 'design/frames.dart';
 import 'gold_wordmark.dart';
 import 'countries.dart';
 import 'i18n.dart';
@@ -54,7 +56,7 @@ import 'haram_recitations.dart';
 import 'reels.dart';
 import 'hadith.dart';
 import 'helps.dart';
-import 'helps_store_page.dart' show MainStorePage, MyCardsPage;
+import 'helps_store_page.dart' show MainStorePage;
 import 'tasbih.dart';
 import 'mushaf_images_page.dart';
 import 'tartil_page.dart';
@@ -295,6 +297,24 @@ Widget? userPhotoWidget(double size, {BoxFit fit = BoxFit.cover}) {
 /// The circle that stands for the user. A chosen picture fills it edge to edge
 /// with no ring or gap; with no picture the circle keeps its soft face and the
 /// name's first letter.
+/// The frame the profile wears, and the ones he owns. A frame is a picture in
+/// assets/store/frames and a line in frames.json; buying one costs coins, and
+/// wearing one is a stored id.
+final ValueNotifier<String> userFrame = ValueNotifier<String>('');
+final ValueNotifier<Set<String>> ownedFrames =
+    ValueNotifier<Set<String>>(<String>{});
+
+/// Wraps an avatar in the frame he wears. No frame chosen is the plain circle.
+Widget framedUserAvatar(Pal p, double size, {double letterSize = 19}) {
+  final inner = userAvatar(p, size, letterSize: letterSize);
+  return ValueListenableBuilder<String>(
+    valueListenable: userFrame,
+    builder: (c, id, _) => id.isEmpty
+        ? inner
+        : framedAvatar(frameId: id, size: size, child: inner),
+  );
+}
+
 Widget userAvatar(Pal p, double size, {double letterSize = 19}) {
   final photo = userPhotoWidget(size, fit: BoxFit.cover);
   if (photo != null) {
@@ -490,6 +510,20 @@ Future<void> main() async {
     // The coin pill shows its own stored balance. The quiz adds to it as it is
     // played, and the store spends from the same number.
     coinBalance.value = prefs?.getInt('coins_balance') ?? 0;
+    // The frame he wears and the ones he bought, both on the phone.
+    userFrame.value = prefs?.getString('frame_id') ?? '';
+    ownedFrames.value =
+        (prefs?.getStringList('frames_owned') ?? const <String>[]).toSet();
+    userFrame.addListener(() => prefs?.setString('frame_id', userFrame.value));
+    ownedFrames.addListener(
+      () => prefs?.setStringList('frames_owned', ownedFrames.value.toList()),
+    );
+    // The catalogue is data, not code: a new frame is a line and a picture.
+    try {
+      if (FrameSpec.byId.isEmpty) {
+        FrameSpec.parse(await rootBundle.loadString('assets/store/frames.json'));
+      }
+    } catch (_) {}
     // The helps and the cosmetics are the player's own: read once here, and
     // saved the moment they change.
     loadHelps(prefs);
@@ -5561,18 +5595,6 @@ class _ProfilePageState extends State<ProfilePage> {
                     right: 16,
                     child: Row(
                       children: [
-                        // His call cards, beside the gear and the saved clips:
-                        // the same list the store keeps under كروتك.
-                        IconBox(
-                          icon: Icons.credit_card_rounded,
-                          onTap: () => Navigator.push(
-                            context,
-                            MaterialPageRoute(
-                              builder: (_) => const MyCardsPage(),
-                            ),
-                          ),
-                        ),
-                        const SizedBox(width: 8),
                         IconBox(
                           icon: Icons.settings_rounded,
                           onTap: () =>
@@ -5607,7 +5629,7 @@ class _ProfilePageState extends State<ProfilePage> {
                       children: [
                         GestureDetector(
                           onTap: changePhoto,
-                          child: userAvatar(p, 76, letterSize: 30),
+                          child: framedUserAvatar(p, 76, letterSize: 30),
                         ),
                         const SizedBox(width: 16),
                         Expanded(
@@ -5832,7 +5854,7 @@ class _ProfileEditPageState extends State<ProfileEditPage> {
                     Center(
                       child: GestureDetector(
                         onTap: _changePhoto,
-                        child: userAvatar(p, 96, letterSize: 30),
+                        child: framedUserAvatar(p, 96, letterSize: 30),
                       ),
                     ),
                     const SizedBox(height: 6),
