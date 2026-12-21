@@ -85,7 +85,7 @@ class _PostsPageState extends State<PostsPage> {
       // The wall is not a conversation: a slower beat is enough, and the page
       // asks only for what was written after the newest post it has.
       _beat = Timer.periodic(
-        const Duration(seconds: 20),
+        const Duration(seconds: 60),
         (_) => _load(since: true),
       );
     }

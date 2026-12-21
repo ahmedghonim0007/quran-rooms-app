@@ -93,7 +93,7 @@ class _ChatThreadPageState extends State<ChatThreadPage> {
       _poll();
       // A conversation that is open keeps up on its own: every few seconds it
       // asks for the lines that arrived after the last one it has.
-      _beat = Timer.periodic(const Duration(seconds: 5), (_) => _poll());
+      _beat = Timer.periodic(const Duration(seconds: 10), (_) => _poll());
     }
   }
 
