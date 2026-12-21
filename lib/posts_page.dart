@@ -53,7 +53,7 @@ class PostsPage extends StatefulWidget {
   State<PostsPage> createState() => _PostsPageState();
 }
 
-class _PostsPageState extends State<PostsPage> {
+class _PostsPageState extends State<PostsPage> with WidgetsBindingObserver {
   List<Post> _posts = const <Post>[];
   Timer? _beat;
   bool _loading = false;
@@ -79,6 +79,7 @@ class _PostsPageState extends State<PostsPage> {
   void initState() {
     super.initState();
     _posts = widget.preview ?? const <Post>[];
+    WidgetsBinding.instance.addObserver(this);
     if (widget.live) {
       _loading = true;
       _load();
@@ -93,8 +94,28 @@ class _PostsPageState extends State<PostsPage> {
 
   @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
     _beat?.cancel();
     super.dispose();
+  }
+
+  /// A page the phone is not showing asks for nothing: the beat stops when the
+  /// app goes away and comes back when it returns.
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (!widget.live) return;
+    if (state == AppLifecycleState.resumed) {
+      if (_beat == null || !_beat!.isActive) {
+        _load(since: true);
+        _beat = Timer.periodic(
+          const Duration(seconds: 60),
+          (_) => _load(since: true),
+        );
+      }
+    } else {
+      _beat?.cancel();
+      _beat = null;
+    }
   }
 
   Future<void> _load({bool since = false}) async {

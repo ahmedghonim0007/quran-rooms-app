@@ -64,7 +64,7 @@ class ChatMessage {
   final String at;
 }
 
-class _ChatThreadPageState extends State<ChatThreadPage> {
+class _ChatThreadPageState extends State<ChatThreadPage> with WidgetsBindingObserver {
   final _field = TextEditingController();
   final _focus = FocusNode();
   bool _focused = false;
@@ -88,6 +88,7 @@ class _ChatThreadPageState extends State<ChatThreadPage> {
       if (!mounted) return;
       setState(() => _focused = _focus.hasFocus);
     });
+    WidgetsBinding.instance.addObserver(this);
     if (widget.live) {
       _loading = true;
       _poll();
@@ -99,10 +100,27 @@ class _ChatThreadPageState extends State<ChatThreadPage> {
 
   @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
     _beat?.cancel();
     _field.dispose();
     _focus.dispose();
     super.dispose();
+  }
+
+  /// A conversation nobody is looking at stops asking: the beat pauses with
+  /// the app and picks up where it left off.
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (!widget.live) return;
+    if (state == AppLifecycleState.resumed) {
+      if (_beat == null || !_beat!.isActive) {
+        _poll();
+        _beat = Timer.periodic(const Duration(seconds: 10), (_) => _poll());
+      }
+    } else {
+      _beat?.cancel();
+      _beat = null;
+    }
   }
 
   /// Reads what is new. A failed read leaves the lines already on the screen
