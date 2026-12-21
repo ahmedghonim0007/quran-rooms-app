@@ -81,6 +81,11 @@ class _ChatThreadPageState extends State<ChatThreadPage> with WidgetsBindingObse
   /// The newest line's stamp, so the next read asks only for what came after.
   int _lastAt = 0;
 
+  /// A conversation the server keeps refusing is asked less often, up to two
+  /// minutes apart, and back to ten seconds the moment a read works.
+  int _fails = 0;
+  DateTime _nextTry = DateTime.fromMillisecondsSinceEpoch(0);
+
   @override
   void initState() {
     super.initState();
@@ -128,9 +133,14 @@ class _ChatThreadPageState extends State<ChatThreadPage> with WidgetsBindingObse
   /// worse than a dot that is a few seconds behind.
   Future<void> _poll() async {
     if (!widget.live || _sending) return;
+    if (DateTime.now().isBefore(_nextTry)) return;
     final feed = await fetchChatThread(widget.person.id, since: _lastAt);
     if (!mounted) return;
     if (!feed.ok) {
+      _fails++;
+      _nextTry = DateTime.now().add(
+        Duration(seconds: 10 * (_fails > 12 ? 12 : _fails)),
+      );
       setState(() {
         _loading = false;
         if (_lines.isEmpty) _err = feed.error;
@@ -140,6 +150,8 @@ class _ChatThreadPageState extends State<ChatThreadPage> with WidgetsBindingObse
     setState(() {
       _loading = false;
       _err = '';
+      _fails = 0;
+      _nextTry = DateTime.fromMillisecondsSinceEpoch(0);
       if (feed.peer != null) _peer = feed.peer;
       for (final line in feed.lines) {
         if (_lines.any((l) => l.id == line.id)) continue;

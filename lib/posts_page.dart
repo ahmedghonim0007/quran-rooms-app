@@ -72,6 +72,17 @@ class _PostsPageState extends State<PostsPage> with WidgetsBindingObserver {
   /// The bar's own box, so a finger dragged across it can be read.
   final GlobalKey _barKey = GlobalKey();
 
+  /// A server that keeps failing is asked less often: one, two, three... up to
+  /// five minutes between tries, and back to the normal beat as soon as one
+  /// read works.
+  int _fails = 0;
+  DateTime _nextTry = DateTime.fromMillisecondsSinceEpoch(0);
+
+  void _tick() {
+    if (DateTime.now().isBefore(_nextTry)) return;
+    _load(since: true);
+  }
+
   /// The reaction the finger is over while it is still down, or -1.
   int _hover = -1;
 
@@ -109,7 +120,7 @@ class _PostsPageState extends State<PostsPage> with WidgetsBindingObserver {
         _load(since: true);
         _beat = Timer.periodic(
           const Duration(seconds: 60),
-          (_) => _load(since: true),
+          (_) => _tick(),
         );
       }
     } else {
@@ -123,6 +134,10 @@ class _PostsPageState extends State<PostsPage> with WidgetsBindingObserver {
     final feed = await fetchWall(since: since ? _lastAt : 0);
     if (!mounted) return;
     if (!feed.ok) {
+      _fails++;
+      _nextTry = DateTime.now().add(
+        Duration(seconds: 60 * (_fails > 5 ? 5 : _fails)),
+      );
       setState(() {
         _loading = false;
         if (_posts.isEmpty) {
@@ -136,6 +151,8 @@ class _PostsPageState extends State<PostsPage> with WidgetsBindingObserver {
       _loading = false;
       _err = '';
       _detail = '';
+      _fails = 0;
+      _nextTry = DateTime.fromMillisecondsSinceEpoch(0);
       if (since) {
         final have = _posts.map((p) => p.id).toSet();
         final fresh = feed.posts.where((p) => !have.contains(p.id)).toList();
