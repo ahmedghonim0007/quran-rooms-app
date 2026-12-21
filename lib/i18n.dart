@@ -364,6 +364,7 @@ const Map<String, String> kEn = <String, String>{
   'استعادة الحساب': 'Restore account',
   'حسابك مجدول للحذف. لو غيرت رأيك، اضغط دخول تاني واختار «استعادة الحساب».': 'Your account is scheduled for deletion. If you change your mind, tap sign in again and choose "Restore account".',
   'كل ما يحتاجه المسلم': 'Everything a Muslim needs',
+  'ادخل بحساب جوجل أو بالإيميل': 'Sign in with Google or email',
   'ادخل بحساب جوجل عشان تكمّل': 'Sign in with Google to continue',
   'الدخول بحساب جوجل': 'Sign in with Google',
   'الدخول من غير حساب': 'Continue without an account',

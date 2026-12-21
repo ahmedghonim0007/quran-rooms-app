@@ -1415,7 +1415,7 @@ class _GoogleGatePageState extends State<GoogleGatePage> {
                   ),
                   const SizedBox(height: 6),
                   Text(
-                    t('ادخل بحساب جوجل عشان تكمّل'),
+                    t('ادخل بحساب جوجل أو بالإيميل'),
                     style: TextStyle(fontSize: 13.5, color: p.text2),
                     textAlign: TextAlign.center,
                   ),
@@ -1456,6 +1456,54 @@ class _GoogleGatePageState extends State<GoogleGatePage> {
                                   ],
                                 ),
                         ),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 12),
+                  Center(
+                    child: ConstrainedBox(
+                      constraints: const BoxConstraints(maxWidth: 290),
+                      child: Row(
+                        children: [
+                          Expanded(
+                            child: OutlinedButton(
+                              onPressed: _busy
+                                  ? null
+                                  : () => Navigator.of(context).push(
+                                        MaterialPageRoute(
+                                          builder: (_) => const AccountPage(),
+                                        ),
+                                      ),
+                              child: Text(
+                                t('إنشاء حساب'),
+                                style: const TextStyle(
+                                  fontSize: 13.5,
+                                  fontWeight: FontWeight.w700,
+                                ),
+                              ),
+                            ),
+                          ),
+                          const SizedBox(width: 10),
+                          Expanded(
+                            child: OutlinedButton(
+                              onPressed: _busy
+                                  ? null
+                                  : () => Navigator.of(context).push(
+                                        MaterialPageRoute(
+                                          builder: (_) =>
+                                              const AccountPage(startCreate: false),
+                                        ),
+                                      ),
+                              child: Text(
+                                t('تسجيل الدخول'),
+                                style: const TextStyle(
+                                  fontSize: 13.5,
+                                  fontWeight: FontWeight.w700,
+                                ),
+                              ),
+                            ),
+                          ),
+                        ],
                       ),
                     ),
                   ),

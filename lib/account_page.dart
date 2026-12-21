@@ -13,7 +13,11 @@ import 'theme.dart';
 /// out at all, and when sending is off the screen says so plainly instead of
 /// pretending it worked.
 class AccountPage extends StatefulWidget {
-  const AccountPage({super.key});
+  const AccountPage({super.key, this.startCreate = true});
+
+  /// Which face the screen opens on: creating an account, or signing in to one
+  /// that already exists. The toggle on the screen still switches between them.
+  final bool startCreate;
 
   /// Tests open the code step directly, because reaching it needs a code to
   /// have been mailed. Nothing in the app ever sets this.
@@ -39,6 +43,7 @@ class _AccountPageState extends State<AccountPage> {
   @override
   void initState() {
     super.initState();
+    _create = widget.startCreate;
     if (AccountPage.debugOpenCode) {
       _step = _Step.code;
       _email = 'name@example.com';
