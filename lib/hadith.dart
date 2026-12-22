@@ -127,7 +127,11 @@ class HadithStore {
       final em = jsonDecode(utf8.decode(gzip.decode(ex.buffer.asUint8List(ex.offsetInBytes, ex.lengthInBytes))))
           as Map<String, dynamic>;
       for (var i = 0; i < list.length; i++) {
-        final v = em['${list[i].number}'];
+        // A hadith is found by its place in the book first: numbers repeat in
+        // some books (صحيح مسلم numbers by chapter, so 7733 hadiths carry 524
+        // numbers), and a number key would hand one hadith another's
+        // explanation. Books keyed by number keep working through the fallback.
+        final v = em['i:$i'] ?? em['${list[i].number}'];
         var body = '';
         String? from;
         if (v is String) {
