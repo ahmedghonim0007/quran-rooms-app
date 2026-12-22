@@ -1,0 +1,205 @@
+
+## 22 Dec 5:28pm — Bukhari explanations
+- bukhari.explain.json.gz now 1548 entries, contiguous i:0..i:1559 (gap-free through 1559; 6 early entries deleted on purpose: i:167,305,325,336,372,395).
+- Next index to write: 1560 (start of كتاب الحج: المواقيت/الإحرام done).
+- Pushed to remote branch ready348. Not yet built into an APK since v1.0.348 (80 entries).
+
+## 22 Dec 5:47pm
+- bukhari.explain.json.gz = 1698 entries, contiguous i:0..i:1709 (except 6 deleted early ones).
+- Next index: 1710 (كتاب الحج: الهدي والنحر).
+
+## 22 Dec 5:51pm
+- bukhari.explain.json.gz = 1848 entries, contiguous i:0..i:1859 (minus the 6 deleted).
+- Next index: 1860 (كتاب الجهاد يبدأ قريبًا).
+
+## 22 Dec 5:56pm
+- bukhari.explain.json.gz = 1998 entries, contiguous i:0..i:2009 (minus 6 deleted early ones).
+- Next index: 2010 (كتاب الصوم: قيام رمضان/الاعتكاف).
+
+## 22 Dec 5:59pm
+- bukhari.explain.json.gz = 2088 entries, contiguous i:0..i:2099 (minus 6 deleted early ones).
+- Next index: 2100 (كتاب البيوع).
+
+## 22 Dec 6:00pm
+- bukhari.explain.json.gz = 2118 entries, contiguous i:0..i:2129 (minus 6 deleted early ones).
+- Next index: 2130.
+
+## 22 Dec 6:01pm
+- bukhari.explain.json.gz = 2148 entries, contiguous i:0..i:2159 (minus 6 deleted early ones).
+- Next index: 2160 (كتاب البيوع continues).
+
+## 22 Dec 6:02pm
+- bukhari.explain.json.gz = 2178 entries, contiguous i:0..i:2189 (minus 6 deleted early ones).
+- Next index: 2190 (كتاب البيوع: العرايا/الشفعة).
+
+## 22 Dec 6:16pm
+- bukhari.explain.json.gz = 2268 entries, contiguous i:0..i:2279 (minus 6 deleted early ones).
+- Next index: 2280 (كتاب البيوع: السلم/الشفعة/الإجارة).
+
+## 22 Dec 6:19pm
+- bukhari.explain.json.gz = 2358 entries, contiguous i:0..i:2369 (minus 6 deleted early ones).
+- Next index: 2370 (كتاب البيوع: اللقطة/الشفعة/الخصومات).
+
+## 22 Dec 6:21pm
+- bukhari.explain.json.gz = 2418 entries, contiguous i:0..i:2429 (minus 6 deleted early ones).
+- Next index: 2430 (كتاب المظالم).
+
+## 22 Dec 6:22pm
+- bukhari.explain.json.gz = 2448 entries, contiguous i:0..i:2459 (minus 6 deleted early ones).
+- Next index: 2460.
+
+## 22 Dec 6:24pm
+- bukhari.explain.json.gz = 2508 entries, contiguous i:0..i:2519 (minus 6 deleted early ones).
+- Next index: 2520 (كتاب العتق/الفرائض).
+
+## 22 Dec 6:25pm
+- bukhari.explain.json.gz = 2538 entries, contiguous i:0..i:2549 (minus 6 deleted early ones).
+- Next index: 2550.
+
+## 22 Dec 6:26pm
+- bukhari.explain.json.gz = 2568 entries, contiguous i:0..i:2579 (minus 6 deleted early ones).
+- Next index: 2580.
+
+## 22 Dec 6:26pm (b)
+- bukhari.explain.json.gz = 2598 entries, contiguous i:0..i:2609 (minus 6 deleted early ones).
+- Next index: 2610.
+
+## 22 Dec 6:40pm
+- bukhari.explain.json.gz = 2628 entries, contiguous i:0..i:2639 (minus 6 deleted early ones).
+- Next index: 2640.
+
+## 22 Dec 6:41pm
+- bukhari.explain.json.gz = 2658 entries, contiguous i:0..i:2669 (minus 6 deleted early ones).
+- Next index: 2670.
+
+## 22 Dec 6:41pm (b)
+- bukhari.explain.json.gz = 2688 entries, contiguous i:0..i:2699 (minus 6 deleted early ones).
+- Next index: 2700.
+
+## 22 Dec 6:42pm
+- bukhari.explain.json.gz = 2728 entries, contiguous i:0..i:2739 (minus 6 deleted early ones).
+- Next index: 2740.
+
+## 22 Dec 6:42pm (b)
+- bukhari.explain.json.gz = 2768 entries, contiguous i:0..i:2779 (minus 6 deleted early ones).
+- Next index: 2780.
+
+## 22 Dec 6:43pm
+- bukhari.explain.json.gz = 2808 entries, contiguous i:0..i:2819 (minus 6 deleted early ones).
+- Next index: 2820.
+
+## 22 Dec 6:43pm (b)
+- bukhari.explain.json.gz = 2848 entries, contiguous i:0..i:2859 (minus 6 deleted early ones).
+- Next index: 2860.
+
+## 22 Dec 6:44pm
+- bukhari.explain.json.gz = 2888 entries, contiguous i:0..i:2899 (minus 6 deleted early ones).
+- Next index: 2900.
+
+## 22 Dec 6:44pm (b)
+- bukhari.explain.json.gz = 2928 entries, contiguous i:0..i:2939 (minus 6 deleted early ones).
+- Next index: 2940.
+
+## 22 Dec 6:45pm
+- bukhari.explain.json.gz = 2968 entries, contiguous i:0..i:2979 (minus 6 deleted early ones).
+- Next index: 2980.
+
+## 22 Dec 6:46pm
+- bukhari.explain.json.gz = 3008 entries, contiguous i:0..i:3019 (minus 6 deleted early ones).
+- Next index: 3020.
+
+## 22 Dec 6:46pm (b)
+- bukhari.explain.json.gz = 3048 entries, contiguous i:0..i:3059 (minus 6 deleted early ones).
+- Next index: 3060.
+
+## 22 Dec 6:47pm
+- bukhari.explain.json.gz = 3088 entries, contiguous i:0..i:3099 (minus 6 deleted early ones).
+- Next index: 3100.
+
+## 22 Dec 6:47pm (b)
+- bukhari.explain.json.gz = 3128 entries, contiguous i:0..i:3139 (minus 6 deleted early ones).
+- Next index: 3140.
+
+## 22 Dec 6:48pm
+- bukhari.explain.json.gz = 3168 entries, contiguous i:0..i:3179 (minus 6 deleted early ones).
+- Next index: 3180.
+
+## 22 Dec 6:49pm
+- bukhari.explain.json.gz = 3208 entries, contiguous i:0..i:3219 (minus 6 deleted early ones).
+- Next index: 3220.
+
+## 22 Dec 6:49pm (b)
+- bukhari.explain.json.gz = 3248 entries, contiguous i:0..i:3259 (minus 6 deleted early ones).
+- Next index: 3260.
+
+## 22 Dec 6:50pm
+- bukhari.explain.json.gz = 3288 entries, contiguous i:0..i:3299 (minus 6 deleted early ones).
+- Next index: 3300.
+
+## 22 Dec 6:50pm (b)
+- bukhari.explain.json.gz = 3328 entries, contiguous i:0..i:3339 (minus 6 deleted early ones).
+- Next index: 3340.
+
+## 22 Dec 6:51pm
+- bukhari.explain.json.gz = 3368 entries, contiguous i:0..i:3379 (minus 6 deleted early ones).
+- Next index: 3380.
+
+## 22 Dec 6:51pm (b)
+- bukhari.explain.json.gz = 3408 entries, contiguous i:0..i:3419 (minus 6 deleted early ones).
+- Next index: 3420.
+
+## 22 Dec 6:52pm
+- bukhari.explain.json.gz = 3448 entries, contiguous i:0..i:3459 (minus 6 deleted early ones).
+- Next index: 3460.
+
+## 22 Dec 6:52pm (b)
+- bukhari.explain.json.gz = 3488 entries, contiguous i:0..i:3499 (minus 6 deleted early ones).
+- Next index: 3500.
+
+## 22 Dec 6:53pm
+- bukhari.explain.json.gz = 3528 entries, contiguous i:0..i:3539 (minus 6 deleted early ones).
+- Next index: 3540.
+
+## 22 Dec 6:54pm
+- bukhari.explain.json.gz = 3568 entries, contiguous i:0..i:3579 (minus 6 deleted early ones).
+- Next index: 3580.
+
+## 22 Dec 6:54pm (b)
+- bukhari.explain.json.gz = 3608 entries, contiguous i:0..i:3619 (minus 6 deleted early ones).
+- Next index: 3620.
+
+## 22 Dec 6:55pm
+- bukhari.explain.json.gz = 3648 entries, contiguous i:0..i:3659 (minus 6 deleted early ones).
+- Next index: 3660.
+
+## 22 Dec 6:55pm (b)
+- bukhari.explain.json.gz = 3688 entries, contiguous i:0..i:3699 (minus 6 deleted early ones).
+- Next index: 3700.
+
+## 22 Dec 6:56pm
+- bukhari.explain.json.gz = 3728 entries, contiguous i:0..i:3739 (minus 6 deleted early ones).
+- Next index: 3740.
+
+## 22 Dec 6:56pm (b)
+- bukhari.explain.json.gz = 3768 entries, contiguous i:0..i:3779 (minus 6 deleted early ones).
+- Next index: 3780.
+
+## 22 Dec 6:57pm
+- bukhari.explain.json.gz = 3808 entries, contiguous i:0..i:3819 (minus 6 deleted early ones).
+- Next index: 3820.
+
+## 22 Dec 6:58pm
+- bukhari.explain.json.gz = 3848 entries, contiguous i:0..i:3859 (minus 6 deleted early ones).
+- Next index: 3860.
+
+## 22 Dec 6:58pm (b)
+- bukhari.explain.json.gz = 3888 entries, contiguous i:0..i:3899 (minus 6 deleted early ones).
+- Next index: 3900.
+
+## 22 Dec 6:59pm
+- bukhari.explain.json.gz = 3928 entries, contiguous i:0..i:3939 (minus 6 deleted early ones).
+- Next index: 3940.
+
+## 22 Dec 7:00pm
+- bukhari.explain.json.gz = 3968 entries, contiguous i:0..i:3979 (minus 6 deleted early ones).
+- Next index: 3980.
