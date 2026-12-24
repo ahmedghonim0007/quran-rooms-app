@@ -1,10 +1,11 @@
-// The station card, in the shape of Ahmed's reference: the frame is a rounded
-// card with its top-right corner bitten out, the mosque's photograph showing
-// through that opening from outside the frame, a small mosque standing on the
-// bottom-right corner over the edge, and the gold line following the whole
-// outline including the bite. Everything inside is packed: the medallion and
-// its waves on the left, the words on the right, the button under the middle,
-// and no empty ground between them.
+// The station card, in the shape of Ahmed's reference: a clearly rounded card
+// whose top-right corner carries the bitten-out opening as an empty shape in
+// the frame, with no photograph anywhere in the card. The opening keeps the
+// card's own dark emerald gradient, edged by the gold line that follows the
+// whole outline including the bite; a small mosque stands on the bottom-right
+// corner over the edge. Everything inside is packed: the medallion and its
+// waves on the left, the words on the right, the button under the middle, and
+// no empty ground between them.
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
@@ -44,6 +45,11 @@ class RadioCardV2 extends StatelessWidget {
     return p;
   }
 
+  /// The card's ground: a plainly rounded rectangle, so the bitten shape reads
+  /// as an empty opening inside the frame rather than a hole in the card.
+  static Path ground() => Path()
+    ..addRRect(RRect.fromRectAndRadius(const Rect.fromLTWH(0, 0, w, h), const Radius.circular(r)));
+
   /// The opening itself: the same sweep, closed along the two outer edges.
   static Path opening() => Path()
     ..moveTo(notchX, 0)
@@ -66,23 +72,10 @@ class RadioCardV2 extends StatelessWidget {
             child: Stack(
               clipBehavior: Clip.none,
               children: [
-                // The photograph, showing through the opening from outside the
-                // frame: it belongs to the page, not to the card.
+                // The card's own ground: one rounded card, no photograph.
                 Positioned.fill(
                   child: ClipPath(
-                    clipper: _PathClipper(opening()),
-                    child: Image.asset(
-                      'assets/radio/mosque_night.jpg',
-                      fit: BoxFit.cover,
-                      alignment: Alignment.bottomRight,
-                      filterQuality: FilterQuality.medium,
-                    ),
-                  ),
-                ),
-                // The card's own ground, cut to the outline.
-                Positioned.fill(
-                  child: ClipPath(
-                    clipper: _PathClipper(outline()),
+                    clipper: _PathClipper(ground()),
                     child: DecoratedBox(
                       decoration: BoxDecoration(
                         gradient: RadialGradient(
@@ -94,6 +87,28 @@ class RadioCardV2 extends StatelessWidget {
                           ],
                         ),
                       ),
+                    ),
+                  ),
+                ),
+                // The opening, empty: the card's own gradient with a soft shade
+                // along its inner edge so the bitten shape still reads as an
+                // opening in the frame, and nothing inside it.
+                Positioned.fill(
+                  child: ClipPath(
+                    clipper: _PathClipper(opening()),
+                    child: Stack(
+                      children: [
+                        Positioned.fill(
+                          child: ColoredBox(
+                            color: const Color(0xFF000000).withValues(alpha: p.dark ? 0.10 : 0.04),
+                          ),
+                        ),
+                        Positioned.fill(
+                          child: IgnorePointer(
+                            child: CustomPaint(painter: _NotchShade(p.dark ? 0.42 : 0.18)),
+                          ),
+                        ),
+                      ],
                     ),
                   ),
                 ),
@@ -335,6 +350,38 @@ class RadioCardV2 extends StatelessWidget {
   }
 }
 
+/// A soft dark band hugging the inside of the opening's edges: it gives the
+/// empty bite depth without putting any image or new colour in it.
+class _NotchShade extends CustomPainter {
+  _NotchShade(this.alpha);
+  final double alpha;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final m = Matrix4.diagonal3Values(size.width / RadioCardV2.w, size.height / RadioCardV2.h, 1);
+    final path = (Path()
+          ..moveTo(RadioCardV2.notchX, 0)
+          ..lineTo(RadioCardV2.notchX, RadioCardV2.notchY - RadioCardV2.notchR)
+          ..arcToPoint(
+            Offset(RadioCardV2.notchX + RadioCardV2.notchR, RadioCardV2.notchY),
+            radius: const Radius.circular(RadioCardV2.notchR),
+          )
+          ..lineTo(RadioCardV2.w, RadioCardV2.notchY))
+        .transform(m.storage);
+    final k = size.width / RadioCardV2.w;
+    final paint = Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 54 * k
+      ..color = const Color(0xFF000000).withValues(alpha: alpha)
+      ..maskFilter = MaskFilter.blur(BlurStyle.normal, 26 * k)
+      ..isAntiAlias = true;
+    canvas.drawPath(path, paint);
+  }
+
+  @override
+  bool shouldRepaint(_NotchShade old) => old.alpha != alpha;
+}
+
 class _PathClipper extends CustomClipper<Path> {
   const _PathClipper(this.path);
   final Path path;
@@ -356,13 +403,23 @@ class _Frame extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
     final m = Matrix4.diagonal3Values(size.width / RadioCardV2.w, size.height / RadioCardV2.h, 1);
-    final path = RadioCardV2.outline().transform(m.storage);
+    final path = RadioCardV2.ground().transform(m.storage);
+    final bite = (Path()
+          ..moveTo(RadioCardV2.notchX, 0)
+          ..lineTo(RadioCardV2.notchX, RadioCardV2.notchY - RadioCardV2.notchR)
+          ..arcToPoint(
+            Offset(RadioCardV2.notchX + RadioCardV2.notchR, RadioCardV2.notchY),
+            radius: const Radius.circular(RadioCardV2.notchR),
+          )
+          ..lineTo(RadioCardV2.w, RadioCardV2.notchY))
+        .transform(m.storage);
     final stroke = Paint()
       ..style = PaintingStyle.stroke
       ..strokeWidth = math.max(0.9, size.width / RadioCardV2.w * 2.2)
       ..color = color
       ..isAntiAlias = true;
     canvas.drawPath(path, stroke);
+    canvas.drawPath(bite, stroke);
   }
 
   @override
