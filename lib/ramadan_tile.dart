@@ -63,7 +63,7 @@ class _RamadanTileState extends State<RamadanTile> {
       child: Container(
       // More room on the left: the bite's curve takes a bite out of that
       // corner, and the seconds cell has to stand clear of it.
-      padding: EdgeInsets.only(right: 14 * k, left: 92 * k, top: 8 * k, bottom: 8 * k),
+      padding: EdgeInsets.symmetric(horizontal: 18 * k, vertical: 10 * k),
       decoration: BoxDecoration(
         gradient: LinearGradient(
           begin: Alignment.topRight,
@@ -72,15 +72,9 @@ class _RamadanTileState extends State<RamadanTile> {
               ? [const Color(0xFF14483A), const Color(0xFF0A241C)]
               : [p.surface, p.bg],
         ),
-        // The plate's corners are the opening's own: the card's rounded corner
-        // at the top right, and the bite's curve along the bottom left, so the
-        // plate sits in the opening without cutting into the card.
-        borderRadius: BorderRadius.only(
-          topLeft: Radius.circular(10 * k),
-          topRight: Radius.circular(50 * k),
-          bottomRight: Radius.circular(10 * k),
-          bottomLeft: Radius.circular(134 * k),
-        ),
+        // A plain rounded plate: it sits inside the card's edge, so it needs
+        // no corner of the card's own.
+        borderRadius: BorderRadius.all(Radius.circular(22 * k)),
         border: Border.all(color: gold.withValues(alpha: .55), width: 1.6 * k),
       ),
       child: Column(

@@ -26,39 +26,14 @@ class RadioCardV2 extends StatelessWidget {
   /// edge: the photograph's opening.
   static const double notchX = 690, notchY = 214, notchR = 150;
 
-  static Path outline() {
-    final p = Path()
-      ..moveTo(r, 0)
-      ..lineTo(notchX, 0)
-      // The bite: straight down the opening's left side, then a rounded corner
-      // under it, then along to the right edge. The photograph fills the corner
-      // this leaves open.
-      ..lineTo(notchX, notchY - notchR)
-      ..arcToPoint(Offset(notchX + notchR, notchY), radius: const Radius.circular(notchR))
-      ..lineTo(w, notchY)
-      ..lineTo(w, h - r)
-      ..arcToPoint(Offset(w - r, h), radius: const Radius.circular(r))
-      ..lineTo(r, h)
-      ..arcToPoint(const Offset(0, h - r), radius: const Radius.circular(r))
-      ..lineTo(0, r)
-      ..arcToPoint(const Offset(r, 0), radius: const Radius.circular(r))
-      ..close();
-    return p;
-  }
+  /// The card's edge: one closed rounded rectangle, with no opening cut into
+  /// it. The countdown plate sits inside this edge, at the top right.
+  static Path outline() => ground();
 
   /// The card's ground: a plainly rounded rectangle, so the bitten shape reads
   /// as an empty opening inside the frame rather than a hole in the card.
   static Path ground() => Path()
     ..addRRect(RRect.fromRectAndRadius(const Rect.fromLTWH(0, 0, w, h), const Radius.circular(r)));
-
-  /// The opening itself: the same sweep, closed along the two outer edges.
-  static Path opening() => Path()
-    ..moveTo(notchX, 0)
-    ..lineTo(notchX, notchY - notchR)
-    ..arcToPoint(Offset(notchX + notchR, notchY), radius: const Radius.circular(notchR))
-    ..lineTo(w, notchY)
-    ..lineTo(w, 0)
-    ..close();
 
   @override
   Widget build(BuildContext context) {
@@ -110,10 +85,10 @@ class RadioCardV2 extends StatelessWidget {
                 ),
                 // The small plate in the opening: the Ramadan count, ticking.
                 Positioned(
-                  left: 706 * s,
-                  top: 10 * s,
-                  width: 580 * s,
-                  height: 188 * s,
+                  left: 700 * s,
+                  top: 24 * s,
+                  width: 572 * s,
+                  height: 186 * s,
                   child: RamadanTile(scale: s),
                 ),
                 // The card's gold edge, stopping where the opening begins.
@@ -267,9 +242,9 @@ class RadioCardV2 extends StatelessWidget {
   }
 
   List<Widget> _title(Pal p, double s) => [
-        _t('إذاعة القرآن الكريم', s, 44, FontWeight.w700, p.accent, right: 682, top: 46, maxW: 380),
+        _t('إذاعة القرآن الكريم', s, 44, FontWeight.w700, p.accent, right: 698, top: 46, maxW: 380),
         Positioned(
-          right: 626 * s,
+          right: 642 * s,
           top: 46 * s,
           width: 46 * s,
           height: 34 * s,
@@ -278,7 +253,7 @@ class RadioCardV2 extends StatelessWidget {
             child: Image.asset('assets/radio/icon_broadcast.png', filterQuality: FilterQuality.medium),
           ),
         ),
-        _t('بث مباشر', s, 29, FontWeight.w600, p.text2, right: 682, top: 108),
+        _t('بث مباشر', s, 29, FontWeight.w600, p.text2, right: 698, top: 108),
       ];
 
   List<Widget> _text(Pal p, double s) => [
@@ -350,9 +325,8 @@ class _PathClipper extends CustomClipper<Path> {
   bool shouldReclip(_PathClipper old) => old.path != path;
 }
 
-/// The thin gold line of the card's edge. It stops where the opening begins
-/// on the top edge and picks up again on the right edge below it, so no line
-/// is drawn around the opening and nothing crosses the plate that sits there.
+/// The card's thin gold edge: one closed rounded rectangle, unbroken all the
+/// way round, with nothing cut out of it.
 class _Frame extends CustomPainter {
   _Frame(this.color);
   final Color color;
@@ -360,25 +334,13 @@ class _Frame extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
     final m = Matrix4.diagonal3Values(size.width / RadioCardV2.w, size.height / RadioCardV2.h, 1);
-    const w = RadioCardV2.w, h = RadioCardV2.h, r = RadioCardV2.r;
-    final top = Path()
-      ..moveTo(r, 0)
-      ..lineTo(RadioCardV2.notchX, 0);
-    final rest = Path()
-      ..moveTo(w, RadioCardV2.notchY)
-      ..lineTo(w, h - r)
-      ..arcToPoint(Offset(w - r, h), radius: const Radius.circular(r))
-      ..lineTo(r, h)
-      ..arcToPoint(const Offset(0, h - r), radius: const Radius.circular(r))
-      ..lineTo(0, r)
-      ..arcToPoint(const Offset(r, 0), radius: const Radius.circular(r));
+    final path = RadioCardV2.ground().transform(m.storage);
     final stroke = Paint()
       ..style = PaintingStyle.stroke
       ..strokeWidth = math.max(0.9, size.width / RadioCardV2.w * 2.2)
       ..color = color
       ..isAntiAlias = true;
-    canvas.drawPath(top.transform(m.storage), stroke);
-    canvas.drawPath(rest.transform(m.storage), stroke);
+    canvas.drawPath(path, stroke);
   }
 
   @override
