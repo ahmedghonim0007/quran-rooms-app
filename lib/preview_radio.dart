@@ -5,6 +5,7 @@
 import 'package:flutter/material.dart';
 
 import 'quran_radio.dart';
+import 'radio_card_v2.dart';
 import 'ramadan_circle.dart';
 import 'theme.dart';
 
@@ -33,7 +34,7 @@ class _Preview extends StatelessWidget {
                 ? Center(
                     child: Padding(
                       padding: const EdgeInsets.all(28),
-                      child: SizedBox(width: 1080, child: const QuranRadioCard()),
+                      child: SizedBox(width: 1080, child: const RadioCardV2()),
                     ),
                   )
                 : ListView(
@@ -51,7 +52,7 @@ class _Preview extends StatelessWidget {
                               left: 0,
                               right: 0,
                               top: 0,
-                              child: QuranRadioCard(),
+                              child: RadioCardV2(),
                             ),
                             Positioned(
                               left: -6,
