@@ -91,30 +91,6 @@ class RadioCardV2 extends StatelessWidget {
                     ),
                   ),
                 ),
-                // The opening, empty: the card's own gradient with a soft shade
-                // along its inner edge so the bitten shape still reads as an
-                // opening in the frame, and nothing inside it.
-                Positioned.fill(
-                  child: ClipPath(
-                    clipper: _PathClipper(
-                      Path.combine(PathOperation.intersect, ground(), opening()),
-                    ),
-                    child: Stack(
-                      children: [
-                        Positioned.fill(
-                          child: ColoredBox(
-                            color: const Color(0xFF000000).withValues(alpha: p.dark ? 0.16 : 0.06),
-                          ),
-                        ),
-                        Positioned.fill(
-                          child: IgnorePointer(
-                            child: CustomPaint(painter: _NotchShade(p.dark ? 0.42 : 0.18)),
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
                 // Everything the card carries, kept inside the outline.
                 Positioned.fill(
                   child: ClipPath(
@@ -140,7 +116,7 @@ class RadioCardV2 extends StatelessWidget {
                   height: 188 * s,
                   child: RamadanTile(scale: s),
                 ),
-                // The gold line, following the outline through the bite.
+                // The card's gold edge, stopping where the opening begins.
                 Positioned.fill(
                   child: IgnorePointer(
                     child: CustomPaint(painter: _Frame(p.accent.withValues(alpha: .75))),
@@ -361,38 +337,6 @@ class RadioCardV2 extends StatelessWidget {
   }
 }
 
-/// A soft dark band hugging the inside of the opening's edges: it gives the
-/// empty bite depth without putting any image or new colour in it.
-class _NotchShade extends CustomPainter {
-  _NotchShade(this.alpha);
-  final double alpha;
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final m = Matrix4.diagonal3Values(size.width / RadioCardV2.w, size.height / RadioCardV2.h, 1);
-    final path = (Path()
-          ..moveTo(RadioCardV2.notchX, 0)
-          ..lineTo(RadioCardV2.notchX, RadioCardV2.notchY - RadioCardV2.notchR)
-          ..arcToPoint(
-            Offset(RadioCardV2.notchX + RadioCardV2.notchR, RadioCardV2.notchY),
-            radius: const Radius.circular(RadioCardV2.notchR),
-          )
-          ..lineTo(RadioCardV2.w, RadioCardV2.notchY))
-        .transform(m.storage);
-    final k = size.width / RadioCardV2.w;
-    final paint = Paint()
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 54 * k
-      ..color = const Color(0xFF000000).withValues(alpha: alpha)
-      ..maskFilter = MaskFilter.blur(BlurStyle.normal, 26 * k)
-      ..isAntiAlias = true;
-    canvas.drawPath(path, paint);
-  }
-
-  @override
-  bool shouldRepaint(_NotchShade old) => old.alpha != alpha;
-}
-
 class _PathClipper extends CustomClipper<Path> {
   const _PathClipper(this.path);
   final Path path;
@@ -406,7 +350,9 @@ class _PathClipper extends CustomClipper<Path> {
   bool shouldReclip(_PathClipper old) => old.path != path;
 }
 
-/// The thin gold line that follows the outline, through the bite as well.
+/// The thin gold line of the card's edge. It stops where the opening begins
+/// on the top edge and picks up again on the right edge below it, so no line
+/// is drawn around the opening and nothing crosses the plate that sits there.
 class _Frame extends CustomPainter {
   _Frame(this.color);
   final Color color;
@@ -414,23 +360,25 @@ class _Frame extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
     final m = Matrix4.diagonal3Values(size.width / RadioCardV2.w, size.height / RadioCardV2.h, 1);
-    final path = RadioCardV2.ground().transform(m.storage);
-    final bite = (Path()
-          ..moveTo(RadioCardV2.notchX, 0)
-          ..lineTo(RadioCardV2.notchX, RadioCardV2.notchY - RadioCardV2.notchR)
-          ..arcToPoint(
-            Offset(RadioCardV2.notchX + RadioCardV2.notchR, RadioCardV2.notchY),
-            radius: const Radius.circular(RadioCardV2.notchR),
-          )
-          ..lineTo(RadioCardV2.w, RadioCardV2.notchY))
-        .transform(m.storage);
+    const w = RadioCardV2.w, h = RadioCardV2.h, r = RadioCardV2.r;
+    final top = Path()
+      ..moveTo(r, 0)
+      ..lineTo(RadioCardV2.notchX, 0);
+    final rest = Path()
+      ..moveTo(w, RadioCardV2.notchY)
+      ..lineTo(w, h - r)
+      ..arcToPoint(Offset(w - r, h), radius: const Radius.circular(r))
+      ..lineTo(r, h)
+      ..arcToPoint(const Offset(0, h - r), radius: const Radius.circular(r))
+      ..lineTo(0, r)
+      ..arcToPoint(const Offset(r, 0), radius: const Radius.circular(r));
     final stroke = Paint()
       ..style = PaintingStyle.stroke
       ..strokeWidth = math.max(0.9, size.width / RadioCardV2.w * 2.2)
       ..color = color
       ..isAntiAlias = true;
-    canvas.drawPath(path, stroke);
-    canvas.drawPath(bite, stroke);
+    canvas.drawPath(top.transform(m.storage), stroke);
+    canvas.drawPath(rest.transform(m.storage), stroke);
   }
 
   @override
