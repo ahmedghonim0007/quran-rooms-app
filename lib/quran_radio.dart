@@ -290,40 +290,71 @@ class _QuranRadioCardState extends State<QuranRadioCard>
         ),
       );
 
-  /// The ground the card stands on: a mosque held up by its own lamps at night.
-  /// The photograph is the same in both looks, and what changes is how much of
-  /// the page's own colour is laid over it, so the card belongs to the dark
-  /// green look and to the cream one alike. The words keep their ground: the
-  /// veil is heaviest where the station's name is set, and the building shows
-  /// through at the corner the medallion leaves free.
-  Widget _photo(Pal p, double s) => Positioned.fill(
+  /// The ground the card stands on: the mosque on the right of the card, held
+  /// up by its own lamps at night, and the look's own dark ground under the
+  /// words on the left. The photograph stops where the text begins, so the
+  /// station's name is read against the night sky rather than against a wall of
+  /// stone, and the fade is a gradient rather than a hard edge.
+  Widget _photo(Pal p, double s) => Positioned(
+        left: _G.w * 0.26 * s,
+        top: 0,
+        right: 0,
+        bottom: 0,
         child: IgnorePointer(
           child: Stack(
             fit: StackFit.expand,
             children: [
-              Image.asset(
-                'assets/radio/mosque_night.jpg',
-                fit: BoxFit.cover,
-                filterQuality: FilterQuality.medium,
-              ),
-              DecoratedBox(
-                decoration: BoxDecoration(
-                  gradient: LinearGradient(
-                    begin: Alignment.centerRight,
-                    end: Alignment.centerLeft,
-                    colors: p.dark
-                        ? const [
-                            Color(0xF00A1F18),
-                            Color(0xC4122A20),
-                            Color(0x8C0A1F18),
-                          ]
-                        : [
-                            p.bg.withValues(alpha: 0.94),
-                            p.bg.withValues(alpha: 0.86),
-                            p.bg.withValues(alpha: 0.66),
+              // The photograph fades out into the card's own ground rather
+              // than ending on a straight edge: the mask is on everything the
+              // photograph carries, shade included, so there is no seam where
+              // the stone stops and the dark begins.
+              ShaderMask(
+                blendMode: BlendMode.dstIn,
+                shaderCallback: (r) => const LinearGradient(
+                  begin: Alignment.centerLeft,
+                  end: Alignment.centerRight,
+                  colors: [
+                    Color(0x00FFFFFF),
+                    Color(0x40FFFFFF),
+                    Color(0xB0FFFFFF),
+                    Color(0xFFFFFFFF),
+                  ],
+                  stops: [0, 0.30, 0.70, 1],
+                ).createShader(r),
+                child: Stack(
+                  fit: StackFit.expand,
+                  children: [
+                    Image.asset(
+                      'assets/radio/mosque_night.jpg',
+                      fit: BoxFit.cover,
+                      alignment: Alignment.centerRight,
+                      filterQuality: FilterQuality.medium,
+                    ),
+                    // The photograph is held back: at full strength its
+                    // tilework is brighter than the words set over it.
+                    DecoratedBox(
+                      decoration: BoxDecoration(
+                        color: (p.dark ? const Color(0xFF0A1F18) : p.bg)
+                            .withValues(alpha: p.dark ? 0.60 : 0.68),
+                      ),
+                    ),
+                    // A shade at the very top and bottom keeps the gold frame
+                    // readable over the brightest parts of the photograph.
+                    DecoratedBox(
+                      decoration: BoxDecoration(
+                        gradient: LinearGradient(
+                          begin: Alignment.topCenter,
+                          end: Alignment.bottomCenter,
+                          colors: [
+                            (p.dark ? Colors.black : p.bg).withValues(alpha: 0.40),
+                            Colors.transparent,
+                            (p.dark ? Colors.black : p.bg).withValues(alpha: 0.35),
                           ],
-                    stops: const [0, 0.52, 1],
-                  ),
+                          stops: const [0, 0.5, 1],
+                        ),
+                      ),
+                    ),
+                  ],
                 ),
               ),
             ],
@@ -599,15 +630,15 @@ class _G {
   static const double nowL = 483.8, nowT = 302, nowS = 34, nowMaxW = 690;
   static const double subL = 483, subT = 352, subS = 30.5;
 
-  static const double medL = 163, medT = 207, medW = 211, medH = 211;
-  static const double barCy = 312.5;
+  static const double medL = 96, medT = 185, medW = 300, medH = 300;
+  static const double barCy = 335;
   // The ring the bars turn inside: a box centred on the medallion, big enough
   // that the longest bar never leaves it.
-  static const double waveL = 58.5, waveT = 197.5, waveW = 420, waveH = 230;
-  static const List<double> barXl = [97, 106, 114, 122, 130, 139, 147, 155];
+  static const double waveL = 30, waveT = 190, waveW = 490, waveH = 290;
+  static const List<double> barXl = [34, 43, 51, 59, 67, 76, 84, 92];
   static const List<double> barWl = [4, 4, 4, 5, 5, 4, 4, 5];
   static const List<double> barHl = [7, 18, 32, 68, 45, 27, 64, 116];
-  static const List<double> barXr = [376, 384, 392, 401, 409, 418, 426, 434];
+  static const List<double> barXr = [398, 406, 414, 423, 431, 440, 448, 456];
   static const List<double> barWr = [4, 4, 5, 4, 4, 4, 4, 4];
   static const List<double> barHr = [116, 63, 27, 70, 65, 32, 16, 8];
 
