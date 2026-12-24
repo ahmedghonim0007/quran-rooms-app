@@ -10,6 +10,7 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 
+import 'ramadan_tile.dart';
 import 'theme.dart';
 
 class RadioCardV2 extends StatelessWidget {
@@ -130,6 +131,14 @@ class RadioCardV2 extends StatelessWidget {
                       ],
                     ),
                   ),
+                ),
+                // The small plate in the opening: the Ramadan count, ticking.
+                Positioned(
+                  left: 700 * s,
+                  top: 10 * s,
+                  width: 586 * s,
+                  height: 194 * s,
+                  child: RamadanTile(scale: s),
                 ),
                 // The gold line, following the outline through the bite.
                 Positioned.fill(
@@ -282,9 +291,9 @@ class RadioCardV2 extends StatelessWidget {
   }
 
   List<Widget> _title(Pal p, double s) => [
-        _t('إذاعة القرآن الكريم', s, 44, FontWeight.w700, p.accent, right: 666, top: 46, maxW: 380),
+        _t('إذاعة القرآن الكريم', s, 44, FontWeight.w700, p.accent, right: 682, top: 46, maxW: 380),
         Positioned(
-          right: 610 * s,
+          right: 626 * s,
           top: 46 * s,
           width: 46 * s,
           height: 34 * s,
@@ -293,7 +302,7 @@ class RadioCardV2 extends StatelessWidget {
             child: Image.asset('assets/radio/icon_broadcast.png', filterQuality: FilterQuality.medium),
           ),
         ),
-        _t('بث مباشر', s, 29, FontWeight.w600, p.text2, right: 666, top: 108),
+        _t('بث مباشر', s, 29, FontWeight.w600, p.text2, right: 682, top: 108),
       ];
 
   List<Widget> _text(Pal p, double s) => [
