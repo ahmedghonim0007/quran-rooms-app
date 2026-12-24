@@ -16,10 +16,14 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import 'adhkar.dart';
+import 'add_video_sheet.dart';
+import 'my_videos.dart';
+import 'app_nav_bar.dart';
 import 'api.dart';
 import 'audio_cache.dart';
 import 'chat_page.dart';
-import 'social_tab.dart';
+import 'posts.dart' show PostKind;
+import 'posts_page.dart' show PostComposerPage, myPostPerson;
 import 'chat_people.dart';
 import 'challenges_page.dart';
 import 'account_auth.dart';
@@ -2368,7 +2372,8 @@ class _ShellState extends State<Shell> {
         data: buildTheme(kPalettes[themeIdx.value]),
         child: MushafTab(onExit: () => _select(0)),
       ),
-      const SocialTab(),
+      // الدردشات والمنشورات اتشالوا من التطبيق، ومكانهم بقى زر + في الشريط.
+      const SizedBox.shrink(),
       ReelsPage(active: tab == 3, refreshSignal: _reelsBump),
       const ProfilePage(),
     ];
@@ -2431,6 +2436,7 @@ class _ShellState extends State<Shell> {
                           : p,
                       tab: tab,
                       onTap: _select,
+                      onAdd: _addVideo,
                     ),
                   ],
                 ),
@@ -2440,6 +2446,26 @@ class _ShellState extends State<Shell> {
         ),
       ),
     );
+  }
+
+  /// زر + في نص الشريط: يسأله يسجّل فيديو بكاميرا الموبايل ولا يختار واحد من
+  /// المعرض، وبعدها يفتح الإضافة على طول. اللي يتنشر بيروح الريلز.
+  Future<void> _addVideo() async {
+    final src = await showAddVideoSheet(context);
+    if (src == null || !mounted) return;
+    await Navigator.of(context).push(
+      MaterialPageRoute(
+        builder: (_) => PostComposerPage(
+          person: myPostPerson(),
+          startWith: PostKind.video,
+          videoSource: src,
+        ),
+      ),
+    );
+    if (!mounted) return;
+    // فيديو جديد: الريلز تعيد التحميل عشان تشوفه.
+    setState(() => tab = 3);
+    _reelsBump.value++;
   }
 
   void _select(int i) {
@@ -5807,6 +5833,10 @@ class _ProfilePageState extends State<ProfilePage> {
                       style: TextStyle(fontSize: 11, color: p.dim),
                     ),
                     const SizedBox(height: 18),
+                    // فيديوهات صاحب الحساب: اللي رفعها بزر +، وبتتفتح على
+                    // الشاشة كاملة من هنا.
+                    const MyVideosBlock(),
+                    const SizedBox(height: 18),
                     Row(
                       children: [
                         Expanded(
@@ -6907,82 +6937,6 @@ class ThemePicker extends StatelessWidget {
       ),
     );
   }
-}
-
-/// The app's bottom navigation. Kept deliberately short so it takes as little
-/// as possible from the page, and drawn over the page at 92% with a hairline
-/// along its top edge, so it reads as a light strip rather than a solid block.
-/// Every item keeps a 48 dp touch target.
-class AppNavBar extends StatelessWidget {
-  const AppNavBar({
-    super.key,
-    required this.p,
-    required this.tab,
-    required this.onTap,
-  });
-
-  final Pal p;
-  final int tab;
-  final ValueChanged<int> onTap;
-
-  static const double barHeight = kAppNavBarHeight;
-
-  @override
-  Widget build(BuildContext context) => Container(
-    decoration: BoxDecoration(
-      color: p.bg.withValues(alpha: .92),
-      border: Border(top: BorderSide(color: p.line(.10))),
-    ),
-    child: SafeArea(
-      top: false,
-      child: SizedBox(
-        height: barHeight,
-        child: Row(
-          children: [
-            _item(Icons.home_rounded, 'الرئيسية', 0),
-            _item(Icons.menu_book_rounded, 'القرآن', 1),
-            // الدردشات sits in the middle, a touch bigger than the rest so the
-            // eye lands on it first.
-            _item(Icons.forum_rounded, 'دردشات', 2, big: true),
-            _item(Icons.play_circle_outline_rounded, 'ريلز', 3),
-            _item(Icons.person_rounded, 'حسابي', 4),
-          ],
-        ),
-      ),
-    ),
-  );
-
-  Widget _item(IconData icon, String label, int i, {bool big = false}) =>
-      Expanded(
-        child: InkWell(
-          onTap: () => onTap(i),
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(minHeight: 48),
-            child: Column(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                Icon(
-                  icon,
-                  size: big ? 25 : 20,
-                  color: i == tab ? p.icon : p.dim,
-                ),
-                const SizedBox(height: 2),
-                Text(
-                  t(label),
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: TextStyle(
-                    fontSize: 11,
-                    height: 1.0,
-                    color: i == tab ? p.icon : p.dim,
-                    fontWeight: i == tab ? FontWeight.w800 : FontWeight.w500,
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ),
-      );
 }
 
 /// The prayer tile's orb, drawn from the hour's own light.

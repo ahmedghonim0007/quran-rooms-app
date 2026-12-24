@@ -15,6 +15,8 @@ import 'package:http/http.dart' as http;
 import 'package:video_player/video_player.dart';
 
 import 'main.dart' show ReportPage, TopBar;
+import 'posts.dart' show PostKind;
+import 'posts_net.dart' show fetchWall;
 import 'theme.dart';
 
 const String kReelsBase = 'https://quran-rooms-signal.ahmedghonim0007.workers.dev';
@@ -61,6 +63,27 @@ Future<List<Reel>> loadReels() async {
   return list.map((e) => Reel.fromJson(e as Map<String, dynamic>)).whereType<Reel>().toList();
 }
 
+
+/// فيديوهات الناس: كل فيديو اترفع من زر + بيتعامل زي أي مقطع في الكتالوج،
+/// وأحدثه الأول. لو الشبكة وقعت بيرجع فاضي، والكتالوج بيكمّل لوحده.
+Future<List<Reel>> loadCommunityReels() async {
+  try {
+    final wall = await fetchWall();
+    if (!wall.ok) return const <Reel>[];
+    return [
+      for (final p in wall.posts)
+        if (p.kind == PostKind.video && p.mediaUrl.isNotEmpty)
+          Reel(
+            id: 'p${p.id}',
+            section: p.person.name,
+            title: p.text.trim().isEmpty ? p.person.name : p.text.trim(),
+            src: p.mediaUrl,
+          ),
+    ];
+  } catch (_) {
+    return const <Reel>[];
+  }
+}
 
 /// Downloads a clip to a temp file so it can be shared or saved to the gallery.
 Future<File?> fetchClipFile(Reel r) async {
@@ -282,7 +305,9 @@ class _ReelsPageState extends State<ReelsPage> {
   Future<void> _boot() async {
     try {
       await _loadWatched();
-      final all = await loadReels();
+      // فيديوهات الناس الأول، وبعدها الكتالوج.
+      final mine = await loadCommunityReels();
+      final all = [...mine, ...await loadReels()];
       if (!mounted) return;
       _all = all;
       _loading = false;

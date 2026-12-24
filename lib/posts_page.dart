@@ -836,6 +836,7 @@ class PostComposerPage extends StatefulWidget {
     required this.person,
     this.preview = false,
     this.startWith,
+    this.videoSource = ImageSource.gallery,
   });
   /// The post this one carries, when he is sharing someone else's post: the
   /// composer shows it under his words, and publishing puts it on his wall.
@@ -851,9 +852,17 @@ class PostComposerPage extends StatefulWidget {
   /// opens the picker at once.
   final PostKind? startWith;
 
+  /// من فين يتاخد الفيديو: الكاميرا (تسجيل جديد) ولا المعرض. زر + بيسأل الأول
+  /// وبيوصل الاختيار هنا.
+  final ImageSource videoSource;
+
   @override
   State<PostComposerPage> createState() => _PostComposerPageState();
 }
+
+/// أكبر فيديو بيقبله السيرفر، بالبايت. الوركر بيقبل ١٦ مليون حرف بيس٦٤،
+/// والواحد منهم تلات أرباع بايت.
+const int kVideoMaxBytes = 11000000;
 
 class _PostComposerPageState extends State<PostComposerPage> {
   final _field = TextEditingController();
@@ -966,12 +975,16 @@ class _PostComposerPageState extends State<PostComposerPage> {
   }
 
   Future<void> _pickVideo() async {
-    final f = await ImagePicker().pickVideo(source: ImageSource.gallery);
+    final f = await ImagePicker().pickVideo(
+      source: widget.videoSource,
+      // دقيقة واحدة: أطول من كده الملف بيعدّي اللي السيرفر بيقبله.
+      maxDuration: const Duration(seconds: 60),
+    );
     if (f == null) return;
     final size = await f.length();
     if (!mounted) return;
-    if (size > 4400000) {
-      setState(() => _why = t('الفيديو كبير أوي، خليه أقل من ٤ ميجا'));
+    if (size > kVideoMaxBytes) {
+      setState(() => _why = t('الفيديو كبير أوي، خليه أقل من ١٢ ميجا'));
       return;
     }
     final bytes = await f.readAsBytes();
