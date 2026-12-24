@@ -255,6 +255,7 @@ class _QuranRadioCardState extends State<QuranRadioCard>
                     child: Stack(
                       clipBehavior: Clip.hardEdge,
                       children: [
+                        _photo(p, s),
                         _corner(p, s, _G.manTrCx, _G.manTrCy),
                         _corner(p, s, _G.manBlCx, _G.manBlCy, mirror: true),
                         _frame(p, s),
@@ -286,6 +287,47 @@ class _QuranRadioCardState extends State<QuranRadioCard>
         child: ColorFiltered(
           colorFilter: ColorFilter.mode(c, BlendMode.srcIn),
           child: Image.asset('assets/radio/$name.png', filterQuality: FilterQuality.medium),
+        ),
+      );
+
+  /// The ground the card stands on: a mosque held up by its own lamps at night.
+  /// The photograph is the same in both looks, and what changes is how much of
+  /// the page's own colour is laid over it, so the card belongs to the dark
+  /// green look and to the cream one alike. The words keep their ground: the
+  /// veil is heaviest where the station's name is set, and the building shows
+  /// through at the corner the medallion leaves free.
+  Widget _photo(Pal p, double s) => Positioned.fill(
+        child: IgnorePointer(
+          child: Stack(
+            fit: StackFit.expand,
+            children: [
+              Image.asset(
+                'assets/radio/mosque_night.jpg',
+                fit: BoxFit.cover,
+                filterQuality: FilterQuality.medium,
+              ),
+              DecoratedBox(
+                decoration: BoxDecoration(
+                  gradient: LinearGradient(
+                    begin: Alignment.centerRight,
+                    end: Alignment.centerLeft,
+                    colors: p.dark
+                        ? const [
+                            Color(0xF00A1F18),
+                            Color(0xC4122A20),
+                            Color(0x8C0A1F18),
+                          ]
+                        : [
+                            p.bg.withValues(alpha: 0.94),
+                            p.bg.withValues(alpha: 0.86),
+                            p.bg.withValues(alpha: 0.66),
+                          ],
+                    stops: const [0, 0.52, 1],
+                  ),
+                ),
+              ),
+            ],
+          ),
         ),
       );
 
@@ -336,7 +378,10 @@ class _QuranRadioCardState extends State<QuranRadioCard>
       );
 
   Widget _medallion(Pal p, double s) {
-    const pad = 30.0;
+    // The halo: the medallion sits in the look's own light rather than being
+    // pasted on the photograph. Wide enough to be seen, soft enough that the
+    // line work inside the ring stays the sharpest thing in it.
+    const pad = 52.0;
     final core = ColorFiltered(
       colorFilter: ColorFilter.mode(p.accent, BlendMode.srcIn),
       child: Image.asset('assets/radio/med_core.png',
@@ -358,8 +403,12 @@ class _QuranRadioCardState extends State<QuranRadioCard>
             decoration: BoxDecoration(
               shape: BoxShape.circle,
               gradient: RadialGradient(
-                colors: [p.tint(0.20), p.tint(0.0)],
-                stops: const [0.62, 1],
+                colors: [
+                  p.accent.withValues(alpha: 0.42),
+                  p.accent.withValues(alpha: 0.16),
+                  p.accent.withValues(alpha: 0.0),
+                ],
+                stops: const [0.42, 0.68, 1],
               ),
             ),
           ),

@@ -32,6 +32,7 @@ import 'countries.dart';
 import 'i18n.dart';
 import 'lighting.dart';
 import 'quran_radio.dart';
+import 'ramadan_circle.dart';
 import 'prayer_header.dart';
 import 'langs.dart';
 import 'data.dart';
@@ -2827,7 +2828,16 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
             // shape as the readers' circles: the broadcast itself, live.
             Padding(
               padding: const EdgeInsets.fromLTRB(16, 22, 16, 0),
-              child: const QuranRadioCard(),
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.center,
+                children: [
+                  const Expanded(child: QuranRadioCard()),
+                  const SizedBox(width: 10),
+                  // Ramadan beside the station, as a round of its own: the days
+                  // left, counted, next to the broadcast he opens the app for.
+                  const RamadanCircle(diameter: 92),
+                ],
+              ),
             ),
             // The next prayer, a little below the picture: its name, its clock
             // time and how long is left, ticking. One calm row, not three chips.
