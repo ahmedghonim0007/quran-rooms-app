@@ -65,12 +65,14 @@ class _RamadanTileState extends State<RamadanTile> {
       // corner, and the seconds cell has to stand clear of it.
       padding: EdgeInsets.symmetric(horizontal: 18 * k, vertical: 10 * k),
       decoration: BoxDecoration(
+        // The plate is the look's own panel, a step above the card's ground,
+        // so it reads as a raised tile in every look instead of a fixed green.
         gradient: LinearGradient(
           begin: Alignment.topRight,
           end: Alignment.bottomLeft,
           colors: p.dark
-              ? [const Color(0xFF14483A), const Color(0xFF0A241C)]
-              : [p.surface, p.bg],
+              ? [Color.alphaBlend(p.tint(.05), p.raised), p.surface]
+              : [p.surface, p.raised],
         ),
         // A plain rounded plate: it sits inside the card's edge, so it needs
         // no corner of the card's own.

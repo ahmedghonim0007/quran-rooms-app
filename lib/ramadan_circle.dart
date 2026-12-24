@@ -55,7 +55,9 @@ class RamadanCircle extends StatelessWidget {
             height: inner,
             decoration: BoxDecoration(
               shape: BoxShape.circle,
-              color: p.dark ? const Color(0xFF0A1F18) : p.surface,
+              // The look's own panel inside the ring, so the round belongs to
+              // the look it sits in instead of holding a fixed green.
+              color: p.surface,
               border: Border.all(color: p.line(.06)),
             ),
           ),

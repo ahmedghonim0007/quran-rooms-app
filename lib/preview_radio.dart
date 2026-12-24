@@ -1,7 +1,8 @@
 // A preview entrypoint for the station card: it draws the card the app itself
-// draws, in the emerald look, with nothing else of the app around it, so the
-// shape can be looked at before it is built into the phone. Not part of the
-// app: `flutter build web --target lib/preview_radio.dart`.
+// draws, in one of the app's looks, with nothing else of the app around it, so
+// the shape and the colours can be looked at before they are built into the
+// phone. Not part of the app: `flutter build web --target lib/preview_radio.dart`.
+// The look comes from the address: `#/card/violet` or `#/home/ivory`.
 import 'package:flutter/material.dart';
 
 import 'quran_radio.dart';
@@ -9,18 +10,23 @@ import 'ramadan_circle.dart';
 import 'theme.dart';
 
 void main() {
-  final pal = kPalettes.firstWhere((p) => p.key == 'emerald');
-  runApp(_Preview(pal));
+  final parts =
+      Uri.base.fragment.split('/').where((s) => s.isNotEmpty).toList();
+  final card = parts.isNotEmpty && parts.first == 'card';
+  final key = parts.length > 1 ? parts[1] : 'emerald';
+  final pal = kPalettes.firstWhere((p) => p.key == key,
+      orElse: () => kPalettes.first);
+  runApp(_Preview(pal, card: card));
 }
 
 class _Preview extends StatelessWidget {
-  const _Preview(this.pal);
+  const _Preview(this.pal, {required this.card});
 
   final Pal pal;
+  final bool card;
 
   @override
   Widget build(BuildContext context) {
-    final only = Uri.base.fragment == '/card';
     return MaterialApp(
       debugShowCheckedModeBanner: false,
       theme: buildTheme(pal),
@@ -29,7 +35,7 @@ class _Preview extends StatelessWidget {
         child: Scaffold(
           backgroundColor: pal.bg,
           body: SafeArea(
-            child: only
+            child: card
                 ? Center(
                     child: Padding(
                       padding: const EdgeInsets.all(28),

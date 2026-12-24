@@ -68,13 +68,17 @@ class RadioCardV2 extends StatelessWidget {
                   child: ClipPath(
                     clipper: _PathClipper(ground()),
                     child: DecoratedBox(
+                      // The card wears the look's own ground, the same one the
+                      // cards and tiles below it wear, with a breath of the
+                      // accent at its top corner: it belongs to the page and
+                      // follows the look the moment he changes it.
                       decoration: BoxDecoration(
                         gradient: RadialGradient(
                           center: const Alignment(-0.4, -0.2),
                           radius: 1.25,
                           colors: [
-                            p.dark ? const Color(0xFF12342A) : p.surface,
-                            p.dark ? const Color(0xFF07160F) : p.bg,
+                            Color.alphaBlend(p.tint(.06), sectionGround(p).first),
+                            sectionGround(p).last,
                           ],
                         ),
                       ),
