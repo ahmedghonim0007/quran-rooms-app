@@ -95,12 +95,14 @@ class RadioCardV2 extends StatelessWidget {
                 // opening in the frame, and nothing inside it.
                 Positioned.fill(
                   child: ClipPath(
-                    clipper: _PathClipper(opening()),
+                    clipper: _PathClipper(
+                      Path.combine(PathOperation.intersect, ground(), opening()),
+                    ),
                     child: Stack(
                       children: [
                         Positioned.fill(
                           child: ColoredBox(
-                            color: const Color(0xFF000000).withValues(alpha: p.dark ? 0.10 : 0.04),
+                            color: const Color(0xFF000000).withValues(alpha: p.dark ? 0.16 : 0.06),
                           ),
                         ),
                         Positioned.fill(
