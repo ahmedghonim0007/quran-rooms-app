@@ -21,7 +21,7 @@ void main() {
     final rows = <String>[];
     for (final e in sample.entries) {
       final u = e.value;
-      final relay = 'https://quran-rooms-signal.ahmedghonim0007.workers.dev/audio?u=${Uri.encodeComponent(u)}';
+      final relay = 'https://quran-rooms-audio.ahmedghonim0007.workers.dev/audio?u=${Uri.encodeComponent(u)}';
       final direct = await _firstByte(u);
       final viaRelay = await _firstByte(relay);
       final sw = Stopwatch()..start();

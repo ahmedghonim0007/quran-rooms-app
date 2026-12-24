@@ -136,13 +136,45 @@ class AudioCache {
 
   /// Copies the first few recordings of a list, so the one he is most likely to
   /// tap is already on the device before he taps it.
-  static Future<void> prefetchList(Iterable<String> urls, {int limit = 2}) async {
+  ///
+  /// [maxBytes] is the ceiling for each copy and it matters more than it looks:
+  /// a whole surah is up to forty megabytes, and copying two of those in the
+  /// background while he is playing one of them takes the bandwidth the stream
+  /// itself needs. The player then sits buffering on a file that would have
+  /// started at once on an idle link. So the list copy is only for the small
+  /// pieces, and a big surah is never copied behind a playing one.
+  static Future<void> prefetchList(
+    Iterable<String> urls, {
+    int limit = 2,
+    int maxBytes = 6 << 20,
+  }) async {
     var n = 0;
     for (final u in urls) {
       if (n >= limit) break;
       if (!u.startsWith('http')) continue;
       n++;
-      unawaited(prefetch(u));
+      unawaited(prefetch(u, maxBytes: maxBytes));
+    }
+  }
+
+  /// Opens the route to a host without fetching anything worth speaking of:
+  /// the name is resolved and the TLS handshake is done, so the tap that
+  /// follows does not pay for them. From Egypt a cold name lookup is seconds
+  /// on its own, and it was being paid after the tap rather than before it.
+  static Future<void> warm(String url) async {
+    if (!url.startsWith('http')) return;
+    HttpClient? client;
+    try {
+      client = HttpClient()..connectionTimeout = const Duration(seconds: 6);
+      final req = await client.getUrl(Uri.parse(url));
+      req.headers.set(HttpHeaders.rangeHeader, 'bytes=0-1');
+      req.headers.set(HttpHeaders.userAgentHeader, 'quran-rooms');
+      final res = await req.close();
+      await res.drain<void>().catchError((Object _) {});
+    } catch (_) {
+      // A warm-up that fails costs nothing: the tap tries the real thing.
+    } finally {
+      client?.close(force: true);
     }
   }
 

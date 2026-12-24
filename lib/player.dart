@@ -451,15 +451,20 @@ class PlayerState2 extends BaseAudioHandler
             // recitation is about to start.
             final grace = await awaitLoadGrace(
               load,
-              Duration(seconds: u == src ? 12 : 8),
+              Duration(seconds: u == src ? 4 : 6),
               (f) => _adopt(f, track!),
             );
             if (grace == LoadGrace.ready && mirror != null) {
               _preferMirror = u == mirror;
             }
-            // The voice is playing; the copy for next time is fetched behind it,
-            // so this tap costs one connection and the next one costs none.
-            if (!u.startsWith('/') && !u.startsWith('file:')) unawaited(AudioCache.prefetch(remote));
+            // The voice is playing; a copy for next time is fetched behind it,
+            // so the second tap costs one connection less. Only for the small
+            // pieces: copying a whole surah while it is streaming is what made
+            // the stream itself stall, so anything above a few megabytes is
+            // left alone and streamed again next time.
+            if (!u.startsWith('/') && !u.startsWith('file:')) {
+              unawaited(AudioCache.prefetch(remote, maxBytes: 6 << 20));
+            }
             reached = true;
             if (grace == LoadGrace.pending) {
               // Still opening after the ceiling: give the engine a longer

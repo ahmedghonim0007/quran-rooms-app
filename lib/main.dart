@@ -78,6 +78,13 @@ SharedPreferences? prefs;
 
 const String kHttp = 'https://quran-rooms-signal.ahmedghonim0007.workers.dev';
 
+/// The relay that carries audio. Its own Worker, so a recording never waits
+/// behind anything else the signal Worker is doing, and its cache holds audio
+/// only. It answers a byte range with a real 206, which is what lets the player
+/// start on the first chunk instead of waiting for a whole surah, and it
+/// refuses every host but the ones the catalogue uses.
+const String kAudioRelay = 'https://quran-rooms-audio.ahmedghonim0007.workers.dev';
+
 /// Adhan and ibtihal files come through our own endpoint, which fetches them
 /// with a proper User-Agent. Recitation playback is untouched.
 /// Tapping a reciter or a munshid only opens their list; nothing plays until
@@ -100,12 +107,12 @@ String audioProxy(String url) {
   for (final h in kDirectAudioHosts) {
     if (host == h || host.endsWith('.$h') || host.contains(h)) return url;
   }
-  return '$kHttp/audio?u=${Uri.encodeComponent(url)}';
+  return '$kAudioRelay/audio?u=${Uri.encodeComponent(url)}';
 }
 
 /// The relay's address for a file, whatever host it came from. Used to retry
 /// once when a direct URL will not play.
-String audioRelay(String url) => '$kHttp/audio?u=${Uri.encodeComponent(url)}';
+String audioRelay(String url) => '$kAudioRelay/audio?u=${Uri.encodeComponent(url)}';
 
 String get userName => (prefs?.getString('name') ?? '').trim();
 
@@ -4692,8 +4699,16 @@ class _TrackListPageState extends State<TrackListPage> {
   void initState() {
     super.initState();
     // The first two recordings of the list are copied while he is still reading
-    // it, so the one he taps first does not wait for a server.
-    AudioCache.prefetchList(widget.tracks.map((x) => x.url), limit: 2);
+    // it, so the one he taps first does not wait for a server. Only the small
+    // ones: a list of whole surahs would otherwise start forty-megabyte copies
+    // behind the file he is playing, and the playing file is the one that
+    // stumbles. The route is warmed first, so the tap does not pay for the name
+    // lookup and the handshake.
+    final urls = widget.tracks.map((x) => x.url).toList(growable: false);
+    for (final u in urls.take(2)) {
+      unawaited(AudioCache.warm(u));
+    }
+    AudioCache.prefetchList(urls, limit: 2);
   }
 
   static String _norm(String s) => normAr(s);
