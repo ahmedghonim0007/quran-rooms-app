@@ -3749,6 +3749,8 @@ class MiniPlayer extends StatelessWidget {
               audio.repeatOne = true;
             }
           },
+          // × يقفل الشريط ويوقف الصوت، ومايرجعش غير لما يشغّل حاجة تانية.
+          onClose: () => audio.stop(),
         );
       }
       final total = audio.dur ?? Duration.zero;

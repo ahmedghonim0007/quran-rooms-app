@@ -599,6 +599,7 @@ class _QiraatSurahsPageState extends State<QiraatSurahsPage> {
                     setState(() {});
                   },
                   onRepeat: _cycleRepeat,
+                  onClose: () => audio.stop(),
                 ),
             ]);
           },
@@ -735,6 +736,7 @@ class QiraatBar extends StatelessWidget {
     this.repeatAll = false,
     this.onShuffle,
     this.onRepeat,
+    this.onClose,
   });
 
   final String title;
@@ -757,6 +759,10 @@ class QiraatBar extends StatelessWidget {
   final bool repeatAll;
   final VoidCallback? onShuffle;
   final VoidCallback? onRepeat;
+
+  /// Stops the voice and takes the bar off the screen. It comes back the next
+  /// time he plays something, never on its own.
+  final VoidCallback? onClose;
 
   static String _clock(Duration d) {
     final m = d.inMinutes.remainder(60).toString().padLeft(2, '0');
@@ -828,6 +834,20 @@ class QiraatBar extends StatelessWidget {
                   size: 34, color: p.accent),
               visualDensity: VisualDensity.compact,
             ),
+          // إغلاق الشريط: نفس زر الإغلاق اللي في شريط المشغل الكبير، في نفس
+          // مكانه في آخر الصف، بعيد عن زرار التشغيل بمقدار كفاية إنه مايتلمسش
+          // بالغلط.
+          if (onClose != null) ...[
+            const SizedBox(width: 12),
+            IconButton(
+              onPressed: onClose,
+              visualDensity: VisualDensity.compact,
+              padding: EdgeInsets.zero,
+              constraints: const BoxConstraints(minWidth: 32, minHeight: 32),
+              tooltip: 'إغلاق',
+              icon: Icon(Icons.close_rounded, color: p.dim, size: 19),
+            ),
+          ],
         ]),
         if (known)
           Row(children: [
