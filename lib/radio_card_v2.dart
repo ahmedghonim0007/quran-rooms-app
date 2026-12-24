@@ -134,10 +134,10 @@ class RadioCardV2 extends StatelessWidget {
                 ),
                 // The small plate in the opening: the Ramadan count, ticking.
                 Positioned(
-                  left: 700 * s,
+                  left: 706 * s,
                   top: 10 * s,
-                  width: 586 * s,
-                  height: 194 * s,
+                  width: 580 * s,
+                  height: 188 * s,
                   child: RamadanTile(scale: s),
                 ),
                 // The gold line, following the outline through the bite.
