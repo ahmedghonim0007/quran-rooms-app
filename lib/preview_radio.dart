@@ -1,11 +1,10 @@
-// A preview entrypoint for the station card: it shows the card and the Ramadan
-// round in the emerald look, with nothing else of the app around them, so the
+// A preview entrypoint for the station card: it draws the card the app itself
+// draws, in the emerald look, with nothing else of the app around it, so the
 // shape can be looked at before it is built into the phone. Not part of the
 // app: `flutter build web --target lib/preview_radio.dart`.
 import 'package:flutter/material.dart';
 
 import 'quran_radio.dart';
-import 'radio_card_v2.dart';
 import 'ramadan_circle.dart';
 import 'theme.dart';
 
@@ -34,32 +33,39 @@ class _Preview extends StatelessWidget {
                 ? Center(
                     child: Padding(
                       padding: const EdgeInsets.all(28),
-                      child: SizedBox(width: 1080, child: const RadioCardV2()),
+                      child: SizedBox(width: 1080, child: const QuranRadioCard()),
                     ),
                   )
                 : ListView(
-                    padding: const EdgeInsets.fromLTRB(16, 26, 16, 26),
-                    children: const [
-                      // The card keeps the whole width it had, and the round sits
-                      // over its lower left corner: beside it without squeezing
-                      // the station's name down to a size nobody reads.
-                      SizedBox(
-                        height: 226,
-                        child: Stack(
-                          clipBehavior: Clip.none,
-                          children: [
-                            Positioned(
-                              left: 0,
-                              right: 0,
-                              top: 0,
-                              child: RadioCardV2(),
-                            ),
-                            Positioned(
-                              left: -6,
-                              bottom: -14,
-                              child: RamadanCircle(diameter: 78),
-                            ),
-                          ],
+                    padding: const EdgeInsets.only(bottom: 26),
+                    children: [
+                      // The home page's own block: the card at the full width,
+                      // with the round over its lower left corner.
+                      Padding(
+                        padding: const EdgeInsets.fromLTRB(16, 22, 16, 0),
+                        child: LayoutBuilder(
+                          builder: (context, box) {
+                            final h = box.maxWidth * 670 / 1296;
+                            return SizedBox(
+                              height: h + 46,
+                              child: Stack(
+                                clipBehavior: Clip.none,
+                                children: [
+                                  Positioned(
+                                    left: 0,
+                                    right: 0,
+                                    top: 0,
+                                    child: const QuranRadioCard(),
+                                  ),
+                                  const Positioned(
+                                    left: -6,
+                                    bottom: 0,
+                                    child: RamadanCircle(diameter: 78),
+                                  ),
+                                ],
+                              ),
+                            );
+                          },
                         ),
                       ),
                     ],

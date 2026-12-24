@@ -2828,15 +2828,35 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
             // shape as the readers' circles: the broadcast itself, live.
             Padding(
               padding: const EdgeInsets.fromLTRB(16, 22, 16, 0),
-              child: Row(
-                crossAxisAlignment: CrossAxisAlignment.center,
-                children: [
-                  const Expanded(child: QuranRadioCard()),
-                  const SizedBox(width: 10),
-                  // Ramadan beside the station, as a round of its own: the days
-                  // left, counted, next to the broadcast he opens the app for.
-                  const RamadanCircle(diameter: 92),
-                ],
+              child: LayoutBuilder(
+                builder: (context, box) {
+                  // The station card takes the whole width: its words and the
+                  // Ramadan plate inside it are read at a phone's size, so it
+                  // cannot also give room to the round beside it. The round
+                  // sits over the card's lower left corner, as the approved
+                  // design has it, and the days left stay next to the broadcast
+                  // he opens the app for.
+                  final h = box.maxWidth * 670 / 1296;
+                  return SizedBox(
+                    height: h + 46,
+                    child: Stack(
+                      clipBehavior: Clip.none,
+                      children: [
+                        Positioned(
+                          left: 0,
+                          right: 0,
+                          top: 0,
+                          child: const QuranRadioCard(),
+                        ),
+                        const Positioned(
+                          left: -6,
+                          bottom: 0,
+                          child: RamadanCircle(diameter: 78),
+                        ),
+                      ],
+                    ),
+                  );
+                },
               ),
             ),
             // The next prayer, a little below the picture: its name, its clock

@@ -14,11 +14,26 @@ import 'ramadan_tile.dart';
 import 'theme.dart';
 
 class RadioCardV2 extends StatelessWidget {
-  const RadioCardV2({super.key, this.onPlay, this.playing = false, this.onShare});
+  const RadioCardV2({
+    super.key,
+    this.onPlay,
+    this.playing = false,
+    this.onShare,
+    this.nowText,
+    this.wave = -1,
+  });
 
   final VoidCallback? onPlay;
   final bool playing;
   final VoidCallback? onShare;
+
+  /// The line under the station's name: what the station plays now, from its
+  /// own table. Left null it falls back to the station's own description.
+  final String? nowText;
+
+  /// The wave's position, 0 to 1, while the sound runs; negative when it is
+  /// still, so the bars hold their resting height.
+  final double wave;
 
   static const double w = 1296, h = 670, r = 64;
 
@@ -189,11 +204,20 @@ class RadioCardV2 extends StatelessWidget {
     const lh = <double>[16, 40, 76, 132, 96, 58, 110, 170];
     const right = <double>[420, 429, 438, 447, 456, 465, 474, 483];
     const rh = <double>[170, 110, 58, 96, 132, 76, 40, 16];
-    Widget bar(double x, double height) => Positioned(
+    // The bars breathe with the sound and never turn: a bar caught side-on
+    // looked broken to Ahmed. Still, each keeps the height the reference gives
+    // it, so the resting card is the card he approved.
+    double h(double base, double phase) {
+      if (wave < 0) return base;
+      final amp = 0.10 + 0.28 * (base / 170);
+      return base * (1 + amp * math.sin(wave * math.pi * 2 + phase));
+    }
+
+    Widget bar(double x, double base, double phase) => Positioned(
           left: x * s,
-          top: (cy - height / 2) * s,
+          top: (cy - h(base, phase) / 2) * s,
           width: 6 * s,
-          height: height * s,
+          height: h(base, phase) * s,
           child: DecoratedBox(
             decoration: BoxDecoration(
               color: p.accent,
@@ -204,8 +228,8 @@ class RadioCardV2 extends StatelessWidget {
     return Positioned.fill(
       child: Stack(
         children: [
-          for (var i = 0; i < left.length; i++) bar(left[i], lh[i]),
-          for (var i = 0; i < right.length; i++) bar(right[i], rh[i]),
+          for (var i = 0; i < left.length; i++) bar(left[i], lh[i], i * 0.55),
+          for (var i = 0; i < right.length; i++) bar(right[i], rh[i], i * 0.55 + 2.1),
         ],
       ),
     );
@@ -258,7 +282,8 @@ class RadioCardV2 extends StatelessWidget {
 
   List<Widget> _text(Pal p, double s) => [
         _t('إذاعة القرآن الكريم من القاهرة', s, 54, FontWeight.w800, p.text, right: 262, top: 262, maxW: 580),
-        _t('إذاعة جمهورية مصر العربية', s, 38, FontWeight.w700, p.accent, right: 262, top: 340, maxW: 480),
+        _t(nowText ?? 'إذاعة جمهورية مصر العربية', s, 38, FontWeight.w700, p.accent,
+            right: 262, top: 340, maxW: 620),
         _t('بث حي ومباشر على مدار الساعة', s, 34, FontWeight.w500, p.text2, right: 262, top: 400, maxW: 480),
       ];
 
@@ -270,6 +295,7 @@ class RadioCardV2 extends StatelessWidget {
       width: r * 2 * s,
       height: r * 2 * s,
       child: GestureDetector(
+        key: const Key('radio-play'),
         behavior: HitTestBehavior.opaque,
         onTap: onPlay,
         child: DecoratedBox(
