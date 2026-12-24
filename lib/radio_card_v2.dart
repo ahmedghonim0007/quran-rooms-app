@@ -21,6 +21,7 @@ class RadioCardV2 extends StatelessWidget {
     this.onShare,
     this.nowText,
     this.wave = -1,
+    this.turn = 0,
   });
 
   final VoidCallback? onPlay;
@@ -34,6 +35,11 @@ class RadioCardV2 extends StatelessWidget {
   /// The wave's position, 0 to 1, while the sound runs; negative when it is
   /// still, so the bars hold their resting height.
   final double wave;
+
+  /// How far the corner ornament has turned, 0 to 1 of a whole turn. It moves
+  /// only while the station plays and stops where it is when the sound stops,
+  /// as the card always did; the medallion never turns.
+  final double turn;
 
   static const double w = 1296, h = 670, r = 64;
 
@@ -144,9 +150,13 @@ class RadioCardV2 extends StatelessWidget {
         height: 196 * s,
         child: Opacity(
           opacity: p.dark ? 0.55 : 0.45,
-          child: ColorFiltered(
-            colorFilter: ColorFilter.mode(p.accent, BlendMode.srcIn),
-            child: Image.asset('assets/radio/mandala_full.png', filterQuality: FilterQuality.medium),
+          child: Transform.rotate(
+            angle: turn * math.pi * 2,
+            child: ColorFiltered(
+              colorFilter: ColorFilter.mode(p.accent, BlendMode.srcIn),
+              child: Image.asset('assets/radio/mandala_full.png',
+                  filterQuality: FilterQuality.medium),
+            ),
           ),
         ),
       );

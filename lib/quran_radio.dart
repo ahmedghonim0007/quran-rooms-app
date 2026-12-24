@@ -120,6 +120,14 @@ class _QuranRadioCardState extends State<QuranRadioCard>
   DateTime? _tableDay;
   Timer? _clock;
 
+  /// One clock for the ornament that turns: a whole turn in 45 seconds, and it
+  /// runs only while the station plays, so the corner ring stands still the
+  /// moment the sound stops. The medallion never turns.
+  late final AnimationController _turn = AnimationController(
+    vsync: this,
+    duration: const Duration(seconds: 45),
+  );
+
   @override
   void initState() {
     super.initState();
@@ -139,13 +147,17 @@ class _QuranRadioCardState extends State<QuranRadioCard>
         _loadTable();
       }
     });
-    if (_on) _wave.repeat();
+    if (_on) {
+      _wave.repeat();
+      _turn.repeat();
+    }
   }
 
   @override
   void dispose() {
     _clock?.cancel();
     _wave.dispose();
+    _turn.dispose();
     super.dispose();
   }
 
@@ -199,13 +211,18 @@ class _QuranRadioCardState extends State<QuranRadioCard>
   @override
   Widget build(BuildContext context) {
     return AnimatedBuilder(
-      animation: Listenable.merge([widget.listenable ?? app.audio, _wave]),
+      animation: Listenable.merge([widget.listenable ?? app.audio, _wave, _turn]),
       builder: (context, _) {
         final on = _on;
         if (on && !_wave.isAnimating) {
           _wave.repeat();
         } else if (!on && _wave.isAnimating) {
           _wave.stop();
+        }
+        if (on && !_turn.isAnimating) {
+          _turn.repeat();
+        } else if (!on && _turn.isAnimating) {
+          _turn.stop();
         }
         // The card is drawn by RadioCardV2, the same widget the render came
         // from: one closed gold edge, no photograph, and the Ramadan plate
@@ -216,6 +233,7 @@ class _QuranRadioCardState extends State<QuranRadioCard>
           playing: on,
           onPlay: _toggle,
           wave: on ? _wave.value : -1,
+          turn: _turn.value,
           nowText: widget.nowText ?? radioNowLine(_slots, _now),
         );
       },

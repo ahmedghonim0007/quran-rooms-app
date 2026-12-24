@@ -13,17 +13,19 @@ void main() {
   final parts =
       Uri.base.fragment.split('/').where((s) => s.isNotEmpty).toList();
   final card = parts.isNotEmpty && parts.first == 'card';
+  final playing = parts.contains('play');
   final key = parts.length > 1 ? parts[1] : 'emerald';
   final pal = kPalettes.firstWhere((p) => p.key == key,
       orElse: () => kPalettes.first);
-  runApp(_Preview(pal, card: card));
+  runApp(_Preview(pal, card: card, playing: playing));
 }
 
 class _Preview extends StatelessWidget {
-  const _Preview(this.pal, {required this.card});
+  const _Preview(this.pal, {required this.card, this.playing = false});
 
   final Pal pal;
   final bool card;
+  final bool playing;
 
   @override
   Widget build(BuildContext context) {
@@ -39,7 +41,15 @@ class _Preview extends StatelessWidget {
                 ? Center(
                     child: Padding(
                       padding: const EdgeInsets.all(28),
-                      child: SizedBox(width: 1080, child: const QuranRadioCard()),
+                      child: SizedBox(
+                        width: 1080,
+                        child: QuranRadioCard(
+                          isPlaying: playing ? () => true : null,
+                          resolve: playing
+                              ? () async => 'https://node.example.test/live'
+                              : null,
+                        ),
+                      ),
                     ),
                   )
                 : ListView(
