@@ -1175,4 +1175,5 @@ const Map<String, String> kEn = <String, String>{
   'تشخيص': 'Diagnostics',
   'الشمس على': 'Sun at',
   'البوصلة مش بترد': 'The compass is not answering',
+  'تليفونك مفيهوش حساس بوصلة': 'Your phone has no compass sensor',
 };
