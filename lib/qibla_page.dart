@@ -122,6 +122,9 @@ class _QiblaPageState extends State<QiblaPage> {
   StreamSubscription<MagnetometerEvent>? _magSub;
   double? _ax, _ay, _az, _mx, _my, _mz;
   int _goodReads = 0;
+  // The sensors can talk faster than a weak phone can draw, so the needle is
+  // redrawn at most this often and the page keeps up with the phone.
+  int _lastPaintMs = 0;
 
   bool get _preview => widget.previewHeading != null;
 
@@ -200,6 +203,12 @@ class _QiblaPageState extends State<QiblaPage> {
     final next = prev == null ? h : (prev + angleDelta(prev, h) * .22) % 360;
     final b = _lat == null ? null : qiblaBearing(_lat!, _lon!);
     final onQibla = b != null && angleDelta(next, b).abs() <= kQiblaTolerance;
+    final nowMs = DateTime.now().millisecondsSinceEpoch;
+    if (nowMs - _lastPaintMs < 55 && onQibla == _aligned && _heading != null) {
+      _heading = next;
+      return;
+    }
+    _lastPaintMs = nowMs;
     if (onQibla && !_aligned) HapticFeedback.mediumImpact();
     if (!mounted) return;
     setState(() {
