@@ -48,6 +48,7 @@ import 'mushaf_view.dart';
 import 'player.dart';
 
 import 'prayer.dart';
+import 'qibla_page.dart';
 import 'prayer_screen.dart';
 import 'prayer_styles.dart';
 import 'photo_check.dart';
@@ -2784,52 +2785,6 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
   /// One home tile: the modelled picture in its own square frame, the name under
   /// it. No capsule around it: the frame is the shape, and every tile is the
   /// same square so the row reads as one line.
-  Widget _tile(
-    Pal p,
-    Widget art,
-    String label,
-    VoidCallback onTap, {
-    double height = 152,
-    String? sub,
-    int lines = 2,
-  }) => Expanded(
-    // The whole tile answers the tap, picture and word together: the picture
-    // alone was too small a target, and the word under it did nothing.
-    child: InkWell(
-      onTap: onTap,
-      borderRadius: BorderRadius.circular(22),
-      child: Column(
-        children: [
-          // The picture sits straight on the ground with the name right under
-          // it, so every tile in the row lines up.
-          Padding(padding: const EdgeInsets.symmetric(vertical: 2), child: art),
-          const SizedBox(height: 8),
-          Text(
-            label,
-            textAlign: TextAlign.center,
-            maxLines: lines,
-            overflow: TextOverflow.ellipsis,
-            style: TextStyle(
-              fontSize: 12.5,
-              fontWeight: FontWeight.w800,
-              height: 1.5,
-              color: p.text,
-            ),
-          ),
-          if (sub != null) ...[
-            const SizedBox(height: 2),
-            Text(
-              sub,
-              textAlign: TextAlign.center,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: TextStyle(fontSize: 12, color: p.text2),
-            ),
-          ],
-        ],
-      ),
-    ),
-  );
 
   /// The four home tiles share the row evenly, so the art shrinks with the
   /// screen instead of overflowing on a narrow phone.
@@ -2984,7 +2939,7 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
               child: Row(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  _tile(
+                  homeTile(
                     p,
                     icon3d('clock', art, p),
                     t('مواقيت الصلاة'),
@@ -2997,7 +2952,7 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
                     height: 138,
                   ),
                   const SizedBox(width: 8),
-                  _tile(
+                  homeTile(
                     p,
                     icon3d('ibtihal', art, p),
                     t('الابتهالات'),
@@ -3008,7 +2963,7 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
                     height: 138,
                   ),
                   const SizedBox(width: 8),
-                  _tile(
+                  homeTile(
                     p,
                     icon3d('headphones', art, p),
                     t('القرآن الصوتي'),
@@ -3021,7 +2976,7 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
                   const SizedBox(width: 8),
                   // تايل «الأذان» اتشال من الرئيسية (إعداداته مكانها جوه مواقيت
                   // الصلاة)، والتسبيح خد خانته فبقى الصف أربعة كاملين.
-                  _tile(
+                  homeTile(
                     p,
                     icon3d('misbaha', art, p),
                     t('التسبيح'),
@@ -3042,7 +2997,7 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
               child: Row(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  _tile(
+                  homeTile(
                     p,
                     icon3d('crescent', art, p),
                     t('قائمة الأذكار'),
@@ -3054,7 +3009,7 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
                   ),
                   if (kStoriesLive) ...[
                     const SizedBox(width: 8),
-                    _tile(
+                    homeTile(
                       p,
                       icon3d('adhkar', art, p),
                       t('قصص الأنبياء'),
@@ -3067,7 +3022,7 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
                     ),
                   ],
                   const SizedBox(width: 8),
-                  _tile(
+                  homeTile(
                     p,
                     icon3d('kaaba', art, p),
                     t('تلاوات الحرم'),
@@ -3080,7 +3035,7 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
                     height: 138,
                   ),
                   const SizedBox(width: 8),
-                  _tile(
+                  homeTile(
                     p,
                     icon3d('tajweed', art, p),
                     t('تعليم التجويد ومخارج الحروف'),
@@ -3107,7 +3062,7 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
               child: Row(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  _tile(
+                  homeTile(
                     p,
                     icon3d('qiraat', art, p),
                     t('القراءات العشر'),
@@ -3119,7 +3074,7 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
                     lines: 2,
                   ),
                   const SizedBox(width: 8),
-                  _tile(
+                  homeTile(
                     p,
                     icon3d('hadith', art, p),
                     t('الأحاديث'),
@@ -3137,7 +3092,7 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
                   const SizedBox(width: 8),
                   // The store the coins are spent in: the same page the coin
                   // pill opens, with the call cards and the tickets.
-                  _tile(
+                  homeTile(
                     p,
                     icon3d('store', art, p),
                     t('متجر'),
@@ -3148,7 +3103,7 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
                     height: 138,
                   ),
                   const SizedBox(width: 8),
-                  _tile(
+                  homeTile(
                     p,
                     challengesTileArt(p, art),
                     t('التحديات'),
@@ -3159,6 +3114,33 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
                     height: 138,
                     lines: 2,
                   ),
+                ],
+              ),
+            ),
+            // القبلة: بوصلة بتشاور على الكعبة من مكانه. تايل في صفّه لوحده
+            // والخانات الفاضية محفوظة بنفس العرض عشان الأعمدة تفضل زي ما هي.
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  homeTile(
+                    p,
+                    icon3d('qibla', art, p),
+                    t('القبلة'),
+                    () => Navigator.push(
+                      context,
+                      MaterialPageRoute(builder: (_) => const QiblaPage()),
+                    ),
+                    height: 138,
+                    lines: 2,
+                  ),
+                  const SizedBox(width: 8),
+                  const Expanded(child: SizedBox()),
+                  const SizedBox(width: 8),
+                  const Expanded(child: SizedBox()),
+                  const SizedBox(width: 8),
+                  const Expanded(child: SizedBox()),
                 ],
               ),
             ),
@@ -7213,3 +7195,50 @@ class TileOrbPainter extends CustomPainter {
       old.light.warm != light.warm ||
       old.pal.key != pal.key;
 }
+
+Widget homeTile(
+  Pal p,
+  Widget art,
+  String label,
+  VoidCallback onTap, {
+  double height = 152,
+  String? sub,
+  int lines = 2,
+}) => Expanded(
+  // The whole tile answers the tap, picture and word together: the picture
+  // alone was too small a target, and the word under it did nothing.
+  child: InkWell(
+    onTap: onTap,
+    borderRadius: BorderRadius.circular(22),
+    child: Column(
+      children: [
+        // The picture sits straight on the ground with the name right under
+        // it, so every tile in the row lines up.
+        Padding(padding: const EdgeInsets.symmetric(vertical: 2), child: art),
+        const SizedBox(height: 8),
+        Text(
+          label,
+          textAlign: TextAlign.center,
+          maxLines: lines,
+          overflow: TextOverflow.ellipsis,
+          style: TextStyle(
+            fontSize: 12.5,
+            fontWeight: FontWeight.w800,
+            height: 1.5,
+            color: p.text,
+          ),
+        ),
+        if (sub != null) ...[
+          const SizedBox(height: 2),
+          Text(
+            sub,
+            textAlign: TextAlign.center,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: TextStyle(fontSize: 12, color: p.text2),
+          ),
+        ],
+      ],
+    ),
+  ),
+);
