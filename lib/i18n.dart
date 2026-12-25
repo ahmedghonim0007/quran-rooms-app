@@ -1176,4 +1176,8 @@ const Map<String, String> kEn = <String, String>{
   'الشمس على': 'Sun at',
   'البوصلة مش بترد': 'The compass is not answering',
   'تليفونك مفيهوش حساس بوصلة': 'Your phone has no compass sensor',
+  'اختار تاريخ ميلادك': 'Choose your date of birth',
+  'تاريخ الميلاد مش مظبوط': 'That date of birth is not right',
+  'اختار النوع': 'Choose your gender',
+  'دوّر على بلدك': 'Search for your country',
 };

@@ -1843,6 +1843,19 @@ class _ProfileSetupPageState extends State<ProfileSetupPage> {
     return a;
   }
 
+  /// What is still missing before the button works, said in the page's own
+  /// words. Empty when everything is there.
+  String get missing {
+    if (name.text.trim().length < 2) return t('اكتب اسمك');
+    if (birth.isEmpty) return t('اختار تاريخ ميلادك');
+    if (ageValue < 7 || ageValue > 110) return t('تاريخ الميلاد مش مظبوط');
+    if (gender.isEmpty) return t('اختار النوع');
+    if (country.isEmpty) return t('اختار بلدك');
+    if (checking) return t('بنفحص الصورة…');
+    if (photoError.isNotEmpty) return photoError;
+    return '';
+  }
+
   bool get ready =>
       !checking &&
       photoError.isEmpty &&
@@ -1863,6 +1876,16 @@ class _ProfileSetupPageState extends State<ProfileSetupPage> {
     );
     if (picked == null) return;
     setState(() => birth = picked.toIso8601String().substring(0, 10));
+  }
+
+  Future<void> _pickCountry() async {
+    final chosen = await showModalBottomSheet<String>(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.transparent,
+      builder: (_) => _CountrySheet(selected: country),
+    );
+    if (chosen != null && mounted) setState(() => country = chosen);
   }
 
   Future<void> save() async {
@@ -2050,6 +2073,38 @@ class _ProfileSetupPageState extends State<ProfileSetupPage> {
                     ),
                 ],
               ),
+              const SizedBox(height: 14),
+              InkWell(
+                onTap: _pickCountry,
+                borderRadius: BorderRadius.circular(14),
+                child: Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 16),
+                  decoration: BoxDecoration(
+                    color: p.surface,
+                    borderRadius: BorderRadius.circular(14),
+                  ),
+                  child: Row(
+                    children: [
+                      if (country.isNotEmpty) ...[
+                        flagOf(countryCodeOf(country), height: 14),
+                        const SizedBox(width: 8),
+                      ] else
+                        Icon(Icons.public_rounded, size: 18, color: p.dim),
+                      if (country.isEmpty) const SizedBox(width: 10),
+                      Expanded(
+                        child: Text(
+                          country.isEmpty ? t('البلد') : country,
+                          style: TextStyle(
+                            fontSize: 13.5,
+                            color: country.isEmpty ? p.dim : p.text,
+                          ),
+                        ),
+                      ),
+                      Icon(Icons.expand_more_rounded, size: 18, color: p.dim),
+                    ],
+                  ),
+                ),
+              ),
               const SizedBox(height: 8),
               Row(
                 children: [
@@ -2063,11 +2118,46 @@ class _ProfileSetupPageState extends State<ProfileSetupPage> {
                   ),
                 ],
               ),
-              const SizedBox(height: 26),
+              const SizedBox(height: 18),
+              if (missing.isNotEmpty)
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 8),
+                  child: Row(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      Icon(Icons.info_outline_rounded, size: 14, color: p.text2),
+                      const SizedBox(width: 6),
+                      Flexible(
+                        child: Text(
+                          missing,
+                          textAlign: TextAlign.center,
+                          style: TextStyle(fontSize: 12.5, color: p.text2),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              const SizedBox(height: 8),
               SizedBox(
                 height: 50,
                 child: FilledButton(
-                  onPressed: (!ready || busy) ? null : save,
+                  style: FilledButton.styleFrom(
+                    backgroundColor: ready ? null : p.raised,
+                    foregroundColor: ready ? null : p.text2,
+                  ),
+                  onPressed: busy
+                      ? null
+                      : () {
+                          if (!ready) {
+                            // The button says why instead of doing nothing.
+                            setState(() {});
+                            ScaffoldMessenger.of(context)
+                              ..clearSnackBars()
+                              ..showSnackBar(SnackBar(content: Text(missing)));
+                            return;
+                          }
+                          save();
+                        },
                   child: busy
                       ? const SizedBox(
                           width: 20,
@@ -7243,3 +7333,86 @@ Widget homeTile(
     ),
   ),
 );
+
+/// The country list, opened from the profile page: a searchable sheet of the
+/// bundled countries, so the country the profile needs is always settable.
+class _CountrySheet extends StatefulWidget {
+  const _CountrySheet({this.selected = ''});
+  final String selected;
+
+  @override
+  State<_CountrySheet> createState() => _CountrySheetState();
+}
+
+class _CountrySheetState extends State<_CountrySheet> {
+  final q = TextEditingController();
+
+  @override
+  Widget build(BuildContext context) {
+    final p = context.p;
+    final query = q.text.trim().toLowerCase();
+    final list = <Country>[
+      for (final c in sortedCountries)
+        if (query.isEmpty ||
+            c.name.toLowerCase().contains(query) ||
+            c.nameEn.toLowerCase().contains(query))
+          c,
+    ];
+    return Container(
+      constraints: BoxConstraints(maxHeight: MediaQuery.sizeOf(context).height * .78),
+      decoration: BoxDecoration(
+        color: p.raised,
+        borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
+        border: Border.all(color: p.line(.12)),
+      ),
+      child: SafeArea(
+        top: false,
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const SizedBox(height: 10),
+            Container(width: 40, height: 4, decoration: BoxDecoration(color: p.line(.2), borderRadius: BorderRadius.circular(2))),
+            const SizedBox(height: 12),
+            Text(t('البلد'), style: TextStyle(fontSize: 15, fontWeight: FontWeight.w800, color: p.text)),
+            const SizedBox(height: 10),
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 16),
+              child: TextField(
+                controller: q,
+                onChanged: (_) => setState(() {}),
+                style: TextStyle(fontSize: 14, color: p.text),
+                decoration: InputDecoration(
+                  isDense: true,
+                  hintText: t('دوّر على بلدك'),
+                  hintStyle: TextStyle(fontSize: 13, color: p.dim),
+                  prefixIcon: Icon(Icons.search_rounded, size: 18, color: p.dim),
+                  filled: true,
+                  fillColor: p.surface,
+                  border: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: BorderSide.none),
+                ),
+              ),
+            ),
+            const SizedBox(height: 8),
+            Flexible(
+              child: ListView.builder(
+                padding: const EdgeInsets.only(bottom: 10),
+                itemCount: list.length,
+                itemBuilder: (_, i) {
+                  final c = list[i];
+                  final on = c.name == widget.selected;
+                  return ListTile(
+                    dense: true,
+                    leading: flagOf(c.code, height: 16),
+                    title: Text(c.name, style: TextStyle(fontSize: 13.5, fontWeight: on ? FontWeight.w800 : FontWeight.w500, color: on ? p.accent : p.text)),
+                    trailing: on ? Icon(Icons.check_rounded, size: 18, color: p.accent) : null,
+                    onTap: () => Navigator.pop(context, c.name),
+                  );
+                },
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
