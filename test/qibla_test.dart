@@ -98,6 +98,54 @@ void main() {
     expect(find.text('—'), findsWidgets);
   });
 
+  test('the sun is where the almanac puts it', () {
+    // Reference: pysolar (NOAA solar position) for the same places and times.
+    final cases = <List<Object>>[
+      ['Cairo', DateTime.utc(2026, 6, 21, 9), 30.0444, 31.2357, 114.16],
+      ['Cairo winter', DateTime.utc(2026, 12, 25, 12), 30.0444, 31.2357, 212.86],
+      ['London', DateTime.utc(2026, 3, 1, 15), 51.5074, -0.1278, 225.08],
+    ];
+    for (final c in cases) {
+      final az = solarAzimuth(c[1] as DateTime, c[2] as double, c[3] as double);
+      expect((az - (c[4] as double)).abs() < 0.2, isTrue,
+          reason: '${c[0]}: got $az, reference ${c[4]}');
+    }
+  });
+
+  testWidgets('a phone with no compass still gets a working dial', (t) async {
+    await t.pumpWidget(wrap(const QiblaPage(
+      previewLat: 30.0444,
+      previewLon: 31.2357,
+      previewNoSensor: true,
+      previewPlace: 'القاهرة، مصر',
+    )));
+    await t.pump(const Duration(milliseconds: 300));
+    expect(t.takeException(), isNull);
+    expect(find.textContaining('مفيهوش حساس بوصلة'), findsOneWidget);
+    expect(find.text('اضبط بالشمس'), findsOneWidget);
+    expect(find.text('لف القرص بإيدك'), findsOneWidget);
+    expect(find.byType(QiblaDial), findsOneWidget);
+  });
+
+  testWidgets('the dial can be turned by hand', (t) async {
+    await t.binding.setSurfaceSize(const Size(420, 900));
+    addTearDown(() => t.binding.setSurfaceSize(null));
+    await t.pumpWidget(wrap(const QiblaPage(
+      previewLat: 30.0444,
+      previewLon: 31.2357,
+      previewNoSensor: true,
+      previewPlace: 'القاهرة، مصر',
+    )));
+    await t.pump(const Duration(milliseconds: 300));
+    final btn = find.text('لف القرص بإيدك');
+    await t.ensureVisible(btn);
+    await t.pump(const Duration(milliseconds: 100));
+    await t.tap(btn);
+    await t.pump(const Duration(milliseconds: 200));
+    expect(t.takeException(), isNull);
+    expect(find.textContaining('القرص متظبط بإيدك'), findsOneWidget);
+  });
+
   test('the bearing is a full turn, never negative', () {
     for (var lat = -60.0; lat <= 60; lat += 5) {
       for (var lon = -179.0; lon <= 179; lon += 20) {

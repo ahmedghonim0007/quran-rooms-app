@@ -1167,4 +1167,12 @@ const Map<String, String> kEn = <String, String>{
   'من غير موقع': 'No location',
   'محتاجين السماح بالموقع عشان نحسب القبلة': 'We need location permission to work out the qibla',
   'تعذر تحديد الموقع، جرّب تاني': 'Could not find your location, try again',
+  'متظبط على الشمس — لُف الموبايل ناحية القبلة زي ما السهم بيقول': 'Aligned to the sun - turn the phone towards the qibla as the arrow shows',
+  'القرص متظبط بإيدك — لُف الموبايل ناحية القبلة زي ما السهم بيقول': 'Dial set by hand - turn the phone towards the qibla as the arrow shows',
+  'تليفونك مفيهوش حساس بوصلة — اضبط بالشمس أو لف القرص بإيدك': 'Your phone has no compass sensor - align with the sun or turn the dial by hand',
+  'اضبط بالشمس': 'Align with the sun',
+  'لف القرص بإيدك': 'Turn the dial by hand',
+  'تشخيص': 'Diagnostics',
+  'الشمس على': 'Sun at',
+  'البوصلة مش بترد': 'The compass is not answering',
 };

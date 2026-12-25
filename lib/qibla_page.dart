@@ -80,6 +80,29 @@ double angleDelta(double from, double to) {
   return d;
 }
 
+/// Where the sun stands, in degrees clockwise from north, from a place and a
+/// moment. The sun is the one direction a phone without a compass can still
+/// find: point the top of the phone at it and the app knows where north is.
+double solarAzimuth(DateTime utc, double lat, double lon) {
+  const rad = _kDeg;
+  final jd = utc.millisecondsSinceEpoch / 86400000.0 + 2440587.5;
+  final d = jd - 2451545.0;
+  final g = (357.529 + 0.98560028 * d) % 360;
+  final q = (280.459 + 0.98564736 * d) % 360;
+  final l = (q + 1.915 * math.sin(g * rad) + 0.020 * math.sin(2 * g * rad)) % 360;
+  final e = 23.439 - 0.00000036 * d;
+  final ra = math.atan2(math.cos(e * rad) * math.sin(l * rad), math.cos(l * rad)) / rad;
+  final dec = math.asin(math.sin(e * rad) * math.sin(l * rad)) / rad;
+  final gmst = (18.697374558 + 24.06570982441908 * d) % 24;
+  final lst = (gmst * 15 + lon) % 360;
+  final ha = (lst - ra) % 360;
+  final a = math.atan2(
+    math.sin(ha * rad),
+    math.cos(ha * rad) * math.sin(lat * rad) - math.tan(dec * rad) * math.cos(lat * rad),
+  );
+  return ((a / rad) + 180 + 360) % 360;
+}
+
 /// The qibla, drawn.
 ///
 /// One dial that turns under the phone: the needle points at the Kaaba, and
@@ -97,18 +120,20 @@ class QiblaPage extends StatefulWidget {
     this.previewLon,
     this.previewHeading,
     this.previewPlace,
+    this.previewNoSensor = false,
   });
 
   final double? previewLat;
   final double? previewLon;
   final double? previewHeading;
   final String? previewPlace;
+  final bool previewNoSensor;
 
   @override
   State<QiblaPage> createState() => _QiblaPageState();
 }
 
-class _QiblaPageState extends State<QiblaPage> {
+class _QiblaPageState extends State<QiblaPage> with WidgetsBindingObserver {
   double? _lat, _lon;
   String _place = '';
   double? _heading;
@@ -117,6 +142,12 @@ class _QiblaPageState extends State<QiblaPage> {
   bool _busy = false;
   bool _aligned = false;
   String? _error;
+  // Set by a finger on the dial or by the sun: the direction the top of the
+  // phone points at, for a phone with no compass sensor at all.
+  double? _manualNorth;
+  bool _sunMode = false;
+  String _diag = '';
+  double? _dragStart;
 
   StreamSubscription<AccelerometerEvent>? _accSub;
   StreamSubscription<MagnetometerEvent>? _magSub;
@@ -126,7 +157,7 @@ class _QiblaPageState extends State<QiblaPage> {
   // redrawn at most this often and the page keeps up with the phone.
   int _lastPaintMs = 0;
 
-  bool get _preview => widget.previewHeading != null;
+  bool get _preview => widget.previewHeading != null || widget.previewNoSensor;
 
   @override
   void initState() {
@@ -136,14 +167,32 @@ class _QiblaPageState extends State<QiblaPage> {
       _lon = widget.previewLon;
       _heading = widget.previewHeading;
       _place = widget.previewPlace ?? t('موقعي الحالي');
+      if (widget.previewNoSensor) {
+        _noSensor = true;
+        _diag = 'حساس الحركة ✓ · البوصلة ✗';
+        return;
+      }
       final pl = _lat, pn = _lon;
       if (pl != null && pn != null) {
         _aligned = angleDelta(widget.previewHeading!, qiblaBearing(pl, pn)).abs() <= kQiblaTolerance;
       }
       return;
     }
+    WidgetsBinding.instance.addObserver(this);
     _loadSavedPlace();
     _listenToSensors();
+  }
+
+  /// A phone can hand its sensors over late, or take them back when the app
+  /// goes to the background, so the streams are asked for again on return.
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed && !_preview) {
+      _accSub?.cancel();
+      _magSub?.cancel();
+      _noSensor = false;
+      _listenToSensors();
+    }
   }
 
   /// The place the prayer times already worked out, so the qibla is there the
@@ -183,8 +232,12 @@ class _QiblaPageState extends State<QiblaPage> {
     }
   }
 
-  void _sensorFailed() {
-    if (mounted) setState(() => _noSensor = true);
+  void _sensorFailed([Object? e]) {
+    if (!mounted) return;
+    setState(() {
+      _noSensor = true;
+      _diag = e == null ? 'البوصلة مش بترد' : 'خطأ الحساس: ${e.toString().split('\n').first}';
+    });
   }
 
   /// One heading reading, smoothed so the needle does not shiver, and only
@@ -258,6 +311,7 @@ class _QiblaPageState extends State<QiblaPage> {
 
   @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
     _accSub?.cancel();
     _magSub?.cancel();
     super.dispose();
@@ -269,7 +323,7 @@ class _QiblaPageState extends State<QiblaPage> {
     final lat = _lat, lon = _lon;
     final bearing = lat == null ? null : qiblaBearing(lat, lon!);
     final km = lat == null ? null : qiblaDistanceKm(lat, lon!);
-    final heading = _heading;
+    final heading = _manualNorth ?? _heading;
     return Scaffold(
       backgroundColor: p.bg,
       body: SafeArea(
@@ -321,12 +375,26 @@ class _QiblaPageState extends State<QiblaPage> {
                     LayoutBuilder(
                       builder: (context, box) {
                         final side = math.min(box.maxWidth - 20, box.maxHeight - 150).clamp(180.0, 320.0);
-                        return QiblaDial(
-                          size: side,
-                          p: p,
-                          bearing: bearing,
-                          heading: heading,
-                          aligned: _aligned,
+                        return GestureDetector(
+                          onPanStart: (d) => _dragStart = _angleAt(d.localPosition, side),
+                          onPanUpdate: (d) {
+                            final a = _angleAt(d.localPosition, side);
+                            final start = _dragStart;
+                            if (start == null) return;
+                            final turn = angleDelta(start, a);
+                            setState(() {
+                              _manualNorth = (((_manualNorth ?? _heading ?? 0) - turn) + 360) % 360;
+                              _sunMode = false;
+                            });
+                          },
+                          onPanEnd: (_) => _dragStart = null,
+                          child: QiblaDial(
+                            size: side,
+                            p: p,
+                            bearing: bearing,
+                            heading: heading,
+                            aligned: _aligned,
+                          ),
                         );
                       },
                     ),
@@ -335,14 +403,61 @@ class _QiblaPageState extends State<QiblaPage> {
                     const SizedBox(height: 16),
                     if (_aligned)
                       _hint(p, t('إنت على القبلة'), Icons.check_circle_rounded, true)
-                    else if (_noSensor)
-                      _hint(p, t('مفيش حساس بوصلة في الموبايل ده — استخدم بوصلة عادية على الزاوية اللي فوق'), Icons.explore_off_rounded, false)
-                    else if (_rough)
+                    else if (_heading != null && _error == null && !_rough)
+                      _hint(p, t('لف بالموبايل لحد ما السهم يبقى لفوق'), Icons.screen_rotation_rounded, false)
+                    else if (_heading != null && _error == null)
                       _hint(p, t('حرّك الموبايل على شكل ٨ عشان البوصلة تتظبط'), Icons.threesixty_rounded, false)
-                    else if (_error != null)
+                    else if (_manualNorth != null)
+                      _hint(
+                        p,
+                        _sunMode
+                            ? t('متظبط على الشمس — لُف الموبايل ناحية القبلة زي ما السهم بيقول')
+                            : t('القرص متظبط بإيدك — لُف الموبايل ناحية القبلة زي ما السهم بيقول'),
+                        Icons.check_circle_outline_rounded,
+                        false,
+                      )
+                    else if (_error != null && _lat == null)
                       _hint(p, _error!, Icons.error_outline_rounded, false)
                     else
-                      _hint(p, t('لف بالموبايل لحد ما السهم يبقى لفوق'), Icons.screen_rotation_rounded, false),
+                      _hint(
+                        p,
+                        t('تليفونك مفيهوش حساس بوصلة — اضبط بالشمس أو لف القرص بإيدك'),
+                        Icons.explore_off_rounded,
+                        false,
+                      ),
+                    const SizedBox(height: 10),
+                    Row(
+                      children: [
+                        Expanded(
+                          child: _chip(
+                            p,
+                            t('اضبط بالشمس'),
+                            Icons.wb_sunny_rounded,
+                            _lat == null ? null : _useSun,
+                          ),
+                        ),
+                        const SizedBox(width: 8),
+                        Expanded(
+                          child: _chip(
+                            p,
+                            t('لف القرص بإيدك'),
+                            Icons.touch_app_rounded,
+                            () => setState(() {
+                              _manualNorth = (_manualNorth ?? _heading ?? 0);
+                              _sunMode = false;
+                            }),
+                          ),
+                        ),
+                      ],
+                    ),
+                    if (_diag.isNotEmpty) ...[
+                      const SizedBox(height: 8),
+                      Text(
+                        t('تشخيص') + ': ' + _diag,
+                        textAlign: TextAlign.center,
+                        style: TextStyle(fontSize: 10.5, color: p.dim),
+                      ),
+                    ],
                     ],
                   ),
                 ),
@@ -352,6 +467,54 @@ class _QiblaPageState extends State<QiblaPage> {
         ),
       ),
     );
+  }
+
+  /// Points the app at the sun: the top of the phone is held towards it, so the
+  /// sun's own bearing becomes the phone's heading, with no sensor needed.
+  void _useSun() {
+    final lat = _lat, lon = _lon;
+    if (lat == null || lon == null) return;
+    final az = solarAzimuth(DateTime.now().toUtc(), lat, lon);
+    setState(() {
+      _manualNorth = az;
+      _sunMode = true;
+      _diag = '${t('الشمس على')} ${az.round()}°';
+    });
+  }
+
+  Widget _chip(Pal p, String label, IconData icon, VoidCallback? onTap) => InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(14),
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 9),
+          decoration: BoxDecoration(
+            color: p.raised,
+            borderRadius: BorderRadius.circular(14),
+            border: Border.all(color: p.line(.12)),
+          ),
+          child: Row(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Icon(icon, size: 16, color: onTap == null ? p.dim : p.icon),
+              const SizedBox(width: 6),
+              Flexible(
+                child: Text(
+                  label,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700, color: onTap == null ? p.dim : p.text),
+                ),
+              ),
+            ],
+          ),
+        ),
+      );
+
+  /// The angle of a finger round the middle of the dial, in degrees.
+  double _angleAt(Offset local, double side) {
+    final c = Offset(side / 2, side / 2);
+    final v = local - c;
+    return (math.atan2(v.dx, -v.dy) / _kDeg + 360) % 360;
   }
 
   Widget _readout(Pal p, double? bearing, double? km) {
