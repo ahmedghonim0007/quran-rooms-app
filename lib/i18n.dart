@@ -1183,4 +1183,8 @@ const Map<String, String> kEn = <String, String>{
   'المكان': 'Place',
   'من غير خريطة دلوقتي — الزاوية والمسافة تحت': 'No map right now - the angle and the distance are below',
   'محتاجين موقعك عشان نعرف اتجاه القبلة': 'We need your location to work out the qibla',
+  'شمال': 'North',
+  'جنوب': 'South',
+  'شرق': 'East',
+  'غرب': 'West',
 };

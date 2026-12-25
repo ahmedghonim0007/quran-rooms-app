@@ -1,4 +1,5 @@
 import 'dart:math' as math;
+import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
 import 'package:flutter_map/flutter_map.dart';
@@ -180,34 +181,23 @@ class _QiblaPageState extends State<QiblaPage> {
       backgroundColor: p.bg,
       body: Stack(
         children: [
-          Positioned.fill(child: _background(p, lat, lon, bearing)),
-          // the theme's own wash over the map, so the app still reads
-          Positioned.fill(
-            child: IgnorePointer(
-              child: DecoratedBox(
-                decoration: BoxDecoration(
-                  gradient: LinearGradient(
-                    begin: Alignment.topCenter,
-                    end: Alignment.bottomCenter,
-                    colors: [
-                      p.bg.withValues(alpha: p.dark ? .92 : .82),
-                      p.bg.withValues(alpha: p.dark ? .55 : .42),
-                      p.bg.withValues(alpha: p.dark ? .92 : .86),
-                    ],
-                    stops: const [0, .45, 1],
-                  ),
-                ),
-              ),
-            ),
-          ),
+          Positioned.fill(child: _background(p, lat, lon)),
+          Positioned.fill(child: IgnorePointer(child: _scrim(p))),
           SafeArea(
             child: Column(
               children: [
                 _title(p),
-                const Spacer(),
+                Expanded(
+                  child: LayoutBuilder(
+                    builder: (context, box) {
+                      final d = math.min(box.maxWidth * .84, box.maxHeight * .94);
+                      return Center(child: _compass(p, d, bearing));
+                    },
+                  ),
+                ),
                 if (_busy)
                   Padding(
-                    padding: const EdgeInsets.only(bottom: 18),
+                    padding: const EdgeInsets.only(bottom: 12),
                     child: SizedBox(
                       width: 20,
                       height: 20,
@@ -215,7 +205,7 @@ class _QiblaPageState extends State<QiblaPage> {
                     ),
                   ),
                 _card(p, bearing, km),
-                const SizedBox(height: 26),
+                const SizedBox(height: 22),
               ],
             ),
           ),
@@ -230,7 +220,10 @@ class _QiblaPageState extends State<QiblaPage> {
     );
   }
 
-  Widget _background(Pal p, double? lat, double? lon, double? bearing) {
+  /// The streets around him, still, so he can match what he sees with the map.
+  /// One zoom, no gestures, and the tiles stay in the image cache once they are
+  /// in, so coming back to the page costs nothing.
+  Widget _background(Pal p, double? lat, double? lon) {
     if (lat == null || lon == null || _noTiles) {
       return DecoratedBox(
         decoration: BoxDecoration(
@@ -242,52 +235,105 @@ class _QiblaPageState extends State<QiblaPage> {
         ),
       );
     }
-    return LayoutBuilder(
-      builder: (context, box) {
-        final mpp = metresPerPixel(lat, kQiblaZoom);
-        final edge = 0.46 * math.min(box.maxWidth, box.maxHeight) * mpp;
-        final kaabaAt = pointAlong(lat, lon, bearing ?? 0, edge);
-        return FlutterMap(
-          options: MapOptions(
-            initialCenter: LatLng(lat, lon),
-            initialZoom: kQiblaZoom,
-            backgroundColor: p.bg,
-            interactionOptions: const InteractionOptions(flags: InteractiveFlag.none),
-          ),
-          children: [
-            TileLayer(
-              urlTemplate: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
-              userAgentPackageName: 'com.quranrooms.app',
-              tileBuilder: (context, tile, _) => ColorFiltered(
-                colorFilter: const ColorFilter.matrix(<double>[
-                  0.42, 0.36, 0.22, 0, 0,
-                  0.34, 0.40, 0.26, 0, 0,
-                  0.30, 0.34, 0.36, 0, 0,
-                  0, 0, 0, 1, 0,
-                ]),
-                child: tile,
-              ),
-              errorTileCallback: (_, __, ___) => _tileFailed(),
+    return FlutterMap(
+      options: MapOptions(
+        initialCenter: LatLng(lat, lon),
+        initialZoom: kQiblaZoom,
+        backgroundColor: p.bg,
+        interactionOptions: const InteractionOptions(flags: InteractiveFlag.none),
+      ),
+      children: [
+        TileLayer(
+          urlTemplate: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
+          userAgentPackageName: 'com.quranrooms.app',
+          tileBuilder: (context, tile, _) => ColorFiltered(
+            colorFilter: ColorFilter.matrix(
+              p.dark
+                  ? const <double>[
+                      0.10, 0.08, 0.06, 0, 0,
+                      0.08, 0.10, 0.07, 0, 0,
+                      0.08, 0.09, 0.12, 0, 0,
+                      0, 0, 0, 1, 0,
+                    ]
+                  : const <double>[
+                      0.70, 0.22, 0.06, 0, 0,
+                      0.18, 0.74, 0.08, 0, 0,
+                      0.14, 0.22, 0.62, 0, 0,
+                      0, 0, 0, 1, 0,
+                    ],
             ),
-            MarkerLayer(
-              markers: [
-                Marker(
-                  point: LatLng(lat, lon),
-                  width: 86,
-                  height: 86,
-                  child: _arrow(p, bearing ?? 0),
-                ),
-                Marker(
-                  point: kaabaAt,
-                  width: 52,
-                  height: 52,
-                  child: _kaabaBadge(p, bearing ?? 0),
-                ),
-              ],
+            child: tile,
+          ),
+          errorTileCallback: (_, __, ___) => _tileFailed(),
+        ),
+      ],
+    );
+  }
+
+  /// A wash at the top and the bottom only, so the title and the card read and
+  /// the streets in between stay clear.
+  Widget _scrim(Pal p) => DecoratedBox(
+        decoration: BoxDecoration(
+          gradient: LinearGradient(
+            begin: Alignment.topCenter,
+            end: Alignment.bottomCenter,
+            colors: [
+              p.bg.withValues(alpha: p.dark ? .88 : .80),
+              p.bg.withValues(alpha: 0),
+              p.bg.withValues(alpha: 0),
+              p.bg.withValues(alpha: p.dark ? .94 : .88),
+            ],
+            stops: const [0, .30, .58, 1],
+          ),
+        ),
+      );
+
+  /// The compass: a brass case, a glass dome, the dial and the needle, with the
+  /// Kaaba standing on the dial where the qibla is. It is drawn once and kept
+  /// in a layer of its own, so the page costs the phone nothing after that.
+  Widget _compass(Pal p, double d, double? bearing) {
+    final b = bearing ?? 0;
+    final r = d / 2;
+    return RepaintBoundary(
+      child: Container(
+        width: d,
+        height: d,
+        decoration: BoxDecoration(
+          shape: BoxShape.circle,
+          boxShadow: [
+            BoxShadow(
+              color: Colors.black.withValues(alpha: p.dark ? .45 : .22),
+              blurRadius: d * .05,
+              offset: Offset(0, d * .012),
             ),
           ],
-        );
-      },
+        ),
+        child: SizedBox(
+          width: d,
+          height: d,
+        child: Stack(
+          alignment: Alignment.center,
+          children: [
+            CustomPaint(
+              size: Size.square(d),
+              painter: _CompassPainter(bearing: bearing, dark: p.dark),
+            ),
+            if (bearing != null)
+              Transform.translate(
+                offset: Offset(
+                  math.sin(b * _kDeg) * r * .655,
+                  -math.cos(b * _kDeg) * r * .655,
+                ),
+                child: Image.asset(
+                  'assets/icons3d2/kaaba_tight.png',
+                  width: d * .165,
+                  filterQuality: FilterQuality.medium,
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
     );
   }
 
@@ -307,77 +353,6 @@ class _QiblaPageState extends State<QiblaPage> {
           ],
         ),
       );
-
-  /// His own place: a ring with the arrow inside it, pointing at the qibla.
-  Widget _arrow(Pal p, double bearing) {
-    final gold = p.gold?.first ?? p.accent;
-    return Stack(
-      alignment: Alignment.center,
-      children: [
-        Container(
-          width: 66,
-          height: 66,
-          decoration: BoxDecoration(
-            shape: BoxShape.circle,
-            color: p.bg.withValues(alpha: .35),
-          ),
-        ),
-        Container(
-          width: 52,
-          height: 52,
-          decoration: BoxDecoration(
-            shape: BoxShape.circle,
-            color: p.surface,
-            border: Border.all(color: gold, width: 3),
-            boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: .18), blurRadius: 10)],
-          ),
-          child: Transform.rotate(
-            angle: bearing * _kDeg,
-            child: Icon(Icons.navigation_rounded, size: 26, color: gold),
-          ),
-        ),
-      ],
-    );
-  }
-
-  /// The Kaaba on the edge of the view, in the same direction as the arrow.
-  Widget _kaabaBadge(Pal p, double bearing) {
-    final gold = p.gold?.first ?? p.accent;
-    return Transform.rotate(
-      angle: bearing * _kDeg,
-      child: Center(
-        child: Container(
-          width: 38,
-          height: 38,
-          decoration: BoxDecoration(
-            shape: BoxShape.circle,
-            color: p.dark
-                ? Color.alphaBlend(gold.withValues(alpha: .22), p.surface)
-                : p.surface,
-            border: Border.all(color: gold, width: 2),
-            boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: .16), blurRadius: 8)],
-          ),
-          child: Center(
-            child: Container(
-              width: 20,
-              height: 20,
-              decoration: BoxDecoration(
-                color: const Color(0xFF14141A),
-                borderRadius: BorderRadius.circular(4),
-                border: Border.all(color: gold, width: 1.2),
-              ),
-              child: Stack(
-                children: [
-                  Positioned(left: 0, right: 0, top: 7, child: Container(height: 4, color: gold)),
-                  Positioned(left: 6, bottom: 3, child: Container(width: 4, height: 6, color: gold)),
-                ],
-              ),
-            ),
-          ),
-        ),
-      ),
-    );
-  }
 
   Widget _north(Pal p) {
     final gold = p.gold?.first ?? p.accent;
@@ -400,7 +375,7 @@ class _QiblaPageState extends State<QiblaPage> {
   }
 
   Widget _card(Pal p, double? bearing, double? km) {
-    final gold = p.gold?.first ?? p.accent;
+    final gold = p.gold?.first ?? const Color(0xFFA9761F);
     final deg = bearing == null ? '—' : '\u2066${arDigits(bearing.round().toString())}°\u2069';
     final dist = km == null ? '—' : '\u2066${arDigits(_thousands(km.round()))} ${t('كم')}\u2069';
     final line = _lat == null
@@ -477,4 +452,162 @@ class _QiblaPageState extends State<QiblaPage> {
     }
     return b.toString();
   }
+}
+
+/// The brass compass. North is fixed at the top of the screen and the needle
+/// sits at the true bearing, so it reads the same on a phone with no compass
+/// chip: he turns himself until the needle points at what is in front of him.
+class _CompassPainter extends CustomPainter {
+  const _CompassPainter({required this.bearing, required this.dark});
+
+  final double? bearing;
+  final bool dark;
+
+  static const Color _deep = Color(0xFF5A3B0B);
+  static const Color _mid = Color(0xFFC08A2E);
+  static const Color _light = Color(0xFFEFD49A);
+  static const Color _hi = Color(0xFFFFF4D8);
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final c = size.center(Offset.zero);
+    final r = size.shortestSide / 2;
+    final ri = r * .862;
+    final band = r - ri;
+    final ink = dark ? const Color(0xFFEFE6D2) : const Color(0xFF2A2418);
+
+    // the dial
+    canvas.drawCircle(
+      c,
+      ri,
+      Paint()
+        ..shader = ui.Gradient.radial(
+          c,
+          ri,
+          dark
+              ? const [Color(0xFF153A2D), Color(0xFF06120E)]
+              : const [Color(0xFFFDF9EF), Color(0xFFE2D7BD)],
+        ),
+    );
+
+    // the brass case
+    canvas.drawCircle(
+      c,
+      ri + band / 2,
+      Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = band
+        ..shader = ui.Gradient.sweep(
+          c,
+          const [_deep, _light, _mid, _hi, _mid, _light, _deep],
+          const [0, .14, .32, .44, .58, .80, 1],
+        ),
+    );
+    // the edge of the case, and the seam under the glass
+    canvas.drawCircle(
+      c,
+      r - band * .10,
+      Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = band * .18
+        ..color = const Color(0x55000000),
+    );
+    canvas.drawCircle(
+      c,
+      ri + band * .12,
+      Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = band * .20
+        ..color = const Color(0x4A000000),
+    );
+
+    // the ticks
+    for (var a = 0; a < 360; a += 6) {
+      final major = a % 30 == 0;
+      final rad = a * _kDeg;
+      final s = math.sin(rad), co = math.cos(rad);
+      final r1 = ri * .955;
+      final r2 = r1 - ri * (major ? .075 : .038);
+      canvas.drawLine(
+        c + Offset(s * r1, -co * r1),
+        c + Offset(s * r2, -co * r2),
+        Paint()
+          ..strokeWidth = major ? r * .013 : r * .006
+          ..strokeCap = StrokeCap.round
+          ..color = major ? _mid.withValues(alpha: .95) : ink.withValues(alpha: .32),
+      );
+    }
+
+    // the four directions, written out so none of them can be misread
+    _letter(canvas, c, t('شمال'), 0, ri * .775, r * .082, _mid);
+    _letter(canvas, c, t('شرق'), 90, ri * .775, r * .075, ink.withValues(alpha: .55));
+    _letter(canvas, c, t('جنوب'), 180, ri * .775, r * .075, ink.withValues(alpha: .55));
+    _letter(canvas, c, t('غرب'), 270, ri * .775, r * .075, ink.withValues(alpha: .55));
+
+    // the needle and the Kaaba
+    if (bearing != null) {
+      final rad = bearing! * _kDeg;
+      final dir = Offset(math.sin(rad), -math.cos(rad));
+      final side = Offset(-dir.dy, dir.dx);
+      final w = ri * .072;
+      final tip = c + dir * ri * .56;
+      final tail = c - dir * ri * .42;
+      canvas.drawPath(
+        ui.Path()
+          ..moveTo(tip.dx, tip.dy)
+          ..lineTo(c.dx + side.dx * w, c.dy + side.dy * w)
+          ..lineTo(c.dx - side.dx * w, c.dy - side.dy * w)
+          ..close(),
+        Paint()..color = const Color(0xFFC0342A),
+      );
+      canvas.drawPath(
+        ui.Path()
+          ..moveTo(tail.dx, tail.dy)
+          ..lineTo(c.dx + side.dx * w * .8, c.dy + side.dy * w * .8)
+          ..lineTo(c.dx - side.dx * w * .8, c.dy - side.dy * w * .8)
+          ..close(),
+        Paint()..color = _light,
+      );
+      // the ground the Kaaba stands on
+      final kp = c + dir * ri * .615;
+      canvas.drawOval(
+        Rect.fromCenter(center: kp + Offset(0, ri * .115), width: ri * .20, height: ri * .055),
+        Paint()
+          ..color = Colors.black.withValues(alpha: dark ? .45 : .28)
+          ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 5),
+      );
+      canvas.drawCircle(c, ri * .072, Paint()..color = _mid);
+      canvas.drawCircle(c, ri * .032, Paint()..color = const Color(0xFF2A1F0A));
+    }
+
+    // the glass over the dial
+    canvas.drawArc(
+      Rect.fromCircle(center: c, radius: ri * .93),
+      math.pi * 1.06,
+      math.pi * .52,
+      false,
+      Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = ri * .05
+        ..strokeCap = StrokeCap.round
+        ..color = Colors.white.withValues(alpha: dark ? .09 : .40)
+        ..maskFilter = MaskFilter.blur(BlurStyle.normal, ri * .03),
+    );
+  }
+
+  void _letter(Canvas canvas, Offset c, String s, double deg, double dist, double size, Color color) {
+    final tp = TextPainter(
+      text: TextSpan(
+        text: s,
+        style: TextStyle(fontSize: size, fontWeight: FontWeight.w800, color: color, height: 1),
+      ),
+      textDirection: TextDirection.rtl,
+    )..layout();
+    final rad = deg * _kDeg;
+    final at = c + Offset(math.sin(rad) * dist, -math.cos(rad) * dist);
+    tp.paint(canvas, at - Offset(tp.width / 2, tp.height / 2));
+  }
+
+  @override
+  bool shouldRepaint(_CompassPainter old) => old.bearing != bearing || old.dark != dark;
 }
