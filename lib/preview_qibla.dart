@@ -58,9 +58,9 @@ class _HomePreview extends StatelessWidget {
         children: [
           row([
             tile('clock', 'مواقيت الصلاة'),
+            tile('qibla', 'القبلة'),
             tile('ibtihal', 'الابتهالات'),
             tile('headphones', 'القرآن الصوتي'),
-            tile('misbaha', 'التسبيح'),
           ]),
           row([
             tile('crescent', 'قائمة الأذكار'),
@@ -75,7 +75,7 @@ class _HomePreview extends StatelessWidget {
             tile('reels', 'التحديات'),
           ]),
           row([
-            tile('qibla', 'القبلة'),
+            tile('misbaha', 'التسبيح'),
             const Expanded(child: SizedBox()),
             const Expanded(child: SizedBox()),
             const Expanded(child: SizedBox()),

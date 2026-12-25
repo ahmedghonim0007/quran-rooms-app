@@ -2954,6 +2954,18 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
                   const SizedBox(width: 8),
                   homeTile(
                     p,
+                    icon3d('qibla', art, p),
+                    t('القبلة'),
+                    () => Navigator.push(
+                      context,
+                      MaterialPageRoute(builder: (_) => const QiblaPage()),
+                    ),
+                    height: 138,
+                    lines: 2,
+                  ),
+                  const SizedBox(width: 8),
+                  homeTile(
+                    p,
                     icon3d('ibtihal', art, p),
                     t('الابتهالات'),
                     () => Navigator.push(
@@ -2975,18 +2987,7 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
                   ),
                   const SizedBox(width: 8),
                   // تايل «الأذان» اتشال من الرئيسية (إعداداته مكانها جوه مواقيت
-                  // الصلاة)، والتسبيح خد خانته فبقى الصف أربعة كاملين.
-                  homeTile(
-                    p,
-                    icon3d('misbaha', art, p),
-                    t('التسبيح'),
-                    () => Navigator.push(
-                      context,
-                      MaterialPageRoute(builder: (_) => const TasbihPage()),
-                    ),
-                    height: 138,
-                    lines: 2,
-                  ),
+                  // الصلاة)، والقبلة خدت خانته جنب مواقيت الصلاة.
                 ],
               ),
             ),
@@ -3117,7 +3118,7 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
                 ],
               ),
             ),
-            // القبلة: بوصلة بتشاور على الكعبة من مكانه. تايل في صفّه لوحده
+            // التسبيح: نزل لصفّه هنا لما القبلة خدت مكانها جنب مواقيت الصلاة،
             // والخانات الفاضية محفوظة بنفس العرض عشان الأعمدة تفضل زي ما هي.
             Padding(
               padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
@@ -3126,11 +3127,11 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
                 children: [
                   homeTile(
                     p,
-                    icon3d('qibla', art, p),
-                    t('القبلة'),
+                    icon3d('misbaha', art, p),
+                    t('التسبيح'),
                     () => Navigator.push(
                       context,
-                      MaterialPageRoute(builder: (_) => const QiblaPage()),
+                      MaterialPageRoute(builder: (_) => const TasbihPage()),
                     ),
                     height: 138,
                     lines: 2,
