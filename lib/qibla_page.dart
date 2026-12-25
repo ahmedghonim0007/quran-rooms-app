@@ -1,10 +1,9 @@
-import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
+import 'package:flutter_map/flutter_map.dart';
 import 'package:geolocator/geolocator.dart';
-import 'package:sensors_plus/sensors_plus.dart';
+import 'package:latlong2/latlong.dart';
 
 import 'adhan_plan.dart' show arDigits;
 import 'i18n.dart';
@@ -17,8 +16,9 @@ const double kKaabaLon = 39.8251832;
 
 const double _kDeg = math.pi / 180.0;
 
-/// How close the phone has to be to the qibla before it is called aligned.
-const double kQiblaTolerance = 5.0;
+/// The zoom the map opens at: close enough that the streets around him are the
+/// ones he can see and match, far enough that a neighbourhood reads at once.
+const double kQiblaZoom = 16;
 
 /// The bearing from a place to the Kaaba, in degrees clockwise from true north.
 double qiblaBearing(double lat, double lon) {
@@ -43,35 +43,6 @@ double qiblaDistanceKm(double lat, double lon) {
   return 2 * r * math.asin(math.min(1, math.sqrt(a)));
 }
 
-/// The compass heading the phone's top edge points at, in degrees clockwise
-/// from magnetic north, from the gravity and magnetic readings.
-///
-/// Tilt compensated, so it holds while the phone lies flat or is held up, and
-/// null when the reading is too weak or too noisy to trust (a phone with no
-/// magnetometer, or one standing on its edge).
-double? headingFromReading({
-  required double ax,
-  required double ay,
-  required double az,
-  required double mx,
-  required double my,
-  required double mz,
-}) {
-  final hx = my * az - mz * ay;
-  final hy = mz * ax - mx * az;
-  final hz = mx * ay - my * ax;
-  final normH = math.sqrt(hx * hx + hy * hy + hz * hz);
-  final normA = math.sqrt(ax * ax + ay * ay + az * az);
-  if (normH < 8 || normA < 1) return null;
-  final ih = 1 / normH;
-  final ia = 1 / normA;
-  final hx2 = hx * ih, hy2 = hy * ih, hz2 = hz * ih;
-  final ax2 = ax * ia, az2 = az * ia;
-  final northY = az2 * hx2 - ax2 * hz2;
-  final azimuth = math.atan2(hy2, northY) / _kDeg;
-  return (azimuth + 360) % 360;
-}
-
 /// The shortest way round from one angle to another, in degrees.
 double angleDelta(double from, double to) {
   var d = (to - from) % 360;
@@ -80,56 +51,52 @@ double angleDelta(double from, double to) {
   return d;
 }
 
-/// The qibla, drawn.
+/// How many metres one screen pixel covers at a latitude and a zoom.
+double metresPerPixel(double lat, double zoom) =>
+    156543.03392 * math.cos(lat * _kDeg) / math.pow(2, zoom);
+
+/// The point reached from a place by walking a distance along a bearing.
+LatLng pointAlong(double lat, double lon, double bearingDeg, double metres) {
+  final d = metres / 6371008.8;
+  final b = bearingDeg * _kDeg;
+  final p1 = lat * _kDeg;
+  final l1 = lon * _kDeg;
+  final p2 = math.asin(math.sin(p1) * math.cos(d) + math.cos(p1) * math.sin(d) * math.cos(b));
+  final l2 = l1 +
+      math.atan2(math.sin(b) * math.sin(d) * math.cos(p1), math.cos(d) - math.sin(p1) * math.sin(p2));
+  return LatLng(p2 / _kDeg, l2 / _kDeg);
+}
+
+/// The qibla on a map.
 ///
-/// One dial that turns under the phone: the needle points at the Kaaba, and
-/// the phone's own heading comes from the compass sensors. When the sensor is
-/// missing the dial still shows the bearing from north, so the page is useful
-/// with a real compass in hand rather than blank.
+/// The map is north-up and still, and the arrow at his own place points along
+/// the true bearing to the Kaaba, so he turns himself with the street in front
+/// of him and the arrow stays where it is. The Kaaba is a thousand kilometres
+/// away and never on this map at a street's zoom, so a small Kaaba sits on the
+/// edge of the view in the same direction.
 ///
-/// The page and the preview share this one widget: [previewLat], [previewLon]
-/// and [previewHeading] exist so a screenshot can be taken of a known place and
-/// heading before the app is built for the phone.
+/// [previewLat], [previewLon] and [previewPlace] exist so a screenshot can be
+/// taken of a known place before the app is built for the phone.
 class QiblaPage extends StatefulWidget {
-  const QiblaPage({
-    super.key,
-    this.previewLat,
-    this.previewLon,
-    this.previewHeading,
-    this.previewPlace,
-    this.previewNoSensor = false,
-  });
+  const QiblaPage({super.key, this.previewLat, this.previewLon, this.previewPlace});
 
   final double? previewLat;
   final double? previewLon;
-  final double? previewHeading;
   final String? previewPlace;
-  final bool previewNoSensor;
 
   @override
   State<QiblaPage> createState() => _QiblaPageState();
 }
 
-class _QiblaPageState extends State<QiblaPage> with WidgetsBindingObserver {
+class _QiblaPageState extends State<QiblaPage> {
   double? _lat, _lon;
   String _place = '';
-  double? _heading;
-  bool _noSensor = false;
-  bool _rough = false;
   bool _busy = false;
-  bool _aligned = false;
   String? _error;
+  int _tileErrors = 0;
+  bool _noTiles = false;
 
-
-  StreamSubscription<AccelerometerEvent>? _accSub;
-  StreamSubscription<MagnetometerEvent>? _magSub;
-  double? _ax, _ay, _az, _mx, _my, _mz;
-  int _goodReads = 0;
-  // The sensors can talk faster than a weak phone can draw, so the needle is
-  // redrawn at most this often and the page keeps up with the phone.
-  int _lastPaintMs = 0;
-
-  bool get _preview => widget.previewHeading != null || widget.previewNoSensor;
+  bool get _preview => widget.previewLat != null && widget.previewLon != null;
 
   @override
   void initState() {
@@ -137,33 +104,10 @@ class _QiblaPageState extends State<QiblaPage> with WidgetsBindingObserver {
     if (_preview) {
       _lat = widget.previewLat;
       _lon = widget.previewLon;
-      _heading = widget.previewHeading;
       _place = widget.previewPlace ?? t('موقعي الحالي');
-      if (widget.previewNoSensor) {
-        _noSensor = true;
-        return;
-      }
-      final pl = _lat, pn = _lon;
-      if (pl != null && pn != null) {
-        _aligned = angleDelta(widget.previewHeading!, qiblaBearing(pl, pn)).abs() <= kQiblaTolerance;
-      }
       return;
     }
-    WidgetsBinding.instance.addObserver(this);
     _loadSavedPlace();
-    _listenToSensors();
-  }
-
-  /// A phone can hand its sensors over late, or take them back when the app
-  /// goes to the background, so the streams are asked for again on return.
-  @override
-  void didChangeAppLifecycleState(AppLifecycleState state) {
-    if (state == AppLifecycleState.resumed && !_preview) {
-      _accSub?.cancel();
-      _magSub?.cancel();
-      _noSensor = false;
-      _listenToSensors();
-    }
   }
 
   /// The place the prayer times already worked out, so the qibla is there the
@@ -182,61 +126,6 @@ class _QiblaPageState extends State<QiblaPage> with WidgetsBindingObserver {
       }
     } catch (_) {}
     if (mounted) await _askLocation();
-  }
-
-  void _listenToSensors() {
-    try {
-      _accSub = accelerometerEventStream().listen((e) {
-        _ax = e.x;
-        _ay = e.y;
-        _az = e.z;
-        _tick();
-      }, onError: (_) => _sensorFailed());
-      _magSub = magnetometerEventStream().listen((e) {
-        _mx = e.x;
-        _my = e.y;
-        _mz = e.z;
-        _tick();
-      }, onError: (_) => _sensorFailed());
-    } catch (_) {
-      _sensorFailed();
-    }
-  }
-
-  void _sensorFailed([Object? e]) {
-    if (mounted) setState(() => _noSensor = true);
-  }
-
-  /// One heading reading, smoothed so the needle does not shiver, and only
-  /// called aligned when it stays inside the tolerance for a moment.
-  void _tick() {
-    final ax = _ax, ay = _ay, az = _az, mx = _mx, my = _my, mz = _mz;
-    if (ax == null || mx == null) return;
-    final h = headingFromReading(ax: ax, ay: ay!, az: az!, mx: mx, my: my!, mz: mz!);
-    if (h == null) {
-      _goodReads = 0;
-      if (!_noSensor && mounted && _heading == null) setState(() => _rough = true);
-      return;
-    }
-    _goodReads++;
-    final prev = _heading;
-    final next = prev == null ? h : (prev + angleDelta(prev, h) * .22) % 360;
-    final b = _lat == null ? null : qiblaBearing(_lat!, _lon!);
-    final onQibla = b != null && angleDelta(next, b).abs() <= kQiblaTolerance;
-    final nowMs = DateTime.now().millisecondsSinceEpoch;
-    if (nowMs - _lastPaintMs < 55 && onQibla == _aligned && _heading != null) {
-      _heading = next;
-      return;
-    }
-    _lastPaintMs = nowMs;
-    if (onQibla && !_aligned) HapticFeedback.mediumImpact();
-    if (!mounted) return;
-    setState(() {
-      _heading = next;
-      _noSensor = false;
-      _rough = _goodReads < 6;
-      _aligned = onQibla;
-    });
   }
 
   Future<void> _askLocation() async {
@@ -276,12 +165,9 @@ class _QiblaPageState extends State<QiblaPage> with WidgetsBindingObserver {
     }
   }
 
-  @override
-  void dispose() {
-    WidgetsBinding.instance.removeObserver(this);
-    _accSub?.cancel();
-    _magSub?.cancel();
-    super.dispose();
+  void _tileFailed() {
+    _tileErrors++;
+    if (_tileErrors >= 4 && !_noTiles && mounted) setState(() => _noTiles = true);
   }
 
   @override
@@ -290,118 +176,297 @@ class _QiblaPageState extends State<QiblaPage> with WidgetsBindingObserver {
     final lat = _lat, lon = _lon;
     final bearing = lat == null ? null : qiblaBearing(lat, lon!);
     final km = lat == null ? null : qiblaDistanceKm(lat, lon!);
-    final heading = _heading;
     return Scaffold(
       backgroundColor: p.bg,
-      body: SafeArea(
-        child: Column(
-          children: [
-            Padding(
-              padding: const EdgeInsets.fromLTRB(8, 6, 16, 0),
-              child: Row(
-                children: [
-                  IconButton(
-                    onPressed: () => Navigator.maybePop(context),
-                    icon: Icon(Icons.arrow_forward_rounded, color: p.icon, size: 22),
-                  ),
-                  const Spacer(),
-                  IconButton(
-                    onPressed: _busy ? null : _askLocation,
-                    tooltip: t('تحديث موقعي'),
-                    icon: _busy
-                        ? SizedBox(
-                            width: 18,
-                            height: 18,
-                            child: CircularProgressIndicator(strokeWidth: 2, color: p.icon),
-                          )
-                        : Icon(Icons.my_location_rounded, color: p.icon, size: 21),
-                  ),
-                ],
-              ),
-            ),
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 16),
-              child: Row(
-                children: [
-                  Expanded(
-                    child: Text(
-                      t('اتجاه القبلة'),
-                      textAlign: TextAlign.right,
-                      style: TextStyle(fontSize: 22, fontWeight: FontWeight.w800, color: p.text),
-                    ),
-                  ),
-                ],
-              ),
-            ),
-            Expanded(
-              child: Center(
-                child: SingleChildScrollView(
-                  padding: const EdgeInsets.fromLTRB(20, 6, 20, 16),
-                  child: Column(
-                  children: [
-                    LayoutBuilder(
-                      builder: (context, box) {
-                        final side = math.min(box.maxWidth - 20, box.maxHeight - 150).clamp(180.0, 320.0);
-                        return QiblaDial(
-                          size: side,
-                          p: p,
-                          bearing: bearing,
-                          heading: heading,
-                          aligned: _aligned,
-                        );
-                      },
-                    ),
-                    const SizedBox(height: 18),
-                    _readout(p, bearing, km),
-                    const SizedBox(height: 16),
-                    if (_aligned)
-                      _hint(p, t('إنت على القبلة'), Icons.check_circle_rounded, true)
-                    else if (_noSensor)
-                      _hint(p, t('تليفونك مفيهوش حساس بوصلة'), Icons.explore_off_rounded, false)
-                    else if (_heading != null && _error == null && !_rough)
-                      _hint(p, t('لف بالموبايل لحد ما السهم يبقى لفوق'), Icons.screen_rotation_rounded, false)
-                    else if (_heading != null && _error == null)
-                      _hint(p, t('حرّك الموبايل على شكل ٨ عشان البوصلة تتظبط'), Icons.threesixty_rounded, false)
-                    else if (_error != null)
-                      _hint(p, _error!, Icons.error_outline_rounded, false),
+      body: Stack(
+        children: [
+          Positioned.fill(child: _background(p, lat, lon, bearing)),
+          // the theme's own wash over the map, so the app still reads
+          Positioned.fill(
+            child: IgnorePointer(
+              child: DecoratedBox(
+                decoration: BoxDecoration(
+                  gradient: LinearGradient(
+                    begin: Alignment.topCenter,
+                    end: Alignment.bottomCenter,
+                    colors: [
+                      p.bg.withValues(alpha: p.dark ? .92 : .82),
+                      p.bg.withValues(alpha: p.dark ? .55 : .42),
+                      p.bg.withValues(alpha: p.dark ? .92 : .86),
                     ],
+                    stops: const [0, .45, 1],
                   ),
                 ),
               ),
             ),
+          ),
+          SafeArea(
+            child: Column(
+              children: [
+                _title(p),
+                const Spacer(),
+                if (_busy)
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: 18),
+                    child: SizedBox(
+                      width: 20,
+                      height: 20,
+                      child: CircularProgressIndicator(strokeWidth: 2, color: p.icon),
+                    ),
+                  ),
+                _card(p, bearing, km),
+                const SizedBox(height: 26),
+              ],
+            ),
+          ),
+          SafeArea(
+            child: Padding(
+              padding: const EdgeInsets.only(left: 18, top: 92),
+              child: Align(alignment: Alignment.topLeft, child: _north(p)),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _background(Pal p, double? lat, double? lon, double? bearing) {
+    if (lat == null || lon == null || _noTiles) {
+      return DecoratedBox(
+        decoration: BoxDecoration(
+          gradient: LinearGradient(
+            begin: Alignment.topLeft,
+            end: Alignment.bottomRight,
+            colors: [p.bg, Color.alphaBlend(p.tint(.10), p.bg), p.bg],
+          ),
+        ),
+      );
+    }
+    return LayoutBuilder(
+      builder: (context, box) {
+        final mpp = metresPerPixel(lat, kQiblaZoom);
+        final edge = 0.46 * math.min(box.maxWidth, box.maxHeight) * mpp;
+        final kaabaAt = pointAlong(lat, lon, bearing ?? 0, edge);
+        return FlutterMap(
+          options: MapOptions(
+            initialCenter: LatLng(lat, lon),
+            initialZoom: kQiblaZoom,
+            backgroundColor: p.bg,
+            interactionOptions: const InteractionOptions(flags: InteractiveFlag.none),
+          ),
+          children: [
+            TileLayer(
+              urlTemplate: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
+              userAgentPackageName: 'com.quranrooms.app',
+              tileBuilder: (context, tile, _) => ColorFiltered(
+                colorFilter: const ColorFilter.matrix(<double>[
+                  0.42, 0.36, 0.22, 0, 0,
+                  0.34, 0.40, 0.26, 0, 0,
+                  0.30, 0.34, 0.36, 0, 0,
+                  0, 0, 0, 1, 0,
+                ]),
+                child: tile,
+              ),
+              errorTileCallback: (_, __, ___) => _tileFailed(),
+            ),
+            MarkerLayer(
+              markers: [
+                Marker(
+                  point: LatLng(lat, lon),
+                  width: 86,
+                  height: 86,
+                  child: _arrow(p, bearing ?? 0),
+                ),
+                Marker(
+                  point: kaabaAt,
+                  width: 52,
+                  height: 52,
+                  child: _kaabaBadge(p, bearing ?? 0),
+                ),
+              ],
+            ),
+          ],
+        );
+      },
+    );
+  }
+
+  Widget _title(Pal p) => Padding(
+        padding: const EdgeInsets.fromLTRB(10, 8, 18, 0),
+        child: Row(
+          children: [
+            IconButton(
+              onPressed: () => Navigator.maybePop(context),
+              icon: Icon(Icons.arrow_forward_rounded, color: p.icon, size: 22),
+            ),
+            Text(
+              t('اتجاه القبلة'),
+              style: TextStyle(fontSize: 22, fontWeight: FontWeight.w800, color: p.text),
+            ),
+            const Spacer(),
+          ],
+        ),
+      );
+
+  /// His own place: a ring with the arrow inside it, pointing at the qibla.
+  Widget _arrow(Pal p, double bearing) {
+    final gold = p.gold?.first ?? p.accent;
+    return Stack(
+      alignment: Alignment.center,
+      children: [
+        Container(
+          width: 66,
+          height: 66,
+          decoration: BoxDecoration(
+            shape: BoxShape.circle,
+            color: p.bg.withValues(alpha: .35),
+          ),
+        ),
+        Container(
+          width: 52,
+          height: 52,
+          decoration: BoxDecoration(
+            shape: BoxShape.circle,
+            color: p.surface,
+            border: Border.all(color: gold, width: 3),
+            boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: .18), blurRadius: 10)],
+          ),
+          child: Transform.rotate(
+            angle: bearing * _kDeg,
+            child: Icon(Icons.navigation_rounded, size: 26, color: gold),
+          ),
+        ),
+      ],
+    );
+  }
+
+  /// The Kaaba on the edge of the view, in the same direction as the arrow.
+  Widget _kaabaBadge(Pal p, double bearing) {
+    final gold = p.gold?.first ?? p.accent;
+    return Transform.rotate(
+      angle: bearing * _kDeg,
+      child: Center(
+        child: Container(
+          width: 38,
+          height: 38,
+          decoration: BoxDecoration(
+            shape: BoxShape.circle,
+            color: p.dark
+                ? Color.alphaBlend(gold.withValues(alpha: .22), p.surface)
+                : p.surface,
+            border: Border.all(color: gold, width: 2),
+            boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: .16), blurRadius: 8)],
+          ),
+          child: Center(
+            child: Container(
+              width: 20,
+              height: 20,
+              decoration: BoxDecoration(
+                color: const Color(0xFF14141A),
+                borderRadius: BorderRadius.circular(4),
+                border: Border.all(color: gold, width: 1.2),
+              ),
+              child: Stack(
+                children: [
+                  Positioned(left: 0, right: 0, top: 7, child: Container(height: 4, color: gold)),
+                  Positioned(left: 6, bottom: 3, child: Container(width: 4, height: 6, color: gold)),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _north(Pal p) {
+    final gold = p.gold?.first ?? p.accent;
+    return Container(
+      width: 52,
+      height: 52,
+      decoration: BoxDecoration(
+        shape: BoxShape.circle,
+        color: p.surface.withValues(alpha: .92),
+        border: Border.all(color: gold.withValues(alpha: .45)),
+      ),
+      child: Column(
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          Icon(Icons.navigation_rounded, size: 15, color: gold),
+          Text('ش', style: TextStyle(fontSize: 11, fontWeight: FontWeight.w800, color: p.text2)),
+        ],
+      ),
+    );
+  }
+
+  Widget _card(Pal p, double? bearing, double? km) {
+    final gold = p.gold?.first ?? p.accent;
+    final deg = bearing == null ? '—' : '\u2066${arDigits(bearing.round().toString())}°\u2069';
+    final dist = km == null ? '—' : '\u2066${arDigits(_thousands(km.round()))} ${t('كم')}\u2069';
+    final line = _lat == null
+        ? (_error ?? t('محتاجين موقعك عشان نعرف اتجاه القبلة'))
+        : (_noTiles ? t('من غير خريطة دلوقتي — الزاوية والمسافة تحت') : null);
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 20),
+      child: Container(
+        padding: const EdgeInsets.fromLTRB(18, 18, 18, 16),
+        decoration: BoxDecoration(
+          color: p.surface.withValues(alpha: .95),
+          borderRadius: BorderRadius.circular(26),
+          border: Border.all(color: gold.withValues(alpha: .22)),
+          boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: .10), blurRadius: 18)],
+        ),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Row(
+              children: [
+                _stat(p, t('زاوية القبلة'), deg, gold),
+                _divider(p),
+                _stat(p, t('المسافة لمكة'), dist, gold),
+                _divider(p),
+                _stat(p, t('المكان'), _place.isEmpty ? '—' : _place, gold, small: true),
+              ],
+            ),
+            if (line != null) ...[
+              const SizedBox(height: 12),
+              Text(
+                line,
+                textAlign: TextAlign.center,
+                style: TextStyle(fontSize: 12.5, height: 1.5, color: p.text2),
+              ),
+            ],
           ],
         ),
       ),
     );
   }
 
-  Widget _readout(Pal p, double? bearing, double? km) {
-    final gold = p.gold?.first ?? p.accent;
-    final h = _heading;
-    final delta = (bearing != null && h != null) ? angleDelta(h, bearing) : null;
-    return Column(
-      children: [
-        Row(
-          mainAxisAlignment: MainAxisAlignment.center,
+  Widget _divider(Pal p) => Container(
+        width: 1,
+        height: 40,
+        margin: const EdgeInsets.symmetric(horizontal: 8),
+        color: p.line(.10),
+      );
+
+  Widget _stat(Pal p, String label, String value, Color gold, {bool small = false}) => Expanded(
+        child: Column(
           children: [
-            _stat(p, t('زاوية القبلة'), bearing == null ? '—' : _deg(bearing), gold),
-            Container(width: 1, height: 34, color: p.line(.12)),
-            _stat(p, t('المسافة لمكة'), km == null ? '—' : '${arDigits(_thousands(km.round()))} ${t('كم')}', gold),
-            Container(width: 1, height: 34, color: p.line(.12)),
-            _stat(p, t('لفّ الموبايل'), delta == null ? '—' : _deg(delta.abs()), gold),
+            Text(
+              value,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(
+                fontSize: small ? 14 : 22,
+                fontWeight: FontWeight.w800,
+                color: small ? p.text : gold,
+              ),
+            ),
+            const SizedBox(height: 3),
+            Text(label, style: TextStyle(fontSize: 11, color: p.text2)),
           ],
         ),
-        const SizedBox(height: 6),
-        Text(
-          _place.isEmpty ? t('من غير موقع') : _place,
-          style: TextStyle(fontSize: 12, color: p.text2),
-        ),
-      ],
-    );
-  }
-
-  /// A number of degrees, kept left to right so the sign stays after it.
-  static String _deg(double v) => '\u2066${arDigits(v.round().toString())}°\u2069';
+      );
 
   static String _thousands(int n) {
     final s = n.toString();
@@ -412,304 +477,4 @@ class _QiblaPageState extends State<QiblaPage> with WidgetsBindingObserver {
     }
     return b.toString();
   }
-
-  Widget _stat(Pal p, String label, String value, Color gold) => Expanded(
-        child: Column(
-          children: [
-            Text(value, style: TextStyle(fontSize: 17, fontWeight: FontWeight.w800, color: gold)),
-            const SizedBox(height: 2),
-            Text(label, style: TextStyle(fontSize: 11, color: p.text2)),
-          ],
-        ),
-      );
-
-  Widget _hint(Pal p, String text, IconData icon, bool on) => Container(
-        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 11),
-        decoration: BoxDecoration(
-          color: on ? p.tint(.16) : p.raised,
-          borderRadius: BorderRadius.circular(16),
-          border: Border.all(color: on ? p.tint(.4) : p.line(.12)),
-        ),
-        child: Row(
-          children: [
-            Icon(icon, size: 18, color: on ? p.accent : p.dim),
-            const SizedBox(width: 8),
-            Expanded(
-              child: Text(
-                text,
-                style: TextStyle(fontSize: 12.5, height: 1.5, color: on ? p.accent : p.text2),
-              ),
-            ),
-          ],
-        ),
-      );
-}
-
-/// The dial itself: a gold ring, a dark card with the cardinal marks, a small
-/// Kaaba on the rim at the qibla, and a needle that swings with the phone.
-class QiblaDial extends StatelessWidget {
-  const QiblaDial({
-    super.key,
-    required this.size,
-    required this.p,
-    required this.bearing,
-    required this.heading,
-    required this.aligned,
-  });
-
-  final double size;
-  final Pal p;
-  final double? bearing;
-  final double? heading;
-  final bool aligned;
-
-  @override
-  Widget build(BuildContext context) => SizedBox(
-        width: size,
-        height: size,
-        child: CustomPaint(
-          painter: _DialPainter(
-            gold: p.gold ?? [const Color(0xFFF7DFA6), const Color(0xFFC08A2E)],
-            accent: p.accent,
-            dark: p.dark,
-            bearing: bearing,
-            heading: heading,
-            aligned: aligned,
-            text: p.text2,
-          ),
-        ),
-      );
-}
-
-class _DialPainter extends CustomPainter {
-  _DialPainter({
-    required this.gold,
-    required this.accent,
-    required this.dark,
-    required this.bearing,
-    required this.heading,
-    required this.aligned,
-    required this.text,
-  });
-
-  final List<Color> gold;
-  final Color accent;
-  final bool dark;
-  final double? bearing;
-  final double? heading;
-  final bool aligned;
-  final Color text;
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final c = size.center(Offset.zero);
-    final r = size.width / 2;
-    final ring = r * .10;
-    final dial = r - ring;
-    final face = dark ? const Color(0xFF08201A) : const Color(0xFFF6F1E4);
-
-    // the ring
-    canvas.drawCircle(
-      c,
-      r - ring * .5,
-      Paint()
-        ..shader = SweepGradient(
-          colors: [gold[0], gold[1], gold[0], gold[1], gold[0]],
-          stops: const [0, .28, .52, .78, 1],
-        ).createShader(Rect.fromCircle(center: c, radius: r)),
-    );
-    canvas.drawCircle(
-      c,
-      r - ring * .5,
-      Paint()
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = 1.4
-        ..color = const Color(0xFF6B4B0B).withValues(alpha: .55),
-    );
-
-    // the card
-    canvas.drawCircle(c, dial, Paint()..color = face);
-    canvas.drawCircle(
-      c,
-      dial,
-      Paint()
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = 1.6
-        ..color = gold[1].withValues(alpha: .55),
-    );
-
-    final cardAngle = heading == null ? 0.0 : -heading!;
-
-    // the ticks, on the card
-    canvas.save();
-    canvas.translate(c.dx, c.dy);
-    canvas.rotate(cardAngle * math.pi / 180);
-    for (var a = 0; a < 360; a += 6) {
-      final major = a % 30 == 0;
-      final len = major ? dial * .085 : dial * .045;
-      final paint = Paint()
-        ..strokeWidth = major ? 2.2 : 1.1
-        ..strokeCap = StrokeCap.round
-        ..color = (major ? gold[1] : text).withValues(alpha: major ? .85 : .35);
-      final dir = Offset(math.sin(a * math.pi / 180), -math.cos(a * math.pi / 180));
-      canvas.drawLine(dir * (dial - 6), dir * (dial - 6 - len), paint);
-    }
-    // the four directions
-    for (final e in <List<Object>>[
-      ['ش', 0.0],
-      ['ق', 90.0],
-      ['ج', 180.0],
-      ['غ', 270.0],
-    ]) {
-      final a = (e[1] as double) * math.pi / 180;
-      final pos = Offset(math.sin(a), -math.cos(a)) * (dial - 30);
-      canvas.save();
-      canvas.translate(pos.dx, pos.dy);
-      canvas.rotate(-cardAngle * math.pi / 180);
-      final tp = TextPainter(
-        text: TextSpan(
-          text: e[0] as String,
-          style: TextStyle(
-            fontSize: dial * .12,
-            fontWeight: FontWeight.w800,
-            color: e[1] == 0.0 ? gold[1] : text.withValues(alpha: .55),
-          ),
-        ),
-        textDirection: TextDirection.rtl,
-      )..layout();
-      tp.paint(canvas, Offset(-tp.width / 2, -tp.height / 2));
-      canvas.restore();
-    }
-    canvas.restore();
-
-    // the qibla: a Kaaba on the rim, and the needle pointing at it
-    final b = bearing;
-    if (b != null) {
-      final rel = (b - (heading ?? 0) + 360) % 360;
-      final rad = rel * math.pi / 180;
-      final dir = Offset(math.sin(rad), -math.cos(rad));
-      final s2 = dial * .17;
-      final kaabaAt = c + dir * (dial - s2 * 1.05);
-      canvas.save();
-      canvas.translate(kaabaAt.dx, kaabaAt.dy);
-      final kw = s2, kh = s2 * .92, kd = s2 * .26;
-      final left = -kw / 2, top = -kh / 2;
-      final front = Path()
-        ..moveTo(left, top)
-        ..lineTo(left + kw, top)
-        ..lineTo(left + kw, top + kh)
-        ..lineTo(left, top + kh)
-        ..close();
-      final side = Path()
-        ..moveTo(left + kw, top)
-        ..lineTo(left + kw + kd, top - kd * .5)
-        ..lineTo(left + kw + kd, top + kh - kd * .5)
-        ..lineTo(left + kw, top + kh)
-        ..close();
-      final roof = Path()
-        ..moveTo(left, top)
-        ..lineTo(left + kd, top - kd * .5)
-        ..lineTo(left + kw + kd, top - kd * .5)
-        ..lineTo(left + kw, top)
-        ..close();
-      canvas.drawPath(front, Paint()..color = const Color(0xFF14141A));
-      canvas.drawPath(side, Paint()..color = const Color(0xFF06060A));
-      canvas.drawPath(roof, Paint()..color = const Color(0xFF26262E));
-      final bandY = top + kh * .28;
-      canvas.drawRect(Rect.fromLTWH(left, bandY, kw, kh * .15), Paint()..color = gold[1]);
-      canvas.drawPath(
-        Path()
-          ..moveTo(left + kw, bandY)
-          ..lineTo(left + kw + kd, bandY - kd * .5)
-          ..lineTo(left + kw + kd, bandY + kh * .15 - kd * .5)
-          ..lineTo(left + kw, bandY + kh * .15)
-          ..close(),
-        Paint()..color = const Color(0xFF8A6A1C),
-      );
-      canvas.drawRect(
-        Rect.fromLTWH(left + kw * .36, bandY + kh * .30, kw * .26, kh * .42),
-        Paint()..color = gold[1].withValues(alpha: .9),
-      );
-      canvas.drawPath(
-        front,
-        Paint()
-          ..style = PaintingStyle.stroke
-          ..strokeWidth = 1
-          ..color = gold[0].withValues(alpha: .75),
-      );
-      canvas.restore();
-
-      // the needle
-      canvas.save();
-      canvas.translate(c.dx, c.dy);
-      canvas.rotate(rad);
-      final L = dial * .74;
-      final w = dial * .085;
-      final up = Path()
-        ..moveTo(0, -L)
-        ..lineTo(w, -L * .16)
-        ..lineTo(-w, -L * .16)
-        ..close();
-      final down = Path()
-        ..moveTo(0, L * .55)
-        ..lineTo(w * .8, -L * .12)
-        ..lineTo(-w * .8, -L * .12)
-        ..close();
-      canvas.drawPath(
-        up,
-        Paint()
-          ..shader = const LinearGradient(
-            begin: Alignment.topCenter,
-            end: Alignment.bottomCenter,
-            colors: [Color(0xFFF07B66), Color(0xFFC0332A), Color(0xFF7D1A12)],
-          ).createShader(Rect.fromLTWH(-w, -L, w * 2, L)),
-      );
-      canvas.drawPath(
-        down,
-        Paint()
-          ..shader = LinearGradient(
-            begin: Alignment.topCenter,
-            end: Alignment.bottomCenter,
-            colors: [gold[0], gold[1]],
-          ).createShader(Rect.fromLTWH(-w, -L * .16, w * 2, L * .7)),
-      );
-      canvas.restore();
-    }
-
-    // the hub
-    canvas.drawCircle(c, dial * .10, Paint()..color = gold[1]);
-    canvas.drawCircle(c, dial * .055, Paint()..color = const Color(0xFF3A2A05));
-
-    // a light edge, so the dial reads as glass
-    canvas.drawArc(
-      Rect.fromCircle(center: c, radius: dial - 3),
-      math.pi * 1.06,
-      math.pi * .55,
-      false,
-      Paint()
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = 3
-        ..strokeCap = StrokeCap.round
-        ..color = Colors.white.withValues(alpha: dark ? .16 : .5),
-    );
-
-    if (aligned) {
-      canvas.drawCircle(
-        c,
-        r - ring * .5,
-        Paint()
-          ..style = PaintingStyle.stroke
-          ..strokeWidth = ring * .55
-          ..color = accent.withValues(alpha: .55),
-      );
-    }
-  }
-
-  @override
-  bool shouldRepaint(_DialPainter old) =>
-      old.bearing != bearing ||
-      old.heading != heading ||
-      old.aligned != aligned ||
-      old.gold != gold ||
-      old.text != text;
 }

@@ -17,10 +17,7 @@ void main() {
   final key = parts.length > 1 ? parts[1] : 'violet';
   final pal = kPalettes.firstWhere((p) => p.key == key,
       orElse: () => kPalettes.first);
-  final third = parts.length > 2 ? parts[2] : '';
-  runApp(screen == 'qibla'
-      ? _QiblaPreview(pal, aligned: third == 'aligned', noSensor: third == 'nosensor')
-      : _HomePreview(pal));
+  runApp(screen == 'qibla' ? _QiblaPreview(pal) : _HomePreview(pal));
 }
 
 Widget _frame(Pal pal, Widget child) => MaterialApp(
@@ -89,20 +86,16 @@ class _HomePreview extends StatelessWidget {
 /// The qibla page with a known place and heading, so the dial has something to
 /// show in a screenshot.
 class _QiblaPreview extends StatelessWidget {
-  const _QiblaPreview(this.pal, {this.aligned = false, this.noSensor = false});
+  const _QiblaPreview(this.pal);
   final Pal pal;
-  final bool aligned;
-  final bool noSensor;
 
   @override
   Widget build(BuildContext context) => _frame(
         pal,
-        QiblaPage(
-          previewLat: 30.0444,
-          previewLon: 31.2357,
-          previewHeading: noSensor ? null : (aligned ? 135 : 130),
-          previewNoSensor: noSensor,
-          previewPlace: 'القاهرة، مصر',
+        const QiblaPage(
+          previewLat: 30.5503,
+          previewLon: 31.0106,
+          previewPlace: 'شبين الكوم',
         ),
       );
 }

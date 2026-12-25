@@ -1180,4 +1180,7 @@ const Map<String, String> kEn = <String, String>{
   'تاريخ الميلاد مش مظبوط': 'That date of birth is not right',
   'اختار النوع': 'Choose your gender',
   'دوّر على بلدك': 'Search for your country',
+  'المكان': 'Place',
+  'من غير خريطة دلوقتي — الزاوية والمسافة تحت': 'No map right now - the angle and the distance are below',
+  'محتاجين موقعك عشان نعرف اتجاه القبلة': 'We need your location to work out the qibla',
 };

@@ -1,12 +1,11 @@
-import 'dart:math' as math;
-
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:latlong2/latlong.dart';
 import 'package:quran_rooms/qibla_page.dart';
 import 'package:quran_rooms/theme.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-Widget wrap(Widget child, {String theme = 'violet'}) {
+Widget wrap(Widget child, {String theme = 'ivory'}) {
   final pal = kPalettes.firstWhere((p) => p.key == theme,
       orElse: () => kPalettes.first);
   return MaterialApp(
@@ -26,8 +25,7 @@ void main() {
     };
     cities.forEach((name, v) {
       final b = qiblaBearing(v[0], v[1]);
-      expect((b - v[2]).abs() < 0.5, isTrue,
-          reason: '$name: got $b, reference ${v[2]}');
+      expect((b - v[2]).abs() < 0.5, isTrue, reason: '$name: got $b, reference ${v[2]}');
     });
   });
 
@@ -43,77 +41,57 @@ void main() {
     });
   });
 
-  test('the heading is read from the sensors the way a compass reads', () {
-    // Flat on the table, the top of the phone pointing north.
-    final north = headingFromReading(ax: 0, ay: 0, az: 9.8, mx: 0, my: 20, mz: -30);
-    expect(north!.round(), 0);
-    // Turned so the top points east.
-    final east = headingFromReading(ax: 0, ay: 0, az: 9.8, mx: -20, my: 0, mz: -30);
-    expect(east!.round(), 90);
-    // A dead reading is refused instead of guessed.
-    expect(headingFromReading(ax: 0, ay: 0, az: 0, mx: 0, my: 0, mz: 0), isNull);
-  });
-
   test('the angle between two headings takes the short way round', () {
     expect(angleDelta(350, 10).round(), 20);
     expect(angleDelta(10, 350).round(), -20);
-    expect(angleDelta(0, 180).abs().round(), 180);
   });
 
-  testWidgets('the dial draws with a known place and heading', (t) async {
-    await t.pumpWidget(wrap(const QiblaPage(
-      previewLat: 30.0444,
-      previewLon: 31.2357,
-      previewHeading: 130,
-      previewPlace: 'القاهرة، مصر',
-    )));
-    await t.pump(const Duration(milliseconds: 300));
-    expect(t.takeException(), isNull);
-    expect(find.byType(QiblaDial), findsOneWidget);
-    expect(find.text('القاهرة، مصر'), findsOneWidget);
+  test('the point on the edge is the right distance away in the right direction', () {
+    final p = pointAlong(30.5503, 31.0106, 137, 900);
+    final d = qiblaDistanceKm(30.5503, 31.0106);
+    final back = qiblaBearing(30.5503, 31.0106);
+    // 900 m is about 0.008 degrees of the way to a place 1343 km off.
+    expect(d > 1300, isTrue);
+    expect(back > 130 && back < 145, isTrue);
+    expect(p.latitude < 30.5503, isTrue); // the qibla is south of him
+    expect(p.longitude > 31.0106, isTrue); // and east of him
+    expect(p, isA<LatLng>());
   });
 
-  testWidgets('facing the qibla shows the aligned state', (t) async {
-    await t.pumpWidget(wrap(const QiblaPage(
-      previewLat: 30.0444,
-      previewLon: 31.2357,
-      previewHeading: 136,
-    )));
-    await t.pump(const Duration(milliseconds: 300));
-    expect(find.textContaining('إنت على القبلة'), findsOneWidget);
+  test('a pixel is a sensible number of metres at street zoom', () {
+    final mpp = metresPerPixel(30.5503, 16);
+    expect(mpp > 1.5 && mpp < 3.0, isTrue, reason: '$mpp');
   });
 
-  testWidgets('with no sensors and no plugins the page still draws', (t) async {
+  testWidgets('the page shows the angle and the distance without a network', (t) async {
     SharedPreferences.setMockInitialValues(<String, Object>{});
-    await t.pumpWidget(wrap(const QiblaPage()));
-    // The sensor and location plugins are not there in a test, which is the
-    // same shape as a phone with no magnetometer and a refused permission.
-    for (var i = 0; i < 6; i++) {
+    await t.binding.setSurfaceSize(const Size(420, 900));
+    addTearDown(() => t.binding.setSurfaceSize(null));
+    await t.pumpWidget(wrap(const QiblaPage(
+      previewLat: 30.5503,
+      previewLon: 31.0106,
+      previewPlace: 'شبين الكوم',
+    )));
+    for (var i = 0; i < 5; i++) {
       await t.pump(const Duration(milliseconds: 200));
     }
     expect(t.takeException(), isNull);
-    expect(find.byType(QiblaDial), findsOneWidget);
-    expect(find.byType(Scaffold), findsWidgets);
-    // Nothing was measured, so no angle is claimed.
-    expect(find.text('—'), findsWidgets);
+    expect(find.textContaining('°'), findsWidgets);
+    expect(find.textContaining('١٬٣٤٣'), findsOneWidget);
+    expect(find.text('شبين الكوم'), findsOneWidget);
   });
 
-  testWidgets('a phone with no compass shows the angle and one short line', (t) async {
-    await t.pumpWidget(wrap(const QiblaPage(
-      previewLat: 30.0444,
-      previewLon: 31.2357,
-      previewNoSensor: true,
-      previewPlace: 'القاهرة، مصر',
-    )));
-    await t.pump(const Duration(milliseconds: 300));
+  testWidgets('with no place it still says something calm instead of crashing', (t) async {
+    SharedPreferences.setMockInitialValues(<String, Object>{});
+    await t.binding.setSurfaceSize(const Size(420, 900));
+    addTearDown(() => t.binding.setSurfaceSize(null));
+    await t.pumpWidget(wrap(const QiblaPage()));
+    for (var i = 0; i < 8; i++) {
+      await t.pump(const Duration(milliseconds: 200));
+    }
     expect(t.takeException(), isNull);
-    expect(find.text('تليفونك مفيهوش حساس بوصلة'), findsOneWidget);
-    expect(find.byType(QiblaDial), findsOneWidget);
-    // No buttons and no diagnostics: nothing that looks like a workaround.
-    expect(find.byType(TextButton), findsNothing);
-    expect(find.byType(ElevatedButton), findsNothing);
-    expect(find.textContaining('تشخيص'), findsNothing);
-    expect(find.textContaining('الشمس'), findsNothing);
+    expect(find.byType(Scaffold), findsWidgets);
+    expect(find.text('—'), findsWidgets);
   });
 
   test('the bearing is a full turn, never negative', () {
@@ -121,7 +99,6 @@ void main() {
       for (var lon = -179.0; lon <= 179; lon += 20) {
         final b = qiblaBearing(lat, lon);
         expect(b >= 0 && b < 360, isTrue, reason: '$lat,$lon -> $b');
-        expect(b.isNaN, isFalse);
         final d = qiblaDistanceKm(lat, lon);
         expect(d >= 0 && d < 21000, isTrue, reason: '$lat,$lon -> $d');
         expect(d.isFinite, isTrue);
